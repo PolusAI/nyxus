@@ -55,8 +55,10 @@ TEXTURE_2D = ["*ALL_GLCM*", "*ALL_GLRLM*", "*ALL_GLDZM*", "*ALL_GLSZM*", "*ALL_G
 LOAD_FEATURES = {"2d": ["*ALL_INTENSITY*"], "3d": ["*3D_ALL_INTENSITY*"]}
 # Every feature, on images small enough to run out of core in seconds: the value check of every
 # family (texture, neighbor, Gabor, morphology, moments, ...) across containers and in RAM against
-# out of core. The same datasets in every tier, since these cases check values, not scaling.
-PATHS_SETS = [("2d-512x512-grid16-uint16-s0", "2d", ["*ALL*"]),
+# out of core. The 2D ROIs touch their neighbours (layout touch), so the neighbor features compare
+# real values, PERCENT_TOUCHING included. The same datasets in every tier, since these cases check
+# values, not scaling.
+PATHS_SETS = [("2d-512x512-touch16-uint16-s0", "2d", ["*ALL*"]),
               ("3d-32x64x64-grid8-uint16-s0", "3d", ["*3D_ALL*"])]
 
 # A ROI goes out of core when its estimated footprint reaches ram_limit, which is set in whole

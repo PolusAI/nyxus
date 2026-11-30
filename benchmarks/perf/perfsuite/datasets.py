@@ -60,22 +60,23 @@ RANGES = {
 }
 
 _NAME = re.compile(
-    r"^(?P<dim>[23])d-(?P<shape>\d+(?:x\d+)+)-(?P<layout>grid\d+|giant|whole)-(?P<dtype>\w+)-s(?P<seed>\d+)$"
+    r"^(?P<dim>[23])d-(?P<shape>\d+(?:x\d+)+)-(?P<layout>(?:grid|touch)\d+|giant|whole)-(?P<dtype>\w+)-s(?P<seed>\d+)$"
 )
+CELLED = ("grid", "touch")  # layouts of n_rois ROIs, one per grid cell
 
 
 @dataclass(frozen=True)
 class Dataset:
     dim: int
     shape: tuple  # (Y, X) or (Z, Y, X)
-    layout: str  # 'grid' | 'giant' | 'whole'
-    n_rois: int = 0  # grid only
+    layout: str  # 'grid' | 'touch' | 'giant' | 'whole'
+    n_rois: int = 0  # grid and touch only
     dtype: str = "uint16"
     seed: int = 0
 
     @property
     def name(self) -> str:
-        lay = f"grid{self.n_rois}" if self.layout == "grid" else self.layout
+        lay = f"{self.layout}{self.n_rois}" if self.layout in CELLED else self.layout
         return f"{self.dim}d-{'x'.join(map(str, self.shape))}-{lay}-{self.dtype}-s{self.seed}"
 
     @property
@@ -91,7 +92,7 @@ class Dataset:
         return int(np.prod(self.shape))
 
     def expected_rois(self) -> int:
-        return self.n_rois if self.layout == "grid" else 1
+        return self.n_rois if self.layout in CELLED else 1
 
     @staticmethod
     def parse(name: str) -> "Dataset":
@@ -105,12 +106,13 @@ class Dataset:
         if min(shape) < 1:
             raise ValueError(f"{name!r}: every size must be at least 1")
         lay = m["layout"]
-        n = int(lay[4:]) if lay.startswith("grid") else 0
-        if lay.startswith("grid") and n < 1:
-            raise ValueError(f"{name!r}: a grid needs at least one ROI")
+        kind = lay.rstrip("0123456789")
+        n = int(lay[len(kind):]) if kind in CELLED else 0
+        if kind in CELLED and n < 1:
+            raise ValueError(f"{name!r}: a {kind} layout needs at least one ROI")
         if m["dtype"] not in RANGES:
             raise ValueError(f"{name!r}: dtype must be one of {sorted(RANGES)}")
-        return Dataset(dim, shape, "grid" if n else lay, n, m["dtype"], int(m["seed"]))
+        return Dataset(dim, shape, kind, n, m["dtype"], int(m["seed"]))
 
 
 def intensity_params(ds: Dataset) -> dict:
@@ -195,13 +197,17 @@ def make_mask(ds: Dataset) -> np.ndarray | None:
     if min(cells) < 4:
         raise ValueError(f"{ds.name}: {ds.n_rois} ROIs leave cells under 4 px; use a larger image")
     phases = rng.uniform(0, 2 * np.pi, size=(ds.n_rois, 3))
+    # grid: each blob stays inside its cell (at most 0.38 x 1.3 = 0.49 of it from the centre), so no
+    # two ROIs touch. touch: the blobs reach past the cell edge and are cut there, so neighbouring
+    # ROIs touch along those cut edges and have neighbours at any distance.
+    size = 0.38 if ds.layout == "grid" else 0.48
     if ds.dim == 2:
         cy, cx = cells
         yy, xx = np.mgrid[0:cy, 0:cx].astype(np.float32)
         dy, dx = yy - (cy - 1) / 2, xx - (cx - 1) / 2
         rho = np.hypot(dy, dx)
         th = np.arctan2(dy, dx)
-        r0 = 0.38 * min(cy, cx)
+        r0 = size * min(cy, cx)
         for lab in range(1, ds.n_rois + 1):
             i, j = divmod(lab - 1, g)
             a, b, _ = phases[lab - 1]
@@ -214,7 +220,7 @@ def make_mask(ds: Dataset) -> np.ndarray | None:
         rho = np.sqrt(dz * dz + dy * dy + dx * dx)
         th = np.arctan2(dy, dx)
         ph = np.arccos(np.clip(dz / np.maximum(rho, 1e-6), -1, 1))
-        r0 = 0.38 * min(cz, cy, cx)
+        r0 = size * min(cz, cy, cx)
         for lab in range(1, ds.n_rois + 1):
             k, rem = divmod(lab - 1, g * g)
             i, j = divmod(rem, g)
