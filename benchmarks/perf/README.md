@@ -13,7 +13,15 @@ on seeded synthetic data that is identical on every machine. It answers three qu
 
 The cases are also a correctness check. Cases that differ only in how the pixels reach the
 features (container, in-RAM or out-of-core, CPU or GPU, thread count) must produce the same feature
-values, and `run` reports any feature whose per-ROI sum differs between them. Differences the
+values, and `run` reports any feature whose per-ROI sum differs between them. What is checked:
+every feature (`*ALL*`, `*3D_ALL*`) on small images in every container, in RAM and out of core
+(the `load` cases tagged `paths`, run once for their values: `compare` judges their status and not
+their time, and `report` leaves them out of the timing tables); the intensity features on the timed `load` cases; every feature
+across the thread counts the `sweep` suite runs (all but Gabor in `smoke`); and the moments and erosion between CPU
+and GPU (`gpu`). The `groups`, `features` and profile timings are not value-checked. The
+first-order central moments (`CENTRAL_MOMENT_01`, `_10`, `IMOM_CM_01`, `_10`) are 0 by definition,
+and what Nyxus computes for them is rounding that differs with the order the pixels arrive in, so
+only their NaN and infinite counts are compared. Differences the
 Nyxus docs state are left out: `COVERED_IMAGE_INTENSITY_RANGE` for numpy arrays, and the central,
 normalized, Hu and weighted moment columns on the GPU (`docs/source/gpu.rst`). The `gpu` suite
 leaves out GPU Gabor, which the Python package cannot run on the GPU (the `profile` suite's CLI GPU
@@ -23,8 +31,8 @@ pass times it), and times GPU erosion together with the shape moments, without w
 
 | suite | what is timed | how |
 |---|---|---|
-| `load` | read + ROI build + the cheapest feature group | `featurize_directory` / `featurize` per container, in-RAM and out-of-core |
-| `groups` | each 2D, 3D and image-quality group token | one mid-size dataset per dimensionality |
+| `load` | read + ROI build + the cheapest feature group; every feature on small images (`paths`) | `featurize_directory` / `featurize` per container, in-RAM and out-of-core |
+| `groups` | each 2D, 3D and image-quality group token of `docs/source/featuregroups.rst` | one mid-size dataset per dimensionality |
 | `features` | every feature code in `tests/vetting/oracle_coverage.csv`, alone | numpy input (2D), OME-TIFF (3D) |
 | `sweep` | scaling with ROI size, ROI count, grey depth, Gabor kernel, threads, 3D ROI size | `report` fits the exponent of each |
 | `gpu` | erosion (with the shape moments) and the two moment groups, CPU (1 and 16 threads) against GPU | values compared too |
@@ -50,8 +58,11 @@ Timed repeats are preceded by a warm-up in `full`, so file reads are warm-cache 
 
 ## Build
 
-The Python suites time whichever `nyxus` the interpreter imports. For the GPU suite it must be a
-CUDA build. For `profile` and `kernels`, build the CLI and the benchmarks too:
+The Python suites time whichever `nyxus` the interpreter imports. The `load` suite reads OME-Zarr,
+so that `nyxus` must be built with OME-Zarr support (`USE_Z5`, which the PyPI wheels have): on a
+build without it the `ome-zarr` cases fail, `run` exits 1 and `baseline save` refuses the results
+(`--filter` can leave them out). For the GPU suite it must be a CUDA build. For `profile` and
+`kernels`, build the CLI and the benchmarks too:
 
 ```bash
 cmake -S . -B build-perf -DBUILD_CLI=ON -DCHECKTIMING=ON -DRUN_BENCHMARKS=ON -DUSEGPU=ON -DALLEXTRAS=ON
@@ -110,18 +121,24 @@ matches any row it can produce: the 2D stopwatches named in the Nyxus sources, t
 per side. Datasets are generated into `--data`, only for the cases that will run (a suite skipped
 for want of a GPU or a `--cli` generates nothing), and reused while their recipe is unchanged;
 `list` estimates their size uncompressed. Logs go to `<results stem>-logs/` next to the results
-file, so keep results under `results/`, which git ignores: an untracked file elsewhere in the
-checkout marks the next run's `git_dirty`.
+file, so keep results under `results/`, which git ignores: when the timed `nyxus` is built in
+place in this checkout, an untracked file elsewhere in it marks the next run's `git_dirty`.
 
 ## Results
 
-One JSON file per run. `meta` records the host, CPU, cores, RAM, GPU, OS, nyxus version and module
-path, git SHA and whether the tree was dirty. `cases` has, per case: its id and parameters,
+One JSON file per run. `meta` records the host, CPU, cores, RAM, GPU, OS, the nyxus version and
+the directory it was imported from (`nyxus_module`), and the commit of the timed build: `git_sha`
+and `git_dirty` describe the git checkout that directory is in, and are empty (unknown) for a
+`nyxus` installed outside any checkout; `suite_git_sha` is the suite's own commit, which can
+differ. `report` and `compare` print the module and its commit. `cases` has, per case: its id and parameters,
 `status` (`ok`, `error`, `crashed`, `timeout`), every timed repeat in seconds with
 median/MAD/min/max, peak RSS in MB, its growth over the worker's resident set when the case
 started (`delta_rss_mb`, 0 when no repeat rose above it), whether the case was the first in its
 worker (`fresh_worker`), output rows and columns, and for value-checked cases the per-feature sums
-over the ROIs, plain and weighted by ROI label (so values given to the wrong labels disagree).
+over the ROIs, plain and weighted by ROI label (so values given to the wrong labels disagree),
+each with its sum of absolute values. Two sums agree within 1e-6 of the larger sum of absolute
+values, so a column of tiny values is held to its own size, and one that cancels to about 0 is not
+held to its rounding.
 A batched per-feature case starts from whatever the cases before it left resident, so its peak and
 its growth both depend on what ran before it; `report` marks such peaks with `*`.
 
@@ -146,8 +163,9 @@ There are two, because a timing depends on the machine and an instruction count 
 **Timing baselines stay on their host.** `baseline save <results.json>` keeps a run as its host's
 baseline for its tier, in `$PERFSUITE_BASELINES` (default `~/.nyxus-perf/baselines`, outside the
 checkout), as `<host>/<tier>.json`; the baseline it replaces is kept as `<host>/prev/<tier>.json`.
-A run that did not finish, has a case that is not `ok`, or came from a checkout with uncommitted
-changes (or one git could not read) is refused unless `--force`. `compare <results.json>` with one
+A run that did not finish, has a case that is not `ok`, or timed a `nyxus` whose checkout had
+uncommitted changes (or that git could not tell about, such as an installed package) is refused
+unless `--force`. `compare <results.json>` with one
 file judges it against its host's baseline, which must name the same host and tier itself;
 `baseline list` shows what is stored. Results and timing baselines are never committed.
 
@@ -201,21 +219,24 @@ toolchain are not compared: `compare` exits 3 (`--allow-toolchain-change` compar
 Counts made with another build configuration are compared, and the difference is reported with
 them: a change to the compile flags is judged by what it does to the counts.
 
-The CI job pins its toolchain: it runs in an Ubuntu 24.04 image fixed by digest and installs every
-package from Ubuntu's archive as it stood at the job's `SNAPSHOT` date, which serves exactly the
-packages the committed counts were made with (`apt-get update --snapshot 20261127T000000Z` lists
-gcc-13 13.3.0-6ubuntu2~24.04.1, libc6 2.39-0ubuntu8.12, libstdc++6 14.2.0-4ubuntu2~24.04.1 and
-valgrind 3.22.0-0ubuntu3, the versions in their `toolchain`; an apt pin brings every installed
-package to the snapshot's version), and the harness's Python packages from `requirements-ci.txt`,
-the complete set, installed with `--no-deps --require-hashes`. Updating the toolchain is a change
-to `SNAPSHOT` (and the image, or `requirements-ci.txt`) together with new counts. When the toolchain
-differs from the committed counts' all the same (they were made elsewhere, or the pins moved without
-them), the job fails: such counts say nothing about the change. To update the counts, replace
-`baselines/instructions.json` with the job's `instruction-counts` artifact; for a pull request it
-names both the merge commit counted (`git_sha`) and the pull request's head (`source_sha`). To make
-counts locally with the same toolchain, build in that image with the snapshot configured as the job
-does (`APT::Snapshot` and the pin), so that every package comes from it; an Ubuntu 24.04 machine
-with other package versions records another toolchain.
+The CI job pins its toolchain by running in a published image, fixed by digest, that holds it:
+`toolchain/Dockerfile` starts from an Ubuntu 24.04 image fixed by digest and installs every package
+from Ubuntu's archive as it stood at its `SNAPSHOT` date, which serves exactly the packages the
+committed counts were made with (`apt-get update --snapshot 20261127T000000Z` lists gcc-13
+13.3.0-6ubuntu2~24.04.1, libc6 2.39-0ubuntu8.12, libstdc++6 14.2.0-4ubuntu2~24.04.1 and valgrind
+3.22.0-0ubuntu3, the versions in their `toolchain`; an apt pin brings every installed package to
+the snapshot's version), and the harness's Python packages from `requirements-ci.txt`, the
+complete set, installed with `--no-deps --require-hashes`. The `perf_toolchain_image.yml` workflow
+builds it and publishes it to the repository owner's GitHub Container Registry when its inputs
+change, so no CI run downloads a package. Updating the toolchain is a change to `SNAPSHOT` (or the
+base image, or `requirements-ci.txt`), a publish, and the new digest in the job together with new
+counts. When the toolchain differs from the committed counts' all the same (they were made
+elsewhere, or the image moved without them), the job fails: such counts say nothing about the
+change. To update the counts, replace `baselines/instructions.json` with the job's
+`instruction-counts` artifact; for a pull request it names both the merge commit counted
+(`git_sha`) and the pull request's head (`source_sha`). To make counts locally with the same
+toolchain, build and count inside the job's image; an Ubuntu 24.04 machine with other package
+versions records another toolchain.
 
 ## Datasets
 

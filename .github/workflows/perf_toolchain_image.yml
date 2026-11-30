@@ -1,0 +1,60 @@
+name: Publish the perf-suite toolchain image
+
+# Builds benchmarks/perf/toolchain/Dockerfile and pushes it to the GitHub Container Registry of the
+# repository's owner, as ghcr.io/<owner>/nyxus-perf-toolchain:<SNAPSHOT>-<commit>, a tag no other
+# build reuses. It runs when the image's inputs change on main, or by hand. The benchmark job of
+# build_and_test_ubuntu.yml uses the image by digest: after a publish, put the digest this job
+# prints into that job's container line, with the instruction counts the new image makes. A new
+# package is private: make it public in the package's settings, or the benchmark job cannot pull it.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - benchmarks/perf/toolchain/Dockerfile
+      - benchmarks/perf/requirements-ci.txt
+      - .github/workflows/perf_toolchain_image.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    name: Build and publish the toolchain image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120  # the snapshot service has served at under 100 kB/s
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Name the image
+      id: name
+      # registry paths are lower case; the tag is the Dockerfile's SNAPSHOT and the commit built
+      run: |
+        snapshot=$(sed -n 's/^ARG SNAPSHOT=//p' benchmarks/perf/toolchain/Dockerfile)
+        test -n "$snapshot"
+        echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/nyxus-perf-toolchain" >> "$GITHUB_OUTPUT"
+        echo "tag=$snapshot-${GITHUB_SHA::8}" >> "$GITHUB_OUTPUT"
+
+    - uses: docker/login-action@v3
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - uses: docker/build-push-action@v6
+      id: push
+      with:
+        context: benchmarks/perf
+        file: benchmarks/perf/toolchain/Dockerfile
+        push: true
+        tags: ${{ steps.name.outputs.image }}:${{ steps.name.outputs.tag }}
+        labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+
+    - name: Print the digest for the benchmark job
+      env:
+        REF: ${{ steps.name.outputs.image }}@${{ steps.push.outputs.digest }}
+      run: |
+        echo "container: $REF"
+        echo "Benchmark job container: \`$REF\`" >> "$GITHUB_STEP_SUMMARY"

@@ -69,6 +69,8 @@ def compare(old_path, new_path, *, tol=0.15, k=3.0, floor=0.02, kernel_floor=KER
             continue
         if "value" in a and "value" in b and not same_value(a["value"], b["value"]):
             value_changes.append((cid, a["value"], b["value"]))
+        if a.get("timed") is False or b.get("timed") is False:
+            continue  # run for its values only (presets.case)
         ta, tb = a["time"].get("median"), b["time"].get("median")
         if ta is None or tb is None:
             continue
@@ -107,7 +109,9 @@ def failed(r) -> bool:
 def format_report(r) -> str:
     lines = []
     om, nm = r["old_meta"], r["new_meta"]
-    lines.append(f"old: {om.get('git_sha', '?')} on {om.get('host', '?')}   new: {nm.get('git_sha', '?')} on {nm.get('host', '?')}")
+    for side, m in (("old", om), ("new", nm)):
+        lines.append(f"{side}: {m.get('git_sha') or 'commit unknown'} on {m.get('host', '?')}, nyxus "
+                     f"{m.get('nyxus_version', '?')} from {m.get('nyxus_module', '?')}")
     if om.get("host") != nm.get("host"):
         lines.append("WARNING: different hosts; timings are not comparable")
     lines.append(f"compared {r['compared']} cases")

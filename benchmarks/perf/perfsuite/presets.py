@@ -7,9 +7,11 @@ Tiers:
 
 Suites:
     load      read + ROI build under the cheapest feature group, per container, dtype, in-RAM vs
-              out-of-core (where nyxus supports it, see ooc_supported), thread count. In-RAM and
-              out-of-core results are compared.
-    groups    every 2D, 3D and image-quality group token on one mid-size dataset
+              out-of-core (where nyxus supports it, see ooc_supported), thread count; and every
+              feature on small images per container, in RAM and out of core (PATHS_SETS). The
+              values of every container, mode and thread count are compared.
+    groups    every 2D, 3D and image-quality group token of docs/source/featuregroups.rst on one
+              mid-size dataset
     features  every feature code in the vetting registry, one at a time
     sweep     scaling sweeps: ROI size, ROI count, grey depth, Gabor kernel, threads, 3D ROI size
     gpu       the CUDA-offloaded groups, CPU against GPU
@@ -28,7 +30,7 @@ SUITES = ("load", "groups", "features", "sweep", "gpu", "profile", "kernels")
 GROUPS_2D = [
     "*ALL_INTENSITY*", "*ALL_MORPHOLOGY*", "*BASIC_MORPHOLOGY*", "*ALL_GLCM*", "*ALL_GLRLM*",
     "*ALL_GLDZM*", "*ALL_GLSZM*", "*ALL_GLDM*", "*ALL_NGLDM*", "*ALL_NGTDM*", "*ALL_NEIGHBOR*",
-    "*ALL_IH*", "*GEOMOMS*", "*IGEOMOMS*", "*SGEOMOMS*", "GABOR", "*ALL*",
+    "*ALL_IH*", "*GEOMOMS*", "*IGEOMOMS*", "*SGEOMOMS*", "GABOR", "*WHOLESLIDE*", "*ALL*",
 ]
 GROUPS_3D = [
     "*3D_ALL_INTENSITY*", "*3D_ALL_MORPHOLOGY*", "*3D_GLCM*", "*3D_GLDM*", "*3D_GLDZM*",
@@ -48,8 +50,14 @@ GPU_SETS = {
 }
 
 TEXTURE_2D = ["*ALL_GLCM*", "*ALL_GLRLM*", "*ALL_GLDZM*", "*ALL_GLSZM*", "*ALL_GLDM*", "*ALL_NGLDM*", "*ALL_NGTDM*"]
-# The cheapest group whose values still check in-RAM == out-of-core == every container.
+# The cheapest group whose values still check in-RAM == out-of-core == every container: what the
+# read-path timings run under.
 LOAD_FEATURES = {"2d": ["*ALL_INTENSITY*"], "3d": ["*3D_ALL_INTENSITY*"]}
+# Every feature, on images small enough to run out of core in seconds: the value check of every
+# family (texture, neighbor, Gabor, morphology, moments, ...) across containers and in RAM against
+# out of core. The same datasets in every tier, since these cases check values, not scaling.
+PATHS_SETS = [("2d-512x512-grid16-uint16-s0", "2d", ["*ALL*"]),
+              ("3d-32x64x64-grid8-uint16-s0", "3d", ["*3D_ALL*"])]
 
 # A ROI goes out of core when its estimated footprint reaches ram_limit, which is set in whole
 # megabytes. 0 sends every ROI out of core whatever its size; 1 MB would leave small grid cells
@@ -89,7 +97,9 @@ def _label(features) -> str:
 
 
 def case(suite, api, ds, container, features, tier, *, params=None, mode="inram", tag="", sweep=None,
-         digest=False, whole=None, repeats=None):
+         digest=False, whole=None, repeats=None, timed=True):
+    """One case. `timed=False` marks a case run for its values only: compare judges its status and
+    values but not its time or memory, and report leaves it out of the timing tables."""
     params = dict(params or {})
     if mode == "ooc":
         params["ram_limit"] = OOC_RAM_LIMIT_MB
@@ -115,6 +125,7 @@ def case(suite, api, ds, container, features, tier, *, params=None, mode="inram"
         "repeats": reps,
         "digest": digest,
         "sweep": sweep,
+        "timed": timed,
     }
 
 
@@ -159,6 +170,14 @@ def load_cases(tier):
                             params={"n_feature_calc_threads": t}, sweep={"name": "load-threads", "x": t}))
     for ds in dtype_sets:
         out.append(case("load", "2d", ds, "tiff-tiled", LOAD_FEATURES["2d"], tier, digest=True))
+    for name, api, fs in PATHS_SETS:
+        ds = D(name)
+        for c in (CONTAINERS_2D if api == "2d" else CONTAINERS_3D):
+            for mode in ("inram", "ooc"):
+                if mode == "ooc" and not ooc_supported(ds, c):
+                    continue
+                out.append(case("load", api, ds, c, fs, tier, mode=mode, digest=True, tag="paths",
+                                repeats=(0, 1), timed=False))
     return out
 
 
@@ -202,7 +221,7 @@ def sweep_cases(tier):
     if tier == "smoke":
         ds = D("2d-2048x2048-grid256-uint16-s0")
         for t in (1, 4):
-            out.append(case("sweep", "2d", ds, "tiff-tiled", ["*ALL*", "-GABOR"], tier,
+            out.append(case("sweep", "2d", ds, "tiff-tiled", ["*ALL*", "-GABOR"], tier, digest=True,
                             params={"n_feature_calc_threads": t}, sweep={"name": "threads", "x": t}))
         return out
     if tier == "large":
@@ -236,7 +255,7 @@ def sweep_cases(tier):
     ds = D("2d-4096x4096-grid1024-uint16-s0")
     for t in (1, 2, 4, 8, 16, 32):
         out.append(case("sweep", "2d", ds, "tiff-tiled", ["*ALL*"], tier, params={"n_feature_calc_threads": t},
-                        sweep={"name": "threads/all", "x": t}))
+                        digest=True, sweep={"name": "threads/all", "x": t}))
     # 3D ROI size at fixed count (8 ROIs): x = voxels per cell
     for side in (32, 64, 128, 256):
         ds = D(f"3d-{side}x{side}x{side}-grid8-uint16-s0")

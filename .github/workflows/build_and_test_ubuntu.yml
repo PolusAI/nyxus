@@ -68,54 +68,34 @@ jobs:
   Build_and_Run_Benchmarks:
     name: Build the benchmarks, check instruction counts
     # The committed instruction counts in benchmarks/perf/baselines/instructions.json depend on the
-    # toolchain as well as on the code, so this job pins it: an Ubuntu 24.04 image by digest, every
-    # apt package from Ubuntu's archive as it stood at SNAPSHOT, and the Python packages from
-    # benchmarks/perf/requirements-ci.txt. A toolchain update changes SNAPSHOT (and the image)
-    # together with new counts. Inside the container, paths come from $GITHUB_WORKSPACE: the
+    # toolchain as well as on the code, so this job runs in an image that holds it, by digest:
+    # benchmarks/perf/toolchain/Dockerfile (the Ubuntu packages as they stood at its SNAPSHOT, the
+    # Python packages from requirements-ci.txt), published by perf_toolchain_image.yml. No package is
+    # installed here. A toolchain update publishes a new image and moves this digest together with
+    # new counts. Inside the container, paths come from $GITHUB_WORKSPACE: the
     # ${{ github.workspace }} expression gives the host's path, which the container does not have.
     runs-on: ubuntu-24.04
-    timeout-minutes: 60  # one build and one count take a few minutes; a hung valgrind run ends here
-    container: ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
+    timeout-minutes: 60  # the builds and the count take a few minutes; a hung valgrind run ends here
+    container: ghcr.io/darkclad/nyxus-perf-toolchain@sha256:e907237adcd7e634484d5026b1267915a52d47b77eca39295190ca68158a451c
     defaults:
       run:
         shell: bash
     env:
-      SNAPSHOT: 20261127T000000Z
       # the benchmark configuration the committed counts were made with (the README's build too): the
       # code as users build it, no CHECKTIMING stopwatches
       BENCH_CMAKE: -DCMAKE_BUILD_TYPE=Release -DBUILD_CLI=OFF -DBUILD_LIB=OFF -DNOEXTRAS=ON -DUSEGPU=OFF -DCHECKTIMING=OFF -DRUN_BENCHMARKS=ON
       # the CHECKTIMING CLI the profile suite's tests need, built apart from the counted code
       CLI_CMAKE: -DCMAKE_BUILD_TYPE=Release -DBUILD_CLI=ON -DBUILD_LIB=OFF -DNOEXTRAS=ON -DUSEGPU=OFF -DCHECKTIMING=ON
     steps:
-    - name: Install the pinned toolchain
-      run: |
-        # the snapshot is served over HTTPS, which the bare image cannot check yet: certificates
-        # first, from the image's own archive (they are not part of what a count depends on)
-        apt-get update
-        DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates
-        # then the snapshot, as configuration, so it holds for every apt command, the install included,
-        # pinned above everything else, so whatever the certificates' install brought in newer is
-        # taken back to the snapshot's version too
-        echo "APT::Snapshot \"$SNAPSHOT\";" > /etc/apt/apt.conf.d/50snapshot
-        printf 'Package: *\nPin: origin "snapshot.ubuntu.com"\nPin-Priority: 1001\n' > /etc/apt/preferences.d/50snapshot
-        apt-get update
-        DEBIAN_FRONTEND=noninteractive apt-get dist-upgrade -y --allow-downgrades
-        DEBIAN_FRONTEND=noninteractive apt-get install -y --allow-downgrades --no-install-recommends build-essential \
-          cmake ninja-build libtiff-dev libdeflate-dev valgrind git python3 python3-venv
-
     - uses: actions/checkout@v4
       with:
         submodules: recursive
 
-    - name: Trust the checkout, install the pinned Python packages
+    - name: Trust the checkout, use the image's Python packages
       # the container runs as root over a workspace the runner owns; git refuses such a repository
       # unless told otherwise, and git_dirty would then report the checkout as unknown
       run: |
         git config --global --add safe.directory '*'
-        python3 -m venv /opt/perfsuite
-        # the complete set, each file by its hash: nothing resolved or rebuilt on the day
-        /opt/perfsuite/bin/pip install --no-deps --require-hashes -r "$GITHUB_WORKSPACE/benchmarks/perf/requirements-ci.txt"
-        /opt/perfsuite/bin/pip check
         echo /opt/perfsuite/bin >> "$GITHUB_PATH"
 
     - name: Build the benchmarks, and the CHECKTIMING CLI apart from them
