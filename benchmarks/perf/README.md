@@ -18,7 +18,11 @@ every feature (`*ALL*`, `*3D_ALL*`) on small images in every container, in RAM a
 (the `load` cases tagged `paths`, run once for their values: `compare` judges their status and not
 their time, and `report` leaves them out of the timing tables); the intensity features on the timed `load` cases; every feature
 across the thread counts the `sweep` suite runs (all but Gabor in `smoke`); and the moments and erosion between CPU
-and GPU (`gpu`). The `groups`, `features` and profile timings are not value-checked. The
+and GPU (`gpu`). The `groups`, `features` and profile timings are not value-checked. The 2D
+images of the `paths` cases have ROIs that touch their neighbours, so the neighbour features are
+compared on real values between containers in RAM. Out of core they are not computed (0, and -1
+for `POLYGONALITY_AVE` and `HEXAGONALITY_*`, as `docs/source/Math/f_morphology.rst` states), so
+they are left out of any pair with an out-of-core side. The
 first-order central moments (`CENTRAL_MOMENT_01`, `_10`, `IMOM_CM_01`, `_10`) are 0 by definition,
 and what Nyxus computes for them is rounding that differs with the order the pixels arrive in, so
 only their NaN and infinite counts are compared. Differences the
@@ -127,10 +131,14 @@ place in this checkout, an untracked file elsewhere in it marks the next run's `
 ## Results
 
 One JSON file per run. `meta` records the host, CPU, cores, RAM, GPU, OS, the nyxus version and
-the directory it was imported from (`nyxus_module`), and the commit of the timed build: `git_sha`
-and `git_dirty` describe the git checkout that directory is in, and are empty (unknown) for a
-`nyxus` installed outside any checkout; `suite_git_sha` is the suite's own commit, which can
-differ. `report` and `compare` print the module and its commit. `cases` has, per case: its id and parameters,
+the directory it was imported from (`nyxus_module`), and the source commit of the timed build:
+when that directory is the tracked source of a git checkout (a build in place, or an editable
+install), `git_sha` and `git_dirty` are that checkout's commit and whether it was modified. They
+describe the source, not the compiled backend, which git ignores, so rebuild the backend after
+changing commits, or the run is recorded under a commit it was not built from. Any other installed
+`nyxus` names no commit, and both are empty (unknown). `suite_git_sha` is the suite's own commit,
+which can differ. `report` and `compare` print the module and its commit. `cases` has, per case:
+its id and parameters,
 `status` (`ok`, `error`, `crashed`, `timeout`), every timed repeat in seconds with
 median/MAD/min/max, peak RSS in MB, its growth over the worker's resident set when the case
 started (`delta_rss_mb`, 0 when no repeat rose above it), whether the case was the first in its
@@ -244,7 +252,9 @@ Names encode the recipe, for example `2d-4096x4096-grid1024-uint16-s0`: dimensio
 layout, pixel type, seed. Layouts:
 
 - `gridN`: N ROIs on a grid. Each is a blob whose radius is modulated by two harmonics, so ROIs
-  are non-convex and hull, Feret and contour features have real work to do.
+  are non-convex and hull, Feret and contour features have real work to do. No two ROIs touch.
+- `touchN`: the same, with blobs large enough to reach past their grid cell, cut at its edge, so
+  neighbouring ROIs touch and the neighbour features have real values.
 - `giant`: one ROI covering most of the image.
 - `whole`: no mask; the whole image is one ROI.
 

@@ -117,7 +117,7 @@ def machine_info() -> dict:
         info.update(nyxenv.gpu_info())
     except Exception as e:  # noqa: BLE001
         info["nyxus_error"] = str(e)
-    info.update(provenance(info.get("nyxus_module"), info.get("nyxus_version")))
+    info.update(provenance(info.get("nyxus_module")))
     return info
 
 
@@ -131,30 +131,22 @@ def _tracked(path: Path) -> bool:
     return p.returncode == 0
 
 
-# setuptools-scm's version of a build between tags: 0.12.2.dev3+g98689217, with .d20261130 when the
-# tree had uncommitted changes
-_SCM_VERSION = re.compile(r"\+g([0-9a-f]{7,40})(\.d\d{8})?$")
-
-
-def provenance(module_dir, version=None) -> dict:
-    """The commit of the build being timed, as `git_sha` and `git_dirty`.
+def provenance(module_dir) -> dict:
+    """The source commit of the build being timed, as `git_sha` and `git_dirty`.
 
     A module built in place or installed editable is the source of a checkout (its __init__.py is a
     file git tracks there): that checkout's commit and state, recorded as instruction counts record
-    them (the same helpers). A module installed elsewhere, even inside a checkout's virtual
-    environment, is not; its commit comes from the version setuptools-scm gave the build, when that
-    names one (`+g<commit>`, `.d<date>` for a modified tree). Otherwise both are None, unknown,
-    which a baseline refuses. `suite_git_sha` is the suite's own checkout, which can differ."""
+    them (the same helpers). That is the commit of the source, not of the compiled backend, which
+    git ignores: after changing commits the backend must be rebuilt for the two to match. A module
+    installed elsewhere, even inside a checkout's virtual environment, names no commit (Nyxus
+    versions carry none): both are None, unknown, which a baseline refuses. `suite_git_sha` is the
+    suite's own checkout, which can differ."""
     out = {"git_sha": None, "git_dirty": None, "suite_git_sha": git_sha(HERE)}
     init = Path(module_dir) / "__init__.py" if module_dir else None
     if init is not None and init.is_file() and _tracked(init):
         out["git_sha"] = git_sha(init.parent)
         if out["git_sha"] is not None:
             out["git_dirty"] = git_dirty(init.parent)
-        return out
-    m = _SCM_VERSION.search(version or "")
-    if m:
-        out["git_sha"], out["git_dirty"] = m.group(1), m.group(2) is not None
     return out
 
 
@@ -318,11 +310,16 @@ def _save(path: Path, meta, results):
 
 
 # Features whose value legitimately depends on the input path, with where the docs say so.
-# Keyed by input path: the case's container, or "gpu" for a case computed on the GPU; each value
-# matches the feature names that path legitimately computes differently.
+# Keyed by input path: the case's container, "gpu" for a case computed on the GPU, or "ooc" for one
+# run out of core; each value matches the feature names that path legitimately computes
+# differently. A pair is exempt when either side took that path.
 DOCUMENTED_DIFFERENCES = {
     # docs/source/Math/f_pixel_intensity.rst: not computed for arrays passed to Nyxus.featurize
     "numpy": re.compile(r"COVERED_IMAGE_INTENSITY_RANGE"),
+    # docs/source/Math/f_morphology.rst: out of core the neighbour features are not computed (0),
+    # and POLYGONALITY_AVE and HEXAGONALITY_* are -1
+    "ooc": re.compile(r"NUM_NEIGHBORS|PERCENT_TOUCHING|CLOSEST_NEIGHBOR[12]_(DIST|ANG)|ANG_BW_NEIGHBORS_\w+"
+                      r"|POLYGONALITY_AVE|HEXAGONALITY_\w+"),
     # docs/source/gpu.rst: on the GPU, about half of the central, normalized, Hu and weighted
     # moment columns of the shape and intensity moments differ from the CPU by more than rounding.
     # Shape: *CENTRAL_MOMENT_*, WT_NORM_CTR_MOM_*, *HU_M*; intensity: IMOM_[W][N]CM_*, IMOM_[W]HU*.
@@ -340,7 +337,8 @@ ZERO_BY_DEFINITION = re.compile(r"(CENTRAL_MOMENT|IMOM_CM)_(01|10)")
 
 def _paths(r):
     gpu = r.get("params", {}).get("use_gpu_device", -1)
-    return [r["container"]] + (["gpu"] if gpu is not None and gpu >= 0 else [])
+    return ([r["container"]] + (["gpu"] if gpu is not None and gpu >= 0 else [])
+            + (["ooc"] if r.get("mode") == "ooc" else []))
 
 
 def _documented_difference(a, b, key) -> bool:

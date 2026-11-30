@@ -28,10 +28,42 @@ from perfsuite.stats import loglog_slope, mad  # noqa: E402
 
 @pytest.mark.parametrize("name", [
     "2d-4096x4096-grid1024-uint16-s0", "2d-512x768-giant-float32-s3", "2d-64x64-whole-uint8-s1",
-    "3d-32x64x64-grid8-uint16-s0",
+    "3d-32x64x64-grid8-uint16-s0", "2d-512x512-touch16-uint16-s0",
 ])
 def test_perfsuite_name_round_trips_mechanics(name):
     assert Dataset.parse(name).name == name
+
+
+def _touching_pairs(mask):
+    """Label pairs that share an edge (4-connected), anywhere in a 2D mask."""
+    pairs = set()
+    for a, b in ((mask[:, :-1], mask[:, 1:]), (mask[:-1, :], mask[1:, :])):
+        m = (a != b) & (a > 0) & (b > 0)
+        pairs |= {tuple(sorted(p)) for p in zip(a[m].tolist(), b[m].tolist())}
+    return pairs
+
+
+def test_perfsuite_touch_layout_rois_touch_their_neighbours_mechanics():
+    touch = datasets.make_mask(Dataset.parse("2d-512x512-touch16-uint16-s0"))
+    grid = datasets.make_mask(Dataset.parse("2d-512x512-grid16-uint16-s0"))
+    assert set(np.unique(touch)) - {0} == set(range(1, 17))
+    assert not _touching_pairs(grid)  # the grid's blobs stay inside their cells
+    pairs = _touching_pairs(touch)
+    # 10 of the 24 edge-sharing cell pairs of a 4 x 4 grid touch (where both blobs' lobes reach the
+    # shared edge), so the neighbor features, PERCENT_TOUCHING included, see real contact
+    assert len(pairs) >= 8 and all(abs(a - b) in (1, 4) for a, b in pairs)
+    assert Dataset.parse(presets.PATHS_SETS[0][0]).layout == "touch"
+
+
+def test_perfsuite_neighbour_features_are_exempt_only_against_out_of_core_mechanics():
+    inram = {"NUM_NEIGHBORS": 48.0, "PERCENT_TOUCHING": 120.0, "POLYGONALITY_AVE": 7.5, "MEAN": 10.0}
+    ooc = {"NUM_NEIGHBORS": 0.0, "PERCENT_TOUCHING": 0.0, "POLYGONALITY_AVE": -16.0, "MEAN": 10.0}
+    rs = [_d("t", "tiff-tiled", inram), _d("o", "tiff-tiled", ooc, mode="ooc")]
+    assert runner.check_digests(rs) == []  # documented: not computed out of core
+    rs = [_d("t", "tiff-tiled", inram), _d("z", "ome-zarr", ooc)]
+    assert sorted(b[2] for b in runner.check_digests(rs)) == ["NUM_NEIGHBORS", "PERCENT_TOUCHING", "POLYGONALITY_AVE"]
+    rs = [_d("t", "tiff-tiled", inram), _d("o", "tiff-tiled", {**ooc, "MEAN": 11.0}, mode="ooc")]
+    assert [b[2] for b in runner.check_digests(rs)] == ["MEAN"]  # everything else is still compared
 
 
 @pytest.mark.parametrize("bad", ["2d-64-grid4-uint16-s0", "3d-64x64-grid4-uint16-s0", "2d-64x64-grid4-int7-s0", "x",
@@ -399,14 +431,10 @@ def test_perfsuite_provenance_names_the_checkout_of_the_timed_module_mechanics(t
     (venv / "__init__.py").write_text("")
     p = runner.provenance(str(venv))
     assert p["git_sha"] is None and p["git_dirty"] is None
-    # an installed build names its commit in the version setuptools-scm gave it
-    assert runner.provenance(str(venv), "0.12.2.dev3+g98689217")["git_sha"] == "98689217"
-    assert runner.provenance(str(venv), "0.12.2.dev3+g98689217")["git_dirty"] is False
-    assert runner.provenance(str(venv), "0.12.2.dev3+g98689217.d20261130")["git_dirty"] is True
-    # a module outside any checkout whose version names no commit: unknown, which a baseline refuses
+    # a module outside any checkout: unknown, which a baseline refuses
     (tmp_path / "site" / "nyxus").mkdir(parents=True)
     (tmp_path / "site" / "nyxus" / "__init__.py").write_text("")
-    p = runner.provenance(str(tmp_path / "site" / "nyxus"), "0.12.1")
+    p = runner.provenance(str(tmp_path / "site" / "nyxus"))
     assert p["git_sha"] is None and p["git_dirty"] is None
     meta = {"finished": "t", "host": "h", "tier": "smoke", "nyxus_module": "x", **p}
     assert any("could not tell the state of the timed nyxus" in s for s in baseline.problems(meta, []))
