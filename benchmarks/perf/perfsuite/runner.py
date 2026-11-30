@@ -25,7 +25,7 @@ from pathlib import Path
 from . import datasets, nyxenv
 from .fileio import write_atomic
 from .stats import summarize
-from .worker import HARNESS_FAILURE
+from .worker import ABS, HARNESS_FAILURE
 
 HERE = Path(__file__).resolve().parent
 
@@ -117,10 +117,45 @@ def machine_info() -> dict:
         info.update(nyxenv.gpu_info())
     except Exception as e:  # noqa: BLE001
         info["nyxus_error"] = str(e)
-    # recorded as instruction counts record them (the same helpers): None for what git cannot tell
-    info["git_sha"] = git_sha(HERE)
-    info["git_dirty"] = git_dirty(HERE)
+    info.update(provenance(info.get("nyxus_module"), info.get("nyxus_version")))
     return info
+
+
+def _tracked(path: Path) -> bool:
+    """Whether `path` is a file git tracks in the checkout it lies in."""
+    try:
+        p = subprocess.run(["git", "ls-files", "--error-unmatch", path.name], cwd=path.parent,
+                           capture_output=True, text=True)
+    except OSError:
+        return False
+    return p.returncode == 0
+
+
+# setuptools-scm's version of a build between tags: 0.12.2.dev3+g98689217, with .d20261130 when the
+# tree had uncommitted changes
+_SCM_VERSION = re.compile(r"\+g([0-9a-f]{7,40})(\.d\d{8})?$")
+
+
+def provenance(module_dir, version=None) -> dict:
+    """The commit of the build being timed, as `git_sha` and `git_dirty`.
+
+    A module built in place or installed editable is the source of a checkout (its __init__.py is a
+    file git tracks there): that checkout's commit and state, recorded as instruction counts record
+    them (the same helpers). A module installed elsewhere, even inside a checkout's virtual
+    environment, is not; its commit comes from the version setuptools-scm gave the build, when that
+    names one (`+g<commit>`, `.d<date>` for a modified tree). Otherwise both are None, unknown,
+    which a baseline refuses. `suite_git_sha` is the suite's own checkout, which can differ."""
+    out = {"git_sha": None, "git_dirty": None, "suite_git_sha": git_sha(HERE)}
+    init = Path(module_dir) / "__init__.py" if module_dir else None
+    if init is not None and init.is_file() and _tracked(init):
+        out["git_sha"] = git_sha(init.parent)
+        if out["git_sha"] is not None:
+            out["git_dirty"] = git_dirty(init.parent)
+        return out
+    m = _SCM_VERSION.search(version or "")
+    if m:
+        out["git_sha"], out["git_dirty"] = m.group(1), m.group(2) is not None
+    return out
 
 
 def _batches(cases, batch):
@@ -258,6 +293,7 @@ def _finish(case: dict, r: dict, fresh_worker=True) -> dict:
     """
     keep = {k: case[k] for k in ("id", "suite", "api", "dataset", "container", "features", "params", "mode",
                                  "sweep", "warmup", "repeats")}
+    keep["timed"] = case.get("timed", True)
     keep["status"] = r.get("status", "ok")
     keep["time"] = summarize(r.get("times", []))
     keep["times"] = r.get("times", [])
@@ -295,6 +331,13 @@ DOCUMENTED_DIFFERENCES = {
 }
 
 
+# Features that are 0 by definition: the first-order central moments (docs/source/Math/f_2dmoments.rst,
+# mu_01 = mu_10 = 0 about the centroid). What Nyxus computes for them is rounding, about 1e-7 for
+# the shape moments, which differs with the order the pixels arrive in (a numpy array against a
+# file). Their sums are not compared; their NaN and infinite counts are.
+ZERO_BY_DEFINITION = re.compile(r"(CENTRAL_MOMENT|IMOM_CM)_(01|10)")
+
+
 def _paths(r):
     gpu = r.get("params", {}).get("use_gpu_device", -1)
     return [r["container"]] + (["gpu"] if gpu is not None and gpu >= 0 else [])
@@ -312,10 +355,17 @@ def check_digests(results, rel=1e-6) -> list:
     That is: container (each has its own reader), in-RAM vs out-of-core, CPU vs GPU, and thread
     count. Values are compared as per-feature sums over the ROIs, plain and weighted by ROI label
     (so values given to the wrong labels disagree), together with each feature's count of NaN and
-    infinite values (worker._digest). A feature one case reports and the other
-    does not is a disagreement too, with None for the missing side. Returns a list of
+    infinite values (worker._digest). Two sums agree when they differ by at most `rel` times the
+    larger of their sums of absolute values (`<key>#abs`), so a column of tiny values is held to
+    its own size and a sum that cancels to about 0 is not held to its rounding; a key without that
+    scale (a count of non-finite values) is held to its own size. A feature one case reports and
+    the other does not is a disagreement too, with None for the missing side. Returns a list of
     (case_a, case_b, feature, a, b) disagreements.
     """
+    def scale(d, k, v):
+        s = d.get(k + ABS)
+        return abs(v) if s is None else s
+
     def key(r):
         p = {k: v for k, v in r["params"].items() if k not in ("ram_limit", "use_gpu_device", "n_feature_calc_threads")}
         return (r["suite"], r["dataset"], tuple(r["features"]), json.dumps(p, sort_keys=True))
@@ -330,9 +380,11 @@ def check_digests(results, rel=1e-6) -> list:
         for other in rs[1:]:
             da, db = ref["digest"], other["digest"]
             for f in sorted(set(da) | set(db)):
-                if _documented_difference(ref, other, f):
+                if f.endswith(ABS) or _documented_difference(ref, other, f):
+                    continue
+                if ZERO_BY_DEFINITION.fullmatch(f.split("#", 1)[0]) and not f.endswith("#nonfinite"):
                     continue
                 a, b = da.get(f), db.get(f)
-                if a is None or b is None or abs(a - b) > rel * max(1.0, abs(a), abs(b)):
+                if a is None or b is None or abs(a - b) > rel * max(scale(da, f, a), scale(db, f, b)):
                     bad.append((ref["id"], other["id"], f, a, b))
     return bad

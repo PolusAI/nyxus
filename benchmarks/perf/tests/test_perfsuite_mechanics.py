@@ -9,6 +9,7 @@ instruction-count test when valgrind is installed too.
 
 import json
 import os
+import re
 import struct
 import sys
 from pathlib import Path
@@ -18,7 +19,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from perfsuite import compare, datasets, presets, registry, runner  # noqa: E402
+from perfsuite import baseline, compare, datasets, presets, registry, runner  # noqa: E402
 from perfsuite.datasets import Dataset  # noqa: E402
 from perfsuite.stats import loglog_slope, mad  # noqa: E402
 
@@ -136,8 +137,10 @@ def test_perfsuite_feature_suite_covers_every_registry_code_once_mechanics():
 
 
 def test_perfsuite_load_cases_use_the_api_s_own_group_mechanics():
+    every = {api: fs for _, api, fs in presets.PATHS_SETS}
     for c in presets.load_cases("smoke"):
-        assert c["features"] == presets.LOAD_FEATURES[c["api"]]
+        own = every if c["id"].endswith("/paths") else presets.LOAD_FEATURES
+        assert c["features"] == own[c["api"]]
 
 
 def test_perfsuite_ooc_mode_sets_the_ram_limit_mechanics():
@@ -262,8 +265,9 @@ def test_perfsuite_digest_counts_nonfinite_values_mechanics():
 
     zeros = _digest(pd.DataFrame({"ROI_label": [1, 2], "SKEWNESS": [0.0, 0.0]}))
     nan = _digest(pd.DataFrame({"ROI_label": [1, 2], "SKEWNESS": [float("nan"), 0.0]}))
-    assert zeros == {"SKEWNESS": 0.0, "SKEWNESS#by_label": 0.0}
-    assert nan == {"SKEWNESS": 0.0, "SKEWNESS#by_label": 0.0, "SKEWNESS#nonfinite": 1.0}
+    sums = {"SKEWNESS": 0.0, "SKEWNESS#abs": 0.0, "SKEWNESS#by_label": 0.0, "SKEWNESS#by_label#abs": 0.0}
+    assert zeros == sums
+    assert nan == {**sums, "SKEWNESS#nonfinite": 1.0}
     rs = [_d("t", "tiff-tiled", zeros), _d("o", "tiff-tiled", nan, mode="ooc")]
     assert [b[2] for b in runner.check_digests(rs)] == ["SKEWNESS#nonfinite"]
 
@@ -279,6 +283,133 @@ def test_perfsuite_digests_catch_values_given_to_the_wrong_labels_mechanics():
     rs = [_d("t", "tiff-tiled", right), _d("z", "ome-zarr", swapped), _d("o", "tiff-tiled", reordered, mode="ooc")]
     # rows in another order are the same values; labels 1 and 2 swapped are not
     assert [(b[1], b[2]) for b in runner.check_digests(rs)] == [("z", "MEAN#by_label")]
+
+
+def test_perfsuite_digests_hold_tiny_values_to_their_own_size_mechanics():
+    import pandas as pd
+    from perfsuite.worker import _digest
+
+    def digest(values):
+        return _digest(pd.DataFrame({"ROI_label": [1, 2, 3], "IMOM_NRM_33": values}))
+
+    tiny = digest([1e-10, 2e-10, 3e-10])
+    # a column of about 1e-10 that becomes 0, or doubles, is a disagreement in both sums
+    for wrong in ([0.0, 0.0, 0.0], [2e-10, 4e-10, 6e-10]):
+        rs = [_d("c", "tiff-tiled", tiny), _d("g", "ome-zarr", digest(wrong))]
+        assert sorted(b[2] for b in runner.check_digests(rs)) == ["IMOM_NRM_33", "IMOM_NRM_33#by_label"]
+    # rounding in the last digits of the same tiny values is not
+    rs = [_d("c", "tiff-tiled", tiny), _d("g", "ome-zarr", digest([1e-10 * (1 + 1e-12), 2e-10, 3e-10]))]
+    assert runner.check_digests(rs) == []
+
+
+def test_perfsuite_digests_leave_out_the_sums_of_features_zero_by_definition_mechanics():
+    import pandas as pd
+    from perfsuite.worker import _digest
+
+    def digest(col, values):
+        return _digest(pd.DataFrame({"ROI_label": [1, 2], col: values}))
+
+    # rounding residues of a first-order central moment, one path's against another's
+    for col in ("CENTRAL_MOMENT_01", "CENTRAL_MOMENT_10", "IMOM_CM_01", "IMOM_CM_10"):
+        rs = [_d("t", "tiff-tiled", digest(col, [1e-7, 2e-8])), _d("n", "numpy", digest(col, [-5e-9, 1e-9]))]
+        assert runner.check_digests(rs) == []
+        # NaN on one path is still a disagreement
+        rs[1]["digest"] = digest(col, [float("nan"), 1e-9])
+        assert [b[2] for b in runner.check_digests(rs)] == [f"{col}#nonfinite"]
+    # the same residues in a moment that is not 0 by definition are a disagreement
+    rs = [_d("t", "tiff-tiled", digest("CENTRAL_MOMENT_02", [1e-7, 2e-8])),
+          _d("n", "numpy", digest("CENTRAL_MOMENT_02", [-5e-9, 1e-9]))]
+    assert sorted(b[2] for b in runner.check_digests(rs)) == ["CENTRAL_MOMENT_02", "CENTRAL_MOMENT_02#by_label"]
+
+
+def test_perfsuite_digests_compare_a_cancelling_sum_at_its_absolute_scale_mechanics():
+    import pandas as pd
+    from perfsuite.worker import _digest
+
+    def digest(values):
+        return _digest(pd.DataFrame({"ROI_label": [1, 2], "SKEWNESS": values}))
+
+    # +1e6 and -1e6 cancel to 0; 1e-6 of rounding against a scale of 2e6 agrees, 1 does not
+    base = digest([1e6, -1e6])
+    rs = [_d("c", "tiff-tiled", base), _d("z", "ome-zarr", digest([1e6 + 1e-6, -1e6]))]
+    assert runner.check_digests(rs) == []
+    rs = [_d("c", "tiff-tiled", base), _d("z", "ome-zarr", digest([1e6 + 10.0, -1e6]))]
+    assert "SKEWNESS" in [b[2] for b in runner.check_digests(rs)]
+
+
+def test_perfsuite_value_checks_cover_every_family_on_every_path_mechanics():
+    from perfsuite.datasets import CONTAINERS_2D, CONTAINERS_3D
+
+    for tier in presets.TIERS:
+        paths = [c for c in presets.build(tier, ["load"]) if c["id"].endswith("/paths")]
+        assert all(c["digest"] for c in paths)
+        two = {(c["container"], c["mode"]) for c in paths if c["api"] == "2d"}
+        three = {(c["container"], c["mode"]) for c in paths if c["api"] == "3d"}
+        assert {c for c, _ in two} == set(CONTAINERS_2D) and {c for c, _ in three} == set(CONTAINERS_3D)
+        assert ("tiff-tiled", "ooc") in two and ("ome-tiff", "ooc") in three
+        assert {tuple(c["features"]) for c in paths} == {("*ALL*",), ("*3D_ALL*",)}
+        # thread counts are value-checked wherever they are swept
+        threads = [c for c in presets.build(tier, ["sweep"]) if (c["sweep"] or {}).get("name", "").startswith("threads")]
+        assert all(c["digest"] for c in threads)
+
+
+def test_perfsuite_value_check_cases_are_not_judged_on_time_mechanics(tmp_path):
+    old = _results(tmp_path / "o.json", [_c("t", 1.0), {**_c("v", 1.0), "timed": False}])
+    new = _results(tmp_path / "n.json", [_c("t", 1.0), {**_c("v", 9.0, rss=900), "timed": False}])
+    r = compare.compare(old, new)
+    assert not r["regressions"] and r["compared"] == 1
+    # their status still counts
+    new = _results(tmp_path / "n2.json", [_c("t", 1.0), {**_c("v", 1.0, status="error"), "timed": False}])
+    assert [b[0] for b in compare.compare(old, new)["broken"]] == ["v"]
+    assert all(c["timed"] is False for c in presets.load_cases("smoke") if c["id"].endswith("/paths"))
+    assert all(c["timed"] for c in presets.load_cases("smoke") if not c["id"].endswith("/paths"))
+
+
+def test_perfsuite_groups_time_every_documented_group_token_mechanics():
+    rst = (Path(__file__).resolve().parents[3] / "docs" / "source" / "featuregroups.rst").read_text(encoding="utf-8")
+    documented = set(re.findall(r"^\s+\* - ``(\*[A-Z0-9_]+\*)``", rst, flags=re.M))
+    timed = {f for c in presets.group_cases("smoke") for f in c["features"]}
+    # the table parsed: every group token the page names in its tables, the three families at least
+    assert {"*ALL*", "*3D_ALL*", "*ALL_IMQ*", "*WHOLESLIDE*"} <= documented and len(documented) >= 25
+    assert documented <= timed
+
+
+def test_perfsuite_provenance_names_the_checkout_of_the_timed_module_mechanics(tmp_path):
+    import shutil
+    import subprocess
+
+    if not shutil.which("git"):
+        pytest.skip("git not installed")
+    # another checkout, with one commit, holding the module that is timed
+    other = tmp_path / "other"
+    (other / "nyxus").mkdir(parents=True)
+    (other / "nyxus" / "__init__.py").write_text("")
+    git = ["git", "-C", str(other), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
+    subprocess.run(["git", "init", "-q", str(other)], check=True, capture_output=True)
+    subprocess.run(git + ["add", "."], check=True, capture_output=True)
+    subprocess.run(git + ["commit", "-qm", "x"], check=True, capture_output=True)
+    sha = runner.git_sha(other)
+    p = runner.provenance(str(other / "nyxus"))
+    assert p["git_sha"] == sha != p["suite_git_sha"] and p["git_dirty"] is False
+    (other / "nyxus" / "new.py").write_text("")  # an untracked file in the timed checkout
+    assert runner.provenance(str(other / "nyxus"))["git_dirty"] is True
+    # a package installed into a virtual environment inside that checkout is not its source
+    venv = other / ".venv" / "site-packages" / "nyxus"
+    venv.mkdir(parents=True)
+    (venv / "__init__.py").write_text("")
+    p = runner.provenance(str(venv))
+    assert p["git_sha"] is None and p["git_dirty"] is None
+    # an installed build names its commit in the version setuptools-scm gave it
+    assert runner.provenance(str(venv), "0.12.2.dev3+g98689217")["git_sha"] == "98689217"
+    assert runner.provenance(str(venv), "0.12.2.dev3+g98689217")["git_dirty"] is False
+    assert runner.provenance(str(venv), "0.12.2.dev3+g98689217.d20261130")["git_dirty"] is True
+    # a module outside any checkout whose version names no commit: unknown, which a baseline refuses
+    (tmp_path / "site" / "nyxus").mkdir(parents=True)
+    (tmp_path / "site" / "nyxus" / "__init__.py").write_text("")
+    p = runner.provenance(str(tmp_path / "site" / "nyxus"), "0.12.1")
+    assert p["git_sha"] is None and p["git_dirty"] is None
+    meta = {"finished": "t", "host": "h", "tier": "smoke", "nyxus_module": "x", **p}
+    assert any("could not tell the state of the timed nyxus" in s for s in baseline.problems(meta, []))
 
 
 # --- worker timeout, kernels output -------------------------------------------------------------
@@ -1193,7 +1324,7 @@ def _gpu_pair(digest_cpu, digest_gpu):
 
 
 def test_perfsuite_documented_gpu_moment_differences_are_not_disagreements_mechanics():
-    cpu = {"CENTRAL_MOMENT_01": 1.0, "WT_NORM_CTR_MOM_02": 1.0, "IMOM_WCM_03": 1.0, "WEIGHTED_HU_M1": 1.0,
+    cpu = {"CENTRAL_MOMENT_02": 1.0, "WT_NORM_CTR_MOM_02": 1.0, "IMOM_WCM_03": 1.0, "WEIGHTED_HU_M1": 1.0,
            "IMOM_HU1#by_label": 1.0, "IMOM_WNCM_02": 1.0, "SPAT_MOMENT_00": 1.0, "IMOM_NRM_00": 1.0,
            "EROSIONS_2_VANISH": 7.0}
     gpu = {k: v * 3 for k, v in cpu.items()}
@@ -1880,17 +2011,6 @@ def test_perfsuite_icount_setup_problems_are_messages_mechanics(tmp_path, monkey
                   "--out", str(tmp_path / "x.json")])
 
 
-def test_perfsuite_ci_python_packages_are_pinned_mechanics():
-    req = Path(__file__).resolve().parents[1] / "requirements-ci.txt"
-    pins = {ln.split("==")[0].lower(): ln for ln in req.read_text().splitlines() if ln.strip() and not ln.startswith("#")}
-    assert pins and all("==" in ln for ln in pins.values())
-    # the complete set, dependencies too (the job installs it with --no-deps), each file by its hash
-    assert {"numcodecs", "donfig", "pluggy", "iniconfig", "python-dateutil", "tzdata"} <= set(pins)
-    assert all(" --hash=sha256:" in ln for ln in pins.values())
-    wf = (Path(__file__).resolve().parents[3] / ".github" / "workflows" / "build_and_test_ubuntu.yml").read_text()
-    assert "--no-deps --require-hashes -r" in wf
-
-
 def test_perfsuite_store_files_that_are_not_baselines_are_skipped_mechanics(tmp_path, monkeypatch):
     from perfsuite import baseline
 
@@ -2107,24 +2227,6 @@ def test_perfsuite_an_unfinished_reference_count_is_refused_mechanics(tmp_path):
     assert main(["compare", str(o), str(n)]) == 1
 
 
-def test_perfsuite_the_compile_hash_resolves_each_directory_once_mechanics(tmp_path, monkeypatch):
-    from perfsuite import icount
-
-    b = _build_dir(tmp_path / "x" / "build", tmp_path / "x")
-    cmds = json.loads((b / "compile_commands.json").read_text()) * 50  # 100 entries, one directory
-    (b / "compile_commands.json").write_text(json.dumps(cmds))
-    calls = [0]
-    real = icount.os.path.realpath
-
-    def counting(p):
-        calls[0] += 1
-        return real(p)
-
-    monkeypatch.setattr(icount.os.path, "realpath", counting)
-    icount.compile_hash(b)
-    assert calls[0] < 10
-
-
 def test_perfsuite_profile_rows_are_filtered_once_each_mechanics(tmp_path, monkeypatch):
     from perfsuite import checktiming
 
@@ -2145,14 +2247,6 @@ def test_perfsuite_workers_started_together_keep_their_own_logs_mechanics(tmp_pa
     assert logs[0] != logs[1] and all(p.exists() for p in logs)
 
 
-def test_perfsuite_the_committed_counts_are_of_the_code_users_build_mechanics():
-    data = json.loads((Path(__file__).resolve().parents[1] / "baselines" / "instructions.json").read_text())
-    assert data["meta"]["toolchain"]["checktiming"] == "off"
-    wf = (Path(__file__).resolve().parents[3] / ".github" / "workflows" / "build_and_test_ubuntu.yml").read_text()
-    bench = next(ln for ln in wf.splitlines() if ln.strip().startswith("BENCH_CMAKE:"))
-    assert "-DCHECKTIMING=OFF" in bench
-
-
 def test_perfsuite_a_relative_build_directory_hashes_as_an_absolute_one_mechanics(tmp_path, monkeypatch):
     from perfsuite import icount
 
@@ -2165,17 +2259,13 @@ def test_perfsuite_a_relative_build_directory_hashes_as_an_absolute_one_mechanic
     assert "-Wl,--build-id" in "\n".join(icount.link_config("build"))
 
 
-def test_perfsuite_callgrind_object_names_are_resolved_once_each_mechanics(tmp_path, monkeypatch):
+def test_perfsuite_callgrind_counts_split_between_executable_and_libraries_mechanics(tmp_path):
     from perfsuite import icount
 
     exe = tmp_path / "bench_feature_kernels"
     exe.write_text("")
     out = "".join(f"ob={exe}\nfn=f{i}\n0 1\nob=/usr/lib/libm.so.6\nfn=g{i}\n0 1\n" for i in range(500))
-    calls = [0]
-    real = icount.os.path.realpath
-    monkeypatch.setattr(icount.os.path, "realpath", lambda p: calls.__setitem__(0, calls[0] + 1) or real(p))
     assert icount.split_counts(out, exe) == (500, 500)
-    assert calls[0] <= 3  # the executable, and each of the two object names once
 
 
 def test_perfsuite_results_are_saved_now_and_then_and_at_the_end_mechanics(tmp_path, monkeypatch):

@@ -119,6 +119,9 @@ def label_weights(labels) -> np.ndarray:
     return 1.0 + ((lab * 2654435761) % 4093) / 4093.0
 
 
+ABS = "#abs"  # suffix of a digest sum's scale, see _digest
+
+
 def _digest(df) -> dict:
     """Per-feature summaries over all ROIs, for cross-mode checks.
 
@@ -126,7 +129,9 @@ def _digest(df) -> dict:
     ROI's value weighted by its label (label_weights): two readers that give the same values to
     different labels agree on the first and not the second. A column with NaN or infinite values
     also gets `<feature>#nonfinite`, their count, so NaN in one case against a number in another
-    shows up.
+    shows up. Each sum `<key>` comes with `<key>#abs`, the same sum over absolute values: the scale
+    the sum is compared at (runner.check_digests), which a sum of tiny values keeps tiny and a sum
+    that cancels to about 0 does not shrink.
     """
     out = {}
     skip = {"ROI_label", "t_index", "c_index", "phys_x", "phys_y", "phys_z"}
@@ -137,8 +142,10 @@ def _digest(df) -> dict:
         v = np.asarray(df[col], dtype=np.float64)
         finite = np.isfinite(v)
         out[col] = float(v[finite].sum())
+        out[f"{col}{ABS}"] = float(np.abs(v[finite]).sum())
         if w is not None:
             out[f"{col}#by_label"] = float((v[finite] * w[finite]).sum())
+            out[f"{col}#by_label{ABS}"] = float(np.abs(v[finite] * w[finite]).sum())
         if not finite.all():
             out[f"{col}#nonfinite"] = float((~finite).sum())
     return out

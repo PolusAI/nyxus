@@ -60,10 +60,12 @@ def problems(meta: dict, cases: list) -> list:
     bad = [c["id"] for c in cases if c.get("status") != "ok"]
     if bad:
         out.append(f"{len(bad)} cases are not ok, first {bad[0]}")
+    # git_dirty describes the checkout of the nyxus module that was timed (runner.provenance)
     if meta.get("git_dirty"):
-        out.append("the checkout had uncommitted changes")
+        out.append("the checkout of the timed nyxus had uncommitted changes")
     elif meta.get("git_dirty") is not False:
-        out.append("git could not tell whether the checkout had uncommitted changes")
+        out.append("git could not tell the state of the timed nyxus (it is not in a checkout, or git "
+                   f"could not read it): {meta.get('nyxus_module', 'module unknown')}")
     if not meta.get("host") or not meta.get("tier"):
         out.append("its meta names no host or tier")
     return out

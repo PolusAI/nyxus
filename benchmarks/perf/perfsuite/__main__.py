@@ -278,12 +278,14 @@ def cmd_report(args):
     d = json.loads(Path(args.results).read_text())
     m, cases = d["meta"], d["cases"]
     dirty = {True: " (dirty)", False: ""}.get(m.get("git_dirty"), " (dirty: unknown)")
-    print(f"# Nyxus perf: {m.get('tier')} tier, {m.get('git_sha', '?')}{dirty}\n")
+    print(f"# Nyxus perf: {m.get('tier')} tier, {m.get('git_sha') or 'commit unknown'}{dirty}\n")
+    print(f"nyxus {m.get('nyxus_version')} from `{m.get('nyxus_module')}`\n")
     print(f"{m.get('cpu')} · {m.get('physical_cpus')} cores · {m.get('ram_gb')} GB · "
-          f"{m.get('gpu', 'no GPU') if m.get('gpu_available') else 'no GPU'} · {m.get('os')} · nyxus {m.get('nyxus_version')}\n")
+          f"{m.get('gpu', 'no GPU') if m.get('gpu_available') else 'no GPU'} · {m.get('os')}\n")
     by = defaultdict(list)
     for c in cases:
-        by[c["suite"]].append(c)
+        if c.get("timed") is not False:  # cases run for their values only have no timing to show
+            by[c["suite"]].append(c)
     for suite in ("load", "groups", "gpu", "profile", "kernels"):
         rs = by.get(suite)
         if not rs:
