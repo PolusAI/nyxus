@@ -235,8 +235,8 @@ committed counts were made with (`apt-get update --snapshot 20261127T000000Z` li
 3.22.0-0ubuntu3, the versions in their `toolchain`; an apt pin brings every installed package to
 the snapshot's version), and the harness's Python packages from `requirements-ci.txt`, the
 complete set, installed with `--no-deps --require-hashes`. The `perf_toolchain_image.yml` workflow
-builds it and publishes it to the repository owner's GitHub Container Registry when its inputs
-change, so no CI run downloads a package. Updating the toolchain is a change to `SNAPSHOT` (or the
+builds it and publishes it to Docker Hub as `polusai/nyxus-perf-toolchain`, a public repository,
+when its inputs change, so no CI run downloads a package. Updating the toolchain is a change to `SNAPSHOT` (or the
 base image, or `requirements-ci.txt`), a publish, and the new digest in the job together with new
 counts. When the toolchain differs from the committed counts' all the same (they were made
 elsewhere, or the image moved without them), the job fails: such counts say nothing about the

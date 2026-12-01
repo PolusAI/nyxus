@@ -1,12 +1,13 @@
 name: Publish the perf-suite toolchain image
 
-# Builds benchmarks/perf/toolchain/Dockerfile and pushes it to the GitHub Container Registry of the
-# repository's owner, as ghcr.io/<owner>/nyxus-perf-toolchain:<SNAPSHOT>-<commit>-<run>, a tag no
-# other run reuses. It runs when the image's inputs change on main (a merge that adds or changes
-# them publishes), or by hand. The benchmark job of build_and_test_ubuntu.yml uses the image by
-# digest: after a publish, put the digest this job prints into that job's container line, with the
-# instruction counts the new image makes. A new package is private: make it public in the
-# package's settings, or the benchmark job cannot pull it.
+# Builds benchmarks/perf/toolchain/Dockerfile and pushes it to Docker Hub, next to the nyxus image
+# that publish_docker.yml pushes and with the same credentials, as
+# polusai/nyxus-perf-toolchain:<SNAPSHOT>-<commit>-<run>, a tag no other run reuses. The repository
+# is public, so the benchmark job and a local docker pull get the image without logging in. It runs
+# when the image's inputs change on main (a merge that adds or changes them publishes), or by hand,
+# and only in PolusAI/nyxus: a fork has no Docker Hub credentials. The benchmark job of
+# build_and_test_ubuntu.yml uses the image by digest: after a publish, put the digest this job
+# prints into that job's container line, with the instruction counts the new image makes.
 
 on:
   push:
@@ -19,11 +20,14 @@ on:
 
 permissions:
   contents: read
-  packages: write
+
+env:
+  DOCKER_IMAGE: polusai/nyxus-perf-toolchain
 
 jobs:
   publish:
     name: Build and publish the toolchain image
+    if: github.repository == 'PolusAI/nyxus'
     runs-on: ubuntu-24.04
     timeout-minutes: 120  # the snapshot service has served at under 100 kB/s
     steps:
@@ -31,20 +35,18 @@ jobs:
 
     - name: Name the image
       id: name
-      # registry paths are lower case; the tag is the Dockerfile's SNAPSHOT, the commit built and
-      # this run, so a second run on the same commit does not overwrite the first's image
+      # the tag is the Dockerfile's SNAPSHOT, the commit built and this run, so a second run on the
+      # same commit does not overwrite the first's image
       run: |
         snapshot=$(sed -n 's/^ARG SNAPSHOT=//p' benchmarks/perf/toolchain/Dockerfile)
         test -n "$snapshot"
-        echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/nyxus-perf-toolchain" >> "$GITHUB_OUTPUT"
         echo "tag=$snapshot-${GITHUB_SHA::8}-$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
 
-    # pinned by commit, as in publish_docker.yml, since this job can write packages
+    # pinned by commit, as in publish_docker.yml, since this job can push images
     - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
       with:
-        registry: ghcr.io
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
+        username: ${{ secrets.DOCKER_USERNAME }}
+        password: ${{ secrets.DOCKER_TOKEN }}
 
     - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
       id: push
@@ -52,12 +54,12 @@ jobs:
         context: benchmarks/perf
         file: benchmarks/perf/toolchain/Dockerfile
         push: true
-        tags: ${{ steps.name.outputs.image }}:${{ steps.name.outputs.tag }}
+        tags: ${{ env.DOCKER_IMAGE }}:${{ steps.name.outputs.tag }}
         labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
 
     - name: Print the digest for the benchmark job
       env:
-        REF: ${{ steps.name.outputs.image }}@${{ steps.push.outputs.digest }}
+        REF: ${{ env.DOCKER_IMAGE }}@${{ steps.push.outputs.digest }}
       run: |
         echo "container: $REF"
         echo "Benchmark job container: \`$REF\`" >> "$GITHUB_STEP_SUMMARY"
