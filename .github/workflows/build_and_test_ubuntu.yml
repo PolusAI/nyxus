@@ -72,11 +72,19 @@ jobs:
     # benchmarks/perf/toolchain/Dockerfile (the Ubuntu packages as they stood at its SNAPSHOT, the
     # Python packages from requirements-ci.txt), published by perf_toolchain_image.yml. No package is
     # installed here. A toolchain update publishes a new image and moves this digest together with
-    # new counts. Inside the container, paths come from $GITHUB_WORKSPACE: the
-    # ${{ github.workspace }} expression gives the host's path, which the container does not have.
+    # new counts. The package is private and linked to this repository, so the job pulls it with its
+    # own token, which needs packages: read. Inside the container, paths come from $GITHUB_WORKSPACE:
+    # the ${{ github.workspace }} expression gives the host's path, which the container does not have.
     runs-on: ubuntu-24.04
     timeout-minutes: 60  # the builds and the count take a few minutes; a hung valgrind run ends here
-    container: ghcr.io/darkclad/nyxus-perf-toolchain@sha256:e907237adcd7e634484d5026b1267915a52d47b77eca39295190ca68158a451c
+    permissions:
+      contents: read
+      packages: read
+    container:
+      image: ghcr.io/polusai/nyxus-perf-toolchain@sha256:21408dcf3a6137c639056efa97e6d856675a84a0271c6dc2a3d6414ec3e332b9
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
     defaults:
       run:
         shell: bash
