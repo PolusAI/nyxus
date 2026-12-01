@@ -71,14 +71,14 @@
    "value": 1897.8382608695651
   },
   "kernels/glszm/side256": {
-   "instructions": 459485998,
-   "library_instructions": 2915648,
-   "value": 19312.58451838879
+   "instructions": 472672152,
+   "library_instructions": 2953843,
+   "value": 19142.049996454152
   },
   "kernels/glszm/side64": {
-   "instructions": 26592093,
-   "library_instructions": 216240,
-   "value": 1457.7134146341464
+   "instructions": 27349493,
+   "library_instructions": 227206,
+   "value": 1454.3166240409207
   },
   "kernels/imoments/side256": {
    "instructions": 208524214,
