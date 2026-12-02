@@ -40,11 +40,11 @@ Definitions, formulas and settings: :doc:`/Math/f_pixel_intensity`.
      - Coefficient of variation: the unbiased (n-1) standard deviation of the ROI's pixel intensities divided by their mean; 0 when the mean is 0.
      - vetted: MATLAB
    * - ``COVERED_IMAGE_INTENSITY_RANGE``
-     - Ratio of the ROI's intensity range (MAX minus MIN) to the intensity range of the pixels of all ROIs in the image; pixels outside every ROI are not used.
-     - vetted: MATLAB
+     - Ratio of the ROI's intensity range (MAX minus MIN) to the intensity range of every pixel of the image, inside a ROI or not.
+     - vetted: analytic, MATLAB
    * - ``ENERGY``
      - Sum of the squared pixel intensities of the ROI.
-     - vetted: IBSI, MATLAB, PyRadiomics
+     - vetted: analytic, IBSI, MATLAB, PyRadiomics
    * - ``ENTROPY``
      - Shannon entropy (base 2) of the ROI's intensity histogram, binned into \|``--coarseGrayDepth``\| equal-width bins (default 64) spanning the ROI's minimum to maximum intensity.
      - vetted: PyRadiomics
@@ -119,7 +119,7 @@ Definitions, formulas and settings: :doc:`/Math/f_pixel_intensity`.
      - vetted: analytic, IBSI, PyRadiomics
    * - ``ROOT_MEAN_SQUARED``
      - Root mean square of the ROI's pixel intensities: the square root of ENERGY divided by the pixel count.
-     - vetted: IBSI, MATLAB, PyRadiomics
+     - vetted: analytic, IBSI, MATLAB, PyRadiomics
    * - ``SKEWNESS``
      - Skewness of the ROI's pixel intensities: the population third standardized moment; 0 for ROIs with fewer than 4 pixels or a single intensity.
      - vetted: IBSI, MATLAB, PyRadiomics
@@ -2139,11 +2139,11 @@ Definitions, formulas and settings: :doc:`/Math/f_intensity_3d`.
      - Coefficient of variation: the unbiased (n-1) standard deviation of the ROI's voxel intensities divided by their mean; 0 when the mean is 0.
      - vetted: MATLAB
    * - ``3COVERED_IMAGE_INTENSITY_RANGE``
-     - Ratio of the ROI's intensity range (3MAX minus 3MIN) to the intensity range of the voxels of all ROIs in the volume; voxels outside every ROI are not used.
-     - regression
+     - Ratio of the ROI's intensity range (3MAX minus 3MIN) to the intensity range of every voxel of the volume, inside a ROI or not.
+     - vetted: analytic
    * - ``3ENERGY``
      - Sum of the squared voxel intensities of the ROI.
-     - vetted: PyRadiomics
+     - vetted: analytic, PyRadiomics
    * - ``3ENTROPY``
      - Shannon entropy (base 2) of the ROI's intensity histogram, binned into \|``--coarseGrayDepth``\| equal-width bins (default 64) spanning the ROI's minimum to maximum intensity.
      - vetted: PyRadiomics
@@ -2218,7 +2218,7 @@ Definitions, formulas and settings: :doc:`/Math/f_intensity_3d`.
      - vetted: analytic, PyRadiomics
    * - ``3ROOT_MEAN_SQUARED``
      - Root mean square of the ROI's voxel intensities: the square root of 3ENERGY divided by the voxel count.
-     - vetted: MATLAB, PyRadiomics
+     - vetted: analytic, MATLAB, PyRadiomics
    * - ``3SKEWNESS``
      - Skewness of the ROI's voxel intensities: the population third standardized moment; 0 for ROIs with fewer than 4 voxels or a single intensity.
      - vetted: MATLAB, PyRadiomics

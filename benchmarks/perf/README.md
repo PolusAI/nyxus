@@ -26,10 +26,10 @@ they are left out of any pair with an out-of-core side. The
 first-order central moments (`CENTRAL_MOMENT_01`, `_10`, `IMOM_CM_01`, `_10`) are 0 by definition,
 and what Nyxus computes for them is rounding that differs with the order the pixels arrive in, so
 only their NaN and infinite counts are compared. Differences the
-Nyxus docs state are left out: `COVERED_IMAGE_INTENSITY_RANGE` for numpy arrays, and the central,
-normalized, Hu and weighted moment columns on the GPU (`docs/source/gpu.rst`). The `gpu` suite
-leaves out GPU Gabor, which the Python package cannot run on the GPU (the `profile` suite's CLI GPU
-pass times it), and times GPU erosion together with the shape moments, without which it returns 0.
+Nyxus docs state are left out: the central, normalized, Hu and weighted moment columns on the GPU
+(`docs/source/gpu.rst`). The `gpu` suite leaves out GPU Gabor, which the Python package cannot run
+on the GPU (the `profile` suite's CLI GPU pass times it), and times GPU erosion together with the
+shape moments, without which it returns 0.
 
 ## Layers
 

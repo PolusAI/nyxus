@@ -29,7 +29,7 @@ image_quality = "2D features computed on each ROI's bounding box with pixels out
 
 [intensity]
 COV = "Coefficient of variation: the unbiased (n-1) standard deviation of the ROI's pixel intensities divided by their mean; 0 when the mean is 0."
-COVERED_IMAGE_INTENSITY_RANGE = "Ratio of the ROI's intensity range (MAX minus MIN) to the intensity range of the pixels of all ROIs in the image; pixels outside every ROI are not used."
+COVERED_IMAGE_INTENSITY_RANGE = "Ratio of the ROI's intensity range (MAX minus MIN) to the intensity range of every pixel of the image, inside a ROI or not."
 ENERGY = "Sum of the squared pixel intensities of the ROI."
 ENTROPY = "Shannon entropy (base 2) of the ROI's intensity histogram, binned into |--coarseGrayDepth| equal-width bins (default 64) spanning the ROI's minimum to maximum intensity."
 EXCESS_KURTOSIS = "Excess kurtosis of the ROI's pixel intensities: the population fourth standardized moment minus 3; 0 for ROIs with fewer than 5 pixels or a single intensity."
@@ -629,7 +629,7 @@ RADIAL_CV = "Multi-column feature RADIAL_CV_0 to RADIAL_CV_7: for each of the 8 
 
 [intensity_3d]
 3COV = "Coefficient of variation: the unbiased (n-1) standard deviation of the ROI's voxel intensities divided by their mean; 0 when the mean is 0."
-3COVERED_IMAGE_INTENSITY_RANGE = "Ratio of the ROI's intensity range (3MAX minus 3MIN) to the intensity range of the voxels of all ROIs in the volume; voxels outside every ROI are not used."
+3COVERED_IMAGE_INTENSITY_RANGE = "Ratio of the ROI's intensity range (3MAX minus 3MIN) to the intensity range of every voxel of the volume, inside a ROI or not."
 3ENERGY = "Sum of the squared voxel intensities of the ROI."
 3ENTROPY = "Shannon entropy (base 2) of the ROI's intensity histogram, binned into |--coarseGrayDepth| equal-width bins (default 64) spanning the ROI's minimum to maximum intensity."
 3EXCESS_KURTOSIS = "Excess kurtosis of the ROI's voxel intensities: the population fourth standardized moment minus 3; 0 for ROIs with fewer than 5 voxels or a single intensity."

@@ -482,8 +482,8 @@ A ROI whose pixels all have one intensity is the most common case:
      - 3D
    * - Intensity (:doc:`2D <Math/f_pixel_intensity>`, :doc:`3D <Math/f_intensity_3d>`)
      - Defined: the location features return the intensity, the dispersions 0 (``ENTROPY`` about
-       :math:`-3 \times 10^{-16}`), ``UNIFORMITY`` 1; ``COVERED_IMAGE_INTENSITY_RANGE`` is the
-       substitute when the image holds only this ROI
+       :math:`-3 \times 10^{-16}`), ``UNIFORMITY`` 1; ``COVERED_IMAGE_INTENSITY_RANGE`` is 0, or 1
+       when the whole image holds that one intensity
      - The same, with ``3ENTROPY`` and ``3COVERED_IMAGE_INTENSITY_RANGE``
    * - :doc:`Intensity histogram <Math/f_intensity_histogram>`
      - Every ``IH_*`` feature returns the substitute
