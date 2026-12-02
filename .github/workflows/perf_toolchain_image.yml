@@ -5,8 +5,8 @@ name: Publish the perf-suite toolchain image
 # other run reuses. It runs when the image's inputs change on main (a merge that adds or changes
 # them publishes), or by hand. The benchmark job of build_and_test_ubuntu.yml uses the image by
 # digest: after a publish, put the digest this job prints into that job's container line, with the
-# instruction counts the new image makes. A new package is private: make it public in the
-# package's settings, or the benchmark job cannot pull it.
+# instruction counts the new image makes. The package is private and linked to this repository;
+# the benchmark job pulls it with the repository's token.
 
 on:
   push:
