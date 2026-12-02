@@ -7,6 +7,7 @@ tree. `--check` runs the acceptance checks against `oracle_coverage.csv`. The co
 checks live in scanlib.py; `report_features.py` joins the scan into `report_output.csv`. This file is
 the family's declaration.
 """
+import os
 import sys
 
 import scanlib
@@ -16,6 +17,8 @@ SOURCES = [
     "test_3d_firstorder_matlab.h",
     "test_3d_firstorder_pyradiomics.h",
     "test_3d_firstorder_regression.h",
+    "test_3d_firstorder_mechanics.h",
+    os.path.join("python", "test_3d_firstorder_analytic.py"),
 ]
 
 MATLAB = "MATLAB R2026a "
@@ -23,8 +26,9 @@ MATLAB_PCTL = MATLAB + "prctile inclusive"
 
 NOTE = {
     "3COV": MATLAB + "std/mean",
-    "3COVERED_IMAGE_INTENSITY_RANGE": "Nyxus-specific slide/ROI ratio; snapshot only",
-    "3ENERGY": "native PyRadiomics Energy",
+    "3COVERED_IMAGE_INTENSITY_RANGE": "Nyxus-specific slide/ROI ratio; analytic closed form on fractional "
+                                      "volumes, and a snapshot on the ut phantom",
+    "3ENERGY": "native PyRadiomics Energy; analytic closed form above 65535",
     "3ENTROPY": "native PyRadiomics Entropy at binCount=20",
     "3EXCESS_KURTOSIS": MATLAB + "kurtosis-3",
     "3HYPERFLATNESS": MATLAB + "sixth central moment standardized by std",
@@ -52,7 +56,7 @@ NOTE = {
     "3ROBUST_MEAN": "MATLAB trimmean semantics differ from Nyxus P10/P90-threshold selection",
     "3ROBUST_MEAN_ABSOLUTE_DEVIATION": "native PyRadiomics RobustMeanAbsoluteDeviation; analytic "
                                        "closed form",
-    "3ROOT_MEAN_SQUARED": "native RMS in both tools",
+    "3ROOT_MEAN_SQUARED": "native RMS in both tools; analytic closed form above 65535",
     "3SKEWNESS": "native skewness in both tools",
     "3STANDARD_DEVIATION": MATLAB + "std with N-1 normalization",
     "3STANDARD_DEVIATION_BIASED": MATLAB + "std with N normalization",

@@ -15,6 +15,7 @@
 // scanned slide, so the values are reported as they are.
 
 #include "../src/nyx/featureset.h"
+#include "test_2d_firstorder_common.h"
 #include "test_3d_firstorder_common.h"
 
 static std::vector<std::vector<double>> firstorder_3d_analytic_values (const std::vector<PixIntens>& values)
@@ -69,4 +70,53 @@ void test_3d_firstorder_percentiles_repeated_analytic()
 	EXPECT_NEAR (v[(int)Feature3D::INTERQUARTILE_RANGE][0], 1.0, 1e-12);
 	EXPECT_NEAR (v[(int)Feature3D::QCOD][0], 1. / 11., 1e-12);
 	EXPECT_NEAR (v[(int)Feature3D::ROBUST_MEAN_ABSOLUTE_DEVIATION][0], 0.0, 1e-12);
+}
+
+// 3ENERGY is the sum of the squared grey levels and 3ROOT_MEAN_SQUARED the root of their mean, in RAM
+// and out of core. The squares of levels above 65535 exceed 32 bits, so each is asserted exactly
+// against the sum taken in double. The 16-bit ROI is the negative case: every square fits in 32 bits.
+static void assert_3d_energy_exact (const std::vector<PixIntens>& values)
+{
+	double energy = 0;
+	for (auto x : values)
+		energy += double(x) * double(x);
+	const double rms = std::sqrt (energy / double(values.size()));
+
+	Dataset ds;
+	auto [in_ram, ooc] = firstorder_3d_both_paths (values, ds, -1);
+	for (const auto* v : { &in_ram, &ooc })
+	{
+		EXPECT_EQ ((*v)[(int)Feature3D::ENERGY][0], energy);
+		EXPECT_NEAR ((*v)[(int)Feature3D::ROOT_MEAN_SQUARED][0], rms, 1e-12 * rms);
+	}
+}
+
+void test_3d_firstorder_energy_wide_analytic()
+{
+	assert_3d_energy_exact ({ 100000, 70000, 65536, 3, 3000000 });
+}
+
+void test_3d_firstorder_energy_16bit_analytic()
+{
+	assert_3d_energy_exact ({ 65535, 40000, 3, 1 });
+}
+
+// 3COVERED_IMAGE_INTENSITY_RANGE is the ROI's grey-level range over the volume's, both taken on the
+// map the loader stored the volume with (see covered_range_offset_slide and
+// covered_range_quantized_slide). A ROI from level 0 to 101 spans the whole offset-mapped volume and
+// covers it exactly once. One stored at levels 0 and 10000 of the quantized volume, the ends of the
+// map's span over the mask, covers half of the volume, whose ends lie at -5000 and 15000.
+void test_3d_firstorder_covered_range_analytic()
+{
+	Dataset ds;
+	ds.dataset_props.push_back (covered_range_offset_slide());
+	ds.dataset_props.push_back (covered_range_quantized_slide());
+
+	auto [ram_whole, ooc_whole] = firstorder_3d_both_paths ({ 0, 50, 101 }, ds, 0);
+	EXPECT_DOUBLE_EQ (ram_whole[(int)Feature3D::COVERED_IMAGE_INTENSITY_RANGE][0], 1.0);
+	EXPECT_DOUBLE_EQ (ooc_whole[(int)Feature3D::COVERED_IMAGE_INTENSITY_RANGE][0], 1.0);
+
+	auto [ram_half, ooc_half] = firstorder_3d_both_paths ({ 0, 5000, 10000 }, ds, 1);
+	EXPECT_DOUBLE_EQ (ram_half[(int)Feature3D::COVERED_IMAGE_INTENSITY_RANGE][0], 0.5);
+	EXPECT_DOUBLE_EQ (ooc_half[(int)Feature3D::COVERED_IMAGE_INTENSITY_RANGE][0], 0.5);
 }

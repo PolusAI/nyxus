@@ -377,7 +377,7 @@ void test_hu_domain_map_constant_negative_float_analytic()
 // below the minimum. Left there they reach the recorded offset, and the intensity families
 // add that offset back: MIN, MAX and MEAN come out as DBL_MAX, which is finite, so the
 // output sanitizer passes 1.797e308 straight into the dataframe. They also reach
-// COVERED_IMAGE_INTENSITY_RANGE's divisor, which becomes -Inf, and to_grey_level() in both
+// COVERED_IMAGE_INTENSITY_RANGE's divisor through the all-pixel pair, and to_grey_level() in both
 // whole-slide workflows, which sets the vROI's grey range for every family -- benign where
 // the recorded offset is the sentinel too and cancels, an undefined conversion of DBL_MAX
 // where it is not (--preserve-hu leaves the offset at 0, the sentinel not being negative).
@@ -389,11 +389,13 @@ void test_hu_scanned_range_degenerate_slide_settles_analytic()
     Nyxus::record_scanned_intensity_range (p,
         (std::numeric_limits<double>::max)(),       // slide_I_min, never assigned
         (std::numeric_limits<double>::lowest)(),    // slide_I_max, never assigned
-        (std::numeric_limits<double>::max)());      // allpix_I_min, never assigned
+        (std::numeric_limits<double>::max)(),       // allpix_I_min, never assigned
+        (std::numeric_limits<double>::lowest)());   // allpix_I_max, never assigned
 
     EXPECT_DOUBLE_EQ(p.min_preroi_inten, 0.0);
     EXPECT_DOUBLE_EQ(p.max_preroi_inten, 0.0);
     EXPECT_DOUBLE_EQ(p.min_allpix_inten, 0.0);
+    EXPECT_DOUBLE_EQ(p.max_allpix_inten, 0.0);
 
     // and the map that comes out of it is the identity, so nothing is added back on the way out
     FpImageOptions fpo;
@@ -405,26 +407,28 @@ void test_hu_scanned_range_degenerate_slide_settles_analytic()
 }
 
 // A measured range passes through untouched -- the guard tests for max below min, which a
-// real scan cannot produce. The all-pixel minimum is measured off the whole buffer rather
-// than off the mask, so it survives an empty mask on its own and is settled separately:
+// real scan cannot produce. The all-pixel extrema are measured off the whole buffer rather
+// than off the mask, so they survive an empty mask on their own and are settled separately:
 // here the mask covered nothing while the buffer held a CT air value, and that value is what
 // the load-time offset has to be derived from.
 void test_hu_scanned_range_passthrough_analytic()
 {
     SlideProps p ("ct.nii", "");
-    Nyxus::record_scanned_intensity_range (p, -1024.0, 3071.0, -1024.0);
+    Nyxus::record_scanned_intensity_range (p, -1024.0, 3071.0, -1024.0, 3071.0);
     EXPECT_DOUBLE_EQ(p.min_preroi_inten, -1024.0);
     EXPECT_DOUBLE_EQ(p.max_preroi_inten, 3071.0);
     EXPECT_DOUBLE_EQ(p.min_allpix_inten, -1024.0);
+    EXPECT_DOUBLE_EQ(p.max_allpix_inten, 3071.0);
 
     SlideProps q ("emptymask.nii", "");
     Nyxus::record_scanned_intensity_range (q,
         (std::numeric_limits<double>::max)(),       // no masked voxel reached the extrema
         (std::numeric_limits<double>::lowest)(),
-        -1024.0);                                   // but every voxel reached this one
+        -1024.0, 40.0);                             // but every voxel reached these
     EXPECT_DOUBLE_EQ(q.min_preroi_inten, 0.0);
     EXPECT_DOUBLE_EQ(q.max_preroi_inten, 0.0);
     EXPECT_DOUBLE_EQ(q.min_allpix_inten, -1024.0);
+    EXPECT_DOUBLE_EQ(q.max_allpix_inten, 40.0);
 }
 
 // The one narrowing every load-time map now shares. Converting a double to an unsigned integer

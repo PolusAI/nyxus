@@ -50,11 +50,10 @@ mask.
 - **Units:** the features are reported in the image's own units when the image is read from a
   file; see :ref:`intensity-units`. Location features (minimum, maximum, mean, median, mode,
   percentiles, robust mean, integrated intensity, energy, root mean square) go through the whole
-  intensity map, spread features and ``COVERED_IMAGE_INTENSITY_RANGE`` through its slope,
-  variances through the square of its slope, and the ratios ``COV``, ``QCOD`` and
-  ``UNIFORMITY_PIU`` are recomputed from the mapped parts.
-  Skewness, the kurtoses, the 5th and 6th moments, entropy, uniformity and the histogram do not
-  change under the map.
+  intensity map, spread features through its slope, variances through the square of its slope,
+  and the ratios ``COV``, ``QCOD`` and ``UNIFORMITY_PIU`` are recomputed from the mapped parts.
+  Skewness, the kurtoses, the 5th and 6th moments, entropy, uniformity, the histogram and
+  ``COVERED_IMAGE_INTENSITY_RANGE`` do not change under the map.
 - **In-memory arrays:** ``Nyxus.featurize`` records no map. The features are in the grey levels
   Nyxus stores, which equal the input when it holds non-negative integers. An array with negative
   values is shifted up by its minimum, and fractions are truncated.
@@ -246,20 +245,25 @@ Covered image intensity range
 :Code: ``COVERED_IMAGE_INTENSITY_RANGE``
 :Range: :math:`[0, 1]`, dimensionless
 
-The ROI's intensity range as a fraction of the intensity range of all ROIs in the image.
+The ROI's intensity range as a fraction of the intensity range of the whole image.
 
 .. math::
 
    \mathrm{COVERED\_IMAGE\_INTENSITY\_RANGE} = \frac{X_{\max} - X_{\min}}{I_{\max} - I_{\min}}
 
-:math:`I_{\min}` and :math:`I_{\max}` are the smallest and largest intensity of the pixels that
-belong to any ROI of the image. Pixels outside every ROI are not used.
+:math:`I_{\min}` and :math:`I_{\max}` are the smallest and largest intensity of every pixel of the
+image, inside a ROI or not, so a ROI that spans the image's whole range gives 1, as on the worked
+example, whose mask covers the image. On the worked example, the 3x3 centre alone holds 1 to 3 of
+the image's 1 to 5 and gives 0.5. In-memory arrays (``Nyxus.featurize``) are measured the same way.
 
-**Possible issues.** For in-memory arrays (``Nyxus.featurize``) no image range is recorded; the
-division is by 0 and the output is the substitute, 0 in pandas, as on the worked example, and
-``-0.0`` in Arrow and Parquet files. When every ROI pixel of the image has one intensity, the
-division is 0/0 and the output is the ``--noval`` substitute, 0 by default (``-0.0`` in Arrow and
-Parquet files; see :ref:`conventions-missing`).
+Both ranges are taken on the grey levels Nyxus stores, so the value is a ratio of two counts of grey
+levels and does not change under the intensity map. A ROI that spans the image's range gives exactly
+1 also when the map has rounded or quantized fractional intensities. The exception is a range set
+with ``--fpimgmin`` and ``--fpimgmax`` narrower than the image: a ROI's intensities are clamped to that
+range and the image's are not, so a ROI reaching past it reads below 1.
+
+**Possible issues.** An image of a single intensity has no range to divide by; its ROIs cover all of
+it and give 1.
 
 
 .. _feature-energy:
@@ -280,10 +284,9 @@ The sum of the squared intensities. It grows with both the brightness and the si
 map :math:`x = o + s\,u` from stored grey levels :math:`u`, energy is
 :math:`N_v o^2 + 2 o s \sum u + s^2 \sum u^2`, so it depends on the offset of the map.
 
-**Possible issues.** Each pixel's square is formed as a 32-bit unsigned integer before it is
-summed, a known defect (`#490 <https://github.com/PolusAI/nyxus/issues/490>`__), so a stored grey level above 65535 wraps modulo :math:`2^{32}`. Multiplying the worked
-example by 20000 gives 5.415 × 10\ :sup:`10` where the sum of squares is 9.28 × 10\ :sup:`10`.
-Images of 8- and 16-bit integers are not affected.
+Each pixel's square is taken in double precision, so grey levels above 65535 do not wrap; the sum is
+exact while it stays below 2\ :sup:`53`. The worked example multiplied by 20000 gives
+9.28 × 10\ :sup:`10`.
 
 
 .. _feature-entropy:
@@ -664,9 +667,7 @@ Root mean square
 
    \mathrm{ROOT\_MEAN\_SQUARED} = \sqrt{\frac{1}{N_v}\sum_k x_k^2}
 
-It inherits the wrap-around of ``ENERGY`` for grey levels above 65535, a known defect
-(`#490 <https://github.com/PolusAI/nyxus/issues/490>`__): 46538 instead of 60926 for
-the worked example times 20000.
+60926 for the worked example times 20000.
 
 
 .. _feature-skewness:
@@ -844,16 +845,10 @@ Constant ROI
    (`#489 <https://github.com/PolusAI/nyxus/issues/489>`__). Request it with ``*ALL_INTENSITY*``
    or any other intensity feature, or use ``*ALL*``.
 
-Covered range of in-memory images
-   ``COVERED_IMAGE_INTENSITY_RANGE`` is not computed for arrays passed to ``Nyxus.featurize``: it
-   is 0 in pandas and ``-0.0`` in Arrow and Parquet files. Write the image to a file to get it.
-
-Grey levels above 65535
-   ``ENERGY`` and ``ROOT_MEAN_SQUARED`` square each pixel as a 32-bit unsigned integer, a known
-   defect (`#490 <https://github.com/PolusAI/nyxus/issues/490>`__), which
-   wraps for grey levels above 65535 (32-bit integer images, or floating-point images read with
-   ``--fpimgdr`` above 65535). The other features are computed in floating point and are not
-   affected.
+Covered range and the image's background
+   ``COVERED_IMAGE_INTENSITY_RANGE`` divides by the range of every pixel of the image, background
+   included, so a bright or dark pixel outside every ROI lowers it for all of them. Compare ROIs
+   only within one image, or across images whose backgrounds span the same range.
 
 In-memory arrays are not in the input's units
    ``Nyxus.featurize`` shifts an array with negative values up by its minimum and truncates
@@ -897,7 +892,11 @@ The test suite checks the intensity features against three references and a clos
   ``ROBUST_MEAN_ABSOLUTE_DEVIATION``, ``ROOT_MEAN_SQUARED`` and ``SKEWNESS``.
 - **The closed form** of the linear percentile rule, worked by hand on two small sample sets,
   for the six percentiles, ``INTERQUARTILE_RANGE``, ``QCOD`` and
-  ``ROBUST_MEAN_ABSOLUTE_DEVIATION``, to an absolute 10\ :sup:`-12`.
+  ``ROBUST_MEAN_ABSOLUTE_DEVIATION``, to an absolute 10\ :sup:`-12`. Also the closed forms of
+  ``COVERED_IMAGE_INTENSITY_RANGE``, on fractional images whose range is set by pixels outside the
+  ROI, read with and without ``--preserve-hu`` and as in-memory arrays, to an absolute
+  10\ :sup:`-12`, and of ``ENERGY`` (exactly) and ``ROOT_MEAN_SQUARED`` on grey levels above
+  65535, in memory and out of core.
 
 ``HISTOGRAM`` is checked against hand-computed bin counts to a relative 10\ :sup:`-4`.
 ``MEDIAN_ABSOLUTE_DEVIATION`` and ``ROBUST_MEAN`` are regression-only: MATLAB's ``mad`` and

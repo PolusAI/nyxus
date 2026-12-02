@@ -168,9 +168,6 @@ class TestNyxus():
             montage_not_equal = []
             
             for col in directory_columns:
-                if col == 'COVERED_IMAGE_INTENSITY_RANGE':
-                    continue    # skip this feature as it's being calculated differently in montage scenarios
-
                 directory_list = directory_features[col].tolist()
                 montage_list = montage_features[col].tolist()
                 

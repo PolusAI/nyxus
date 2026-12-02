@@ -140,7 +140,7 @@ NGTDM_STRENGTH = { name = "Strength", ibsi = "1X9X", example = 1.373 }
 
 [intensity]
 COV = { name = "Coefficient of variation", ibsi = "7TET", example = 0.4374 }
-COVERED_IMAGE_INTENSITY_RANGE = { name = "Covered image intensity range", ibsi = "", example = 0.0 }
+COVERED_IMAGE_INTENSITY_RANGE = { name = "Covered image intensity range", ibsi = "", example = 1.0 }
 ENERGY = { name = "Energy", ibsi = "N8CA", example = 232.0 }
 ENTROPY = { name = "Entropy", ibsi = "", example = 2.182 }
 EXCESS_KURTOSIS = { name = "Excess kurtosis", ibsi = "IPH6", example = -0.6667 }
@@ -591,7 +591,7 @@ EROSIONS_2_VANISH_COMPLEMENT = { name = "Erosions to vanish, complement (not com
 
 [intensity_3d]
 3COV = { name = "Coefficient of variation", ibsi = "7TET", example = 0.2821 }
-3COVERED_IMAGE_INTENSITY_RANGE = { name = "Covered image intensity range", ibsi = "", example = 1.0 }
+3COVERED_IMAGE_INTENSITY_RANGE = { name = "Covered image intensity range", ibsi = "", example = 0.666667 }
 3ENERGY = { name = "Energy", ibsi = "N8CA", example = 423.0 }
 3ENTROPY = { name = "Entropy", ibsi = "", example = 2.158 }
 3EXCESS_KURTOSIS = { name = "Excess kurtosis", ibsi = "IPH6", example = -1.038 }

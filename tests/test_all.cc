@@ -28,6 +28,7 @@
 #include "test_2d_firstorder_regression.h"
 #include "test_2d_firstorder_matlab.h"
 #include "test_2d_firstorder_analytic.h"
+#include "test_2d_firstorder_mechanics.h"
 #include "test_2d_intensity_histogram_regression.h"
 #include "test_2d_intensity_degenerate_roi_mechanics.h"
 #include "test_3d_intensity_degenerate_roi_mechanics.h"
@@ -137,6 +138,7 @@
 #include "test_3d_firstorder_regression.h"
 #include "test_3d_firstorder_matlab.h"
 #include "test_3d_firstorder_analytic.h"
+#include "test_3d_firstorder_mechanics.h"
 #include "test_3d_glcm_pyradiomics.h"
 #include "test_3d_glcm_mirp.h"
 #include "test_3d_glcm_regression.h"
@@ -340,6 +342,26 @@ TEST(TEST_NYXUS, TEST_3D_FIRSTORDER_PERCENTILES_DISTINCT_ANALYTIC) {
 
 TEST(TEST_NYXUS, TEST_3D_FIRSTORDER_PERCENTILES_REPEATED_ANALYTIC) {
 	ASSERT_NO_THROW(test_3d_firstorder_percentiles_repeated_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_3D_FIRSTORDER_ENERGY_WIDE_ANALYTIC) {
+	ASSERT_NO_THROW(test_3d_firstorder_energy_wide_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_3D_FIRSTORDER_ENERGY_16BIT_ANALYTIC) {
+	ASSERT_NO_THROW(test_3d_firstorder_energy_16bit_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_3D_FIRSTORDER_COVERED_RANGE_ANALYTIC) {
+	ASSERT_NO_THROW(test_3d_firstorder_covered_range_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_3D_FIRSTORDER_COVERED_RANGE_NO_SLIDE_MECHANICS) {
+	ASSERT_NO_THROW(test_3d_firstorder_covered_range_no_slide_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_3D_FIRSTORDER_COVERED_RANGE_FLAT_SLIDE_MECHANICS) {
+	ASSERT_NO_THROW(test_3d_firstorder_covered_range_flat_slide_mechanics());
 }
 
 TEST(TEST_NYXUS, TEST_3D_FIRSTORDER_COVERED_IMAGE_INTENSITY_RANGE_REGRESSION) {
@@ -4250,6 +4272,53 @@ TEST(TEST_NYXUS, TEST_2D_FIRSTORDER_PERCENTILES_DISTINCT_ANALYTIC)
 TEST(TEST_NYXUS, TEST_2D_FIRSTORDER_PERCENTILES_REPEATED_ANALYTIC)
 {
 	ASSERT_NO_THROW(test_2d_firstorder_percentiles_repeated_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_2D_FIRSTORDER_ENERGY_WIDE_ANALYTIC)
+{
+	ASSERT_NO_THROW(test_2d_firstorder_energy_wide_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_2D_FIRSTORDER_ENERGY_16BIT_ANALYTIC)
+{
+	ASSERT_NO_THROW(test_2d_firstorder_energy_16bit_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_2D_FIRSTORDER_COVERED_RANGE_ANALYTIC)
+{
+	ASSERT_NO_THROW(test_2d_firstorder_covered_range_analytic());
+}
+
+//***** 2D first-order mechanics *****
+
+TEST(TEST_NYXUS, TEST_2D_FIRSTORDER_COVERED_RANGE_NO_SLIDE_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_firstorder_covered_range_no_slide_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_FIRSTORDER_COVERED_RANGE_FLAT_SLIDE_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_firstorder_covered_range_flat_slide_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_FIRSTORDER_COVERED_RANGE_NONFINITE_SAMPLE_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_firstorder_covered_range_nonfinite_sample_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_FIRSTORDER_COVERED_RANGE_SATURATED_SLIDE_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_firstorder_covered_range_saturated_slide_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_FIRSTORDER_COVERED_RANGE_QUANTIZED_FAR_PIXEL_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_firstorder_covered_range_quantized_far_pixel_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_FIRSTORDER_COVERED_RANGE_QUANTIZED_WIDE_MAP_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_firstorder_covered_range_quantized_wide_map_mechanics());
 }
 
 //***** 2D GLDM regression ***** 

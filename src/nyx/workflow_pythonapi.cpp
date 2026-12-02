@@ -108,6 +108,7 @@ namespace Nyxus
 		}
 
 		auto rI = intensity_images.unchecked<3>();
+		auto rL = label_images.unchecked<3>();
 		size_t n_pairs = rI.shape(0);
 
 		//****** prescan
@@ -127,6 +128,28 @@ namespace Nyxus
 			{
 				VERBOSLVL1(env.get_verbosity_level(), std::cout << "error prescanning pair " << p.fname_int << " and " << p.fname_seg << std::endl);
 				return {"error prescanning montage slide "+ std::to_string(i)};
+			}
+
+			// An array never passes through a tile loader's scan, so its ranges are measured here as
+			// the scan measures a file's: over the masked pixels, and over every pixel
+			{
+				double mask_lo = (std::numeric_limits<double>::max)(),
+					mask_hi = (std::numeric_limits<double>::lowest)(),
+					all_lo = mask_lo,
+					all_hi = mask_hi;
+				for (py::ssize_t y = 0; y < rI.shape(1); y++)
+					for (py::ssize_t x = 0; x < rI.shape(2); x++)
+					{
+						double v = rI(i, y, x);
+						all_lo = (std::min)(all_lo, v);
+						all_hi = (std::max)(all_hi, v);
+						if (rL(i, y, x))
+						{
+							mask_lo = (std::min)(mask_lo, v);
+							mask_hi = (std::max)(mask_hi, v);
+						}
+					}
+				record_scanned_intensity_range (p, mask_lo, mask_hi, all_lo, all_hi);
 			}
 			VERBOSLVL1(env.get_verbosity_level(), std::cout << "\t " << p.slide_w << " W x " << p.slide_h << " H\tmax ROI " << p.max_roi_w << " x " << p.max_roi_h << "\tmin-max I " << Nyxus::virguler_real(p.min_preroi_inten) << "-" << Nyxus::virguler_real(p.max_preroi_inten) << "\t" << p.lolvl_slide_descr << "\n");
 		}
