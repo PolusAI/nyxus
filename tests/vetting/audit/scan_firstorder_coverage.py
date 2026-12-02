@@ -18,6 +18,8 @@ SOURCES = [
     "test_2d_firstorder_matlab.h",
     "test_2d_firstorder_pyradiomics.h",
     "test_2d_firstorder_regression.h",
+    "test_2d_firstorder_mechanics.h",
+    os.path.join("python", "test_2d_firstorder_analytic.py"),
     os.path.join("python", "test_nyxus.py"),
     os.path.join("python", "test_2d_hu_ct_small_pydicom.py"),
     os.path.join("python", "test_2d_morphology_fraclac.py"),
@@ -27,9 +29,11 @@ SOURCES = [
 PERCENTILE = "pyradiomics agrees exactly: both sides take numpy's default linear percentiles"
 
 NOTE = {
-    "COVERED_IMAGE_INTENSITY_RANGE": "the ROI range as a fraction of the slide's dynamic range, so it "
-                                     "needs a slide-level fixture (slide_idx=0; min=0, max=65535)",
-    "ENERGY": "pyradiomics agrees exactly at the binCount=64 recipe; matlab is the vetting oracle",
+    "COVERED_IMAGE_INTENSITY_RANGE": "the ROI range as a fraction of the slide's range, so it needs a "
+                                     "slide-level fixture: 0..65535 for matlab, fractional slides on "
+                                     "each load-time map for the analytic closed form",
+    "ENERGY": "pyradiomics agrees exactly at the binCount=64 recipe; matlab is the vetting oracle; the "
+              "analytic closed form covers grey levels above 65535",
     "ENTROPY": "the regression drift guard runs at GREYDEPTH=20 and the pyradiomics oracle at "
                "GREYDEPTH=64: two recipes asserting one feature",
     "EXCESS_KURTOSIS": "asserted against IBSI by test_2d_firstorder_kurtosis_ibsi, whose name spells "

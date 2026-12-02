@@ -116,12 +116,18 @@ gaps = [round(100 * (b - a) / b) for a, b in ((m["COV"], cov_ibsi), (m["HYPERSKE
                                                (m["HYPERFLATNESS"], hf_ibsi))]
 assert gaps == [-2, 10, 12], gaps
 
-# Grey levels above 65535: each pixel's square wraps modulo 2^32 before it is summed
+# Grey levels above 65535: each pixel's square is taken in double precision, so ENERGY does not
+# wrap, and a sum this far below 2^53 is exact
 big = Nyxus(["*ALL_INTENSITY*"]).featurize(img * 20000, mask)
-# pins known defect https://github.com/PolusAI/nyxus/issues/490
-check(big, {"MEAN": 56000.0, "ENERGY": 5.4145e10, "ROOT_MEAN_SQUARED": 46538.28}, "x 20000")
 x = img.astype(float).ravel() * 20000
-assert math.isclose(x @ x, 9.28e10) and math.isclose(math.sqrt(x @ x / 25), 60926.18, rel_tol=1e-6)
+check(big, {"MEAN": 56000.0, "ENERGY": 9.28e10, "ROOT_MEAN_SQUARED": 60926.18}, "x 20000")
+assert big["ENERGY"][0] == x @ x and math.isclose(math.sqrt(x @ x / 25), 60926.18, rel_tol=1e-6)
+
+# Covered range: the ROI's range over the whole array's, pixels outside the mask included
+part = np.zeros_like(img)
+part[1:4, 1:4] = 1                        # the 3x3 centre holds 1 .. 3 of the image's 1 .. 5
+check(Nyxus(["COVERED_IMAGE_INTENSITY_RANGE"]).featurize(img, part),
+      {"COVERED_IMAGE_INTENSITY_RANGE": 0.5}, "3x3 centre")
 
 # UNIFORMITY_PIU of a ROI from -99 to -95 read from a file, in the image's own units
 import tifffile

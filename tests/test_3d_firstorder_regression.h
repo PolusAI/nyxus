@@ -7,9 +7,9 @@
 // Nyxus snapshots only: these values guard current behavior and establish no oracle vetting.
 static const ref_vals_map<double> firstorder_3d_regression_ref_vals
 {
-    // The ROI spans the same range the scan measures, [-1024, 2000], and ut_inten.nii holds whole
-    // values only, so numerator and denominator are the same difference and the ratio is one.
-    { "3COVERED_IMAGE_INTENSITY_RANGE", 1.0 },
+    // ROI 57 spans [0, 2000] of the volume's [-1024, 2000]. ut_inten.nii holds whole values only,
+    // so the offset map stores both ranges exactly and the ratio is 2000 / 3024.
+    { "3COVERED_IMAGE_INTENSITY_RANGE", 0.66137566137566139 },
     // MATLAB mad(x,1) takes the median absolute deviation; Nyxus takes the mean absolute
     // deviation about its median. Keep regression-only until the intended definition is resolved.
     { "3MEDIAN_ABSOLUTE_DEVIATION", 507.12380480410445 },

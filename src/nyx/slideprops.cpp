@@ -55,7 +55,8 @@ namespace Nyxus
 
 		double slide_I_max = (std::numeric_limits<double>::lowest)(),
 			slide_I_min = (std::numeric_limits<double>::max)(),
-			allpix_I_min = (std::numeric_limits<double>::max)();
+			allpix_I_min = (std::numeric_limits<double>::max)(),
+			allpix_I_max = (std::numeric_limits<double>::lowest)();
 
 		std::unordered_set<int> U;	// unique ROI mask labels
 		std::unordered_map <int, LR> R;	// ROI data
@@ -98,8 +99,9 @@ namespace Nyxus
 		p.slide_w = 2;
 		p.slide_h = 2;
 
-		// a montage never went through a tile loader, so no sample was ever measured
-		record_scanned_intensity_range (p, slide_I_min, slide_I_max, allpix_I_min);
+		// a montage never went through a tile loader, so this scan measured no sample; processMontage
+		// measures each array and records its masked and all-pixel ranges over these sentinels
+		record_scanned_intensity_range (p, slide_I_min, slide_I_max, allpix_I_min, allpix_I_max);
 
 		p.max_roi_area = maxArea;
 		p.n_rois = R.size();
@@ -141,7 +143,10 @@ namespace Nyxus
 			slide_I_min = (std::numeric_limits<double>::max)(),
 			// the minimum over EVERY pixel, mask or not: the load-time offset has to keep the
 			// whole buffer non-negative, not just the part a mask happens to cover
-			allpix_I_min = (std::numeric_limits<double>::max)();
+			allpix_I_min = (std::numeric_limits<double>::max)(),
+			// the maximum over every pixel, mask or not: with the minimum above, the range
+			// COVERED_IMAGE_INTENSITY_RANGE divides a ROI's range by
+			allpix_I_max = (std::numeric_limits<double>::lowest)();
 
 		std::unordered_set<int> U;	// unique ROI mask labels
 		std::unordered_map <int, LR> R;	// ROI data
@@ -177,8 +182,8 @@ namespace Nyxus
 				uint32_t prevMsk = 0;	// the label of the pixel to the left in the tile's row
 				walk_tile_pixels (row, col, tw, th, fullwidth, fullheight, [&](size_t i, size_t x, size_t y)
 				{
-					// the offset the loader will apply is driven by every pixel, so this runs
-					// before the mask filter below
+					// the offset the loader will apply, and the slide range COVERED_IMAGE_INTENSITY_RANGE
+					// divides by, are driven by every pixel, so this runs before the mask filter below
 					double dxequiv_I = ilo.get_cur_tile_dpequiv_pixel(i);
 
 					// A real-valued slide may hold a non-finite sample. It carries no intensity
@@ -188,7 +193,10 @@ namespace Nyxus
 					// loaders store a non-finite one as grey level 0.
 					bool finite_I = std::isfinite (dxequiv_I);
 					if (finite_I)
+					{
 						allpix_I_min = (std::min)(allpix_I_min, dxequiv_I);
+						allpix_I_max = (std::max)(allpix_I_max, dxequiv_I);
+					}
 
 					// Mask
 					uint32_t msk = 1; // wholeslide by default
@@ -300,7 +308,7 @@ namespace Nyxus
 		p.slide_w = fullwidth;
 		p.slide_h = fullheight;
 
-		record_scanned_intensity_range (p, slide_I_min, slide_I_max, allpix_I_min);
+		record_scanned_intensity_range (p, slide_I_min, slide_I_max, allpix_I_min, allpix_I_max);
 
 		p.max_roi_area = maxArea;
 		p.n_rois = R.size();
@@ -337,7 +345,10 @@ namespace Nyxus
 			slide_I_min = (std::numeric_limits<double>::max)(),
 			// the minimum over EVERY voxel, mask or not: the load-time offset has to keep the
 			// whole buffer non-negative, not just the part a mask happens to cover
-			allpix_I_min = (std::numeric_limits<double>::max)();
+			allpix_I_min = (std::numeric_limits<double>::max)(),
+			// the maximum over every voxel, mask or not: with the minimum above, the range
+			// 3COVERED_IMAGE_INTENSITY_RANGE divides a ROI's range by
+			allpix_I_max = (std::numeric_limits<double>::lowest)();
 
 		std::unordered_set<int> U;	// unique ROI mask labels
 		std::unordered_map <int, LR> R;	// ROI data
@@ -365,13 +376,16 @@ namespace Nyxus
 				ok = ilo.for_each_voxel (scan_c, scan_t,
 					[&](size_t x, size_t y, size_t z, double dxequiv_I, uint32_t msk)
 				{
-					// the offset the loader will apply is driven by every voxel, so this runs before
-					// the mask filter below
+					// the offset the loader will apply, and the volume range 3COVERED_IMAGE_INTENSITY_RANGE
+					// divides by, are driven by every voxel, so this runs before the mask filter below
 					// Non-finite voxels stay out of the extrema, as in the 2D scan above: one infinity
 					// would give the quantized map an infinite span and map every finite voxel to NaN.
 					bool finite_I = std::isfinite (dxequiv_I);
 					if (finite_I)
+					{
 						allpix_I_min = (std::min)(allpix_I_min, dxequiv_I);
+						allpix_I_max = (std::max)(allpix_I_max, dxequiv_I);
+					}
 
 					// Skip non-mask voxels
 					if (!msk)
@@ -456,7 +470,7 @@ namespace Nyxus
 		p.slide_h = fullH;
 		p.volume_d = fullD;
 
-		record_scanned_intensity_range (p, slide_I_min, slide_I_max, allpix_I_min);
+		record_scanned_intensity_range (p, slide_I_min, slide_I_max, allpix_I_min, allpix_I_max);
 
 		p.max_roi_area = maxArea;
 		p.n_rois = R.size();
@@ -544,27 +558,27 @@ namespace Nyxus
 		return true;
 	}
 
-	void record_scanned_intensity_range (SlideProps & p, double slide_I_min, double slide_I_max, double allpix_I_min)
+	void record_scanned_intensity_range (SlideProps & p, double slide_I_min, double slide_I_max, double allpix_I_min, double allpix_I_max)
 	{
 		// No finite sample reached the extrema, so neither was ever assigned and both still hold
 		// the sentinel they started from -- the one way the maximum can sit below the minimum. A
 		// flat zero range is what such a slide has, and it settles every consumer: the recorded
-		// map comes out as the identity, the forward map lands on grey level 0 (which is where
-		// the loaders put a non-finite sample), and the ROI range is divided by a zero rather
-		// than by an infinity.
+		// map comes out as the identity and the forward map lands on grey level 0 (which is where
+		// the loaders put a non-finite sample).
 		if (slide_I_max < slide_I_min)
 			slide_I_min = slide_I_max = 0.0;
 
-		// The all-pixel minimum is measured off the whole buffer rather than off the mask, so it
-		// survives an empty mask and is settled separately -- only a reduction that never ran can
-		// leave it on its sentinel, and zero is the right offset for a slide with no negative in
-		// it either way.
-		if (allpix_I_min == (std::numeric_limits<double>::max)())
-			allpix_I_min = 0.0;
+		// The all-pixel extrema are measured off the whole buffer rather than off the mask, so they
+		// survive an empty mask and are settled separately -- only a reduction that never ran can
+		// leave them on their sentinels, and zero is the right offset for a slide with no negative
+		// in it either way. A flat zero range is what COVERED_IMAGE_INTENSITY_RANGE then reads.
+		if (allpix_I_max < allpix_I_min)
+			allpix_I_min = allpix_I_max = 0.0;
 
 		p.max_preroi_inten = slide_I_max;		// in case fp_phys_pivoxels==true, max/min _preroi_inten
 		p.min_preroi_inten = slide_I_min;		// needs adjusting (grey-binning) before using in wsi scenarios (assigning ROI's min and max)
 		p.min_allpix_inten = allpix_I_min;		// drives the load-time offset (see record_intensity_domain_map)
+		p.max_allpix_inten = allpix_I_max;		// with the minimum, the range COVERED_IMAGE_INTENSITY_RANGE divides by
 	}
 
 	//

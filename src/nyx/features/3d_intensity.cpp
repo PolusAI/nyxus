@@ -73,9 +73,8 @@ void D3_VoxelIntensityFeatures::report_in_source_domain (const LR& r, const Data
 	val_VARIANCE *= s * s;
 	val_VARIANCE_BIASED *= s * s;
 
-	// The ROI range was measured in grey levels while the volume range it is divided by was
-	// measured in the volume's own domain; the scale is what reconciles the two.
-	val_COVERED_IMAGE_INTENSITY_RANGE *= s;
+	// COVERED_IMAGE_INTENSITY_RANGE is a ratio of two grey-level ranges on the one map, so it has
+	// no unit and nothing to map.
 
 	// Ratios: same definitions as above, recomputed from the mapped parts. None of them is
 	// invariant, and QCOD and PIU are not even meaningful once intensities can be negative --
@@ -107,14 +106,7 @@ void D3_VoxelIntensityFeatures::calculate_grey_levels (LR &r, const Fsettings& s
 	val_RANGE = val_MAX - val_MIN;
 
 	// --COVERED_IMAGE_INTENSITY_RANGE
-	if (r.slide_idx >= 0)
-	{
-		const SlideProps& p = ds.dataset_props [r.slide_idx];
-		double sir = (p.max_preroi_inten - p.min_preroi_inten); // slide intensity range
-		val_COVERED_IMAGE_INTENSITY_RANGE = double(r.aux_max - r.aux_min) / sir;
-	}
-	else
-		val_COVERED_IMAGE_INTENSITY_RANGE = 1;
+	val_COVERED_IMAGE_INTENSITY_RANGE = ds.covered_intensity_range (r.slide_idx, r.aux_min, r.aux_max);
 
 	double n = r.aux_area;
 
@@ -128,7 +120,7 @@ void D3_VoxelIntensityFeatures::calculate_grey_levels (LR &r, const Fsettings& s
 	for (auto &px : B)
 	{
 		mean_ += px.inten;
-		energy += px.inten * px.inten;
+		energy += double(px.inten) * px.inten;	// in double, so a 32-bit level's square does not wrap; exact while the sum stays below 2^53
 		cen_x += px.x;
 		cen_y += px.y;
 		cen_z += px.z;
@@ -264,14 +256,7 @@ void D3_VoxelIntensityFeatures::osized_calculate_grey_levels (LR & r, const Fset
 	val_RANGE = val_MAX - val_MIN;
 
 	// --COVERED_IMAGE_INTENSITY_RANGE
-	if (r.slide_idx >= 0)
-	{
-		const SlideProps& p = ds.dataset_props [r.slide_idx];
-		double sir = (p.max_preroi_inten - p.min_preroi_inten); // slide intensity range
-		val_COVERED_IMAGE_INTENSITY_RANGE = (r.aux_max - r.aux_min) / sir;
-	}
-	else
-		val_COVERED_IMAGE_INTENSITY_RANGE = 1;
+	val_COVERED_IMAGE_INTENSITY_RANGE = ds.covered_intensity_range (r.slide_idx, r.aux_min, r.aux_max);
 
 	double n = r.aux_area;
 	const size_t nvox = r.raw_voxels_NT.size();
@@ -294,7 +279,7 @@ void D3_VoxelIntensityFeatures::osized_calculate_grey_levels (LR & r, const Fset
 	{
 		Pixel3 px = r.raw_voxels_NT[i];
 		mean_ += px.inten;
-		energy += px.inten * px.inten;
+		energy += double(px.inten) * px.inten;	// in double, so a 32-bit level's square does not wrap; exact while the sum stays below 2^53
 		cen_x += px.x;
 		cen_y += px.y;
 		cen_z += px.z;

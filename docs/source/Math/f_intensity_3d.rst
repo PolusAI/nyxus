@@ -32,7 +32,7 @@ them.
    Every 3D code computes exactly the formula of the 2D code without the leading ``3``, over
    voxels instead of pixels. The entries below link the 2D definition and give the value on a
    3D example. ``3COVERED_IMAGE_INTENSITY_RANGE`` is written out in full because its denominator
-   spans the voxels of every ROI in the volume. The 3D family has no ``HISTOGRAM`` code.
+   spans every voxel of the volume. The 3D family has no ``HISTOGRAM`` code.
 
 
 How the features are computed
@@ -51,9 +51,10 @@ bounding box outside the mask.
   median and the percentiles are taken from the sorted intensities.
 - **Units:** the features are reported in the volume's own units; see :ref:`intensity-units`.
   Location features (minimum, maximum, mean, median, mode, percentiles, robust mean, integrated
-  intensity, energy, root mean square) go through the whole intensity map, spread features and
-  ``3COVERED_IMAGE_INTENSITY_RANGE`` through its slope, variances through the square of its slope,
-  and the ratios ``3COV``, ``3QCOD`` and ``3UNIFORMITY_PIU`` are recomputed from the mapped parts.
+  intensity, energy, root mean square) go through the whole intensity map, spread features
+  through its slope, variances through the square of its slope, and the ratios ``3COV``,
+  ``3QCOD`` and ``3UNIFORMITY_PIU`` are recomputed from the mapped parts.
+  ``3COVERED_IMAGE_INTENSITY_RANGE`` does not change under the map.
   A signed integer volume is therefore reported in its own signed values. A floating-point volume
   with fractional values is reported in its own range, to the resolution of its grey levels
   (``--fpimgdr``, 10000 steps over the volume's range by default); a floating-point NIfTI volume
@@ -107,8 +108,8 @@ the value of ``numpy.percentile``. ``3P10`` has rank 2.1, among the 3s, and ``3P
 among the 6s, so they are 3 and 6, and ``3ROBUST_MEAN`` is the mean of the 3s to 6s,
 :math:`91/21 = 4.3333`. With the default 64 coarse bins the five intensities fall in
 bins 0, 16, 32, 48 and 63, and ``3ENTROPY`` is the entropy of the probabilities 1/22, 6/22, 6/22,
-5/22 and 4/22, 2.1581 bits. The ROI is the only one in the volume, so
-``3COVERED_IMAGE_INTENSITY_RANGE`` is 1.
+5/22 and 4/22, 2.1581 bits. The ROI's intensities span 2 to 6 of the volume's 0 to 6, so
+``3COVERED_IMAGE_INTENSITY_RANGE`` is :math:`4/6 = 0.6667`.
 
 The *Example* value of each feature in the :ref:`index <intensity-3d-index>` is what Nyxus
 returns for this ROI. The test suite runs this example and checks every one of them.
@@ -257,23 +258,26 @@ example; IBSI's :math:`\sigma_b / \mu` gives 0.2756.
 :Code: ``3COVERED_IMAGE_INTENSITY_RANGE``
 :Range: :math:`[0, 1]`, dimensionless
 
-The ROI's intensity range as a fraction of the intensity range of all ROIs in the volume.
+The ROI's intensity range as a fraction of the intensity range of the whole volume.
 
 .. math::
 
    \mathrm{3COVERED\_IMAGE\_INTENSITY\_RANGE} = \frac{X_{\max} - X_{\min}}{V_{\max} - V_{\min}}
 
-:math:`V_{\min}` and :math:`V_{\max}` come from the voxels that belong to any ROI of the volume, in
-every slice. Voxels outside every ROI are not used.
+:math:`V_{\min}` and :math:`V_{\max}` come from every voxel of the volume, inside a ROI or not, in
+every slice and in every channel and timepoint of the file: 0 and 6 on the worked example, whose
+ROI spans 2 to 6, so the value is 0.6667. Adding a voxel of 40 outside the mask and a second ROI of
+intensities 0 and 3 widens the volume's range to 40 and gives 0.1 for the first ROI (4/40) and 0.075
+for the second (3/40).
 
-**Possible issues.** In a volume with one ROI the value is always 1, as on the worked example, or
-the ``--noval`` substitute for a constant ROI (see below); it carries information only when a
-volume holds several ROIs. Adding to the worked example a voxel of 40 outside the mask and a
-second ROI of intensities 0 and 3 gives 0.6667 for the first ROI (4/6) and 0.5 for the second
-(3/6); the 40 plays no part. When every ROI voxel of the volume has one intensity, the division is
-0/0 and the output is the ``--noval`` substitute, 0 by default (``-0.0`` in Arrow and Parquet
-files; see :ref:`conventions-missing`). For a floating-point volume the value moves in steps of
-grey levels: on random float volumes, ROIs that held the volume's extremes gave 0.9999 or 1.
+Both ranges are taken on the grey levels Nyxus stores, so the value is a ratio of two counts of grey
+levels and does not change under the intensity map. A ROI that spans the volume's range gives
+exactly 1 also when the map has rounded a Hounsfield offset or quantized fractional intensities. The
+exception is a range set with ``--fpimgmin`` and ``--fpimgmax`` narrower than the volume: a ROI's
+intensities are clamped to that range and the volume's are not, so a ROI reaching past it reads below 1.
+
+**Possible issues.** A volume of a single intensity has no range to divide by; its ROIs cover all
+of it and give 1.
 
 
 .. _feature-3energy:
@@ -286,10 +290,8 @@ grey levels: on random float volumes, ROIs that held the volume's extremes gave 
 
 :math:`\sum_k x_k^2`; see :ref:`ENERGY <feature-energy>`. 423 on the worked example.
 
-**Possible issues.** Each voxel's square is formed as a 32-bit unsigned integer before it is
-summed, a known defect (`#490 <https://github.com/PolusAI/nyxus/issues/490>`__), so a stored grey level above 65535 wraps modulo :math:`2^{32}`. Multiplying the worked
-example by 20000 gives 4.894 × 10\ :sup:`10` where the sum of squares is 1.692 × 10\ :sup:`11`.
-Volumes of 8- and 16-bit integers are not affected.
+Each voxel's square is taken in double precision, so grey levels above 65535 do not wrap; the sum is
+exact while it stays below 2\ :sup:`53`. The worked example multiplied by 20000 gives 1.692 × 10\ :sup:`11`.
 
 
 .. _feature-3entropy:
@@ -537,8 +539,7 @@ from their own mean; see :ref:`ROBUST_MEAN_ABSOLUTE_DEVIATION <feature-robust-me
 :Range: :math:`[0, \infty)`, intensity units
 
 :math:`\sqrt{\mathrm{3ENERGY}/N_v}`; see :ref:`ROOT_MEAN_SQUARED <feature-root-mean-squared>`.
-4.385 on the worked example. It inherits the wrap-around of ``3ENERGY`` for grey levels above
-65535, a known defect (`#490 <https://github.com/PolusAI/nyxus/issues/490>`__): 47166 instead of 87698 for the worked example times 20000.
+4.385 on the worked example, and 87698 on the worked example times 20000.
 
 
 .. _feature-3skewness:
@@ -652,17 +653,10 @@ Percentile ranks
    2. With ``Method="inclusive"`` it takes the same ranks as Nyxus. ``3MEDIAN`` is the same under
    both rules.
 
-Covered range with one ROI
-   ``3COVERED_IMAGE_INTENSITY_RANGE`` divides by the range of all ROI voxels of the volume, so in
-   a volume with a single ROI it is 1, or the ``--noval`` substitute when that ROI is constant.
-   Compare ROIs only within one volume.
-
-Grey levels above 65535
-   ``3ENERGY`` and ``3ROOT_MEAN_SQUARED`` square each voxel as a 32-bit unsigned integer, a known
-   defect (`#490 <https://github.com/PolusAI/nyxus/issues/490>`__), which
-   wraps for grey levels above 65535 (32-bit integer volumes, or floating-point volumes read with
-   ``--fpimgdr`` above 65535). The other features are computed in floating point and are not
-   affected.
+Covered range and the volume's background
+   ``3COVERED_IMAGE_INTENSITY_RANGE`` divides by the range of every voxel of the volume, background
+   included, so a bright or dark voxel outside every ROI lowers it for all of them. Compare ROIs
+   only within one volume, or across volumes whose backgrounds span the same range.
 
 Mixed standardizations
    ``3SKEWNESS``, ``3KURTOSIS`` and ``3EXCESS_KURTOSIS`` standardize with :math:`\sigma_b`;
@@ -707,13 +701,16 @@ The test suite checks the 3D intensity features against two references and a clo
   10\ :sup:`-3`, because PyRadiomics divides by :math:`N_v`.
 - **The closed form** of the linear percentile rule, worked by hand on two small sample sets,
   for the six percentiles, ``3INTERQUARTILE_RANGE``, ``3QCOD`` and
-  ``3ROBUST_MEAN_ABSOLUTE_DEVIATION``, to an absolute 10\ :sup:`-12`.
+  ``3ROBUST_MEAN_ABSOLUTE_DEVIATION``, to an absolute 10\ :sup:`-12`. Also the closed forms of
+  ``3COVERED_IMAGE_INTENSITY_RANGE``, on fractional volumes whose range is set by voxels outside
+  the ROI, read from NIfTI with and without ``--preserve-hu`` and from OME-TIFF in memory and out
+  of core, to an absolute 10\ :sup:`-12`, and of ``3ENERGY`` (exactly) and
+  ``3ROOT_MEAN_SQUARED`` on grey levels above 65535, in memory and out of core.
 
-``3COVERED_IMAGE_INTENSITY_RANGE``, ``3MEDIAN_ABSOLUTE_DEVIATION`` and ``3ROBUST_MEAN`` are
-regression-only: no reference tool computes the same quantity (MATLAB's ``mad`` takes a median of
-the deviations and ``trimmean`` trims sample tails). The worked-example values quoted on this page
-are pinned by the worked-example script; the floating-point covered-range observation is not, and
-the constant-ROI ``3ENTROPY`` is pinned only to below 10\ :sup:`-15` in magnitude. None is
+``3MEDIAN_ABSOLUTE_DEVIATION`` and ``3ROBUST_MEAN`` are regression-only: no reference tool
+computes the same quantity (MATLAB's ``mad`` takes a median of the deviations and ``trimmean`` trims
+sample tails). The worked-example values quoted on this page are pinned by the worked-example
+script; the constant-ROI ``3ENTROPY`` is pinned only to below 10\ :sup:`-15` in magnitude. None is
 compared with a reference tool.
 
 
