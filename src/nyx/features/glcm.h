@@ -192,7 +192,6 @@ private:
 	double f_GLCM_JE(const SimpleMatrix<double>& P_matrix);
 	double f_GLCM_JMAX(const SimpleMatrix<double>& P_matrix);
 
-	double calc_ave(const std::vector<double>& angled_feature_vals);
 
 	using AngledFeatures = std::vector<double>;
 	void copyfvals(AngledFeatures& dst, const AngledFeatures& src);
@@ -228,6 +227,11 @@ private:
 		fvals_sum_var,
 		fvals_sum_entropy,
 		fvals_variance;
+
+	// Whether each angle, in the order of the angled values, has any pixel pair, and the substitute
+	// the _AVE codes take when none has
+	std::vector<bool> angle_has_pairs;
+	double noval = 0;
 
 	void clear_result_buffers();
 

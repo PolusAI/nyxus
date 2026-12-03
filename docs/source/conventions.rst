@@ -242,8 +242,9 @@ they differ in these ways:
        them.
    * - What a plain code reports
      - ``GLCM_*`` and ``GLRLM_*`` have one column per angle, ``_0`` to ``_135``, plus ``_AVE``.
-     - ``3GLCM_*`` and ``3GLRLM_*`` are one column: the direction :math:`(1,1,1)` only. ``_AVE``
-       averages the 13 directions.
+     - ``3GLCM_*`` and ``3GLRLM_*`` are one column: the direction :math:`(1,1,1)` only.
+       ``3GLRLM_*_AVE`` averages the 13 directions; ``3GLCM_*_AVE`` averages the directions that
+       have voxel pairs, all 13 unless the ROI is one voxel thin along some of them.
    * - Zones
      - GLSZM and GLDZM zones are 8-connected.
      - GLSZM and GLDZM zones are 26-connected.
@@ -255,10 +256,6 @@ they differ in these ways:
      - GLCM skips every pair with a pixel of intensity 0.
      - Every family takes the mask from the ROI's voxels and leaves the voxels outside it out, in
        every mode. See `Background`_.
-   * - Constant ROI
-     - Every GLCM feature returns the substitute.
-     - Most 3D GLCM features return their limiting values when the ROI fills its bounding box. See
-       `Constant ROIs and missing values`_.
    * - Neighbourhood size
      - Fixed at distance 1, except the GLCM offset, ``glcm/offset`` from Python.
      - Fixed at distance 1, except the NGTDM radius, ``3ngtdm/radius``.
@@ -489,8 +486,8 @@ A ROI whose pixels all have one intensity is the most common case:
      - No 3D family
    * - GLCM (:doc:`2D <Math/f_glcm>`, :doc:`3D <Math/f_glcm_3d>`)
      - Every feature returns the substitute, the ``_AVE`` columns included
-     - Limiting values (``3GLCM_ASM`` 1, ``3GLCM_CONTRAST`` 0); ``3GLCM_CORRELATION`` and
-       ``3GLCM_INFOMEAS1`` return the substitute (``-0.0`` in Arrow and Parquet)
+     - The same. In IBSI mode only nonzero intensities count, so a ROI of intensities 0 and 5
+       returns the substitute too, where 2D computes its features
    * - GLRLM, GLSZM, GLDM, GLDZM
      - Every feature returns the substitute, GLRLM's ``_AVE`` columns included
      - The same

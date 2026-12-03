@@ -202,7 +202,10 @@ Each feature produces one column per enabled direction and one average:
 
 - ``GLCM_CONTRAST_0``, ``GLCM_CONTRAST_45``, ``GLCM_CONTRAST_90``, ``GLCM_CONTRAST_135``: the value
   for each direction.
-- ``GLCM_CONTRAST_AVE``: the mean of the per-direction values.
+- ``GLCM_CONTRAST_AVE``: the mean of the per-direction values, over the directions that have pixel
+  pairs. A direction along which the ROI is one pixel thin has no pairs: its own column holds the
+  ``--noval`` substitute, and it does not enter the average, as in IBSI, MIRP and PyRadiomics. When
+  no direction has pairs, the average is the substitute too.
 
 Each direction has its own matrix; the matrices are not merged.
 
@@ -831,6 +834,8 @@ The test suite checks every 2D GLCM feature against an independent implementatio
 identical grey levels), and IBSI mode reproduces the IBSI consensus values on the IBSI digital
 phantom. PyRadiomics is also compared with PyRadiomics-style binning (20 bins) on a crop of a CT
 image whose levels leave bins empty, which is where a grey level and its row in the matrix differ.
+MIRP is also compared on a ROI one pixel tall, where only the 0-degree direction has pairs, on every
+``_AVE`` feature.
 With the default asymmetric counting, cluster prominence, shade and tendency, sum variance, joint
 variance and the first information measure of correlation are checked against their IBSI
 definitions on an independently counted matrix, on an image and on its mirror; the other features

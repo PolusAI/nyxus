@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include "image_matrix.h"
 #include "image_cube.h"
@@ -174,6 +175,26 @@ public:
 			ave = std::reduce(afv.begin(), afv.end()) / n;
 
 		return ave;
+	}
+
+	// The mean of the angled values 'afv' over the directions that have pairs, 'populated[i]' telling
+	// whether direction i has any. A direction with no pairs has no matrix to take a feature of, so
+	// IBSI, MIRP and PyRadiomics leave it out of the average. 'noval' when no direction has pairs.
+	// A direction past the end of 'populated' has no flag saying it has pairs, so it counts as having
+	// none: values recorded without their flags never reach the average.
+	double calc_ave_populated (const std::vector<double>& afv, const std::vector<bool>& populated, double noval)
+	{
+		if (afv.empty())
+			return noval;	// no direction at all, so none has pairs
+		if (populated.size() == afv.size() && std::find (populated.begin(), populated.end(), false) == populated.end())
+			return calc_ave (afv);
+
+		std::vector<double> kept;
+		for (size_t i = 0; i < afv.size() && i < populated.size(); i++)
+			if (populated[i])
+				kept.push_back (afv[i]);
+
+		return kept.empty() ? noval : calc_ave (kept);
 	}
 
 private:

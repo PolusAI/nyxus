@@ -64,6 +64,7 @@ FAMILY = scanlib.Family(
     # feature on an assertion line
     table_owner={
         "glcm_2d_mirp_ref_vals": "test_2d_glcm_family_mirp",
+        "glcm_2d_mirp_one_row_ref_vals": "test_2d_glcm_one_row_ave_mirp",
         "glcm_2d_pyradiomics_ref_vals": "test_2d_glcm_family_pyradiomics",
     },
 )

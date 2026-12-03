@@ -15,6 +15,18 @@ chosen reference tool (SPEC 5). Oracle tests reference a recipe by id; this file
   phantom (`test_2d_glcm_ibsi.h`, in-mask levels {1,3,4,6}) and a dense 8x8 phantom where every
   level 1..8 and every level pair occurs (`test_2d_glcm_common.h`).
 
+## glcm.ibsi_identity_one_row
+- The `glcm.ibsi_identity` settings on `bench_row10_thin`, a ROI one pixel tall (the literal array
+  `glcm_2d_one_row_pixels` of `tests/test_2d_glcm_mirp.h`). Oracle: `mirp` 2.6.0, `by_slice=True`,
+  `base_discretisation_method="none"`, `glcm_distance=1`, `glcm_spatial_method="2d_average"`.
+  Generator: `oracles/gen_glcm_mirp.py`, which reads the row from the header. Used by
+  `test_2d_glcm_one_row_ave_mirp`: the 30 `_AVE` features at `rel=1e-9`, the six entropy-based ones
+  at `rel=5e-3`.
+- **What it separates.** Only the 0-degree angle has pixel pairs. `2d_average` averages the angles
+  that have pairs, so the reference is the 0-degree value; an `_AVE` feature that also averages the
+  substitute of the three empty angles, at the default substitute 0, reads a quarter of it. The plain
+  features are not compared: their 45, 90 and 135 degree columns hold the substitute.
+
 ## glcm.analytic_default_asymmetric
 - `bench_square5_glcm_example` and its left-right mirror, built in `test_2d_glcm_analytic.h`, at the
   default settings: `ibsi=False`, `GLCM_GREYDEPTH=64` (MATLAB-style binning, `floor(64 x / max + 1)`
@@ -809,6 +821,39 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   family that reads the background as level 1 counts every ROI-background pair and misses the
   reference on the ellipsoid. `test_3d_glcm_matlab_box_analytic`, on a ROI that fills its bounding
   box, is the negative case that holds either way.
+
+## glcm3d.mirp_ibsi_3d_average
+- `bench_plane9x8_thin`, the literal array `glcm_3d_one_plane_voxels` of `tests/test_3d_glcm_mirp.h`,
+  run one plane deep, and three planes deep as the control (the plane, the plane with every level
+  moved one up, 6 wrapping to 1, and the plane again), through `run_3d_feature_on_volume()`. Nyxus
+  `IBSI=true`, which bins nothing, so the grey levels are the image's own and the matrix is symmetric;
+  `GLCM_OFFSET=1`. Oracle: `mirp` 2.6.0, `by_slice=False`, `base_discretisation_method="none"`,
+  `glcm_distance=1`, `glcm_spatial_method="3d_average"`, the mask being the non-zero voxels.
+  Generator: `oracles/gen_glcm3d_mirp.py`, which reads the array from the header. Used by
+  `test_3d_glcm_one_plane_ave_mirp` and `test_3d_glcm_three_plane_ave_mirp`: the 30 `_AVE` codes at
+  `rel=1e-9`, the six entropy-based ones at `rel=5e-3` (the fast log2 of the texture entropies).
+- **What it separates.** `3d_average` computes every feature per direction and averages the
+  directions that have voxel pairs. On one plane the nine directions that leave it have none, so an
+  `_AVE` code that also averages their substitute values, at the default substitute 0, reads 4/13 of
+  the reference. The three-plane control has pairs in all 13 directions and holds either way. Its
+  middle plane is level-shifted because on three identical planes the z direction pairs only equal
+  levels, and MIRP then leaves that direction out of inverse variance, where the definition,
+  PyRadiomics and Nyxus give it 0. The plain codes are not compared: they report the single direction
+  (+1, +1, +1).
+
+## glcm3d.ooc_parity
+- Out of core against in memory, no external tool: `run_3d_glcm_both_paths()` in
+  `tests/test_3d_glcm_common.h` runs `calculate()` on the voxel cube and `osized_calculate()` on the
+  disk-backed voxel cloud of the same ROI, and every value of every direction is compared exactly.
+  Two fixtures: the 9 x 9 x 5 CT crop of `glcm.pyradiomics_gap_levels_bincount20` at
+  `GLCM_GREYDEPTH=-20`, and `bench_plane9x8_thin` at `IBSI=true`. Used by
+  `test_3d_glcm_ooc_gap_levels_invariant` and `test_3d_glcm_ooc_one_plane_invariant`, every 3D GLCM
+  code.
+- **What it separates.** The out-of-core path builds the 13 matrices over a streamed window of planes
+  and its own grey-level list (`vol.levels`, `ooc_row_lut`) before sharing `finalize_angle()` with the
+  in-memory path. On the crop the binned levels leave interior bins empty, so a row index and its
+  level differ; on the plane nine directions have no pairs. A level list that kept a 0, came out
+  unsorted, or a direction count that drifted would show here and nowhere else.
 
 ## morphology3d.mirp_ibsi
 - The segmented phantom (`phantoms/ut_inten.nii` + `phantoms/ut_mask57.nii`, label 57) at its native

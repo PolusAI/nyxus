@@ -28,6 +28,10 @@ void GLCMFeature::calculate (LR& r, const Fsettings& s)
 		offset = STNGS_GLCM_OFFSET(s);
 	double softNAN = s[(int)NyxSetting::SOFTNAN].rval;
 
+	// The _AVE codes take the substitute when no angle has pairs, also when no angle is
+	// computed at all (an empty or unsupported angle list) and push_noval() never runs
+	noval = softNAN;
+
 	auto binnedMin = bin_pixel(r.aux_min, r.aux_min, r.aux_max, nGreys);
 	auto binnedMax = bin_pixel(r.aux_max, r.aux_min, r.aux_max, nGreys);
 	if (binnedMin == binnedMax)
@@ -99,6 +103,7 @@ void GLCMFeature::clear_result_buffers()
 	fvals_sum_var.clear();
 	fvals_sum_entropy.clear();
 	fvals_variance.clear();
+	angle_has_pairs.clear();
 }
 
 void GLCMFeature::osized_add_online_pixel(size_t x, size_t y, uint32_t intensity) {}		// Not supporting the online mode for this feature method
@@ -140,36 +145,36 @@ void GLCMFeature::save_value(std::vector<std::vector<double>>& fvals)
 	copyfvals(fvals[(int)Feature2D::GLCM_SUMVARIANCE], fvals_sum_var);
 	copyfvals(fvals[(int)Feature2D::GLCM_SUMENTROPY], fvals_sum_entropy);
 	copyfvals(fvals[(int)Feature2D::GLCM_VARIANCE], fvals_variance);
-	fvals[(int)Feature2D::GLCM_ASM_AVE][0] = calc_ave(fvals_ASM);
-	fvals[(int)Feature2D::GLCM_ACOR_AVE][0] = calc_ave(fvals_acor);
-	fvals[(int)Feature2D::GLCM_CLUPROM_AVE][0] = calc_ave(fvals_cluprom);
-	fvals[(int)Feature2D::GLCM_CLUSHADE_AVE][0] = calc_ave(fvals_clushade);
-	fvals[(int)Feature2D::GLCM_CLUTEND_AVE][0] = calc_ave(fvals_clutend);
-	fvals[(int)Feature2D::GLCM_CONTRAST_AVE][0] = calc_ave(fvals_contrast);
-	fvals[(int)Feature2D::GLCM_CORRELATION_AVE][0] = calc_ave(fvals_correlation);
-	fvals[(int)Feature2D::GLCM_DIFAVE_AVE][0] = calc_ave(fvals_diff_avg);
-	fvals[(int)Feature2D::GLCM_DIFVAR_AVE][0] = calc_ave(fvals_diff_var);
-	fvals[(int)Feature2D::GLCM_DIFENTRO_AVE][0] = calc_ave(fvals_diff_entropy);
-	fvals[(int)Feature2D::GLCM_DIS_AVE][0] = calc_ave(fvals_dis);
-	fvals[(int)Feature2D::GLCM_ENERGY_AVE][0] = calc_ave(fvals_energy);
-	fvals[(int)Feature2D::GLCM_ENTROPY_AVE][0] = calc_ave(fvals_entropy);
-	fvals[(int)Feature2D::GLCM_HOM1_AVE][0] = calc_ave(fvals_homo);
-	fvals[(int)Feature2D::GLCM_HOM2_AVE][0] = calc_ave(fvals_hom2);
-	fvals[(int)Feature2D::GLCM_ID_AVE][0] = calc_ave(fvals_id);
-	fvals[(int)Feature2D::GLCM_IDN_AVE][0] = calc_ave(fvals_idn);
-	fvals[(int)Feature2D::GLCM_IDM_AVE][0] = calc_ave(fvals_IDM);
-	fvals[(int)Feature2D::GLCM_IDMN_AVE][0] = calc_ave(fvals_idmn);
-	fvals[(int)Feature2D::GLCM_IV_AVE][0] = calc_ave(fvals_iv);
-	fvals[(int)Feature2D::GLCM_JAVE_AVE][0] = calc_ave(fvals_jave);
-	fvals[(int)Feature2D::GLCM_JE_AVE][0] = calc_ave(fvals_je);
-	fvals[(int)Feature2D::GLCM_INFOMEAS1_AVE][0] = calc_ave(fvals_meas_corr1);
-	fvals[(int)Feature2D::GLCM_INFOMEAS2_AVE][0] = calc_ave(fvals_meas_corr2);
-	fvals[(int)Feature2D::GLCM_VARIANCE_AVE][0] = calc_ave(fvals_variance);
-	fvals[(int)Feature2D::GLCM_JMAX_AVE][0] = calc_ave(fvals_jmax);
-	fvals[(int)Feature2D::GLCM_JVAR_AVE][0] = calc_ave(fvals_jvar);
-	fvals[(int)Feature2D::GLCM_SUMAVERAGE_AVE][0] = calc_ave(fvals_sum_avg);
-	fvals[(int)Feature2D::GLCM_SUMVARIANCE_AVE][0] = calc_ave(fvals_sum_var);
-	fvals[(int)Feature2D::GLCM_SUMENTROPY_AVE][0] = calc_ave(fvals_sum_entropy);
+	fvals[(int)Feature2D::GLCM_ASM_AVE][0] = calc_ave_populated(fvals_ASM, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_ACOR_AVE][0] = calc_ave_populated(fvals_acor, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_CLUPROM_AVE][0] = calc_ave_populated(fvals_cluprom, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_CLUSHADE_AVE][0] = calc_ave_populated(fvals_clushade, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_CLUTEND_AVE][0] = calc_ave_populated(fvals_clutend, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_CONTRAST_AVE][0] = calc_ave_populated(fvals_contrast, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_CORRELATION_AVE][0] = calc_ave_populated(fvals_correlation, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_DIFAVE_AVE][0] = calc_ave_populated(fvals_diff_avg, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_DIFVAR_AVE][0] = calc_ave_populated(fvals_diff_var, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_DIFENTRO_AVE][0] = calc_ave_populated(fvals_diff_entropy, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_DIS_AVE][0] = calc_ave_populated(fvals_dis, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_ENERGY_AVE][0] = calc_ave_populated(fvals_energy, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_ENTROPY_AVE][0] = calc_ave_populated(fvals_entropy, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_HOM1_AVE][0] = calc_ave_populated(fvals_homo, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_HOM2_AVE][0] = calc_ave_populated(fvals_hom2, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_ID_AVE][0] = calc_ave_populated(fvals_id, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_IDN_AVE][0] = calc_ave_populated(fvals_idn, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_IDM_AVE][0] = calc_ave_populated(fvals_IDM, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_IDMN_AVE][0] = calc_ave_populated(fvals_idmn, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_IV_AVE][0] = calc_ave_populated(fvals_iv, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_JAVE_AVE][0] = calc_ave_populated(fvals_jave, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_JE_AVE][0] = calc_ave_populated(fvals_je, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_INFOMEAS1_AVE][0] = calc_ave_populated(fvals_meas_corr1, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_INFOMEAS2_AVE][0] = calc_ave_populated(fvals_meas_corr2, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_VARIANCE_AVE][0] = calc_ave_populated(fvals_variance, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_JMAX_AVE][0] = calc_ave_populated(fvals_jmax, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_JVAR_AVE][0] = calc_ave_populated(fvals_jvar, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_SUMAVERAGE_AVE][0] = calc_ave_populated(fvals_sum_avg, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_SUMVARIANCE_AVE][0] = calc_ave_populated(fvals_sum_var, angle_has_pairs, noval);
+	fvals[(int)Feature2D::GLCM_SUMENTROPY_AVE][0] = calc_ave_populated(fvals_sum_entropy, angle_has_pairs, noval);
 }
 
 void GLCMFeature::extract (LR& r, const Fsettings& s)
@@ -221,12 +226,14 @@ void GLCMFeature::Extract_Texture_Features2 (const Fsettings& s, int angle, cons
 
 	calculateCoocMatAtAngle (P_matrix, s, dx, dy, grays, min_val, max_val);
 
-	// Blank cooc-matrix? -- no point to use it, assign each feature value the substitute and return.
+	// An angle with no pixel pairs has no matrix: its values are the substitute, and save_value()
+	// leaves it out of the _AVE codes
 	if (sum_p == 0)
 	{
 		push_noval (s[(int)NyxSetting::SOFTNAN].rval);
 		return;
 	}
+	angle_has_pairs.push_back (true);
 
 	// Output - 'Pxpy' (meaning: 'x plus y') and 'Pxmy' (meaning: 'x minus y')
 	calculatePxpmy();
@@ -500,6 +507,8 @@ void GLCMFeature::push_noval (double softnan)
 	fvals_sum_var.push_back (softnan);
 	fvals_sum_entropy.push_back (softnan);
 	fvals_variance.push_back (softnan);
+	angle_has_pairs.push_back (false);
+	noval = softnan;
 }
 
 /* Angular Second Moment
@@ -1132,16 +1141,4 @@ double GLCMFeature::f_GLCM_JMAX(const SimpleMatrix<double>& P_matrix)
 		}
 
 	return max_p;
-}
-
-// 'afv' is angled feature values
-double GLCMFeature::calc_ave(const std::vector<double>& afv)
-{
-	if (afv.empty())
-		return 0;
-
-	double n = static_cast<double> (afv.size()),
-		ave = std::reduce(afv.begin(), afv.end()) / n;
-
-	return ave;
 }

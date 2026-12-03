@@ -49,6 +49,23 @@ void D3_GLCM_feature::calculate (LR& r, const Fsettings& s)
 	SimpleCube<PixIntens> D;
 	Nyxus::bin_roi_3d (D, r, greyBinningInfo);
 
+	// A ROI of one grey level after binning has no texture: every direction reports the substitute.
+	// Level 0 pairs with nothing (the background, and under IBSI a ROI voxel of intensity 0 too), so
+	// only the nonzero levels count; 2D compares the binned ROI minimum and maximum instead,
+	// intensity 0 included
+	PixIntens lowest = 0, highest = 0;
+	for (PixIntens lvl : D)
+		if (lvl != 0)
+		{
+			lowest = lowest == 0 ? lvl : (std::min) (lowest, lvl);
+			highest = (std::max) (highest, lvl);
+		}
+	if (lowest == highest)
+	{
+		push_noval_all_directions (STNGS_NAN(s));
+		return;
+	}
+
 	// calculate features for all the 13 directions
 	for (const ShiftToNeighbor & sh : shifts)
 	{
@@ -97,6 +114,7 @@ void D3_GLCM_feature::clear_result_buffers()
 	fvals_sum_var.clear();
 	fvals_sum_entropy.clear();
 	fvals_variance.clear();
+	direction_has_pairs.clear();
 }
 
 void D3_GLCM_feature::osized_add_online_pixel(size_t x, size_t y, uint32_t intensity) {}		// Not supporting the online mode for this feature method
@@ -139,36 +157,36 @@ void D3_GLCM_feature::save_value(std::vector<std::vector<double>>& fvals)
 	copyfvals(fvals[(int)Feature3D::GLCM_SUMENTROPY], fvals_sum_entropy);
 	copyfvals(fvals[(int)Feature3D::GLCM_VARIANCE], fvals_variance);
 
-	fvals[(int)Feature3D::GLCM_ASM_AVE][0] = calc_ave(fvals_ASM);
-	fvals[(int)Feature3D::GLCM_ACOR_AVE][0] = calc_ave(fvals_acor);
-	fvals[(int)Feature3D::GLCM_CLUPROM_AVE][0] = calc_ave(fvals_cluprom);
-	fvals[(int)Feature3D::GLCM_CLUSHADE_AVE][0] = calc_ave(fvals_clushade);
-	fvals[(int)Feature3D::GLCM_CLUTEND_AVE][0] = calc_ave(fvals_clutend);
-	fvals[(int)Feature3D::GLCM_CONTRAST_AVE][0] = calc_ave(fvals_contrast);
-	fvals[(int)Feature3D::GLCM_CORRELATION_AVE][0] = calc_ave(fvals_correlation);
-	fvals[(int)Feature3D::GLCM_DIFAVE_AVE][0] = calc_ave(fvals_diff_avg);
-	fvals[(int)Feature3D::GLCM_DIFVAR_AVE][0] = calc_ave(fvals_diff_var);
-	fvals[(int)Feature3D::GLCM_DIFENTRO_AVE][0] = calc_ave(fvals_diff_entropy);
-	fvals[(int)Feature3D::GLCM_DIS_AVE][0] = calc_ave(fvals_dis);
-	fvals[(int)Feature3D::GLCM_ENERGY_AVE][0] = calc_ave(fvals_energy);
-	fvals[(int)Feature3D::GLCM_ENTROPY_AVE][0] = calc_ave(fvals_entropy);
-	fvals[(int)Feature3D::GLCM_HOM1_AVE][0] = calc_ave(fvals_homo);
-	fvals[(int)Feature3D::GLCM_HOM2_AVE][0] = calc_ave(fvals_hom2);
-	fvals[(int)Feature3D::GLCM_ID_AVE][0] = calc_ave(fvals_id);
-	fvals[(int)Feature3D::GLCM_IDN_AVE][0] = calc_ave(fvals_idn);
-	fvals[(int)Feature3D::GLCM_IDM_AVE][0] = calc_ave(fvals_IDM);
-	fvals[(int)Feature3D::GLCM_IDMN_AVE][0] = calc_ave(fvals_idmn);
-	fvals[(int)Feature3D::GLCM_IV_AVE][0] = calc_ave(fvals_iv);
-	fvals[(int)Feature3D::GLCM_JAVE_AVE][0] = calc_ave(fvals_jave);
-	fvals[(int)Feature3D::GLCM_JE_AVE][0] = calc_ave(fvals_je);
-	fvals[(int)Feature3D::GLCM_INFOMEAS1_AVE][0] = calc_ave(fvals_meas_corr1);
-	fvals[(int)Feature3D::GLCM_INFOMEAS2_AVE][0] = calc_ave(fvals_meas_corr2);
-	fvals[(int)Feature3D::GLCM_VARIANCE_AVE][0] = calc_ave(fvals_variance);
-	fvals[(int)Feature3D::GLCM_JMAX_AVE][0] = calc_ave(fvals_jmax);
-	fvals[(int)Feature3D::GLCM_JVAR_AVE][0] = calc_ave(fvals_jvar);
-	fvals[(int)Feature3D::GLCM_SUMAVERAGE_AVE][0] = calc_ave(fvals_sum_avg);
-	fvals[(int)Feature3D::GLCM_SUMVARIANCE_AVE][0] = calc_ave(fvals_sum_var);
-	fvals[(int)Feature3D::GLCM_SUMENTROPY_AVE][0] = calc_ave(fvals_sum_entropy);
+	fvals[(int)Feature3D::GLCM_ASM_AVE][0] = calc_ave_populated(fvals_ASM, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_ACOR_AVE][0] = calc_ave_populated(fvals_acor, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_CLUPROM_AVE][0] = calc_ave_populated(fvals_cluprom, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_CLUSHADE_AVE][0] = calc_ave_populated(fvals_clushade, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_CLUTEND_AVE][0] = calc_ave_populated(fvals_clutend, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_CONTRAST_AVE][0] = calc_ave_populated(fvals_contrast, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_CORRELATION_AVE][0] = calc_ave_populated(fvals_correlation, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_DIFAVE_AVE][0] = calc_ave_populated(fvals_diff_avg, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_DIFVAR_AVE][0] = calc_ave_populated(fvals_diff_var, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_DIFENTRO_AVE][0] = calc_ave_populated(fvals_diff_entropy, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_DIS_AVE][0] = calc_ave_populated(fvals_dis, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_ENERGY_AVE][0] = calc_ave_populated(fvals_energy, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_ENTROPY_AVE][0] = calc_ave_populated(fvals_entropy, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_HOM1_AVE][0] = calc_ave_populated(fvals_homo, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_HOM2_AVE][0] = calc_ave_populated(fvals_hom2, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_ID_AVE][0] = calc_ave_populated(fvals_id, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_IDN_AVE][0] = calc_ave_populated(fvals_idn, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_IDM_AVE][0] = calc_ave_populated(fvals_IDM, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_IDMN_AVE][0] = calc_ave_populated(fvals_idmn, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_IV_AVE][0] = calc_ave_populated(fvals_iv, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_JAVE_AVE][0] = calc_ave_populated(fvals_jave, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_JE_AVE][0] = calc_ave_populated(fvals_je, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_INFOMEAS1_AVE][0] = calc_ave_populated(fvals_meas_corr1, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_INFOMEAS2_AVE][0] = calc_ave_populated(fvals_meas_corr2, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_VARIANCE_AVE][0] = calc_ave_populated(fvals_variance, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_JMAX_AVE][0] = calc_ave_populated(fvals_jmax, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_JVAR_AVE][0] = calc_ave_populated(fvals_jvar, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_SUMAVERAGE_AVE][0] = calc_ave_populated(fvals_sum_avg, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_SUMVARIANCE_AVE][0] = calc_ave_populated(fvals_sum_var, direction_has_pairs, noval);
+	fvals[(int)Feature3D::GLCM_SUMENTROPY_AVE][0] = calc_ave_populated(fvals_sum_entropy, direction_has_pairs, noval);
   //xxxx deprecated in PyR xxxx	fvals[(int)Feature3D::GLCM_VARIANCE_AVE][0] = calc_ave(fvals_variance);
 }
 
@@ -183,12 +201,14 @@ void D3_GLCM_feature::extract_texture_features_at_angle(int dx, int dy, int dz, 
 // 2-plane window instead of scanning the in-RAM cube) reuses the exact same feature math.
 void D3_GLCM_feature::finalize_angle (double soft_nan)
 {
-	// Blank cooc-matrix? -- no point to use it, assign each feature value '0' and return.
+	// A direction with no voxel pairs has no matrix: its values are the substitute, and save_value()
+	// leaves it out of the _AVE codes
 	if (sum_p == 0)
 	{
 		push_noval (soft_nan);
 		return;
 	}
+	direction_has_pairs.push_back (true);
 
 	// Output - 'Pxpy' (meaning: 'x plus y') and 'Pxmy' (meaning: 'x minus y')
 	calculatePxpmy();
@@ -269,6 +289,14 @@ void D3_GLCM_feature::push_noval (double softnan)
 	fvals_sum_var.push_back (softnan);
 	fvals_sum_entropy.push_back (softnan);
 	fvals_variance.push_back (softnan);
+	direction_has_pairs.push_back (false);
+	noval = softnan;
+}
+
+void D3_GLCM_feature::push_noval_all_directions (double softnan)
+{
+	for (size_t k = 0; k < sizeof(shifts) / sizeof(shifts[0]); k++)
+		push_noval (softnan);
 }
 
 // prerequisite: needs previously grey-binned ROI. No grey binning is done in this method

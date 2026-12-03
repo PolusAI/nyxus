@@ -138,6 +138,7 @@
 #include "test_3d_firstorder_matlab.h"
 #include "test_3d_firstorder_analytic.h"
 #include "test_3d_glcm_pyradiomics.h"
+#include "test_3d_glcm_mirp.h"
 #include "test_3d_glcm_regression.h"
 #include "test_3d_gldm_pyradiomics.h"
 #include "test_3d_gldm_regression.h"
@@ -159,6 +160,7 @@
 #include "test_2d_glcm_analytic.h"
 #include "test_3d_glcm_analytic.h"
 #include "test_3d_glcm_mechanics.h"
+#include "test_3d_glcm_invariant.h"
 #ifdef USE_ARROW
     #include "test_arrow_mechanics.h"
     #include "test_arrow_file_name_mechanics.h"
@@ -3122,6 +3124,11 @@ TEST(TEST_NYXUS, TEST_2D_GLCM_FAMILY_MIRP)
 	ASSERT_NO_THROW(test_2d_glcm_family_mirp());
 }
 
+TEST(TEST_NYXUS, TEST_2D_GLCM_ONE_ROW_AVE_MIRP)
+{
+	ASSERT_NO_THROW(test_2d_glcm_one_row_ave_mirp());
+}
+
 //***** 2D GLCM regression *****
 
 TEST(TEST_NYXUS, TEST_2D_GLCM_ACOR_REGRESSION)
@@ -3451,6 +3458,21 @@ TEST(TEST_NYXUS, TEST_2D_GLCM_CONSTANT_ROI_REPORTS_NOVAL_MECHANICS)
 	ASSERT_NO_THROW(test_2d_glcm_constant_roi_reports_noval_mechanics());
 }
 
+TEST(TEST_NYXUS, TEST_2D_GLCM_NO_PAIRS_REPORTS_NOVAL_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_glcm_no_pairs_reports_noval_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_GLCM_AVE_SKIPS_ANGLES_WITHOUT_PAIRS_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_glcm_ave_skips_angles_without_pairs_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_GLCM_AVE_NO_ANGLES_REPORTS_NOVAL_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_glcm_ave_no_angles_reports_noval_mechanics());
+}
+
 TEST(TEST_NYXUS, TEST_2D_GLCM_TWO_LEVEL_ROI_COMPUTES_MECHANICS)
 {
 	ASSERT_NO_THROW(test_2d_glcm_two_level_roi_computes_mechanics());
@@ -3501,6 +3523,36 @@ TEST(TEST_NYXUS, TEST_3D_GLCM_INFOMEAS1_ASYMMETRIC_ANALYTIC)
 TEST(TEST_NYXUS, TEST_3D_GLCM_INFOMEAS1_SINGLE_LEVEL_REPORTS_NOVAL_MECHANICS)
 {
 	ASSERT_NO_THROW(test_3d_glcm_infomeas1_single_level_reports_noval_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_3D_GLCM_CONSTANT_ROI_REPORTS_NOVAL_MECHANICS)
+{
+	ASSERT_NO_THROW(test_3d_glcm_constant_roi_reports_noval_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_3D_GLCM_NO_PAIRS_REPORTS_NOVAL_MECHANICS)
+{
+	ASSERT_NO_THROW(test_3d_glcm_no_pairs_reports_noval_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_3D_GLCM_AVE_SKIPS_DIRECTIONS_WITHOUT_PAIRS_MECHANICS)
+{
+	ASSERT_NO_THROW(test_3d_glcm_ave_skips_directions_without_pairs_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_3D_GLCM_AVE_UNFLAGGED_DIRECTION_EXCLUDED_MECHANICS)
+{
+	ASSERT_NO_THROW(test_3d_glcm_ave_unflagged_direction_excluded_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_3D_GLCM_OOC_GAP_LEVELS_INVARIANT)
+{
+	ASSERT_NO_THROW(test_3d_glcm_ooc_gap_levels_invariant());
+}
+
+TEST(TEST_NYXUS, TEST_3D_GLCM_OOC_ONE_PLANE_INVARIANT)
+{
+	ASSERT_NO_THROW(test_3d_glcm_ooc_one_plane_invariant());
 }
 
 //***** PyRadiomics tests of 2D GLDM *****
@@ -6863,6 +6915,8 @@ TEST(TEST_NYXUS, TEST_3D_GLCM_SUMAVERAGE_AVE_PYRADIOMICS) { ASSERT_NO_THROW(test
 TEST(TEST_NYXUS, TEST_3D_GLCM_SUMENTROPY_AVE_PYRADIOMICS) { ASSERT_NO_THROW(test_3d_glcm_sumentropy_ave_pyradiomics()); }
 TEST(TEST_NYXUS, TEST_3D_GLCM_AVE_EQUIVALENCE_PYRADIOMICS) { ASSERT_NO_THROW(test_3d_glcm_ave_equivalence_pyradiomics()); }
 TEST(TEST_NYXUS, TEST_3D_GLCM_GAP_LEVELS_PYRADIOMICS) { ASSERT_NO_THROW(test_3d_glcm_gap_levels_pyradiomics()); }
+TEST(TEST_NYXUS, TEST_3D_GLCM_ONE_PLANE_AVE_MIRP) { ASSERT_NO_THROW(test_3d_glcm_one_plane_ave_mirp()); }
+TEST(TEST_NYXUS, TEST_3D_GLCM_THREE_PLANE_AVE_MIRP) { ASSERT_NO_THROW(test_3d_glcm_three_plane_ave_mirp()); }
 
 // JVAR had a complete assertion that no TEST() ever called (not_covered.md B.2)
 TEST(TEST_NYXUS, TEST_3D_GLCM_JVAR_PYRADIOMICS) { ASSERT_NO_THROW(test_3d_glcm_jvar_pyradiomics()); }
