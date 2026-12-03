@@ -11,6 +11,8 @@ recipe because absolute-intensity features depend on them.
 | `firstorder3d.pyradiomics_bincount20` | `bench_compat_liver_3d`, label 1, `GREYDEPTH=-20` | PyRadiomics 3.0.1, `binCount=20`, no resampling or weighting | **VALID** for 17 features at the measured bands in the PyRadiomics report |
 | `firstorder3d.regression_ut_phantom` | `bench_ut57_3d`, label 57, default settings | No equivalent native external feature | **VALID-PRODUCTION-ONLY** for `3COVERED_IMAGE_INTENSITY_RANGE`, `3MEDIAN_ABSOLUTE_DEVIATION`, and `3ROBUST_MEAN` |
 | `firstorder3d.percentiles_analytic` | `bench_percentile_hand_samples`, defaults | closed form of numpy's linear percentile rule, worked by hand | **VALID** for 9 percentile-derived features at `abs=1e-12` |
+| `firstorder3d.covered_range_analytic` | `bench_covered_range_slides` as volumes: NIfTI in RAM with and without `preserve_hu`, OME-TIFF in RAM and out of core | closed form: ROI range over the whole volume's, both on the volume's load-time map | **VALID** for `3COVERED_IMAGE_INTENSITY_RANGE` at `abs=1e-12` |
+| `firstorder3d.wide_levels_analytic` | `bench_wide_grey_levels` as volumes, in RAM and out of core | closed form: sum of squares in double | **VALID** for `3ENERGY` exactly and `3ROOT_MEAN_SQUARED` at `rel=1e-12` |
 
 ## Feature disposition
 
@@ -24,9 +26,11 @@ recipe because absolute-intensity features depend on them.
   `3ROOT_MEAN_SQUARED`, `3SKEWNESS`, `3VARIANCE`.
 - Analytic, beside the oracles above: `3P01`, `3P10`, `3P25`, `3P75`, `3P90`, `3P99`,
   `3INTERQUARTILE_RANGE`, `3QCOD` and `3ROBUST_MEAN_ABSOLUTE_DEVIATION` in
-  `test_3d_firstorder_analytic.h`.
-- Regression-only: `3COVERED_IMAGE_INTENSITY_RANGE`, `3MEDIAN_ABSOLUTE_DEVIATION`,
-  `3ROBUST_MEAN`.
+  `test_3d_firstorder_analytic.h`; `3ENERGY` and `3ROOT_MEAN_SQUARED` above 65535 in
+  `test_3d_firstorder_analytic.{h,py}`.
+- Analytic only: `3COVERED_IMAGE_INTENSITY_RANGE`, which no external tool computes; also pinned on
+  the ut phantom by the regression point.
+- Regression-only: `3MEDIAN_ABSOLUTE_DEVIATION`, `3ROBUST_MEAN`.
 
-There are no invalid production settings in this four-point matrix. The regression point exists
+There are no invalid production settings in this six-point matrix. The regression point exists
 to record semantic mismatches honestly; it is not an oracle claim.

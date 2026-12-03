@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <cmath>
 #include <string>
 #include "grey_level_cast.h"
@@ -31,6 +32,7 @@ public:
 		min_preroi_inten = -1;
 		max_preroi_inten = -1;
 		min_allpix_inten = 0;
+		max_allpix_inten = 0;
 		fp_phys_pivoxels = false;
 		preserve_hu = false;			// float slides: offset map instead of min-max rescale
 		inten_scale = 1.0;			// identity until the scan records the load-time map
@@ -64,6 +66,10 @@ public:
 	// pixel below it and move the ROI's own minimum onto grey level 0, which the grey binning
 	// reads as background.
 	double min_allpix_inten;
+
+	// The maximum over every pixel of the slide, masked or not. With min_allpix_inten it is the
+	// slide's range that COVERED_IMAGE_INTENSITY_RANGE divides a ROI's range by.
+	double max_allpix_inten;
 
 	// unsigned int grey-minning
 	bool fp_phys_pivoxels;
@@ -141,6 +147,53 @@ public:
 		return inten_offset + inten_scale * u;
 	}
 
+	// The forward map without its range clamps: the grey level the loader would store for x if the
+	// map had no ends, narrowed the way to_grey_level() narrows. It equals to_grey_level() wherever
+	// that does not clamp, and keeps counting below 0 and above the quantized map's top level where
+	// it does: the quantized map spans the masked pixels' range, so a pixel off the mask can lie
+	// outside it. It saturates at the grey type's maximum wherever a ROI's stored levels can reach
+	// that maximum: always on the offset and stored maps, and on the quantized map when its top is at
+	// or past it. A quantized map whose top is lower stores no level above the top, so there it does
+	// not saturate: a pixel far past the top keeps its distance, and a ROI's share stays that small.
+	double grey_coordinate (double x) const
+	{
+		if (! std::isfinite (x))
+			return 0.0;
+		double g;
+		if (inten_map == IntenMap::quantized)
+		{
+			double fpmax = inten_offset + inten_scale * inten_top_grey;
+			g = std::floor (inten_top_grey * (x - inten_offset) / (fpmax - inten_offset));
+			return inten_top_grey < Nyxus::detail::grey_level_top<unsigned int> () ?
+				g : (std::min) (g, Nyxus::detail::grey_level_top<unsigned int> ());
+		}
+		if (inten_map == IntenMap::stored)
+			g = std::round ((x - inten_offset) / inten_scale);
+		else
+		{
+			double y = (x - inten_offset) / inten_scale;
+			g = preserve_hu ? std::round (y) : std::floor (y);
+		}
+		return (std::min) (g, Nyxus::detail::grey_level_top<unsigned int> ());
+	}
+
+	// COVERED_IMAGE_INTENSITY_RANGE: the share of this slide's range, over every pixel, that a ROI
+	// stored between grey levels lo and hi spans. Both ranges are taken in grey levels, the slide's
+	// ends put through the forward map its loader stored the ROI with. The map narrows: the offset
+	// map truncates or rounds a fraction away, and the quantized one bins. A range measured in the
+	// slide's own units would set a ROI's narrowed span against an unnarrowed one, and a ROI
+	// spanning the slide could read above 1. The ends go through the map without its range clamps,
+	// since the quantized map spans only the masked pixels. A stored level is that map clamped, and
+	// the map is monotone, so a ROI of finite samples never spans more levels than the slide does.
+	// The extrema leave non-finite samples out while the loaders store one at grey level 0, so a
+	// ROI holding one can reach below the slide's lowest level; it covers the slide at most whole.
+	// A slide whose range is zero is constant, and any ROI of it covers all of it: 1.
+	double covered_intensity_range (unsigned int lo, unsigned int hi) const
+	{
+		double slide = grey_coordinate (max_allpix_inten) - grey_coordinate (min_allpix_inten);
+		return slide > 0.0 ? (std::min) (1.0, double (hi - lo) / slide) : 1.0;
+	}
+
 	// Copies the scanned slide's intensity range and load-time map onto a bare SlideProps built
 	// to hand a file pair to ImageLoader. Without it the loader would map that pass differently
 	// from the prescan -- a bare instance defaults min_preroi_inten to -1 and the map to identity,
@@ -150,6 +203,7 @@ public:
 		min_preroi_inten = scanned.min_preroi_inten;
 		max_preroi_inten = scanned.max_preroi_inten;
 		min_allpix_inten = scanned.min_allpix_inten;
+		max_allpix_inten = scanned.max_allpix_inten;
 		fp_phys_pivoxels = scanned.fp_phys_pivoxels;
 		preserve_hu = scanned.preserve_hu;
 		integer_rescale = scanned.integer_rescale;
@@ -206,15 +260,16 @@ namespace Nyxus
 	// recorded as acquired whatever its spacing, so 'use_physical_spacing' does not change them.
 	bool scan_slide_props (SlideProps & p, int dim, const AnisotropyOptions & aniso, bool use_physical_spacing, const FpImageOptions & fpo, bool need_annotations);
 
-	// Writes the intensity range a scan measured onto 'p'. A scan that met no finite sample --
-	// an all-NaN real-valued slide, or a montage, which never scans at all -- leaves its extrema
-	// at the sentinels it started from, which is the one way max can end up below min. Such a
-	// slide holds no intensity to describe, so a flat zero range is recorded rather than the
-	// sentinels: they would otherwise reach the recorded map (whose offset the intensity
-	// families add back, reporting DBL_MAX as MIN, MAX and MEAN -- finite, so the output
-	// sanitizer passes it through), the whole-slide vROI's grey-level range via
-	// to_grey_level(), and COVERED_IMAGE_INTENSITY_RANGE's divisor.
-	void record_scanned_intensity_range (SlideProps & p, double slide_I_min, double slide_I_max, double allpix_I_min);
+	// Writes the intensity ranges a scan measured onto 'p': the masked pixels' (slide_I_*) and every
+	// pixel's (allpix_I_*). A scan that met no finite sample -- an all-NaN real-valued slide, or the
+	// montage prescan, which reads no pixels (processMontage measures each array's range itself
+	// and records it through here) -- leaves its extrema at the sentinels it started from, which is
+	// the one way max can end up below min. Such a slide holds no intensity to describe, so a flat
+	// zero range is recorded rather than the sentinels: they would otherwise reach the recorded
+	// map (whose offset the intensity families add back, reporting DBL_MAX as MIN, MAX and MEAN --
+	// finite, so the output sanitizer passes it through), the whole-slide vROI's grey-level range
+	// via to_grey_level(), and COVERED_IMAGE_INTENSITY_RANGE's divisor.
+	void record_scanned_intensity_range (SlideProps & p, double slide_I_min, double slide_I_max, double allpix_I_min, double allpix_I_max);
 
 	// Fills p.inten_scale / p.inten_offset with the map the tile loader will apply to this slide.
 	// Reads p.fname_int (the loader is picked from the same extension), p.fp_phys_pivoxels,

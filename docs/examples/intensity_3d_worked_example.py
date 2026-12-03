@@ -65,7 +65,7 @@ one = features.iloc[0]
 assert int((seg == 1).sum()) == 22
 check(one, {"3INTEGRATED_INTENSITY": 93, "3MEAN": 4.22727, "3MEDIAN": 4.0, "3MODE": 3.0,
             "3MIN": 2.0, "3VARIANCE": 1.42208, "3P01": 2.21, "3P10": 3.0, "3P90": 6.0,
-            "3ROBUST_MEAN": 4.33333, "3ENTROPY": 2.15810, "3COVERED_IMAGE_INTENSITY_RANGE": 1.0},
+            "3ROBUST_MEAN": 4.33333, "3ENTROPY": 2.15810, "3COVERED_IMAGE_INTENSITY_RANGE": 4 / 6},
       "worked example")
 
 # The percentiles are numpy's default linear rule, and the robust mean keeps [P10, P90]
@@ -87,20 +87,20 @@ ibsi = run(img, seg, "ibsi", ibsi=True).iloc[0]
 for code in extras:
     assert ibsi[code] == one[code], code
 
-# Covered range with two ROIs: the denominator is the range of all ROI voxels; a voxel of 40
-# outside every ROI is not used
+# Covered range with two ROIs: the denominator is the range of every voxel of the volume, inside a
+# ROI or not, so a voxel of 40 outside every ROI widens it to 0 .. 40
 img2, seg2 = img.copy(), seg.copy()
 img2[0, 0, 0] = 40
 seg2[0, 3, 0:2] = 2                       # ROI 2 holds intensities 0 and 3
 two = run(img2, seg2, "two")
 covered = dict(zip(two["ROI_label"], two["3COVERED_IMAGE_INTENSITY_RANGE"]))
-assert math.isclose(covered[1], 4 / 6) and math.isclose(covered[2], 3 / 6), covered
+assert math.isclose(covered[1], 4 / 40) and math.isclose(covered[2], 3 / 40), covered
 
-# A constant ROI
+# A constant ROI in a constant volume: it covers the whole of a range of zero
 flat = run(np.full_like(img, 7), seg, "flat").iloc[0]
 check(flat, {"3MEAN": 7, "3MODE": 7, "3P01": 7, "3P99": 7, "3ROBUST_MEAN": 7, "3UNIFORMITY": 1.0,
              "3UNIFORMITY_PIU": 100.0, "3STANDARD_DEVIATION": 0.0, "3COV": 0.0, "3SKEWNESS": 0.0,
-             "3KURTOSIS": 0.0, "3QCOD": 0.0, "3COVERED_IMAGE_INTENSITY_RANGE": 0.0}, "constant")
+             "3KURTOSIS": 0.0, "3QCOD": 0.0, "3COVERED_IMAGE_INTENSITY_RANGE": 1.0}, "constant")
 assert abs(flat["3ENTROPY"]) < 1e-15
 
 # Small ROIs: one voxel in each of three slices
@@ -120,11 +120,11 @@ neg = run(img.astype(np.int16) - 10, seg, "neg").iloc[0]
 check(neg, {"3MIN": -8.0, "3MEAN": -5.77273, "3VARIANCE": 1.42208, "3UNIFORMITY_PIU": 133.333},
       "signed")
 
-# Intensities above 65535: each voxel's square wraps modulo 2^32 before it is summed
+# Intensities above 65535: each voxel's square is taken in double precision, so 3ENERGY does not
+# wrap, and a sum this far below 2^53 is exact
 big = run(img.astype(np.uint32) * 20000, seg, "big").iloc[0]
-# pins known defect https://github.com/PolusAI/nyxus/issues/490
-check(big, {"3MEAN": 84545.45, "3ENERGY": 48940915712.0, "3ROOT_MEAN_SQUARED": 47165.53}, "x 20000")
-assert math.isclose(float((x * 20000) @ (x * 20000)), 1.692e11)
+assert big["3ENERGY"] == float((x * 20000) @ (x * 20000)) and math.isclose(big["3ENERGY"], 1.692e11)
+check(big, {"3MEAN": 84545.45, "3ROOT_MEAN_SQUARED": 87697.8}, "x 20000")
 
 # IBSI's coefficient of variation divides sigma_b by the mean
 assert round(one["3STANDARD_DEVIATION_BIASED"] / one["3MEAN"], 4) == 0.2756

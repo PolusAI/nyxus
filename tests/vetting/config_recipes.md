@@ -73,6 +73,25 @@ chosen reference tool (SPEC 5). Oracle tests reference a recipe by id; this file
   P01 to P99, IQR, QCOD and ROBUST_MEAN_ABSOLUTE_DEVIATION are asserted at `abs=1e-12`.
 - Used by: `test_2d_firstorder_analytic.h`.
 
+## firstorder2d.covered_range_analytic
+- `bench_covered_range_slides`: COVERED_IMAGE_INTENSITY_RANGE of ROIs on slides whose range is set
+  by off-mask pixels, under default settings, in RAM and out of core.
+- Oracle: `analytic`. The value is the ROI's grey-level range over the slide's, both taken on the
+  slide's load-time map, so on a slide whose values lie on that map's grid it is the ratio of the
+  two ranges in the slide's own units: 0.5 for the half-unit slide's ROI, 1 for a whole-slide run.
+  The quarter-unit slide is off the offset map's grid, and a whole-slide run of it is 1 on either
+  map. Asserted at `abs=1e-12`, end to end through the TIFF loader with and without `preserve_hu`
+  and through `Nyxus.featurize`, and on hand-set slides through `PixelIntensityFeatures`.
+- Used by: `test_2d_firstorder_analytic.h`, `python/test_2d_firstorder_analytic.py`.
+
+## firstorder2d.wide_levels_analytic
+- `bench_wide_grey_levels`: ROIs of uint32 grey levels above 65535, and a 16-bit negative case,
+  under default settings, in RAM and out of core.
+- Oracle: `analytic`. ENERGY is the sum of the squared grey levels and ROOT_MEAN_SQUARED the root of
+  their mean, evaluated in double. ENERGY is asserted exactly (the sums are integers below 2^53),
+  ROOT_MEAN_SQUARED at `rel=1e-12`.
+- Used by: `test_2d_firstorder_analytic.h`, `python/test_2d_firstorder_analytic.py`.
+
 ## firstorder2d.ibsi_digital_phantom
 - The four-slice IBSI digital phantom is treated as one ROI under default 2D first-order settings.
   The assertions compare with the published three-significant-figure IBSI reference values at
@@ -126,6 +145,19 @@ chosen reference tool (SPEC 5). Oracle tests reference a recipe by id; this file
   3P01 to 3P99, 3INTERQUARTILE_RANGE, 3QCOD and 3ROBUST_MEAN_ABSOLUTE_DEVIATION are asserted at
   `abs=1e-12`.
 - Used by: `test_3d_firstorder_analytic.h`.
+
+## firstorder3d.covered_range_analytic
+- `bench_covered_range_slides` laid out as volumes: 3COVERED_IMAGE_INTENSITY_RANGE under default
+  settings. The closed form is that of `firstorder2d.covered_range_analytic`. NIfTI volumes run in
+  RAM with and without the Hounsfield offset (`preserve_hu`), since a NIfTI file is read whole and
+  cannot stream; OME-TIFF Z-stacks run in RAM and out of core. Whole-volume runs read the volume's
+  directory with no label directory. Asserted at `abs=1e-12`.
+- Used by: `test_3d_firstorder_analytic.h`, `python/test_3d_firstorder_analytic.py`.
+
+## firstorder3d.wide_levels_analytic
+- `bench_wide_grey_levels` laid out as volumes: 3ENERGY and 3ROOT_MEAN_SQUARED, with the closed form
+  and bands of `firstorder2d.wide_levels_analytic`, in RAM and out of core.
+- Used by: `test_3d_firstorder_analytic.h`, `python/test_3d_firstorder_analytic.py`.
 
 ## firstorder3d.regression_ut_phantom
 - `bench_ut57_3d`, label 57, with the same default settings. Snapshot-only coverage for first-order

@@ -387,6 +387,47 @@ and the robust window [P10, P90] = [5, 7.8] holds only the 5s.
 
 ---
 
+## `bench_covered_range_slides` — fractional slides whose range off-mask pixels set
+
+| | |
+|---|---|
+| Data | written at test time by `tests/python/test_2d_firstorder_analytic.py` (40x40 float32 TIFF) and `tests/python/test_3d_firstorder_analytic.py` (6x20x20 float32 NIfTI and OME-TIFF); hand-set slides `covered_range_offset_slide()` and `covered_range_quantized_slide()` (`tests/test_2d_firstorder_common.h`) |
+| ROI | the half-unit slide: off-mask 50, one pixel at -0.5 and one at 99.5, a 30x30 (4x14x14) ROI over 24.5 .. 74.5 in steps of 0.5; the quarter-unit slide: 50.25 everywhere, -0.75 and 99.75 at two corners; an in-memory uint32 array with off-mask 10 and 210 around a ROI over 60 .. 160 |
+| Shape | covered range 0.5 for the ROIs, 1 for whole-slide and whole-volume runs |
+| Why it exists | COVERED_IMAGE_INTENSITY_RANGE divided by every pixel's range, not the mask's, and with both ranges on the slide's own load-time map |
+
+Recipes: `firstorder2d.covered_range_analytic`, `firstorder3d.covered_range_analytic`.
+
+Tests reaching it today: `test_2d_firstorder_analytic.h`, `test_3d_firstorder_analytic.h`,
+`python/test_2d_firstorder_analytic.py`, `python/test_3d_firstorder_analytic.py`.
+
+**Each slide discriminates one way of taking the slide range wrong.** The off-mask pixels below and
+above the ROI make a range read from the mask alone the ROI's own, which reads 1 instead of 0.5.
+The half-unit slide's values lie on the grid of both load-time maps a real-valued slide takes (the
+quantized map's steps, 0.005 over the mask's range and 0.01 over the whole slide's, and the offset
+map's whole units under `preserve_hu`), so the ratio is the same 0.5 on both. The quantized map of a
+segmented run spans the mask alone, so the off-mask ends lie past its clamps. The quarter-unit slide is off the offset map's grid: rounding stores its ends 101
+levels apart against a span of 100.5 in its own units, so a slide range taken in those units reads
+1.004975 for a whole-slide run.
+
+---
+
+## `bench_wide_grey_levels` — grey levels whose squares exceed 32 bits
+
+| | |
+|---|---|
+| Data | built inline by `assert_2d_energy_exact()` and `assert_3d_energy_exact()` (`tests/test_2d_firstorder_analytic.h`, `tests/test_3d_firstorder_analytic.h`), and written at test time by the two `test_*_firstorder_analytic.py` files |
+| ROI | a one-row ROI carrying {100000, 70000, 65536, 3, 3000000}; uint32 ROIs reaching 100000 in steps of 37; the 16-bit negative cases {65535, 40000, 3, 1} and ROIs reaching 65535 |
+| Shape | sums of squares up to about 9.0e12, integers below 2^53 |
+| Why it exists | ENERGY and ROOT_MEAN_SQUARED in RAM and out of core, 2D and 3D, at grey levels whose squares a 32-bit product wraps |
+
+Recipes: `firstorder2d.wide_levels_analytic`, `firstorder3d.wide_levels_analytic`.
+
+Tests reaching it today: `test_2d_firstorder_analytic.h`, `test_3d_firstorder_analytic.h`,
+`python/test_2d_firstorder_analytic.py`, `python/test_3d_firstorder_analytic.py`.
+
+---
+
 ## `bench_glrlm_3d_two_long_runs` — two 3D runs of 65,536 voxels
 
 | | |

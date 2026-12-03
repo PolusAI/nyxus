@@ -68,3 +68,53 @@ void test_2d_firstorder_percentiles_repeated_analytic()
 	EXPECT_NEAR (v[(int)Feature2D::QCOD][0], 1. / 11., 1e-12);
 	EXPECT_NEAR (v[(int)Feature2D::ROBUST_MEAN_ABSOLUTE_DEVIATION][0], 0.0, 1e-12);
 }
+
+// ENERGY is the sum of the squared grey levels and ROOT_MEAN_SQUARED the root of their mean, in RAM
+// and out of core. The squares of levels above 65535 exceed 32 bits, so each is asserted exactly
+// against the sum taken in double. The 16-bit ROI is the negative case: every square fits in 32 bits.
+static void assert_2d_energy_exact (const std::vector<unsigned int>& values)
+{
+	double energy = 0;
+	for (auto x : values)
+		energy += double(x) * double(x);
+	const double rms = std::sqrt (energy / double(values.size()));
+
+	Dataset ds;
+	auto [in_ram, ooc] = firstorder_2d_both_paths (values, ds, -1);
+	for (const auto* v : { &in_ram, &ooc })
+	{
+		EXPECT_EQ ((*v)[(int)Feature2D::ENERGY][0], energy);
+		EXPECT_NEAR ((*v)[(int)Feature2D::ROOT_MEAN_SQUARED][0], rms, 1e-12 * rms);
+	}
+}
+
+void test_2d_firstorder_energy_wide_analytic()
+{
+	assert_2d_energy_exact ({ 100000, 70000, 65536, 3, 3000000 });
+}
+
+void test_2d_firstorder_energy_16bit_analytic()
+{
+	assert_2d_energy_exact ({ 65535, 40000, 3, 1 });
+}
+
+// COVERED_IMAGE_INTENSITY_RANGE is the ROI's grey-level range over the slide's, both taken on the map
+// the loader stored the slide with (see covered_range_offset_slide and covered_range_quantized_slide).
+// A ROI from level 0 to 101 spans the whole offset-mapped slide and covers it exactly once, although
+// rounding made that span 101 against the slide's 100.5 in its own units. A ROI over [24.5, 74.5] of
+// the quantized slide stores levels 0 and 10000, the ends of the map's span over the mask, and covers
+// half of the slide, whose ends lie at -5000 and 15000 on the same grid.
+void test_2d_firstorder_covered_range_analytic()
+{
+	Dataset ds;
+	ds.dataset_props.push_back (covered_range_offset_slide());
+	ds.dataset_props.push_back (covered_range_quantized_slide());
+
+	auto [ram_whole, ooc_whole] = firstorder_2d_both_paths ({ 0, 50, 101 }, ds, 0);
+	EXPECT_DOUBLE_EQ (ram_whole[(int)Feature2D::COVERED_IMAGE_INTENSITY_RANGE][0], 1.0);
+	EXPECT_DOUBLE_EQ (ooc_whole[(int)Feature2D::COVERED_IMAGE_INTENSITY_RANGE][0], 1.0);
+
+	auto [ram_half, ooc_half] = firstorder_2d_both_paths ({ 0, 5000, 10000 }, ds, 1);
+	EXPECT_DOUBLE_EQ (ram_half[(int)Feature2D::COVERED_IMAGE_INTENSITY_RANGE][0], 0.5);
+	EXPECT_DOUBLE_EQ (ooc_half[(int)Feature2D::COVERED_IMAGE_INTENSITY_RANGE][0], 0.5);
+}

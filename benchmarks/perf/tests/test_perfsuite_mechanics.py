@@ -277,10 +277,17 @@ def test_perfsuite_digests_catch_disagreement_across_containers_and_modes_mechan
 
 
 def test_perfsuite_digests_honor_documented_differences_mechanics():
-    rs = [_d("t", "tiff-tiled", {"COVERED_IMAGE_INTENSITY_RANGE": 199.0}),
-          _d("n", "numpy", {"COVERED_IMAGE_INTENSITY_RANGE": 0.0})]
+    rs = [_d("t", "tiff-tiled", {"NUM_NEIGHBORS": 3.0}),
+          _d("o", "tiff-tiled", {"NUM_NEIGHBORS": 0.0}, mode="ooc")]
     assert runner.check_digests(rs) == []
-    rs[1]["container"] = "ome-zarr"
+    rs[1]["mode"] = "inram"
+    assert len(runner.check_digests(rs)) == 1
+
+
+def test_perfsuite_digests_hold_numpy_to_the_file_containers_mechanics():
+    # an array is measured as a file is, COVERED_IMAGE_INTENSITY_RANGE included
+    rs = [_d("t", "tiff-tiled", {"COVERED_IMAGE_INTENSITY_RANGE": 0.5}),
+          _d("n", "numpy", {"COVERED_IMAGE_INTENSITY_RANGE": 0.0})]
     assert len(runner.check_digests(rs)) == 1
 
 

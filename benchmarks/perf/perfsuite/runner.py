@@ -314,8 +314,6 @@ def _save(path: Path, meta, results):
 # run out of core; each value matches the feature names that path legitimately computes
 # differently. A pair is exempt when either side took that path.
 DOCUMENTED_DIFFERENCES = {
-    # docs/source/Math/f_pixel_intensity.rst: not computed for arrays passed to Nyxus.featurize
-    "numpy": re.compile(r"COVERED_IMAGE_INTENSITY_RANGE"),
     # docs/source/Math/f_morphology.rst: out of core the neighbour features are not computed (0),
     # and POLYGONALITY_AVE and HEXAGONALITY_* are -1
     "ooc": re.compile(r"NUM_NEIGHBORS|PERCENT_TOUCHING|CLOSEST_NEIGHBOR[12]_(DIST|ANG)|ANG_BW_NEIGHBORS_\w+"

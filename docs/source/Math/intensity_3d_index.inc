@@ -18,12 +18,12 @@
    * - :ref:`3COVERED_IMAGE_INTENSITY_RANGE <feature-3covered-image-intensity-range>`
      - Covered image intensity range
      - —
-     - regression
-     - 1
+     - analytic (abs. 1e-12)
+     - 0.666667
    * - :ref:`3ENERGY <feature-3energy>`
      - Energy
      - N8CA
-     - PyRadiomics (rel. 1e-9)
+     - analytic (abs. 0), PyRadiomics (rel. 1e-9)
      - 423
    * - :ref:`3ENTROPY <feature-3entropy>`
      - Entropy
@@ -148,7 +148,7 @@
    * - :ref:`3ROOT_MEAN_SQUARED <feature-3root-mean-squared>`
      - Root mean square
      - 5ZWQ
-     - MATLAB (rel. 1e-3), PyRadiomics (rel. 1e-9)
+     - analytic (rel. 1e-12), MATLAB (rel. 1e-3), PyRadiomics (rel. 1e-9)
      - 4.385
    * - :ref:`3SKEWNESS <feature-3skewness>`
      - Skewness
