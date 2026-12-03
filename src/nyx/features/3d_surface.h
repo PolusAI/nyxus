@@ -54,6 +54,10 @@ private:
 	// The five volume-area ratios, from fval_AREA and fval_MESH_VOLUME
 	void set_area_ratios();
 
+	// The three principal axis lengths, elongation and flatness, from the covariance K of the ROI's
+	// physical voxel coordinates
+	void set_axes (const double K[3][3]);
+
 	double fval_AREA,
 		fval_AREA_2_VOLUME,
 		fval_COMPACTNESS1,

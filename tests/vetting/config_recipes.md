@@ -863,8 +863,8 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   onto the lattice, where Nyxus integrates the hull of the mesh vertices: a different convention for
   the same body, measured 0.174% apart (497824 against 496958.33).
 - Used by: `test_3d_morphology_matlab.h`. Generator:
-  `oracles/gen_morphology3d_matlab.m`. Bands: 0.1% (`rel=1e-3`) for voxel volume, shared with the MIRP
-  row, on a measured 2.338e-04%; 0.5% for the hull on a measured 0.174%.
+  `oracles/gen_morphology3d_matlab.m`. Bands: 0% (exact) for voxel volume, shared with the MIRP row,
+  since both count the same 274432 voxels; 0.5% for the hull on a measured 0.174%.
 
 ## morphology3d.covmatrix_numpy
 - Ten fixed voxel coordinates (`morphology_3d_covmatrix_cloud`, `test_3d_morphology_mechanics.h`),
@@ -885,10 +885,11 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   the way the phantom fixtures are (`calculate_3d_morphology_on_cloud`): a single voxel and seven
   solid boxes for both volume features; four boxes, three octahedra and two rhombic prisms for the
   hull; the single voxel and six more boxes on three voxel grids, 1×1×1, 1.3×0.8×2.5 and 0.5×2×1, for
-  `3AREA` and the five ratios; a one-slice slab; and a box with zero intensities. No image is read
-  and no external tool runs.
+  `3AREA` and the five ratios; five boxes on two grids and a ragged ROI for `3VOXEL_VOLUME`; seven
+  boxes on the three grids for the axis lengths, `3ELONGATION` and `3FLATNESS` in whole-volume mode;
+  a one-slice slab; and a box with zero intensities. No image is read and no external tool runs.
   Oracle: `analytic`. Used by: `test_3d_morphology_analytic.h`. Every golden is exact and pinned at
-  `rel=1e-12`.
+  `rel=1e-12`, and `3VOXEL_VOLUME`, an integer count times the spacing, at exact equality.
 - A lone voxel's 0.5-isolevel surface is the octahedron with vertices half a lattice step out, so its
   volume is exactly 1/6. A solid w × h × d box comes out bevelled, and its volume is an exact function
   of w, h and d: whd − (w+h+d−3)/2 − 5/6. Both are convex, so each is also its own hull.
@@ -904,6 +905,13 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   place of meshing every voxel, for the area, both volumes and the ratios. Each box test runs twice,
   once per `SINGLEROI` setting, against the same closed form, so the shortcut is held to the values
   the general path produces.
+- `3VOXEL_VOLUME` is IBSI's volume (voxel counting), the voxel count times sx·sy·sz, held to exact
+  equality on both `SINGLEROI` settings.
+- The voxel centres of a solid box are a full lattice, so their sample covariance is diagonal:
+  N/(N−1)·s²(L²−1)/12 along an axis of L voxels of spacing s. The whole-volume branch's axis lengths
+  (4·√ of its eigenvalues), `3ELONGATION` and `3FLATNESS` are held to that closed form and to the
+  general path's values for the same box, at `rel=1e-12`; a one-voxel-thick box gives a zero least
+  axis on both. A single voxel has no sample covariance and is held to the general path's value.
 - `3VOLUME_CONVEXHULL` is the volume of the convex hull of the mesh vertices, each an in-ROI voxel
   moved half a step towards an out-of-ROI neighbour. The octahedron |x|+|y|+|z| ≤ R therefore gives
   4/3·(R + ½)³, and the rhombic prism |x|+|y| ≤ R, |z| ≤ H a prism of rhombus radius R + ½ and height

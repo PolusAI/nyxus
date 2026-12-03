@@ -105,15 +105,8 @@ void D3_SurfaceFeature::calculate (LR& r, const Fsettings& s)
 		return;
 	}
 
-	// volume
-
-	// (fast approximation based on cubic lattice packaging of balls). The per-voxel packed
-	// volume is a constant, so the whole sum is voxel_count * that constant (the out-of-core
-	// path already computes it closed-form; match it here instead of an O(n) accumulation). The
-	// packing is that of the cubic lattice, and a voxel of sx*sy*sz is its linear image.
-	double ball_r3 = 1. / 8.;	// r^3 of the ball inscribed in a unit voxel
-	double sumPackedV = double(r.raw_pixels_3D.size()) * (4. / 3. * M_PI * ball_r3);
-	fval_VOXEL_VOLUME = sumPackedV / 0.5236 * sx * sy * sz;		// packaging density at kissing number = 4 (cubic lattice)
+	// volume (voxel counting), IBSI section 3.1: the number of voxels times a voxel's volume
+	fval_VOXEL_VOLUME = double(r.raw_pixels_3D.size()) * sx * sy * sz;
 
 	// mesh volume and area: the volume enclosed by the ROI's marching-cubes surface and the area of
 	// that surface, which is the surface IBSI section 3.1 defines volume (mesh) and surface area (mesh)
@@ -135,6 +128,11 @@ void D3_SurfaceFeature::calculate (LR& r, const Fsettings& s)
 	double K[3][3];
 	Pixel3::calc_cov_matrix (K, r.raw_pixels_3D);
 	scale_covariance (K, sx, sy, sz);
+	set_axes (K);
+}
+
+void D3_SurfaceFeature::set_axes (const double K[3][3])
+{
 	double L[3];
 	if (Nyxus::calc_eigvals(L, K))
 	{
@@ -193,17 +191,34 @@ void D3_SurfaceFeature::set_whole_box (StatsInt w, StatsInt h, StatsInt d, doubl
 	// The bevelled box is convex, so its hull is itself
 	fval_VOLUME_CONVEXHULL = fval_MESH_VOLUME;
 
-	// 3VOXEL_VOLUME reports the box volume, the volume of the union of the voxels. The general path's
-	// voxel volume carries the packing constant instead.
-	fval_VOXEL_VOLUME = double(w) * h * d * sx * sy * sz;
+	// 3VOXEL_VOLUME: the box holds w*h*d voxels
+	const double n = double(w) * h * d;
+	fval_VOXEL_VOLUME = n * sx * sy * sz;
 
 	set_area_ratios();
 
-	fval_MAJOR_AXIS_LEN =
-	fval_MINOR_AXIS_LEN =
-	fval_LEAST_AXIS_LEN =
-	fval_ELONGATION =
-	fval_FLATNESS = 0;
+	// A single voxel has no sample covariance and no axes, and reports 0 for all five, as the general
+	// path does for it
+	if (n < 2.)
+	{
+		fval_MAJOR_AXIS_LEN =
+		fval_MINOR_AXIS_LEN =
+		fval_LEAST_AXIS_LEN =
+		fval_ELONGATION =
+		fval_FLATNESS = 0.0;
+		return;
+	}
+
+	// The voxel centres of the box are a full lattice, so the cross-products of their deviations from
+	// the centre sum to 0, and along an axis of L voxels the squared deviations sum to n (L^2 - 1) / 12.
+	// Each sum is divided by n - 1, as the general path's sample covariance divides it, so this is the
+	// matrix that path computes voxel by voxel.
+	double K[3][3] = {};
+	K[0][0] = n * (double(w) * w - 1.) / 12. / (n - 1.);
+	K[1][1] = n * (double(h) * h - 1.) / 12. / (n - 1.);
+	K[2][2] = n * (double(d) * d - 1.) / 12. / (n - 1.);
+	scale_covariance (K, sx, sy, sz);
+	set_axes (K);
 }
 
 void D3_SurfaceFeature::osized_add_online_pixel(size_t x, size_t y, uint32_t intensity) {}
@@ -230,9 +245,8 @@ void D3_SurfaceFeature::osized_calculate (LR& r, const Fsettings& s, ImageLoader
 		return;
 	}
 
-	// -- VOXEL_VOLUME: same cubic-lattice ball packing, a function of voxel count and voxel size only
-	double sumPackedV = double(n) * (4. / 3. * M_PI * (1. / 8.));
-	fval_VOXEL_VOLUME = sumPackedV / 0.5236 * spx * spy * spz;
+	// -- VOXEL_VOLUME: the number of voxels times a voxel's volume, as in calculate()
+	fval_VOXEL_VOLUME = double(n) * spx * spy * spz;
 
 	// Online covariance sums over all voxels
 	double sx = 0, sy = 0, sz = 0, sxx = 0, syy = 0, szz = 0, sxy = 0, sxz = 0, syz = 0;
@@ -292,21 +306,7 @@ void D3_SurfaceFeature::osized_calculate (LR& r, const Fsettings& s, ImageLoader
 	else
 		K[0][0] = K[0][1] = K[0][2] = K[1][0] = K[1][1] = K[1][2] = K[2][0] = K[2][1] = K[2][2] = 0;
 	scale_covariance (K, spx, spy, spz);
-
-	double L[3];
-	if (Nyxus::calc_eigvals(L, K))
-	{
-		// calc_eigvals returns L sorted DESCENDING (L[0] largest): MAJOR<-L[0], MINOR<-L[1],
-		// LEAST<-L[2]; ELONGATION=MINOR/MAJOR=sqrt(L[1]/L[0]), FLATNESS=LEAST/MAJOR=sqrt(L[2]/L[0]).
-		// Matches MIRP/IBSI and the in-RAM calculate() path.
-		fval_MAJOR_AXIS_LEN = 4.0 * sqrt(L[0]);
-		fval_MINOR_AXIS_LEN = 4.0 * sqrt(L[1]);
-		fval_LEAST_AXIS_LEN = 4.0 * sqrt(L[2]);
-		fval_ELONGATION = sqrt(L[1] / L[0]);
-		fval_FLATNESS = sqrt(L[2] / L[0]);
-	}
-	else
-		fval_MAJOR_AXIS_LEN = fval_MINOR_AXIS_LEN = fval_LEAST_AXIS_LEN = fval_ELONGATION = fval_FLATNESS = 0.0;
+	set_axes (K);
 }
 
 void D3_SurfaceFeature::save_value(std::vector<std::vector<double>>& fvals)

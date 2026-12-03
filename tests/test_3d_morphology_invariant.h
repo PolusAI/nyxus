@@ -21,6 +21,7 @@
 // but both paths take the same roots of the same triangles and add them in the same order, so it is
 // reproducible and held to exact equality too. 3VOLUME_CONVEXHULL hulls the vertices that same walk
 // produces, and its volume is a sum of exact integer terms, so it is held to exact equality as well.
+// 3VOXEL_VOLUME is the voxel count times a voxel's volume on both paths, so it is exact too.
 //
 // The fixture is an L-shaped slab with a bore through its corner and a notch cut into one arm:
 // non-convex, so mesh and hull volume differ and the comparison cannot pass by one path reporting
@@ -46,14 +47,15 @@ namespace
 	}
 	struct Surface3DValues
 	{
-		double area, mesh_volume, hull_volume;
+		double area, mesh_volume, hull_volume, voxel_volume;
 	};
 
 	Surface3DValues read_3d_surface_values (const LR& r)
 	{
 		return { r.fvals[(int)Nyxus::Feature3D::AREA][0],
 			r.fvals[(int)Nyxus::Feature3D::MESH_VOLUME][0],
-			r.fvals[(int)Nyxus::Feature3D::VOLUME_CONVEXHULL][0] };
+			r.fvals[(int)Nyxus::Feature3D::VOLUME_CONVEXHULL][0],
+			r.fvals[(int)Nyxus::Feature3D::VOXEL_VOLUME][0] };
 	}
 
 	// Featurizes one cloud of sx x sy x sz voxels both ways and returns the two sets of values
@@ -128,6 +130,7 @@ namespace
 		ASSERT_EQ (in_ram.mesh_volume, ooc.mesh_volume) << "3MESH_VOLUME differs across the path boundary";
 		ASSERT_EQ (in_ram.area, ooc.area) << "3AREA differs across the path boundary";
 		ASSERT_EQ (in_ram.hull_volume, ooc.hull_volume) << "3VOLUME_CONVEXHULL differs across the path boundary";
+		ASSERT_EQ (in_ram.voxel_volume, ooc.voxel_volume) << "3VOXEL_VOLUME differs across the path boundary";
 	}
 
 	// In-RAM values of one cloud

@@ -1047,6 +1047,14 @@ TEST(TEST_NYXUS, TEST_3D_MORPHOLOGY_BOX_AREA_SINGLEROI_ANALYTIC) {
 	ASSERT_NO_THROW(test_3d_morphology_box_area_singleroi_analytic());
 }
 
+TEST(TEST_NYXUS, TEST_3D_MORPHOLOGY_VOXEL_VOLUME_ANALYTIC) {
+	ASSERT_NO_THROW(test_3d_morphology_voxel_volume_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_3D_MORPHOLOGY_BOX_AXES_SINGLEROI_ANALYTIC) {
+	ASSERT_NO_THROW(test_3d_morphology_box_axes_singleroi_analytic());
+}
+
 TEST(TEST_NYXUS, TEST_3D_MORPHOLOGY_LATTICE_HULL_VOLUME_ANALYTIC) {
 	ASSERT_NO_THROW(test_3d_morphology_lattice_hull_volume_analytic());
 }

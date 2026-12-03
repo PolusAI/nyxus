@@ -37,7 +37,8 @@ only the ROI's mask; voxel intensities play no part.
 .. tip::
 
    Three different volumes are on offer. ``3MESH_VOLUME`` is IBSI's volume (mesh) and is the one
-   to compare with MIRP or PyRadiomics. ``3VOXEL_VOLUME`` is essentially the voxel count.
+   to compare with MIRP or PyRadiomics. ``3VOXEL_VOLUME`` is the voxel count
+   times the volume of one voxel, the voxel count itself without anisotropy.
    ``3AREA`` is the area of the same mesh, and the five ratios combine it with ``3MESH_VOLUME``,
    as IBSI defines them.
 
@@ -72,8 +73,10 @@ The values are:
   ``3SPHERICAL_DISPROPORTION`` and ``3SPHERICITY`` combine ``3AREA`` with ``3MESH_VOLUME``.
   ``3VOXEL_VOLUME`` and ``3VOLUME_CONVEXHULL`` enter no other feature.
 - **One ROI per volume:** in whole-volume mode, and with ``single_roi=True``, Nyxus does not trace
-  the ROI's shape: it takes the ROI to be a solid box and uses closed forms; the axis features are
-  then 0. With ``single_roi=True`` this is a known defect (`#494 <https://github.com/PolusAI/nyxus/issues/494>`__); see
+  the ROI's shape: it takes the ROI to be a solid box and uses closed forms, which give, to
+  rounding, the values a segmented ROI filling that box gives. With ``single_roi=True``, measuring
+  the box in place of the mask is a known defect
+  (`#494 <https://github.com/PolusAI/nyxus/issues/494>`__); see
   :ref:`shape-3d-possible-issues`. In whole-volume mode, on the command line
   (``--segDir`` equal to ``--intDir``) or through ``Nyxus3D.featurize_directory`` with the
   intensity directory as the label directory, the box is one voxel larger than the volume on
@@ -108,7 +111,7 @@ Slice by slice, rows :math:`y` and columns :math:`x`, with background ``.``:
 
 The ROI's 0.5-isolevel mesh has an area of 66.366 squared voxels, so ``3AREA`` is 66.366, and it
 encloses :math:`475/12 = 39.583` cubic voxels; the convex hull of the mesh vertices has a volume
-of :math:`122/3 = 40.667`. ``3VOXEL_VOLUME`` is :math:`44 \times 0.9999977 = 43.9999`. The ratios
+of :math:`122/3 = 40.667`. ``3VOXEL_VOLUME`` is the voxel count, 44. The ratios
 follow from the mesh area and volume: ``3AREA_2_VOLUME`` is :math:`66.366/39.583 = 1.677` and
 ``3SPHERICITY`` is :math:`(36\pi \times 39.583^2)^{1/3}/66.366 = 0.8463`.
 
@@ -299,18 +302,15 @@ Volume (voxel counting)
 :Code: ``3VOXEL_VOLUME``
 :Range: positive; in cubic voxels
 
-The volume from the voxel count. The code multiplies the count by the volume of a ball of diameter
-1 voxel and divides by a packing density written as 0.5236, a truncation of :math:`\pi/6`, so the
-result is the voxel count times a constant slightly below 1.
+The volume from the voxel count: the number of voxels times the volume of one voxel, IBSI's volume
+(voxel counting).
 
 .. math::
 
-   V_v = N \, \frac{\tfrac{4}{3}\pi \left(\tfrac{1}{2}\right)^3}{0.5236}
-   = N \, \frac{\pi/6}{0.5236} = 0.99999766\, N
+   V_v = N \, s_x s_y s_z
 
-**Possible issues.** The factor 0.9999976616 makes the value :math:`2.3 \times 10^{-6}` relative
-below the voxel count, for example 43.99990 for 44 voxels. In whole-volume mode the value is the
-exact volume of the box Nyxus substitutes, without the factor.
+Without anisotropy it is the voxel count itself, 44 for the worked example. In whole-volume mode
+it is the volume of the box Nyxus substitutes for the ROI.
 
 
 .. _feature-3volume-convexhull:
@@ -446,7 +446,9 @@ major axis is the direction in which the ROI is most spread out.
    \mathrm{3LEAST\_AXIS\_LEN} = 4\sqrt{\lambda_3}
 
 All three are 0 for a single voxel, and ``3LEAST_AXIS_LEN`` is 0 for a ROI in one slice. In
-whole-volume mode all three are 0 whatever the volume (see :ref:`shape-3d-possible-issues`).
+whole-volume mode they are those of the box Nyxus substitutes for the ROI, whose covariance is
+diagonal, :math:`K_{ii} = s_i^2 \, \frac{N}{N-1} \, \frac{L_i^2 - 1}{12}` along an axis of
+:math:`L_i` voxels (see :ref:`shape-3d-possible-issues` for which box).
 
 
 .. _feature-3elongation:
@@ -467,8 +469,8 @@ equally in those directions, as a ball is; values near 0 mean a needle (elongati
    \mathrm{3ELONGATION} = \sqrt{\lambda_2 / \lambda_1}, \qquad
    \mathrm{3FLATNESS} = \sqrt{\lambda_3 / \lambda_1}
 
-Both are 0 for a single voxel and in whole-volume mode, and ``3FLATNESS`` is 0 for a ROI in one
-slice.
+Both are 0 for a single voxel, and ``3FLATNESS`` is 0 for a ROI in one slice. In whole-volume mode
+they are those of the box Nyxus substitutes for the ROI.
 
 
 .. _shape-3d-possible-issues:
@@ -482,30 +484,25 @@ The mesh area does not converge to the smooth surface's area
    below 1, between 0.90 and 0.93 for radii 5 to 30, and the other four ratios do not reach their
    sphere values either. IBSI, MIRP and PyRadiomics compute the same mesh area and share this.
 
-``3VOXEL_VOLUME`` is scaled by 0.9999977
-   The packing density 0.5236 truncates :math:`\pi/6 = 0.5235988`, so the value is the voxel
-   count times 0.9999976616. No other feature uses it.
-
-Whole-volume mode differs from a segmented ROI that fills the volume
-   With no mask, the features come from closed forms of a box (see `How the features are
-   computed`_ for which box). ``3MAJOR_AXIS_LEN``, ``3MINOR_AXIS_LEN``, ``3LEAST_AXIS_LEN``,
-   ``3ELONGATION`` and ``3FLATNESS`` are 0, and ``3VOXEL_VOLUME`` is the exact box volume, without
-   the packing factor. A 6 × 4 × 5 volume with no zero voxels gives 0 and 120 through
-   ``featurize_files(..., single_roi=True)``, 0 and 210 (a 7 × 5 × 6 box, a known defect, `#493 <https://github.com/PolusAI/nyxus/issues/493>`__) on the command line or
-   through ``featurize_directory``, and 6.860 for the major axis and 119.99972 for the volume when
-   a mask marks the same box as a ROI. ``3AREA``, ``3MESH_VOLUME``, ``3VOLUME_CONVEXHULL`` and the
-   five ratios of the ``featurize_files`` run agree with the masked run; on the command line they
-   are those of the larger box (``3AREA`` 192.158 instead of 129.673). The box values come from
+Whole-volume mode on the command line measures a box one voxel larger than the volume
+   On the command line and through ``featurize_directory``, whole-volume mode takes the features
+   from closed forms of a box one voxel larger than the volume on every axis, a known defect
+   (`#493 <https://github.com/PolusAI/nyxus/issues/493>`__); see `How the features are computed`_. A
+   6 × 4 × 5 volume with no zero voxels gives a ``3MAJOR_AXIS_LEN`` of 8.019 and a
+   ``3VOXEL_VOLUME`` of 210 there, those of a 7 × 5 × 6 box, and every other shape feature is that
+   of the larger box too (``3AREA`` 192.158). A mask marking the volume as a ROI gives 6.860, 120
+   and 129.673, and so does ``featurize_files(..., single_roi=True)`` on the same volume, whose box is
+   that of its nonzero voxels. The box values come from
    the closed forms given under ``3AREA`` and ``3MESH_VOLUME``. Through ``featurize_files`` zero
    voxels are left out: a 3 × 2 × 2 block of nonzero voxels in the same volume gives 12 and a
    ``3AREA`` of 23.046.
 
 ``single_roi=True`` measures the bounding box, not the mask
    With ``featurize_files(..., single_roi=True)`` every shape feature describes the solid
-   bounding box of the merged mask, and the axis features are 0, whatever the mask's shape. This
+   bounding box of the merged mask, whatever the mask's shape. This
    is a known defect (`#494 <https://github.com/PolusAI/nyxus/issues/494>`__). A ball of radius 5 (515 voxels) in a 15 × 15 × 15 volume
-   gives ``3VOXEL_VOLUME`` 514.999 and ``3AREA`` 340.08 as a segmented ROI, and 1331 and 686.58, the
-   values of its 11 × 11 × 11 box, with ``single_roi=True``; ``3MAJOR_AXIS_LEN`` is 8.909 and 0.
+   gives ``3VOXEL_VOLUME`` 515 and ``3AREA`` 340.08 as a segmented ROI, and 1331 and 686.58, the
+   values of its 11 × 11 × 11 box, with ``single_roi=True``; ``3MAJOR_AXIS_LEN`` is 8.909 and 12.65.
    The values are right only for a mask that fills its box.
 
 Degenerate ROIs give 0, not NaN
@@ -528,8 +525,7 @@ The test suite checks the 3D shape features against four references:
   ``3AREA_2_VOLUME``, ``3COMPACTNESS1``, ``3COMPACTNESS2``, ``3SPHERICAL_DISPROPORTION`` and
   ``3SPHERICITY`` to a relative 10\ :sup:`-6` (measured 2.7 × 10\ :sup:`-8` to 2.4 × 10\ :sup:`-7`,
   ``3AREA`` 46739.0225 against MIRP's 46739.0195, MIRP carrying the mesh in float32);
-  ``3VOXEL_VOLUME`` to a relative 10\ :sup:`-3`
-  (measured 2.3 × 10\ :sup:`-6`, the packing factor); ``3MAJOR_AXIS_LEN``, ``3MINOR_AXIS_LEN``,
+  ``3VOXEL_VOLUME`` exactly (274432); ``3MAJOR_AXIS_LEN``, ``3MINOR_AXIS_LEN``,
   ``3LEAST_AXIS_LEN``, ``3ELONGATION`` and ``3FLATNESS`` to a relative 10\ :sup:`-9`.
 - **PyRadiomics** 3.0.1, on a phantom with anisotropic voxel spacing (1.3, 0.8, 2.5) given as
   ``--aniso*``: ``3AREA`` (``SurfaceArea``), ``3AREA_2_VOLUME`` (``SurfaceVolumeRatio``),
@@ -537,13 +533,15 @@ The test suite checks the 3D shape features against four references:
   ``3LEAST_AXIS_LEN``, ``3ELONGATION`` and ``3FLATNESS`` to a relative 10\ :sup:`-9`.
   PyRadiomics divides the covariance by :math:`N` where Nyxus divides by :math:`N - 1`, so its
   axis lengths are multiplied by :math:`\sqrt{N/(N-1)}` before the comparison.
-- **MATLAB** (R2026a, ``regionprops3``), on the same phantom: ``3VOXEL_VOLUME`` to a relative
-  10\ :sup:`-3`, and ``3VOLUME_CONVEXHULL`` within 0.5 % of ``ConvexVolume`` (measured 0.17 %),
-  which counts the voxels of the rasterised hull rather than integrating it.
+- **MATLAB** (R2026a, ``regionprops3``), on the same phantom: ``3VOXEL_VOLUME`` exactly, and
+  ``3VOLUME_CONVEXHULL`` within 0.5 % of ``ConvexVolume`` (measured 0.17 %), which counts the voxels of the rasterised hull rather than integrating it.
 - **Analytic** values on lattice solids: ``3MESH_VOLUME`` on a single voxel and boxes,
   ``3VOLUME_CONVEXHULL`` also on octahedra and rhombic prisms, ``3AREA`` and the five ratios on
   the single-voxel octahedron and on bevelled boxes with unit spacing and with spacings
-  (1.3, 0.8, 2.5) and (0.5, 2, 1), all also in whole-volume mode, to a relative 10\ :sup:`-12`.
+  (1.3, 0.8, 2.5) and (0.5, 2, 1), all also in whole-volume mode, to a relative 10\ :sup:`-12`;
+  the axis lengths, ``3ELONGATION`` and ``3FLATNESS`` of the same boxes in whole-volume mode
+  against the box's closed-form covariance and against the segmented values, to a relative
+  10\ :sup:`-12`; ``3VOXEL_VOLUME`` exactly, on boxes and on a ragged ROI.
 
 The mesh rows hold for ROIs without ambiguous cube faces; the phantom has none. Out-of-core
 results are checked against in-memory results of the same build. The Nyxus values quoted on this

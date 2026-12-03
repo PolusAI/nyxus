@@ -2283,23 +2283,23 @@ Definitions, formulas and settings: :doc:`/Math/f_morphology_3d`.
      - Volume of the convex hull of the vertices of the ROI's marching-cubes surface mesh, in cubic voxels.
      - vetted: analytic, MATLAB, MIRP
    * - ``3VOXEL_VOLUME``
-     - Volume of the ROI from its voxel count: the count times the volume of a ball of diameter 1 voxel (pi/6), divided by the packing density 0.5236, which leaves the voxel count scaled by 0.9999976, times the product of the three anisotropy factors; with a single whole-volume ROI it is the exact volume of the box Nyxus substitutes for the ROI, times the same product but without the 0.9999976 factor (on the command line and through featurize_directory a box one voxel larger than the volume on every axis, known defect, https://github.com/PolusAI/nyxus/issues/493; see the 3D shape page).
-     - vetted: MATLAB, MIRP
+     - Volume of the ROI from its voxel count: the number of voxels times the product of the three anisotropy factors, the volume of one voxel; with a single whole-volume ROI the same for the box Nyxus substitutes for the ROI (on the command line and through featurize_directory a box one voxel larger than the volume on every axis, known defect, https://github.com/PolusAI/nyxus/issues/493; see the 3D shape page).
+     - vetted: analytic, MATLAB, MIRP
    * - ``3MAJOR_AXIS_LEN``
      - 4 times the square root of the largest eigenvalue of the covariance matrix of the ROI's voxel coordinates, in voxels.
-     - vetted: MIRP, PyRadiomics
+     - vetted: analytic, MIRP, PyRadiomics
    * - ``3MINOR_AXIS_LEN``
      - 4 times the square root of the second-largest eigenvalue of the covariance matrix of the ROI's voxel coordinates, in voxels.
-     - vetted: MIRP, PyRadiomics
+     - vetted: analytic, MIRP, PyRadiomics
    * - ``3LEAST_AXIS_LEN``
      - 4 times the square root of the smallest eigenvalue of the covariance matrix of the ROI's voxel coordinates, in voxels.
-     - vetted: MIRP, PyRadiomics
+     - vetted: analytic, MIRP, PyRadiomics
    * - ``3ELONGATION``
      - 3MINOR_AXIS_LEN divided by 3MAJOR_AXIS_LEN: the square root of the ratio of the second-largest to the largest eigenvalue of the voxel-coordinate covariance matrix.
-     - vetted: MIRP, PyRadiomics
+     - vetted: analytic, MIRP, PyRadiomics
    * - ``3FLATNESS``
      - 3LEAST_AXIS_LEN divided by 3MAJOR_AXIS_LEN: the square root of the ratio of the smallest to the largest eigenvalue of the voxel-coordinate covariance matrix.
-     - vetted: MIRP, PyRadiomics
+     - vetted: analytic, MIRP, PyRadiomics
 
 .. _features-glcm-3d:
 

@@ -157,6 +157,14 @@ An ROI one slice thick still has a surface with thickness, so it has a hull: the
 *w*×*h*×1 slab. And the mask alone decides the surface: a box whose voxels are all 0, or whose two
 faces are 0, gives the same bevelled box as a uniform one.
 
+`3VOXEL_VOLUME` counts voxels: *n*·sx·sy·sz, held at exact equality for the boxes on two voxel grids,
+in both `SINGLEROI` settings, and for a ragged ROI. The axis lengths, `3ELONGATION` and `3FLATNESS` of
+a whole-volume box come from its sample covariance, which is diagonal: along an axis of *L* voxels
+of spacing *s* it is *N*/(*N*−1)·*s*²(*L*²−1)/12, with *N* = *whd*. The whole-volume closed form is
+held against the general path on the same box and against that formula at `rel=1e-12`; a single voxel
+gives 0 for all five on both paths, and the 6×4×5 box's major axis is pinned at
+4·√(35/12·120/119).
+
 ## In-RAM and out-of-core
 
 An ROI too large for memory is featurized by `D3_SurfaceFeature::osized_calculate`, which streams the
@@ -166,7 +174,7 @@ whichever source the path has — so an ROI gets the same triangles, summed in t
 way. The whole-volume (`SINGLEROI`) closed forms live in one helper both paths call.
 The same walk collects the hull points, so the hull is shared too. `test_3d_morphology_invariant.h`
 featurizes a non-convex ROI both ways, in both `SINGLEROI` settings and once more on voxels of
-1.3 × 0.8 × 2.5, and requires `3MESH_VOLUME`, `3AREA` and `3VOLUME_CONVEXHULL` to be equal exactly;
+1.3 × 0.8 × 2.5, and requires `3MESH_VOLUME`, `3AREA`, `3VOLUME_CONVEXHULL` and `3VOXEL_VOLUME` to be equal exactly;
 `3AREA` sums the same triangles' areas in the same order on both paths.
 
 The same file holds two more invariants. A ragged ROI translated by thousands of voxels must keep all
