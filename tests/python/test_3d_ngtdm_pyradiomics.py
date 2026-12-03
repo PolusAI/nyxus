@@ -72,8 +72,8 @@ def test_3d_ngtdm_nonbox_pyradiomics(tmp_path, ram_limit, radius):
     (out-of-core) and at NGTDM_RADIUS 1 and 2, each against PyRadiomics at rel=1e-9. The run's own
     log says which path it took.
 
-    Raw levels (3ngtdm/greydepth=0) with Nyxus' zero-min correction match binWidth=1 on a ROI whose
-    lowest level is 0, so no binning convention separates the two.
+    Raw levels (3ngtdm/greydepth=0) with Nyxus' numbering from 1 at the ROI's lowest level match
+    binWidth=1 on a ROI whose lowest level is 0, so no binning convention separates the two.
     """
     intp, segp = _make_nonbox_volume_pair(tmp_path)
     got, oversized = featurize_3d_ngtdm(intp, segp, ram_limit, radius)

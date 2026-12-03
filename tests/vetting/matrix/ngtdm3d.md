@@ -12,7 +12,7 @@ int neig_r = STNGS_NGTDM_RADIUS (s);
 
 Three, therefore: **`NGTDM_GREYDEPTH`** (the family's own binning — `0` none, positive a MATLAB bin
 count, negative a PyRadiomics-style bin count), **`IBSI`** (which forces `greyInfo` to 0 and makes the
-level set a `0..max` ladder rather than the distinct values present), and **`NGTDM_RADIUS`** (the
+level set a `1..max` ladder rather than the distinct values present), and **`NGTDM_RADIUS`** (the
 Chebyshev radius of the neighbourhood). `GREYDEPTH` is read by the loader but not by this feature, so
 it is not an axis.
 
@@ -28,7 +28,8 @@ rather than one usable cell.
 | 0 (no binning) | false | 1 | **VALID(pyradiomics)** | `ngtdm3d.pyradiomics_binwidth1_ball` — the same config point on `bench_compat_ngtdm_3d_ball`, a ROI that does not fill its bounding box: all five features plus the six-row matrix at `rel=1e-9`; measured residual **≤ 3e-16**. The out-of-core path is asserted against the same oracle in `tests/python/test_3d_ngtdm_pyradiomics.py` |
 | 0 (no binning) | false | 1 | **VALID(mirp)** | `ngtdm3d.mirp_fbn_mixed` — the same config point on label 59 of `bench_compat_ngtdm_3d_ball`, a ROI holding voxels with a neighbour and one without, at a level of its own: all five features and the three-row matrix (one row empty, `N_g,p = 2`) against MIRP 2.6.0 at `rel=1e-9`; measured residual **0**. Held to MIRP, not PyRadiomics, because PyRadiomics keeps a voxel with no neighbour (see below). The out-of-core path is asserted against the same oracle in `tests/python/test_3d_ngtdm_mirp.py` |
 | 64 (MATLAB) | false | 1 | **VALID-prod-only** → regression | `ngtdm3d.regression_ut_phantom`; five pins in `test_3d_ngtdm_regression.h` on `bench_ut57_3d` at `rel=1e-9` |
-| any | true | ≥1 | **not exercised** | IBSI mode builds the `0..max` ladder, which includes levels with `n_i = 0`; PyRadiomics deletes empty levels, so the two are not directly comparable and no assertion runs it |
+| 0 (no binning) | false | 1 | **VALID(mirp)**, **VALID(pyradiomics)** | `ngtdm3d.mirp_edges`, `ngtdm3d.pyradiomics_edges` — the volumes of `bench_ngtdm3d_edge_rois`, at their own levels and raised by 9, in RAM and out of core: all five features at `abs=1e-9`; measured residual **0**. They reach the definitions' degenerate cases (a constant volume, one active level, a busyness denominator of 0) and show that an intensity offset changes nothing |
+| any | true | 1 | **VALID(mirp)**, **VALID(pyradiomics)** | `ngtdm3d.mirp_edges`, `ngtdm3d.pyradiomics_edges` — the same assertions run in IBSI mode too. IBSI mode builds the `1..max` ladder, which includes levels with `n_i = 0`; an empty row adds nothing to any feature, so the values are the same as with no binning and the same pins hold; measured residual **0** |
 | any | any | **0** | **INVALID — degenerate** | the neighbourhood is empty, no voxel is recorded as having a neighbour, the matrix is empty and every feature is reported as the soft-NaN value — the same path a ROI none of whose voxels has a neighbour takes (`test_3d_ngtdm_isolated_voxels_mechanics`). `compile_feature_settings()` defaults `NGTDM_RADIUS` to 1, and `test_3d_ngtdm_default_radius_mechanics` holds it there |
 | 0 (no binning) | false | 2 | **VALID(pyradiomics)** | `ngtdm3d.pyradiomics_binwidth1_r2` — all five features on `bench_compat_ngtdm_3d` plus the six-row matrix, at `rel=1e-9`; measured residual **0** |
 | any | any | ≥3 | **VALID in principle, not exercised** | the setting is honoured, and PyRadiomics' `distances` reaches any radius, but the phantom is 4×4×3: at radius 3 every voxel neighbours every other one and the matrix stops depending on the radius at all. A wider fixture, not a missing oracle |
@@ -37,14 +38,15 @@ rather than one usable cell.
 
 Both sides index the same six grey levels for a reason that is a property of the fixture, not of an
 agreement: `bench_compat_ngtdm_3d`'s minimum intensity is 0 and its values are integers, so
-PyRadiomics' `binWidth=1` (`floor(x) − floor(min) + 1`) and Nyxus' zero-min correction (`+1` on every
-level when `I[0] == 0`) both land on `1..6`. The residual is 0 in all 53 mantissa bits, and the
+PyRadiomics' `binWidth=1` (`floor(x) − floor(min) + 1`) and Nyxus' numbering of the levels from 1 at the
+ROI's lowest (`x − min + 1`) both land on `1..6`. The residual is 0 in all 53 mantissa bits, and the
 independent numpy reference in `oracles/gen_ngtdm3d_pyradiomics.py` reproduces the same values to
 2.7e-16.
 
-That coincidence is fixture-specific. On a fixture with a non-zero minimum, or with non-integer
-intensities, the same two settings would **not** be config-matched — which is why the recipe records
-the reason rather than only the settings.
+The two numberings are the same rule for integer intensities, whatever the minimum: `ngtdm3d.mirp_edges`
+and `ngtdm3d.pyradiomics_edges` assert it on volumes raised by 9. On non-integer intensities
+`floor(x)` and `x` part, and the settings would **not** be config-matched — which is why the recipe
+records the reason rather than only the settings.
 
 ## Why the ball phantom is a second fixture at the same config point
 
@@ -79,9 +81,8 @@ cell is production-only and its pins are drift guards.
 
 ## What would move a cell
 
-- **IBSI mode**: needs a reference that keeps empty grey levels in the matrix. PyRadiomics does not;
-  MIRP's NGTDM output would have to be checked for it. The 2D family has published consensus values
-  to run against, the 3D one does not.
+- **IBSI mode**: closed. Its empty rows add nothing to any feature, so the edge recipes hold it to the
+  same MIRP and PyRadiomics pins as no binning.
 - **radius 2**: closed. PyRadiomics' `distances` reaches it, and the cell is now asserted at
   `rel=1e-9` against `ngtdm3d.pyradiomics_binwidth1_r2`.
 - **radius ≥ 3**: needs a wider fixture rather than a wider oracle. `bench_compat_ngtdm_3d` is

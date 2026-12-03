@@ -773,6 +773,30 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   these pins.
 
 
+## ngtdm.mirp_edges
+- The ROIs of `bench_ngtdm2d_edge_rois` in `test_2d_ngtdm_common.h`: `shape_isolated`, `constant`,
+  `single_active_level` and `equal_weighted_levels`. Nyxus runs each in IBSI mode and with
+  `IBSI=false, GREYDEPTH=0`, at the ROI's own intensities and raised by 9 -- four runs against one pin.
+  Oracle: `mirp` 2.6.0, `by_slice=True`, `base_discretisation_method="none"` at the ROI's own levels
+  (pinned); generator `tests/vetting/oracles/gen_ngtdm_mirp.py`, which also runs each ROI raised by 9
+  at `fixed_bin_number` with one bin per level and requires the same five values. Used by the five
+  `*_edges_mirp` assertions in `test_2d_ngtdm_mirp.h`, at `abs=1e-9`; measured residual 2.2e-16.
+- **What it is for.** The edges of the IBSI definitions: `N_g,p` counts only the levels with
+  `p_i > 0` (`shape_isolated` holds a level whose only pixel has no neighbour), coarseness `10^6` where
+  `sum p_i s_i` is 0, contrast and busyness 0 where `N_g,p = 1`, strength 0 where `sum s_i = 0`, and
+  busyness 0 where its denominator is 0 with `N_g,p = 2` (a case IBSI gives no value for; mirp and
+  PyRadiomics return 0). With no binning Nyxus numbers the levels from 1 at the ROI's lowest, so
+  raising every intensity by 9 changes no value.
+
+## ngtdm.pyradiomics_edges
+- The ROIs of `bench_ngtdm2d_edge_rois` with no pixel lacking a neighbour: `shape` (`shape_isolated`
+  without its isolated pixel), `constant` and `equal_weighted_levels`, at the Nyxus settings and offsets
+  of `ngtdm.mirp_edges`. Oracle: PyRadiomics 3.0.1, `RadiomicsNGTDM` with `binWidth=1`,
+  `distances=[1]`, `force2D=True`, at the ROI's own levels and raised by 9; generator
+  `tests/vetting/oracles/gen_ngtdm_pyradiomics.py`, which requires the two to agree and fails on a ROI
+  holding a pixel with no neighbour. Used by the five `*_edges_pyradiomics` assertions in
+  `test_2d_ngtdm_pyradiomics.h`, at `abs=1e-9`; measured residual 2.2e-16.
+
 ## glcm3d.pyradiomics_bincount20
 - The compat phantom (`compat_int/compat_int_mri.nii` + `compat_seg/compat_seg_liver.nii`) at
   `GREYDEPTH=100`, `IBSI=false`, `GLCM_GREYDEPTH=-20` (negative activates radiomics binCount-based
@@ -1319,7 +1343,7 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   a neighbourhood confined to the ROI from one that reaches into the rest of the box; this one can,
   by a factor of eight in busyness. 18 of the ROI's voxels are at intensity 0, the value the binned
   cube also gives background, so it equally rejects a family that tells ROI from background by value.
-- The ball's levels are 0..5, so binWidth=1 and the zero-min correction agree on 1..6 exactly as on
+- The ball's levels are 0..5, so binWidth=1 and Nyxus' numbering from 1 at the ROI's lowest agree on 1..6 exactly as on
   the compatibility phantom. Every ROI voxel has a neighbour, so the one convention the two tools
   part on — PyRadiomics keeps a voxel without neighbours as a row with `s_i = 0`; Nyxus, like MIRP,
   follows IBSI and leaves it out of every count — does not arise. Any ROI holding even one such voxel
@@ -1351,13 +1375,41 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   on all five features (Coarseness 0.2667 against MIRP's 0.2). MIRP drops it, and reports NaN on a
   ROI none of whose voxels has a neighbour, which is what Nyxus' soft-NaN value stands for.
 - **The bin count reproduces the raw levels.** Over integer levels min..max, `fixed_bin_number` with
-  `max − min + 1` bins maps `x` to `x − min + 1`: here 0..3 to 1..4, the levels Nyxus' zero-min
-  correction produces. The generator asserts the identity per ROI, reruns MIRP with no
+  `max − min + 1` bins maps `x` to `x − min + 1`: here 0..3 to 1..4, the levels Nyxus' numbering
+  from 1 at the ROI's lowest produces. The generator asserts the identity per ROI, reruns MIRP with no
   discretisation on the lifted levels, and checks both against an independent numpy NGTDM.
 - The out-of-core path is held to the same oracle by `tests/python/test_3d_ngtdm_mirp.py`: the
   ellipsoid of the recipe above plus one corner voxel outside its reach at level 12 (13 bins), at
   `ram_limit` 1000 MB and 1 MB. Under IBSI the corner voxel changes nothing, and the MIRP values equal
   the ellipsoid's PyRadiomics ones to 1e-15.
+
+## ngtdm3d.mirp_edges
+- The volumes of `bench_ngtdm3d_edge_rois`, built in memory by `make_ngtdm_3d_edge_roi()` in
+  `test_3d_ngtdm_common.h`: `shape`, `constant`, `single_active_level` and `equal_weighted_levels`. Nyxus
+  runs each at `GREYDEPTH=100`, `NGTDM_GREYDEPTH=0`, `NGTDM_RADIUS=1`, with `IBSI=false` and with
+  `IBSI=true`, at the volume's own intensities and raised by 9, through `calculate()` and through
+  `osized_calculate()` -- eight runs against one pin. Oracle: `mirp` 2.6.0, `by_slice=False`, distance
+  1, `base_discretisation_method="none"` at the volume's own levels (pinned); generator
+  `tests/vetting/oracles/gen_ngtdm3d_mirp.py`, which also runs each volume raised by 9 at
+  `fixed_bin_number` with one bin per level and requires the same five values. Used by the five
+  `*_edges_mirp` assertions in `test_3d_ngtdm_mirp.h`, at `abs=1e-9`; measured residual 0.
+- **What it is for.** The edges of the IBSI definitions: coarseness `10^6` where `sum p_i s_i` is 0,
+  contrast and busyness 0 where `N_g,p = 1`, strength 0 where `sum s_i = 0`, and busyness 0 where its
+  denominator is 0 with `N_g,p = 2` (a case IBSI gives no value for; MIRP and PyRadiomics return 0).
+  With no binning, in IBSI mode as well, Nyxus numbers the levels from 1 at the ROI's lowest, as IBSI's
+  discretisations do, so raising every intensity by 9 changes no value.
+- `single_active_level` holds a voxel with no neighbour, which is why this recipe and not the
+  PyRadiomics one covers it.
+
+## ngtdm3d.pyradiomics_edges
+- The volumes of `bench_ngtdm3d_edge_rois` with no voxel lacking a neighbour: `shape`, `constant` and
+  `equal_weighted_levels`, at the Nyxus settings, offsets and paths of `ngtdm3d.mirp_edges`. Oracle:
+  PyRadiomics 3.0.1, `RadiomicsNGTDM` with `binWidth=1` and `distances=[1]`, at the volume's own
+  levels and raised by 9; generator `tests/vetting/oracles/gen_ngtdm3d_pyradiomics.py`, which requires
+  the two to agree and fails on a volume holding a voxel with no neighbour. Used by the five
+  `*_edges_pyradiomics` assertions in `test_3d_ngtdm_pyradiomics.h`, at `abs=1e-9`; measured residual 0.
+- PyRadiomics' `binWidth=1` numbers its bins from 1 at the ROI's lowest intensity, the numbering Nyxus
+  uses with no binning, so the one pin holds at both offsets and in both modes.
 
 ## ngtdm3d.regression_ut_phantom
 - The segmented phantom (`phantoms/ut_inten.nii` + `phantoms/ut_mask57.nii`, label 57) at

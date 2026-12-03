@@ -53,7 +53,8 @@ are. The 2D families affected are:
        values give empty rows.
    * - :doc:`NGTDM <Math/f_ngtdm>`
      - 64 levels.
-     - No binning; the rows are indexed by grey value.
+     - No binning; the grey values are numbered from 1 at the ROI's lowest, and the rows are
+       indexed by grey value.
    * - :doc:`GLDZM <Math/f_gldzm>`
      - 64 levels.
      - No binning.

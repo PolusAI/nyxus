@@ -24,8 +24,8 @@ base_discretisation_method="fixed_bin_number" with n = (ROI max - ROI min + 1) b
 
 THE BIN COUNT REPRODUCES THE RAW LEVELS. Over integer levels min..max, fixed_bin_number with
 n = max - min + 1 bins maps x to floor(n (x - min) / (max - min)) + 1, clipped to n, which is
-x - min + 1 for every x in range -- the same levels Nyxus' zero-min correction produces when the ROI's
-lowest level is 0. fbn_identity_check() asserts that over each ROI rather than leaving it argued, and
+x - min + 1 for every x in range -- the same levels Nyxus' numbering from 1 at the ROI's lowest
+produces. fbn_identity_check() asserts that over each ROI rather than leaving it argued, and
 the generator also runs MIRP with the discretisation switched off on those levels and requires the
 two runs to agree.
 
@@ -41,12 +41,19 @@ MIRP features are recomputed from that pinned table as a cross-check.
 NIFTI READING WITHOUT A NIFTI LIBRARY: the mirp env has neither SimpleITK nor nibabel, so the header
 is parsed directly, as gen_ngldm3d_mirp.py does.
 
+Recipe `ngtdm3d.mirp_edges` (`ngtdm_3d_mirp_edges_ref_vals` in test_3d_ngtdm_mirp.h): the volumes of
+bench_ngtdm3d_edge_rois, read out of tests/test_3d_ngtdm_common.h by ngtdm_edge_rois.py. Each runs
+twice: at its own levels with no discretisation (pinned), and raised by 9 under fixed_bin_number with
+one bin per level from the ROI's lowest. The two must agree, which is what lets one pin stand for
+Nyxus at both offsets.
+
 Provenance of the run behind the pins -- the printed header names whatever mirp is actually
 installed, so a run under another version says so rather than repeating this line:
 tool=mirp 2.6.0 (numpy 2.4.6, pandas 3.0.3, Python 3.11); env=nyxus_mirp (conda-forge:
 `conda create -n nyxus_mirp -c conda-forge python=3.11 mirp numpy`);
 generator=tests/vetting/oracles/gen_ngtdm3d_mirp.py. Run offline; CI never invokes it.
 """
+import importlib.util
 import logging
 import math
 import os
@@ -306,6 +313,65 @@ def verify_scalars(what, pins, got):
     return bad
 
 
+EDGES_TABLE = "ngtdm_3d_mirp_edges_ref_vals"
+EDGE_ROIS = ("shape", "constant", "single_active_level", "equal_weighted_levels")
+EDGE_ABSTOL = 1e-12     # several values are exactly 0 or 10^6, so the band is absolute (floored at 1)
+
+
+def edge_rois_module():
+    spec = importlib.util.spec_from_file_location("ngtdm_edge_rois", os.path.join(HERE, "ngtdm_edge_rois.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def edges_run():
+    """Recipe ngtdm3d.mirp_edges: every volume of bench_ngtdm3d_edge_rois at its own levels with no
+    discretisation, and raised by 9 under fixed_bin_number with one bin per level from the ROI's
+    lowest. The two runs number the levels alike, so they must agree; the first is pinned.
+    -> ({"<feature>__<roi>": value}, failure count)."""
+    edges = edge_rois_module()
+    got, bad = {}, 0
+    print("\n# recipe ngtdm3d.mirp_edges (bench_ngtdm3d_edge_rois)")
+    for roi in EDGE_ROIS:
+        image, mask = edges.roi_3d(roi)
+        none, _ = mirp_features(image, mask, base_discretisation_method="none")
+        image9, mask9 = edges.roi_3d(roi, 9)
+        n = edges.level_span(image9, mask9)
+        fbn, _ = mirp_features(image9, mask9, base_discretisation_method="fixed_bin_number",
+                               base_discretisation_n_bins=n)
+        worst = max(abs(none[k] - fbn[k]) / max(1.0, abs(none[k])) for k in MIRP)
+        print(f"  {roi}: {int(mask.sum())} voxels, levels {sorted(set(image[mask > 0].tolist()))}; "
+              f"none vs +9 fixed_bin_number n={n}: worst {worst:.3g}")
+        if worst > EDGE_ABSTOL:
+            print(f"  FAIL {roi}: raising the levels by 9 moves MIRP's values under fixed_bin_number")
+            bad += 1
+        for k in MIRP:
+            got[f"{k}__{roi}"] = none[k]
+    return got, bad
+
+
+def verify_edges(txt_h, got):
+    """Every pin of EDGES_TABLE against this run, and every value of this run against a pin."""
+    m = re.search(re.escape(EDGES_TABLE) + r"\s*\{", txt_h)
+    if not m:
+        print(f"  FAIL table {EDGES_TABLE} not found")
+        return 1
+    body = re.sub(r"//[^\n]*", "", txt_h[m.end():].split("};", 1)[0])
+    pins = {n: float(v) for n, v in re.findall(r'\{\s*"(3NGTDM_\w+)"\s*,\s*([-0-9.eE+]+)\s*\}', body)}
+    bad = 0
+    print(f"\n# verifying the {len(pins)} pins of {EDGES_TABLE} against this run, abs<={EDGE_ABSTOL:g} (x max(1, |pin|))")
+    for name in sorted(set(pins) | set(got)):
+        if name not in got or name not in pins:
+            print(f"  FAIL {name}: {'pinned but not produced' if name in pins else 'produced but not pinned'}")
+            bad += 1
+            continue
+        d = abs(pins[name] - got[name]) / max(1.0, abs(pins[name]))
+        print(f"  {'OK  ' if d <= EDGE_ABSTOL else 'FAIL'} {name}: pin={pins[name]!r} mirp={got[name]!r}")
+        bad += d > EDGE_ABSTOL
+    return bad
+
+
 def main():
     for p in (BALL_INTEN, BALL_MASK):
         if not os.path.exists(p):
@@ -366,6 +432,13 @@ def main():
 
     txt_py = open(MIRP_PY, encoding="utf-8", errors="replace").read()
     bad += verify_scalars(OOC_PINS, parse_py_pins(txt_py, OOC_PINS), ooc_feats)
+
+    edge_feats, b = edges_run()
+    bad += b
+    print(f"\n# paste-ready goldens: {EDGES_TABLE}")
+    for name in sorted(edge_feats):
+        print(f'\t{{"{name}", {edge_feats[name]!r}}},')
+    bad += verify_edges(txt_h, edge_feats)
 
     print("\nALL CHECKS PASSED" if not bad else f"\n{bad} MISMATCH(ES)")
     return 1 if bad else 0

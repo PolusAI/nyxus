@@ -32,11 +32,11 @@ regression: 111  invariant: 0  untested: 0
 
 ## Verdicts
 
-1523 of 1523 assertion rows agree with the tree.
+1543 of 1543 assertion rows agree with the tree.
 
 | verdict | rows | meaning |
 |---|---:|---|
-| `agree` | 1523 | the claim and the tree say the same thing |
+| `agree` | 1543 | the claim and the tree say the same thing |
 
 ### How far each verdict reaches
 
@@ -46,8 +46,8 @@ regression: 111  invariant: 0  untested: 0
 | scope | rows | what was compared |
 |---|---:|---|
 | `feature` | 760 | `test_name` is empty, so the tree was read for the feature and not for this row's own assertion |
-| `row` | 528 | the case named in `test_name` asserts this feature, at this row's kind; its configuration is unchecked, the family declaring no recipe reader |
-| `row+config` | 235 | the case named in `test_name` asserts this feature at this `config_recipe` |
+| `row` | 538 | the case named in `test_name` asserts this feature, at this row's kind; its configuration is unchecked, the family declaring no recipe reader |
+| `row+config` | 245 | the case named in `test_name` asserts this feature at this `config_recipe` |
 
 ## Every oracle a feature was matched against
 
@@ -69,7 +69,7 @@ that alone understates every family that corroborates.
 | 2D | morphology | 9 | 5 | 2 | . | 20 | 33 | . | 1 | . | 8 | 27 |
 | 2D | neighbor | 6 | 3 | . | . | . | . | . | . | . | . | . |
 | 2D | ngldm | . | . | . | 17 | . | . | 17 | . | . | . | 2 |
-| 2D | ngtdm | . | . | . | 5 | . | . | 5 | . | . | . | . |
+| 2D | ngtdm | . | . | . | 5 | . | . | 5 | . | 5 | . | . |
 | 2D | radial | . | . | . | . | . | . | . | . | . | . | 3 |
 | 2D | zernike | 1 | . | . | . | . | . | . | . | . | . | . |
 | 3D | firstorder | 12 | . | . | . | . | 29 | . | . | 17 | . | 2 |
@@ -82,7 +82,7 @@ that alone understates every family that corroborates.
 | 3D | ngldm | . | . | . | . | . | . | 16 | . | . | . | 3 |
 | 3D | ngtdm | . | . | . | . | . | . | 5 | . | 5 | . | . |
 | IMQ | imq | 1 | 2 | . | . | . | . | . | 2 | . | . | 2 |
-| | **all** | **123** | **10** | **2** | **183** | **20** | **95** | **250** | **3** | **277** | **127** | **111** |
+| | **all** | **123** | **10** | **2** | **183** | **20** | **95** | **250** | **3** | **282** | **127** | **111** |
 
 ## By dimensionality
 

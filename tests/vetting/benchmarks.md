@@ -104,7 +104,7 @@ Recipes: `glcm3d.pyradiomics_bincount20`, `firstorder3d.pyradiomics_bincount20`,
 | Files | `tests/data/nifti/compat_int/compat_int_ngtdm_3d.nii` + `tests/data/nifti/compat_seg/compat_seg_ngtdm_3d.nii` |
 | ROI | label **57**, which is every voxel |
 | Shape | 4x4x3 at 1x1x1 spacing: one populated 4x4 slice of the discrete levels 1..5 between two all-zero slices, 48 voxels in total |
-| Why it exists | six grey levels over 48 voxels, small enough that the whole NGTDM is 18 numbers a reader can check by hand, and constructed so that PyRadiomics' `binWidth=1` discretisation and Nyxus' zero-min correction land on the same level set |
+| Why it exists | six grey levels over 48 voxels, small enough that the whole NGTDM is 18 numbers a reader can check by hand, and constructed so that PyRadiomics' `binWidth=1` discretisation and Nyxus' numbering from 1 at the ROI's lowest land on the same level set |
 
 Recipes: `ngtdm3d.pyradiomics_binwidth1`, `ngtdm3d.pyradiomics_binwidth1_r2`. The two differ only
 in `NGTDM_RADIUS` (1 and 2). The fixture supports no third: at radius 3 a Chebyshev neighbourhood
@@ -815,3 +815,38 @@ Tests: `test_3d_glcm_mirp.h`, `test_3d_glcm_invariant.h`.
 | Why it exists | only the 0-degree angle has pixel pairs; 45, 90 and 135 degrees have none |
 
 Recipes: `glcm.ibsi_identity_one_row`. Tests: `test_2d_glcm_mirp.h` (`test_2d_glcm_one_row_ave_mirp`).
+
+---
+
+## `bench_ngtdm2d_edge_rois` — six small 2D ROIs at the edges of the NGTDM definitions
+
+| | |
+|---|---|
+| Data | `ngtdm_2d_edge_roi_*` in `tests/test_2d_ngtdm_common.h`, each drawn as rows of characters (`.` outside the ROI, a digit the intensity) |
+| ROI | `shape_isolated` (23 pixels, levels 1..5 plus one pixel of level 6 with no neighbour), `shape` (the same without that pixel), `constant` (an L of 7 pixels at 7), `single_active_level` (a 2x2 block of 1s and an isolated 2), `equal_weighted_levels` (four 1s and two 2s, so `1 p_1 = 2 p_2`), `no_neighbours` (four isolated 1s) |
+| Shape | none fills its bounding box and none is symmetric; levels start at 1 and the tests also raise them by 9 |
+| Why it exists | the IBSI phantom reaches none of the definitions' degenerate cases: a level with `p_i = 0` (contrast's `N_g,p`), `sum p_i s_i = 0` (coarseness `10^6`), `N_g,p = 1` (contrast and busyness 0), `sum s_i = 0` (strength 0), a busyness denominator of 0 with two levels, and an empty matrix. Its levels also start at 1, so it cannot show that the levels are numbered from the ROI's lowest |
+
+Recipes: `ngtdm.mirp_edges` (`shape_isolated`, `constant`, `single_active_level`,
+`equal_weighted_levels`), `ngtdm.pyradiomics_edges` (`shape`, `constant`, `equal_weighted_levels`). `no_neighbours` carries no oracle claim; `test_2d_ngtdm_empty_matrix_mechanics`
+uses it for the empty-matrix path, where MIRP's NaN agrees with Nyxus' soft-NaN value.
+
+Tests reaching it today: `test_2d_ngtdm_mirp.h`, `test_2d_ngtdm_pyradiomics.h`, `test_2d_ngtdm_mechanics.h`.
+`oracles/ngtdm_edge_rois.py` reads the arrays out of the header for the generators.
+
+---
+
+## `bench_ngtdm3d_edge_rois` — four small volumes at the edges of the NGTDM definitions
+
+| | |
+|---|---|
+| Data | `ngtdm_3d_edge_roi_*` in `tests/test_3d_ngtdm_common.h`, each a list of planes drawn as rows of characters; `make_ngtdm_3d_edge_roi()` builds the ROI in memory, voxel cloud and disk-backed cloud included |
+| ROI | `shape` (24 voxels over three planes, levels 1..4, every voxel neighboured), `constant` (6 voxels at 5 over two planes), `single_active_level` (a 2x2 block of 1s and an isolated 2), `equal_weighted_levels` (four 1s and two 2s) |
+| Shape | none fills its bounding box and none is symmetric; levels start at 1 and the tests also raise them by 9 |
+| Why it exists | the 3D twin of `bench_ngtdm2d_edge_rois`, and small enough to run through `osized_calculate()` without a featurisation: the degenerate cases of the definitions, and the numbering of the levels from the ROI's lowest, in RAM and out of core |
+
+Recipes: `ngtdm3d.mirp_edges` (all four), `ngtdm3d.pyradiomics_edges` (`shape`, `constant`,
+`equal_weighted_levels`).
+
+Tests reaching it today: `test_3d_ngtdm_mirp.h`, `test_3d_ngtdm_pyradiomics.h`, `test_3d_ngtdm_mechanics.h`.
+`oracles/ngtdm_edge_rois.py` reads the arrays out of the header for the generators.
