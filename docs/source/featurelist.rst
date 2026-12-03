@@ -1453,7 +1453,7 @@ Definitions, formulas and settings: :doc:`/Math/f_ngldm`.
 Neighbourhood grey-tone difference matrix (NGTDM)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-For each pixel of nonzero binned grey level that has at least one such neighbour, the matrix accumulates the absolute difference between its grey level and the average grey level of its 8 neighbours (neighbours whose binned grey level is 0 are left out), grouped by grey level, together with the probability of each grey level. Each code is one value per ROI. Grey levels come from ``--coarseGrayDepth`` binning, or are the raw intensities under ``--ibsi``. With a positive ``--coarseGrayDepth`` (the default), pixels outside the ROI are binned to grey level 1 and take part both as centres and as neighbours.
+For each pixel of nonzero binned grey level that has at least one such neighbour, the matrix accumulates the absolute difference between its grey level and the average grey level of its 8 neighbours (neighbours whose binned grey level is 0 are left out), grouped by grey level, together with the probability of each grey level. Each code is one value per ROI. Grey levels come from ``--coarseGrayDepth`` binning, or, under ``--ibsi`` and with no binning, are the intensities numbered from 1 at the ROI's lowest. With a positive ``--coarseGrayDepth`` (the default), pixels outside the ROI are binned to grey level 1 and take part both as centres and as neighbours.
 
 Definitions, formulas and settings: :doc:`/Math/f_ngtdm`.
 
@@ -1466,19 +1466,19 @@ Definitions, formulas and settings: :doc:`/Math/f_ngtdm`.
      - Validation
    * - ``NGTDM_COARSENESS``
      - Coarseness: one over the probability-weighted sum of the differences between each grey level and its neighbourhood averages, which is high when intensity changes slowly (large uniform patches).
-     - vetted: MIRP
+     - vetted: MIRP, PyRadiomics
    * - ``NGTDM_CONTRAST``
      - Contrast: the spread of the grey levels present multiplied by the mean difference between a pixel and its neighbourhood average, which is high when both the dynamic range and the local variation are large.
-     - vetted: MIRP
+     - vetted: MIRP, PyRadiomics
    * - ``NGTDM_BUSYNESS``
      - Busyness: the probability-weighted neighbourhood differences divided by the summed differences between probability-weighted grey levels, which is high when intensity changes rapidly from pixel to pixel.
-     - vetted: MIRP
+     - vetted: MIRP, PyRadiomics
    * - ``NGTDM_COMPLEXITY``
      - Complexity: the grey-level differences between pairs of levels weighted by their neighbourhood differences, which is high when the image has many abrupt intensity changes.
-     - vetted: MIRP
+     - vetted: MIRP, PyRadiomics
    * - ``NGTDM_STRENGTH``
      - Strength: the probability-weighted squared differences between grey levels divided by the summed neighbourhood differences, which is high when the image has large, distinct regions of different intensity.
-     - vetted: MIRP
+     - vetted: MIRP, PyRadiomics
 
 .. _features-shape-moments:
 
@@ -2885,7 +2885,7 @@ Definitions, formulas and settings: :doc:`/Math/f_ngldm_3d`.
 NGTDM (3D)
 ^^^^^^^^^^
 
-For each ROI voxel the matrix accumulates the absolute difference between its grey level and the average grey level of the ROI voxels within the 3ngtdm/radius Chebyshev distance (default 1, at most 26 neighbours), grouped by grey level, together with the probability of each grey level. Each code is one value per ROI. Grey levels come from ``--coarseGrayDepth`` binning (overridable with the 3ngtdm/greydepth metaparameter) or are the raw intensities under ``--ibsi``. Voxels of the bounding box outside the mask are neither centres nor neighbours, in every mode, and a ROI voxel with no ROI neighbour is left out.
+For each ROI voxel the matrix accumulates the absolute difference between its grey level and the average grey level of the ROI voxels within the 3ngtdm/radius Chebyshev distance (default 1, at most 26 neighbours), grouped by grey level, together with the probability of each grey level. Each code is one value per ROI. Grey levels come from ``--coarseGrayDepth`` binning (overridable with the 3ngtdm/greydepth metaparameter) or, under ``--ibsi`` and with no binning, are the intensities numbered from 1 at the ROI's lowest. Voxels of the bounding box outside the mask are neither centres nor neighbours, in every mode, and a ROI voxel with no ROI neighbour is left out.
 
 Definitions, formulas and settings: :doc:`/Math/f_ngtdm_3d`.
 

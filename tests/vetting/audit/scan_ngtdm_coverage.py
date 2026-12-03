@@ -20,17 +20,19 @@ import scanlib
 SOURCES = [
     "test_2d_ngtdm_ibsi.h",
     "test_2d_ngtdm_mirp.h",
+    "test_2d_ngtdm_pyradiomics.h",
     "test_2d_ngtdm_regression.h",
     "test_2d_ngtdm_mechanics.h",
 ]
 
-# All five features are deliberately asserted by both oracle files. That is not redundancy: the IBSI
-# consensus values are published to three significant figures and fix the DEFINITION (rel=1e-2),
-# while mirp reproduces Nyxus to 3.2e-16 and fixes the DIGITS (SPEC 7's exact tier, abs=1e-9). See
-# audit/ngtdm_2d_mirp_vetting_report.md.
+# All five features are deliberately asserted by both phantom oracle files. That is not redundancy:
+# the IBSI consensus values are published to three significant figures and fix the DEFINITION
+# (rel=1e-2), while mirp reproduces Nyxus to 3.2e-16 and fixes the DIGITS (SPEC 7's exact tier,
+# abs=1e-9). See audit/ngtdm_2d_mirp_vetting_report.md. The edge ROIs (bench_ngtdm2d_edge_rois) are a
+# second fixture, held to mirp and to PyRadiomics at the exact tier.
 DUAL_ORACLE = ("asserted against both oracles by design: IBSI fixes the definition at its published "
                "3-significant-figure precision, mirp fixes the digits at 3.2e-16, with a PyRadiomics "
-               "run corroborating mirp to 1.6e-16")
+               "run corroborating mirp to 1.6e-16; the edge ROIs are held to mirp and PyRadiomics")
 
 
 def disagreements(fam, cov):
@@ -77,7 +79,7 @@ def disagreements(fam, cov):
 FAMILY = scanlib.Family(
     dim="2D", family="ngtdm",
     sources=SOURCES,
-    oracle_suffix={"mirp": "mirp", "ibsi": "ibsi"},
+    oracle_suffix={"mirp": "mirp", "ibsi": "ibsi", "pyradiomics": "pyradiomics"},
     notes=scanlib.dual_oracle_notes({}, DUAL_ORACLE),
     # the mechanics guards are neither oracle nor regression, and this family names them in a
     # column of their own rather than folding them into the notes

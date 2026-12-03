@@ -498,9 +498,8 @@ A ROI whose pixels all have one intensity is the most common case:
      - Every feature returns the substitute in memory; 0 out of core
      - The substitute, in memory and out of core
    * - NGTDM (:doc:`2D <Math/f_ngtdm>`, :doc:`3D <Math/f_ngtdm_3d>`)
-     - Default binning: every feature returns the substitute. IBSI mode: coarseness and strength
-       return the substitute (``-0.0`` in Arrow and Parquet), the other three 0
-     - Default, MATLAB-style and PyRadiomics-style binning: the substitute. IBSI mode: as in 2D
+     - IBSI's values in every binning mode: coarseness :math:`10^6`, the other four 0
+     - The same
    * - :doc:`Gabor <Math/f_gabor>`
      - Every column is 0, whatever ``--noval`` is
      - No 3D family
@@ -517,8 +516,8 @@ A ROI whose pixels all have one intensity is the most common case:
      - No 3D family
 
 The table is for a ROI that fills its bounding box. A constant ROI that does not fill it can gain
-the pixels outside the mask as a second grey level, and its features are then computed: NGTDM in
-2D with the default binning and in 3D, and 3D GLCM with the default binning (see `Background`_).
+the pixels outside the mask as a second grey level, and its features are then computed from both:
+NGTDM in 2D with the default binning, and 3D GLCM with the default binning (see `Background`_).
 Image quality also reads the zeros outside the mask, so its values differ too. Morphology, 3D
 shape, fractal dimension and the shape moments do not depend on intensity, and a constant ROI
 changes nothing for them.

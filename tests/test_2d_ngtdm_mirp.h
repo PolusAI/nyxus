@@ -1,6 +1,8 @@
 #pragma once
 
-#include "test_2d_ngtdm_common.h"   // gtest, <string>, <vector>, the fixture and the mean helper
+#include <utility>                  // std::pair
+
+#include "test_2d_ngtdm_common.h"   // gtest, <string>, <vector>, the fixtures and the mean helper
 #include "test_ref_vals.h"          // ref_vals_map
 
 // mirp goldens for the 2D NGTDM family (SPEC 6.4 provenance).
@@ -85,6 +87,108 @@ static void assert_ngtdm_feature_mirp (const Feature2D& feature_, const std::str
     ASSERT_TRUE (ngtdm_2d_mirp_ref_vals.count(feature_name) > 0) << feature_name;
     ASSERT_NEAR (ngtdm_2d_phantom_slice_mean (per_slice), ngtdm_2d_mirp_ref_vals.at(feature_name),
                  ngtdm_2d_mirp_abs_tolerance) << feature_name;
+}
+
+// mirp goldens for the 2D NGTDM edge ROIs (SPEC 6.4 provenance).
+// tool=mirp 2.6.0; env=nyxus_mirp (conda); recipe=ngtdm.mirp_edges, i.e. the bench_ngtdm2d_edge_rois
+// ROIs of test_2d_ngtdm_common.h, each featurised on its own with by_slice=True and
+// base_discretisation_method="none" at the ROI's own levels; generator=tests/vetting/oracles/
+// gen_ngtdm_mirp.py, which also runs every ROI raised by 9 under fixed_bin_number (one bin per
+// level from the ROI's lowest) and checks that it gives the same five values.
+//
+// Each ROI reaches one edge of the IBSI definitions (ibsi.readthedocs.io, "Neighbourhood grey tone
+// difference based features", IPET), which the assertions below quote:
+//   shape_isolated        N_g,p counts only the levels with p_i > 0 (65HE, contrast): the isolated
+//                         level 6 is not one of them.
+//   constant              "Because sum p_i s_i potentially evaluates to 0, the maximum coarseness value
+//                         is set to an arbitrary number of 10^6" (QCDE); "If N_g,p = 1, F_ngt.contrast
+//                         = 0" (65HE); "If N_g,p = 1, F_ngt.busyness = 0" (NQ30); "If sum s_i = 0,
+//                         F_ngt.strength = 0" (1X9X).
+//   single_active_level   the same rules with a second level in the ROI whose only pixel has no
+//                         neighbour: N_g,p is still 1.
+//   equal_weighted_levels busyness divides by sum |i p_i - j p_j| = 0 with N_g,p = 2. IBSI gives no
+//                         value for that case; mirp and PyRadiomics both return 0, and so does Nyxus.
+//
+// Values are keyed <feature>__<roi>.
+static const ref_vals_map<double> ngtdm_2d_mirp_edges_ref_vals
+{
+    {"NGTDM_COARSENESS__shape_isolated", 0.1927087678318178},
+    {"NGTDM_CONTRAST__shape_isolated", 0.1614695247933884},
+    {"NGTDM_BUSYNESS__shape_isolated", 0.5596171802054154},
+    {"NGTDM_COMPLEXITY__shape_isolated", 9.550924801509217},
+    {"NGTDM_STRENGTH__shape_isolated", 1.5058477541628659},
+
+    {"NGTDM_COARSENESS__constant", 1000000.0},
+    {"NGTDM_CONTRAST__constant", 0.0},
+    {"NGTDM_BUSYNESS__constant", 0.0},
+    {"NGTDM_COMPLEXITY__constant", 0.0},
+    {"NGTDM_STRENGTH__constant", 0.0},
+
+    {"NGTDM_COARSENESS__single_active_level", 1000000.0},
+    {"NGTDM_CONTRAST__single_active_level", 0.0},
+    {"NGTDM_BUSYNESS__single_active_level", 0.0},
+    {"NGTDM_COMPLEXITY__single_active_level", 0.0},
+    {"NGTDM_STRENGTH__single_active_level", 0.0},
+
+    {"NGTDM_COARSENESS__equal_weighted_levels", 1.2857142857142856},
+    {"NGTDM_CONTRAST__equal_weighted_levels", 0.06172839506172839},
+    {"NGTDM_BUSYNESS__equal_weighted_levels", 0.0},
+    {"NGTDM_COMPLEXITY__equal_weighted_levels", 0.25925925925925924},
+    {"NGTDM_STRENGTH__equal_weighted_levels", 1.2}
+};
+
+// SPEC 7's exact tier: an absolute band. The measured worst residual is 2.2e-16 on these
+// ROIs; the values that are 0 or 10^6 are exact.
+static const double ngtdm_2d_mirp_edges_abs_tolerance = 1e-9;
+
+static void assert_ngtdm_feature_edges_mirp (const Feature2D& feature_, const std::string& feature_name)
+{
+    const std::pair<std::string, const std::vector<std::string>*> rois[] =
+    {
+        { "shape_isolated", &ngtdm_2d_edge_roi_shape_isolated },
+        { "constant", &ngtdm_2d_edge_roi_constant },
+        { "single_active_level", &ngtdm_2d_edge_roi_single_active_level },
+        { "equal_weighted_levels", &ngtdm_2d_edge_roi_equal_weighted_levels }
+    };
+
+    for (const auto& roi : rois)
+    {
+        const std::string key = feature_name + "__" + roi.first;
+        ASSERT_TRUE (ngtdm_2d_mirp_edges_ref_vals.count(key) > 0) << key;
+        const double want = ngtdm_2d_mirp_edges_ref_vals.at(key);
+
+        for (const auto& cfg : ngtdm_2d_edge_configs())
+        {
+            SCOPED_TRACE ("mirp " + key + " " + cfg.name);
+            const auto fvals = ngtdm_2d_edge_roi_values (*roi.second, cfg.offset, cfg.s);
+            ASSERT_NEAR (fvals[(int)feature_][0], want, ngtdm_2d_mirp_edges_abs_tolerance) << key;
+        }
+    }
+}
+
+void test_2d_ngtdm_coarseness_edges_mirp()
+{
+    assert_ngtdm_feature_edges_mirp (Nyxus::Feature2D::NGTDM_COARSENESS, "NGTDM_COARSENESS");
+}
+
+void test_2d_ngtdm_contrast_edges_mirp()
+{
+    assert_ngtdm_feature_edges_mirp (Nyxus::Feature2D::NGTDM_CONTRAST, "NGTDM_CONTRAST");
+}
+
+void test_2d_ngtdm_busyness_edges_mirp()
+{
+    assert_ngtdm_feature_edges_mirp (Nyxus::Feature2D::NGTDM_BUSYNESS, "NGTDM_BUSYNESS");
+}
+
+void test_2d_ngtdm_complexity_edges_mirp()
+{
+    assert_ngtdm_feature_edges_mirp (Nyxus::Feature2D::NGTDM_COMPLEXITY, "NGTDM_COMPLEXITY");
+}
+
+void test_2d_ngtdm_strength_edges_mirp()
+{
+    assert_ngtdm_feature_edges_mirp (Nyxus::Feature2D::NGTDM_STRENGTH, "NGTDM_STRENGTH");
 }
 
 void test_2d_ngtdm_coarseness_mirp()

@@ -29,9 +29,9 @@ the :doc:`2D NGTDM page <f_ngtdm>`; this page covers what is specific to volumes
 
    The grey levels of this family are set by ``--coarseGrayDepth`` (``coarse_gray_depth``), 64
    MATLAB-style levels by default, which has no PyRadiomics counterpart. To reproduce PyRadiomics
-   with ``binWidth=1``, turn binning off with ``--coarseGrayDepth=0``: a ROI whose lowest intensity
-   is 0 or 1 then gives PyRadiomics' values, and with a higher lowest intensity all features but
-   busyness do. Both hold when every ROI voxel has another ROI voxel within the radius (see
+   with ``binWidth=1``, turn binning off with ``--coarseGrayDepth=0``, or run in IBSI mode: both
+   number the grey levels from 1 at the ROI's lowest intensity, as PyRadiomics does. This holds
+   when every ROI voxel has another ROI voxel within the radius (see
    :ref:`ngtdm-3d-possible-issues`).
 
 
@@ -41,8 +41,9 @@ How the matrix is built
 Nyxus bins the ROI's voxels into grey levels in a cube the size of the ROI's bounding box; the
 cells of the box outside the mask are left at level 0 and take no part. Under MATLAB-style and
 PyRadiomics-style binning every ROI voxel gets level 1 or more, one at the volume's lowest intensity
-included. With no binning the levels are the intensities, and when the lowest of them is 0 every
-voxel is raised by one level.
+included. With no binning, IBSI mode included, the levels are the intensities numbered from 1 at
+the ROI's lowest, as IBSI's discretisations and PyRadiomics number them: adding the same amount to
+every intensity changes no feature.
 
 Nyxus then visits every voxel of the ROI. Its neighbourhood is every ROI voxel within a Chebyshev
 distance :math:`\delta` of it, the voxel itself excluded. With the default :math:`\delta = 1` that is
@@ -62,12 +63,12 @@ neighbour adds nothing.
   like any other ROI voxel, at the grey level its intensity bins to. Leaving the eight corners of
   the worked example out of the mask gives, with ``coarse_gray_depth=0``, coarseness 0.1843,
   contrast 0.2407, busyness 1.097, complexity 6.190 and strength 0.9691, the values PyRadiomics
-  gives. In IBSI mode busyness is 1.121 and the other four are the same. With the default 64
-  levels they are 0.01173, 932.4, 1.101, 1525 and 15.18.
+  gives, and IBSI mode gives the same. With the default 64 levels they are 0.01173, 932.4, 1.101,
+  1525 and 15.18.
 - **Grey levels:** set by ``--coarseGrayDepth`` or ``3ngtdm/greydepth``, described under
-  `Settings`_. In IBSI mode the
-  intensities are not binned, the matrix has a row for every integer from 0 to the ROI's largest
-  intensity, and the levels are always raised by one.
+  `Settings`_. In IBSI mode the intensities are not binned, the levels are numbered from 1 at the
+  ROI's lowest intensity, and the matrix has a row for every integer from 1 to the ROI's largest
+  level.
 - **Probabilities:** :math:`p_i = n_i / \sum_k n_k`, where :math:`\sum_k n_k` is the number of ROI
   voxels with at least one neighbour. :math:`N_{g,p}` is the number of grey levels with
   :math:`n_i > 0`; a level whose voxels all lack a neighbour is not counted.
@@ -111,8 +112,9 @@ and :math:`s_i`.
 The exact values are :math:`s_2 = 6206/1309`, :math:`s_3 = 4637/1309` and
 :math:`s_4 = 17925/2002`. The *Example* value of each feature in the :ref:`index <ngtdm-3d-index>` is
 what Nyxus returns for this ROI with ``coarse_gray_depth=0``; PyRadiomics with ``binWidth=1``
-returns the same five values, and so does ``coarse_gray_depth=-4``, whose four PyRadiomics-style
-bins are the four intensities. With the default 64 MATLAB-style levels the intensities 1 to 4
+returns the same five values, and so do IBSI mode and ``coarse_gray_depth=-4``, whose four
+PyRadiomics-style bins are the four intensities. Adding 9 to every intensity changes none of them
+with no binning or in IBSI mode. With the default 64 MATLAB-style levels the intensities 1 to 4
 become levels 17, 33, 49 and 64 (see `Possible issues`_). The test suite runs this example and
 checks every one of them.
 
@@ -146,8 +148,8 @@ differences are:
    * - Symbol
      - Meaning
    * - :math:`g_i`
-     - Grey level of row :math:`i`, after the raise by one when the ROI's lowest level is 0, which
-       happens only with no binning. In IBSI mode this is always the intensity plus one.
+     - Grey level of row :math:`i`. With no binning, IBSI mode included, the intensity minus the
+       ROI's lowest intensity, plus 1.
    * - :math:`\bar{A}`
      - Mean grey level of the ROI voxels within distance :math:`\delta`.
    * - :math:`n_i`
@@ -191,8 +193,8 @@ Settings
    * - IBSI mode
      - ``--ibsi=true``
      - ``Nyxus3D(..., ibsi=True)``
-     - Overrides the grey depth with 0, and gives the matrix a row for every integer from 0 to the
-       ROI maximum.
+     - Overrides the grey depth with 0, and gives the matrix a row for every integer from 1 to the
+       ROI's largest level.
 
 On the worked example ``coarse_gray_depth=8`` and ``3ngtdm/greydepth=8`` give the same values,
 coarseness 0.08807, contrast 0.9837, busyness 1.518, complexity 15.52 and strength 1.198.
@@ -232,16 +234,18 @@ Busyness
 :Code: ``3NGTDM_BUSYNESS``
 :Range: :math:`[0, \infty)`, dimensionless
 
-Defined as :ref:`NGTDM_BUSYNESS <feature-ngtdm-busyness>`. It is 0 when :math:`N_{g,p} = 1` or when
-only one grey level has :math:`p_i > 0`.
+Defined as :ref:`NGTDM_BUSYNESS <feature-ngtdm-busyness>`. It is 0 when :math:`N_{g,p} = 1`, and
+when the denominator is 0 with more levels, which is decided on the integer products
+:math:`g_i n_i` as in 2D. MIRP and PyRadiomics compare the denominator, summed in floating point,
+with 0, so where equal products round apart they return a value of about :math:`10^{16}` instead.
 
-**Possible issues.** The only feature that depends on the grey levels themselves rather than on
-their differences, so it changes when all levels shift by the same amount. On the worked example it
-is 1.477 with ``coarse_gray_depth=0``, which PyRadiomics also returns, and 1.502 in IBSI mode,
-where the levels are raised by one. The other four features are the same in both modes. PyRadiomics
-numbers its bins from 1 at the ROI's lowest intensity, while Nyxus with no binning keeps the
-intensities: adding 9 to every voxel of the worked example leaves PyRadiomics at 1.477 but gives
-0.9682 in Nyxus with ``coarse_gray_depth=0``, and 0.8984 in IBSI mode.
+The only feature that reads the grey levels themselves rather than their differences, which is why
+the levels are numbered from 1 at the ROI's lowest when there is no binning: on the worked example
+it is 1.477 with ``coarse_gray_depth=0`` and in IBSI mode, at the example's own intensities and
+with 9 added to every one, as in PyRadiomics. MIRP run with no discretisation keeps the intensities
+as they are, so on a volume whose lowest intensity is above 1 its busyness differs from Nyxus':
+on the edge-case volume of the test suite raised by 9, 0.6391 against Nyxus' and PyRadiomics'
+1.536. The other four features agree.
 
 
 .. _feature-3ngtdm-coarseness:
@@ -250,12 +254,10 @@ Coarseness
 ^^^^^^^^^^
 
 :Code: ``3NGTDM_COARSENESS``
-:Range: :math:`(0, \infty)`, inverse grey levels
+:Range: :math:`(0, 10^6]`, inverse grey levels
 
 Defined as :ref:`NGTDM_COARSENESS <feature-ngtdm-coarseness>`. When every ROI voxel equals its
-neighbourhood average the division gives infinity and the output is the ``--noval`` substitute,
-0 by default (``-0.0`` in Arrow and Parquet files; see :ref:`conventions-missing`), where IBSI
-defines :math:`10^6`.
+neighbourhood average the value is :math:`10^6`, the maximum IBSI sets.
 
 
 .. _feature-3ngtdm-complexity:
@@ -279,7 +281,7 @@ Contrast
 :Range: :math:`[0, \infty)`, cubed grey levels
 
 Defined as :ref:`NGTDM_CONTRAST <feature-ngtdm-contrast>`, with :math:`N_{g,p}` the number of
-grey levels with :math:`n_i > 0`.
+grey levels with :math:`n_i > 0`. It is 0 when :math:`N_{g,p} = 1`.
 
 
 .. _feature-3ngtdm-strength:
@@ -290,9 +292,8 @@ Strength
 :Code: ``3NGTDM_STRENGTH``
 :Range: :math:`[0, \infty)`, grey levels
 
-Defined as :ref:`NGTDM_STRENGTH <feature-ngtdm-strength>`. When :math:`\sum_i s_i = 0` the division
-is 0/0 and the output is the ``--noval`` substitute, 0 by default, as in IBSI (``-0.0`` in Arrow
-and Parquet files).
+Defined as :ref:`NGTDM_STRENGTH <feature-ngtdm-strength>`. When :math:`\sum_i s_i = 0` the value
+is 0, as IBSI defines it.
 
 
 .. _ngtdm-3d-possible-issues:
@@ -322,22 +323,22 @@ The neighbourhood radius
 
 Constant ROI
    When all of a ROI's voxels have one intensity, the ROI has a single grey level, whether or not
-   it fills its bounding box. With MATLAB-style binning (the default), PyRadiomics-style binning
-   and no binning, every feature returns the ``--noval`` substitute (0 by default). In IBSI mode the
-   matrix is built, since its rows run from 0 to the intensity; coarseness and strength return the
-   ``--noval`` substitute (``-0.0`` in Arrow and Parquet files) and the other three return 0. IBSI
-   gives :math:`10^6` for coarseness.
+   it fills its bounding box. Coarseness is then :math:`10^6` and the other four features are 0, in
+   every binning mode and in IBSI mode, as in IBSI, MIRP and PyRadiomics. The same holds when only
+   one grey level has :math:`p_i > 0`.
 
 A single-voxel ROI
    The voxel has no neighbour, so the matrix is empty and every feature returns the ``--noval``
    substitute.
 
-Run time with large intensities in IBSI mode
-   In IBSI mode the matrix has one row per integer from 0 to the ROI's largest intensity, and
-   contrast, busyness, complexity and strength each loop over every pair of rows, empty or not;
-   all five are computed whichever ones are selected. A 6 × 6 × 6 ROI takes 0.04 s with
-   intensities up to 4095, 0.31 s up to 16383 and 7.1 s up to 65535. With the default settings the
-   matrix has a row only for each grey level present, and the same ROI takes 0.02 s.
+Run time with a wide intensity range in IBSI mode
+   In IBSI mode the matrix has one row per integer from 1 to the ROI's largest grey level, which is
+   its intensity range plus one, and contrast, busyness, complexity and strength each loop over
+   every pair of rows, empty or not; all five are computed whichever ones are selected. A
+   6 × 6 × 6 ROI takes 0.02 s with intensities from 1 to 4095, 0.26 s to 16383 and
+   4.1 s to 65535; from 60000 to 65535 it takes 0.04 s. With the default
+   settings the matrix has a row only for each grey level present, and the same ROI takes
+   0.005 s.
 
 
 Validation
@@ -350,11 +351,19 @@ box and holds 18 voxels of intensity 0. All five agree to a relative 10\ :sup:`-
 of at most 3 × 10\ :sup:`-16`, and the matrix itself (:math:`n_i`, :math:`p_i`, :math:`s_i` for
 each grey level) is checked against PyRadiomics' too. A ROI holding a voxel with no ROI neighbour
 is checked against MIRP 2.6.0 instead, to the same tolerance, since PyRadiomics keeps that voxel
-(see `Possible issues`_). The out-of-core path is held to the same references. MATLAB-style binning,
-the default, is covered by regression tests only, and IBSI mode is not compared with a reference
-tool. Every
-Nyxus feature value quoted on this page is pinned by the worked-example script; the PyRadiomics
-values and the run times are not.
+(see `Possible issues`_). The out-of-core path is held to the same references.
+
+Four small volumes that do not fill their bounding boxes reach the edges of the definitions: one
+with every voxel neighboured, a constant one, one in which only one level has :math:`p_i > 0`, and
+one in which every :math:`g_i p_i` is equal. With ``3ngtdm/greydepth=0`` and in IBSI mode, at their
+own intensities and raised by 9, in memory and out of core, all five features agree with MIRP 2.6.0
+exactly; the three with no voxel lacking a neighbour agree with PyRadiomics 3.0.1 (``binWidth=1``)
+exactly as well. The tests hold them to an absolute 10\ :sup:`-9`. A one-plane volume whose
+:math:`g_i p_i` are equal but round apart in floating point, where both tools give about
+:math:`10^{16}`, is held to a busyness of 0 by a test of its own, in memory and out of core.
+MATLAB-style binning, the
+default, is covered by regression tests only. Every Nyxus feature value quoted on this page is
+pinned by the worked-example script; the PyRadiomics values and the run times are not.
 
 
 References

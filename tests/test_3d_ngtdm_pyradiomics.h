@@ -22,11 +22,12 @@
 
 // Only what nothing this file already includes supplies: <algorithm> and <unordered_set> for the
 // sorted-unique-level list the matrix assertion builds, <iomanip> for the dump helper's
-// setprecision. <iostream>, <string>, <vector> and gtest arrive through the common header and are
-// not repeated.
+// setprecision, <utility> for the edge-volume list. <iostream>, <string>, <vector> and gtest arrive
+// through the common header and are not repeated.
 #include <algorithm>
 #include <iomanip>
 #include <unordered_set>
+#include <utility>
 
 #include "test_3d_ngtdm_common.h"  // gtest, <iostream>, the phantom, the settings recipe, extract_3d_ngtdm, agrees_gt
 #include "test_ref_vals.h"         // ref_vals_map, ref_vals_list
@@ -282,7 +283,7 @@ void test_3d_ngtdm_matrix_ball_pyradiomics()
 // With no file there is no featurisation to read a matrix off, so this one is an INDEPENDENT
 // RECONSTRUCTION through the production helpers: it calls gather_zones() and calc_NGTDM() itself
 // and asserts what they return. It therefore covers those two and not calculate()'s preamble --
-// the binning, the level list and the zero-min shift are the test's here, whereas the phantom
+// the binning, the level list and the numbering from 1 are the test's here, whereas the phantom
 // assertions above observe all of it.
 void test_3d_ngtdm_docmatrix_pyradiomics()
 {
@@ -391,4 +392,90 @@ void test_3d_ngtdm_contrast_ball_pyradiomics() {
 
 void test_3d_ngtdm_strength_ball_pyradiomics() {
 	assert_3d_ngtdm_feature_pyradiomics_ball (Nyxus::Feature3D::NGTDM_STRENGTH, "3NGTDM_STRENGTH");
+}
+
+// Recipe ngtdm3d.pyradiomics_edges: the volumes of bench_ngtdm3d_edge_rois (test_3d_ngtdm_common.h),
+// built in memory, against RadiomicsNGTDM with binWidth=1 and distances=[1], at the ROI's own levels
+// and raised by 9; generator=tests/vetting/oracles/gen_ngtdm3d_pyradiomics.py, which checks that the
+// two give the same five values. PyRadiomics numbers its bins from 1 at the ROI's lowest intensity, so
+// the same pins hold for Nyxus with no binning and in IBSI mode, at both offsets, in RAM and out of
+// core. Every voxel of these volumes has a ROI neighbour, the case in which PyRadiomics and IBSI build
+// one matrix.
+//
+// The degenerate values are PyRadiomics' and IBSI's alike (ibsi.readthedocs.io, "Neighbourhood grey
+// tone difference based features"): coarseness 10^6 where sum p_i s_i = 0 (QCDE), contrast and
+// busyness 0 where N_g,p = 1 (65HE, NQ30), strength 0 where sum s_i = 0 (1X9X), and busyness 0 where
+// its denominator is 0 with N_g,p = 2, a case IBSI gives no value for. Values are keyed
+// <feature>__<roi>.
+static const ref_vals_map<double> ngtdm_3d_pyradiomics_edges_ref_vals
+{
+	{"3NGTDM_COARSENESS__shape", 0.1661705362461043},
+	{"3NGTDM_CONTRAST__shape", 0.18431390668782452},
+	{"3NGTDM_BUSYNESS__shape", 1.5364886862857188},
+	{"3NGTDM_COMPLEXITY__shape", 5.458308373079606},
+	{"3NGTDM_STRENGTH__shape", 0.7509288815460395},
+
+	{"3NGTDM_COARSENESS__constant", 1000000.0},
+	{"3NGTDM_CONTRAST__constant", 0.0},
+	{"3NGTDM_BUSYNESS__constant", 0.0},
+	{"3NGTDM_COMPLEXITY__constant", 0.0},
+	{"3NGTDM_STRENGTH__constant", 0.0},
+
+	{"3NGTDM_COARSENESS__equal_weighted_levels", 1.2857142857142856},
+	{"3NGTDM_CONTRAST__equal_weighted_levels", 0.06172839506172839},
+	{"3NGTDM_BUSYNESS__equal_weighted_levels", 0.0},
+	{"3NGTDM_COMPLEXITY__equal_weighted_levels", 0.25925925925925924},
+	{"3NGTDM_STRENGTH__equal_weighted_levels", 1.2}
+};
+
+// SPEC 7's exact tier, an absolute band (several goldens are exactly 0, which a relative band cannot
+// hold). The measured worst residual is 0, in every configuration and on both paths.
+static const double ngtdm_3d_pyradiomics_edges_abs_tolerance = 1e-9;
+
+static void assert_3d_ngtdm_feature_edges_pyradiomics (const Nyxus::Feature3D& expecting_fcode, const std::string& fname)
+{
+	int fcode = -1;
+	ASSERT_NO_FATAL_FAILURE(resolve_3d_ngtdm_fcode (fcode, expecting_fcode, fname));
+
+	const std::pair<std::string, const std::vector<std::vector<std::string>>*> rois[] =
+	{
+		{ "shape", &ngtdm_3d_edge_roi_shape },
+		{ "constant", &ngtdm_3d_edge_roi_constant },
+		{ "equal_weighted_levels", &ngtdm_3d_edge_roi_equal_weighted_levels }
+	};
+
+	for (const auto& roi : rois)
+	{
+		const std::string key = fname + "__" + roi.first;
+		auto iter = ngtdm_3d_pyradiomics_edges_ref_vals.find (key);
+		ASSERT_TRUE (iter != ngtdm_3d_pyradiomics_edges_ref_vals.end()) << key;
+
+		for (const auto& cfg : ngtdm_3d_edge_configs())
+		{
+			SCOPED_TRACE ("PYRADIOMICS_ORACLE_EDGES__" + key + " " + cfg.name);
+			const auto fvals = ngtdm_3d_edge_roi_values (*roi.second, cfg.offset, cfg.s, cfg.out_of_core);
+			ASSERT_NEAR (fvals[fcode][0], iter->second, ngtdm_3d_pyradiomics_edges_abs_tolerance)
+				<< key << " actual=" << std::setprecision(17) << fvals[fcode][0];
+		}
+	}
+}
+
+void test_3d_ngtdm_busyness_edges_pyradiomics() {
+	assert_3d_ngtdm_feature_edges_pyradiomics (Nyxus::Feature3D::NGTDM_BUSYNESS, "3NGTDM_BUSYNESS");
+}
+
+void test_3d_ngtdm_coarseness_edges_pyradiomics() {
+	assert_3d_ngtdm_feature_edges_pyradiomics (Nyxus::Feature3D::NGTDM_COARSENESS, "3NGTDM_COARSENESS");
+}
+
+void test_3d_ngtdm_complexity_edges_pyradiomics() {
+	assert_3d_ngtdm_feature_edges_pyradiomics (Nyxus::Feature3D::NGTDM_COMPLEXITY, "3NGTDM_COMPLEXITY");
+}
+
+void test_3d_ngtdm_contrast_edges_pyradiomics() {
+	assert_3d_ngtdm_feature_edges_pyradiomics (Nyxus::Feature3D::NGTDM_CONTRAST, "3NGTDM_CONTRAST");
+}
+
+void test_3d_ngtdm_strength_edges_pyradiomics() {
+	assert_3d_ngtdm_feature_edges_pyradiomics (Nyxus::Feature3D::NGTDM_STRENGTH, "3NGTDM_STRENGTH");
 }

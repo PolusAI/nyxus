@@ -90,6 +90,7 @@
 #include "test_2d_ngldm_mechanics.h"
 #include "test_2d_ngtdm_ibsi.h"
 #include "test_2d_ngtdm_mirp.h"
+#include "test_2d_ngtdm_pyradiomics.h"
 #include "test_2d_ngtdm_mechanics.h"
 #include "test_2d_glcm_regression.h"
 #include "test_2d_gldm_regression.h"
@@ -492,6 +493,58 @@ TEST(TEST_NYXUS, TEST_3D_NGTDM_STRENGTH_MIXED_MIRP) {
 
 TEST(TEST_NYXUS, TEST_3D_NGTDM_MATRIX_MIXED_MIRP) {
 	ASSERT_NO_THROW(test_3d_ngtdm_matrix_mixed_mirp());
+}
+
+TEST(TEST_NYXUS, TEST_3D_NGTDM_COARSENESS_EDGES_MIRP) {
+	ASSERT_NO_THROW(test_3d_ngtdm_coarseness_edges_mirp());
+}
+
+TEST(TEST_NYXUS, TEST_3D_NGTDM_CONTRAST_EDGES_MIRP) {
+	ASSERT_NO_THROW(test_3d_ngtdm_contrast_edges_mirp());
+}
+
+TEST(TEST_NYXUS, TEST_3D_NGTDM_BUSYNESS_EDGES_MIRP) {
+	ASSERT_NO_THROW(test_3d_ngtdm_busyness_edges_mirp());
+}
+
+TEST(TEST_NYXUS, TEST_3D_NGTDM_COMPLEXITY_EDGES_MIRP) {
+	ASSERT_NO_THROW(test_3d_ngtdm_complexity_edges_mirp());
+}
+
+TEST(TEST_NYXUS, TEST_3D_NGTDM_STRENGTH_EDGES_MIRP) {
+	ASSERT_NO_THROW(test_3d_ngtdm_strength_edges_mirp());
+}
+
+TEST(TEST_NYXUS, TEST_3D_NGTDM_COARSENESS_EDGES_PYRADIOMICS) {
+	ASSERT_NO_THROW(test_3d_ngtdm_coarseness_edges_pyradiomics());
+}
+
+TEST(TEST_NYXUS, TEST_3D_NGTDM_CONTRAST_EDGES_PYRADIOMICS) {
+	ASSERT_NO_THROW(test_3d_ngtdm_contrast_edges_pyradiomics());
+}
+
+TEST(TEST_NYXUS, TEST_3D_NGTDM_BUSYNESS_EDGES_PYRADIOMICS) {
+	ASSERT_NO_THROW(test_3d_ngtdm_busyness_edges_pyradiomics());
+}
+
+TEST(TEST_NYXUS, TEST_3D_NGTDM_COMPLEXITY_EDGES_PYRADIOMICS) {
+	ASSERT_NO_THROW(test_3d_ngtdm_complexity_edges_pyradiomics());
+}
+
+TEST(TEST_NYXUS, TEST_3D_NGTDM_STRENGTH_EDGES_PYRADIOMICS) {
+	ASSERT_NO_THROW(test_3d_ngtdm_strength_edges_pyradiomics());
+}
+
+TEST(TEST_NYXUS, TEST_3D_NGTDM_SINGLE_LEVEL_EVERY_BINNING_MECHANICS) {
+	ASSERT_NO_THROW(test_3d_ngtdm_single_level_every_binning_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_3D_NGTDM_MATCHES_2D_ON_ONE_PLANE_MECHANICS) {
+	ASSERT_NO_THROW(test_3d_ngtdm_matches_2d_on_one_plane_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_3D_NGTDM_BUSYNESS_EQUAL_PRODUCTS_MECHANICS) {
+	ASSERT_NO_THROW(test_3d_ngtdm_busyness_equal_products_mechanics());
 }
 
 //***** 3D GLRLM compatibility *****
@@ -2811,6 +2864,58 @@ TEST(TEST_NYXUS, TEST_2D_NGTDM_STRENGTH_MIRP)
 	ASSERT_NO_THROW(test_2d_ngtdm_strength_mirp());
 }
 
+//***** 2D NGTDM edge ROIs vs mirp and PyRadiomics *****
+
+TEST(TEST_NYXUS, TEST_2D_NGTDM_COARSENESS_EDGES_MIRP)
+{
+	ASSERT_NO_THROW(test_2d_ngtdm_coarseness_edges_mirp());
+}
+
+TEST(TEST_NYXUS, TEST_2D_NGTDM_CONTRAST_EDGES_MIRP)
+{
+	ASSERT_NO_THROW(test_2d_ngtdm_contrast_edges_mirp());
+}
+
+TEST(TEST_NYXUS, TEST_2D_NGTDM_BUSYNESS_EDGES_MIRP)
+{
+	ASSERT_NO_THROW(test_2d_ngtdm_busyness_edges_mirp());
+}
+
+TEST(TEST_NYXUS, TEST_2D_NGTDM_COMPLEXITY_EDGES_MIRP)
+{
+	ASSERT_NO_THROW(test_2d_ngtdm_complexity_edges_mirp());
+}
+
+TEST(TEST_NYXUS, TEST_2D_NGTDM_STRENGTH_EDGES_MIRP)
+{
+	ASSERT_NO_THROW(test_2d_ngtdm_strength_edges_mirp());
+}
+
+TEST(TEST_NYXUS, TEST_2D_NGTDM_COARSENESS_EDGES_PYRADIOMICS)
+{
+	ASSERT_NO_THROW(test_2d_ngtdm_coarseness_edges_pyradiomics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_NGTDM_CONTRAST_EDGES_PYRADIOMICS)
+{
+	ASSERT_NO_THROW(test_2d_ngtdm_contrast_edges_pyradiomics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_NGTDM_BUSYNESS_EDGES_PYRADIOMICS)
+{
+	ASSERT_NO_THROW(test_2d_ngtdm_busyness_edges_pyradiomics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_NGTDM_COMPLEXITY_EDGES_PYRADIOMICS)
+{
+	ASSERT_NO_THROW(test_2d_ngtdm_complexity_edges_pyradiomics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_NGTDM_STRENGTH_EDGES_PYRADIOMICS)
+{
+	ASSERT_NO_THROW(test_2d_ngtdm_strength_edges_pyradiomics());
+}
+
 //***** 2D NGTDM mechanics *****
 
 TEST(TEST_NYXUS, TEST_2D_NGTDM_IBSI_MODE_IGNORES_N_LEVELS_MECHANICS)
@@ -2821,6 +2926,31 @@ TEST(TEST_NYXUS, TEST_2D_NGTDM_IBSI_MODE_IGNORES_N_LEVELS_MECHANICS)
 TEST(TEST_NYXUS, TEST_2D_NGTDM_SLICE_HELPER_RESTORES_N_LEVELS_MECHANICS)
 {
 	ASSERT_NO_THROW(test_2d_ngtdm_slice_helper_restores_n_levels_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_NGTDM_EMPTY_MATRIX_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_ngtdm_empty_matrix_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_NGTDM_SINGLE_LEVEL_EVERY_BINNING_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_ngtdm_single_level_every_binning_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_NGTDM_CONTRAST_NORMALISER_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_ngtdm_contrast_normaliser_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_NGTDM_BUSYNESS_EQUAL_PRODUCTS_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_ngtdm_busyness_equal_products_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_NGTDM_BUSYNESS_EQUAL_PRODUCTS_ROI_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_ngtdm_busyness_equal_products_roi_mechanics());
 }
 
 //***** IBSI tests of GLCM ***** 

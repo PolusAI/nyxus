@@ -48,8 +48,11 @@ neighbour is left out of the matrix entirely.
 - **Grey levels:** intensities are first binned into grey levels, as set by ``--coarseGrayDepth``
   (64 by default). A pixel of intensity :math:`x` gets level
   :math:`\lfloor N\,x / x_{\max} \rfloor + 1`, capped at :math:`N`, where :math:`N` is the number
-  of levels and :math:`x_{\max}` the ROI's largest intensity. In IBSI mode they are not binned: each
-  integer intensity is a grey level.
+  of levels and :math:`x_{\max}` the ROI's largest intensity. In IBSI mode, and with
+  ``--coarseGrayDepth=0``, they are not binned: each integer intensity is a grey level, and the
+  levels are numbered from 1 at the ROI's lowest non-zero intensity, as IBSI's discretisations
+  and PyRadiomics number them (pixels of intensity 0 are background). Adding the same amount to
+  every intensity of a ROI with no pixel of intensity 0 then changes no feature.
 - **Background:** in IBSI mode, and with PyRadiomics-style binning (a negative
   ``--coarseGrayDepth``), pixels of intensity 0 are neither counted nor used as neighbours, whether
   they lie outside the mask or inside it. With the default binning, intensity 0 becomes grey level 1,
@@ -126,10 +129,11 @@ Notation
      - Meaning
    * - :math:`N_g`
      - Number of rows of the matrix. With binning, the number of grey levels present in the bounding
-       box; in IBSI mode, the ROI's largest intensity plus one (row 0 is always empty).
+       box; with no binning (IBSI mode included), the ROI's largest grey level plus one, where the
+       lowest is 1 (row 0 is always empty).
    * - :math:`g_i`
-     - Grey level of row :math:`i`. With binning, the :math:`i`-th smallest level present; in IBSI
-       mode, the intensity itself.
+     - Grey level of row :math:`i`. With binning, the :math:`i`-th smallest level present; with no
+       binning, the intensity minus the ROI's lowest non-zero intensity, plus 1.
    * - :math:`\bar{A}`
      - Mean grey level of a pixel's neighbours that have a non-zero grey level.
    * - :math:`n_i`
@@ -142,8 +146,8 @@ Notation
      - Neighbourhood grey-tone difference, :math:`s_i = \sum |g_i - \bar{A}|` over the valid
        pixels of grey level :math:`g_i`; 0 when :math:`n_i = 0`.
    * - :math:`N_{g,p}`
-     - Number of distinct non-zero grey levels in the bounding box, including levels whose pixels
-       are all invalid (see :ref:`ngtdm-possible-issues`).
+     - Number of grey levels with :math:`p_i > 0`. A level whose pixels are all invalid is not
+       counted.
 
 Sums over :math:`i` and :math:`j` run over the rows of the matrix. Rows with :math:`p_i = 0` add
 nothing. Every feature uses the grey level :math:`g_i`, never the row position.
@@ -212,9 +216,13 @@ levels. High values mean intensity changes quickly from pixel to pixel.
    \mathrm{Busyness} = \frac{\sum_i p_i s_i}{\sum_{i}\sum_{j} \left| g_i p_i - g_j p_j \right|},
    \qquad p_i \neq 0,\; p_j \neq 0
 
-The value is 0 when :math:`N_{g,p} = 1`, and also whenever the denominator is 0: when only one grey
-level has :math:`p_i > 0`, where IBSI also sets busyness to 0, or when every :math:`g_i p_i` is
-equal, where IBSI leaves the value undefined.
+The value is 0 when :math:`N_{g,p} = 1`, as IBSI defines it. It is also 0 when the denominator is 0
+with more levels, which happens when every :math:`g_i p_i` is equal; IBSI gives no value for that
+case. Nyxus decides that every :math:`g_i p_i` is equal on the integer products :math:`g_i n_i`,
+since :math:`p_i = n_i / N_{v,c}`. MIRP and PyRadiomics return 0 only when the denominator, summed
+in floating point, is exactly 0, and products that are equal can round apart: on a ROI of five
+pixels of level 1 and one of level 5, every pixel with a neighbour, both return about
+:math:`1.4 \times 10^{16}` where Nyxus returns 0.
 
 
 .. _feature-ngtdm-coarseness:
@@ -223,7 +231,7 @@ Coarseness
 ^^^^^^^^^^
 
 :Code: ``NGTDM_COARSENESS``
-:Range: :math:`(0, \infty)`, inverse grey levels
+:Range: :math:`(0, 10^6]`, inverse grey levels
 
 One over the probability-weighted sum of the neighbourhood differences. High values mean intensity
 changes slowly, as in large uniform patches.
@@ -232,11 +240,10 @@ changes slowly, as in large uniform patches.
 
    \mathrm{Coarseness} = \frac{1}{\sum_i p_i s_i}
 
-**Possible issues.** No term guards the denominator. When every valid pixel equals its neighbourhood
-average, as in a constant ROI, the division gives infinity and the output is the ``--noval``
-substitute, 0 by default (``-0.0`` in Arrow and Parquet files; see :ref:`conventions-missing`).
-IBSI defines the value as :math:`10^6` there, so the smoothest ROIs report
-the lowest coarseness (see :ref:`ngtdm-possible-issues`).
+When :math:`\sum_i p_i s_i` is below :math:`10^{-6}`, as when every valid pixel equals its
+neighbourhood average, the value is :math:`10^6`, the maximum IBSI sets; MIRP uses the same
+threshold. PyRadiomics returns :math:`10^6` only when the sum is exactly 0, so the two differ on a
+ROI whose sum is positive but below :math:`10^{-6}`.
 
 
 .. _feature-ngtdm-complexity:
@@ -273,12 +280,9 @@ mean both a wide dynamic range and strong local variation.
    \mathrm{Contrast} = \left(\frac{1}{N_{g,p}\,(N_{g,p}-1)}\sum_{i}\sum_{j} p_i\,p_j\,(g_i - g_j)^2\right)
    \left(\frac{1}{N_{v,p}}\sum_i s_i\right)
 
-When :math:`N_{g,p} = 1` the first factor divides by 1 instead, and the value is 0.
-
-**Possible issues.** :math:`N_{g,p}` counts every grey level in the bounding box, while IBSI counts
-only the levels with :math:`p_i > 0`. A level whose pixels have no neighbour therefore lowers
-contrast. Adding one isolated pixel of intensity 7 beside the worked example gives 0.09734 in place
-of 0.1460; the other four features do not change.
+When :math:`N_{g,p} = 1` the value is 0, as IBSI defines it. A level whose pixels have no neighbour
+is not one of the :math:`N_{g,p}` levels: adding one isolated pixel of intensity 7 beside the worked
+example leaves contrast at 0.1460, and the other four features unchanged too.
 
 
 .. _feature-ngtdm-strength:
@@ -297,9 +301,7 @@ neighbourhood differences. High values mean large, distinct regions of different
    \mathrm{Strength} = \frac{\sum_{i}\sum_{j} (p_i + p_j)(g_i - g_j)^2}{\sum_i s_i},
    \qquad p_i \neq 0,\; p_j \neq 0
 
-**Possible issues.** When :math:`\sum_i s_i = 0` the division is 0/0 and the output is the
-``--noval`` substitute (``-0.0`` in Arrow and Parquet files). With the default ``--noval=0`` this
-equals the IBSI value, 0.
+When :math:`\sum_i s_i = 0` the value is 0, as IBSI defines it.
 
 
 .. _ngtdm-possible-issues:
@@ -326,39 +328,39 @@ Grey-level values depend on the binning
 
 Pixels with no neighbour
    A pixel whose 8 neighbours are all outside the ROI, or all of grey level 0, is not counted in
-   :math:`n_i` or :math:`N_{v,p}`. Its grey level is still counted in :math:`N_{g,p}`, which changes
-   contrast (see :ref:`Contrast <feature-ngtdm-contrast>`). When no pixel of the ROI has a
-   neighbour, every feature returns the ``--noval`` substitute; in IBSI mode busyness is 0 instead
-   when the ROI has a single grey level. Except for a single grey level outside IBSI mode, the
-   substitute is applied when the value is written, so Arrow and Parquet files hold ``-0.0``.
+   :math:`n_i`, :math:`N_{v,p}` or :math:`N_{g,p}`, as in IBSI and MIRP. PyRadiomics keeps such a
+   pixel as a row with :math:`s_i = 0`, so a ROI holding one can differ from PyRadiomics on every
+   feature. When no pixel of the ROI has a neighbour the matrix is empty, every feature is
+   undefined, and every one returns the ``--noval`` substitute, written as is in every output
+   format, where MIRP returns NaN.
 
-Zero neighbourhood differences
-   When every valid pixel equals the mean of its neighbours, :math:`\sum_i p_i s_i = 0`. Coarseness
-   returns the ``--noval`` substitute (0 by default) where IBSI gives :math:`10^6`. Busyness returns
-   0 and strength the ``--noval`` substitute, both 0 by default, as in IBSI. Both substitutes are
-   ``-0.0`` in Arrow and Parquet files, whatever ``--noval`` is (see :ref:`conventions-missing`).
-   For a block of four 1s with one isolated pixel of intensity 2, Nyxus returns 0 for all five
-   features; the IBSI values are 10\ :sup:`6` for coarseness and 0 for the other four.
+Grey levels numbered from the ROI's lowest
+   With no binning, IBSI mode included, the grey levels are numbered from 1 at the ROI's lowest
+   non-zero intensity, as IBSI's fixed-bin-number discretisation and PyRadiomics' ``binWidth=1``
+   number them. MIRP run with no discretisation keeps the intensities as they are, so on a ROI
+   whose lowest intensity is above 1 its busyness differs: on a ROI of levels 1 to 5 raised by 9,
+   Nyxus and PyRadiomics give 0.5596 and MIRP without discretisation 0.1486. The other four
+   features read only differences between levels and agree. Pixels of intensity 0 are background
+   in 2D, so a ROI holding some is not the same ROI once every intensity is raised.
 
 Constant ROI
-   When all of a ROI's pixels have one intensity and the ROI fills its bounding box, every NGTDM
-   feature returns 0 by default. With the default binning the ROI has a single grey level and every
-   feature returns the ``--noval`` substitute. In IBSI mode the matrix is built; coarseness and
-   strength return the ``--noval`` substitute (``-0.0`` in Arrow and Parquet files) and the other
-   three return 0. IBSI gives
-   :math:`10^6` for coarseness. With the default binning, a constant ROI that does not fill its
-   bounding box gains the background as a second level and its features are computed.
+   When all of a ROI's pixels have one intensity, coarseness is :math:`10^6` and the other four
+   features are 0, in every binning mode, as in IBSI, MIRP and PyRadiomics. The same holds when
+   only one grey level has :math:`p_i > 0`, as for a block of four 1s with one isolated pixel of
+   intensity 2. With the default binning, a constant ROI that does not fill its bounding box gains
+   the background as a second level (see above) and its features are computed from both.
 
 Pixels of intensity 0 inside the mask
    In IBSI mode a pixel of intensity 0 is not counted and is not used as a neighbour, even inside
    the mask.
 
-Run time with large intensities in IBSI mode
-   In IBSI mode the matrix has one row per integer from 0 to the ROI's largest intensity, and
-   contrast, busyness, complexity and strength each loop over every pair of rows, empty or not;
-   all five are computed whichever ones are selected. One 40 × 40 ROI takes 0.03 s with
-   intensities up to 4095, 0.28 s up to 16383 and 4.3 s up to 65535. Binning to a small number of
-   levels avoids this.
+Run time with a wide intensity range in IBSI mode
+   In IBSI mode the matrix has one row per integer from 0 to the ROI's largest grey level, which is
+   its intensity range plus one, and contrast, busyness, complexity and strength each loop over
+   every pair of rows, empty or not; all five are computed whichever ones are selected. One
+   40 × 40 ROI takes 0.03 s with intensities from 1 to 4095, 0.28 s to 16383 and
+   4.2 s to 65535; from 60000 to 65535 it takes 0.04 s. Binning to a small number
+   of levels avoids this.
 
 
 Validation
@@ -369,10 +371,21 @@ phantom in IBSI mode, on each slice and on their mean. All five agree to an abso
 10\ :sup:`-9`; the largest difference measured is 3.6 × 10\ :sup:`-15`. The four-slice means are
 also compared with IBSI's published consensus values at a relative 10\ :sup:`-2`, the precision
 those values are published to; that comparison is a consistency check, not one of the validations
-in the index. The default mode is
+in the index.
+
+Four small ROIs that do not fill their bounding boxes reach the edges of the definitions: one with a
+pixel whose level no other pixel carries and which has no neighbour, a constant one, one in which
+only one level has :math:`p_i > 0`, and one in which every :math:`g_i p_i` is equal. In IBSI mode
+and with ``--coarseGrayDepth=0``, at their own intensities and raised by 9, all five features agree
+with MIRP 2.6.0 to an absolute 10\ :sup:`-9`; the largest difference measured is
+2.2 × 10\ :sup:`-16`. PyRadiomics 3.0.1 (``binWidth=1``) keeps a pixel with no neighbour as a row
+of its own, so it is compared on the ROIs that have none: the constant one, the one in which every
+:math:`g_i p_i` is equal, and the first ROI without its isolated pixel. All five features agree with
+it to the same tolerance. A ROI whose :math:`g_i p_i` are equal but round apart in floating point,
+where both tools give about :math:`10^{16}`, is held to 0 by a test of its own, with a neighbouring
+ROI whose busyness of 8 is worked out by hand and agrees with both tools. The default mode is
 covered by regression tests only. The values quoted under Possible issues are pinned by the
-worked-example script, except the run times, which are measured only. None is compared with a
-reference tool.
+worked-example script, except the run times, which are measured only.
 
 
 References
