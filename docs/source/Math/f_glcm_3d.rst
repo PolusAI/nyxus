@@ -213,19 +213,23 @@ the 2D family only. All options are listed in the :ref:`cli-reference`.
 Output columns
 --------------
 
-Each feature produces a plain column and, except ``3GLCM_HOM2``, an average column:
+Each feature produces a plain column and an average column:
 
 - ``3GLCM_CONTRAST``: the value for the direction :math:`(1,1,1)`. Unlike the 2D family, the
   column has no direction suffix, and there are no columns for the other 12 directions.
-- ``3GLCM_CONTRAST_AVE``: the mean over the 13 directions,
+- ``3GLCM_CONTRAST_AVE``: the mean over the directions that have voxel pairs, all 13 unless the
+  ROI is one voxel thin along some of them,
 
   .. math::
 
-     F_{\mathrm{AVE}} = \frac{1}{13}\sum_{\mathbf{d}} F_{\mathbf{d}}
+     F_{\mathrm{AVE}} = \frac{1}{|D|}\sum_{\mathbf{d} \in D} F_{\mathbf{d}}
 
-Every ``_AVE`` column is named ``3GLCM_<feature>_AVE``. ``3GLCM_HOM2`` has no ``_AVE`` column;
-``3GLCM_IDM_AVE`` has the same value. The output lists the 30 plain columns first, then the 29
-averages, in the order of the C++ feature set (``3GLCM_VARIANCE_AVE`` comes after
+  where :math:`D` is the set of directions whose matrix holds at least one pair. A direction outside
+  :math:`D` has no matrix to take a feature of, so IBSI, MIRP and PyRadiomics leave it out of the
+  average too. When :math:`D` is empty, the average is the ``--noval`` substitute.
+
+Every ``_AVE`` column is named ``3GLCM_<feature>_AVE``. The output lists the 30 plain columns first,
+then the 30 averages, in the order of the C++ feature set (``3GLCM_VARIANCE_AVE`` comes after
 ``3GLCM_INFOMEAS2_AVE``, for example), not alphabetically.
 
 
@@ -247,7 +251,7 @@ Features
 
 Each feature is computed from one directional matrix exactly as its 2D counterpart, with
 :math:`\textbf{P}_{\mathbf{d}}` in place of the 2D matrix. The plain code reports
-:math:`F_{(1,1,1)}`; the ``_AVE`` code reports the mean over the 13 directions. Ranges are those of
+:math:`F_{(1,1,1)}`; the ``_AVE`` code reports the mean over the directions that have pairs. Ranges are those of
 the 2D feature.
 
 .. _feature-3glcm-acor:
@@ -328,8 +332,8 @@ Correlation
 :Range: :math:`[-1, 1]`, dimensionless
 
 Defined as :ref:`GLCM_CORRELATION <feature-glcm-correlation>`. When a marginal has zero variance,
-as on a constant ROI, the result is the ``--noval`` substitute, 0 by default (``-0.0`` in Arrow
-and Parquet files; see :ref:`conventions-missing`).
+because the direction's matrix holds one grey level on that side, the result is the ``--noval``
+substitute, 0 by default (``-0.0`` in Arrow and Parquet files; see :ref:`conventions-missing`).
 
 
 .. _feature-3glcm-difave:
@@ -474,9 +478,10 @@ Information measure of correlation 1
 :Range: :math:`[-1, 0]`, dimensionless
 
 Defined as :ref:`GLCM_INFOMEAS1 <feature-glcm-infomeas1>`: it divides by :math:`\max(HX, HY)`.
-When :math:`HX = HY = 0`, as on a constant ROI, the result is the ``--noval`` substitute, 0 by
-default (``-0.0`` in Arrow and Parquet files; see :ref:`conventions-missing`). A direction where
-this happens enters ``3GLCM_INFOMEAS1_AVE`` with the substitute, like a direction without pairs.
+When :math:`HX = HY = 0`, because both marginals of the direction's matrix hold one grey level each,
+the result is the ``--noval`` substitute, 0 by default (``-0.0`` in Arrow and Parquet files; see
+:ref:`conventions-missing`). Such a direction has pairs, so it enters ``3GLCM_INFOMEAS1_AVE`` with
+the substitute.
 
 
 .. _feature-3glcm-infomeas2:
@@ -603,12 +608,11 @@ Plain codes report one direction
    contrast (1.944 against 2.519) and in sign for correlation (0.1855 against −0.0387). Use the
    ``_AVE`` codes for orientation-averaged values.
 
-Directions without pairs enter the average
-   A direction whose matrix is empty, because the ROI is too thin along it, reports the
-   ``--noval`` substitute (0 by default), and that value is averaged with the others. For a ROI
-   one plane thick, the 9 directions with :math:`d_z \neq 0`, :math:`(1,1,1)` among them, have no
-   pairs: every plain code is 0, and on the middle plane of the worked example
-   ``3GLCM_CONTRAST_AVE`` is 0.673, while the mean of the 4 in-plane directions is 2.1875.
+ROI one plane thick
+   The 9 directions with :math:`d_z \neq 0`, :math:`(1,1,1)` among them, have no pairs. Every plain
+   code, which reports :math:`(1,1,1)`, is the ``--noval`` substitute, and the ``_AVE`` codes are the
+   means of the 4 in-plane directions: on the middle plane of the worked example
+   ``3GLCM_CONTRAST_AVE`` is 2.1875.
 
 Asymmetric matrix by default
    As in 2D, the default counting takes each ordered pair once, so the matrix is not symmetric and
@@ -616,11 +620,13 @@ Asymmetric matrix by default
    change when the volume is mirrored. See :ref:`glcm-possible-issues` on the 2D page.
 
 Constant ROI
-   When all voxels share one grey level the matrix is a single diagonal entry and the features take
-   their limiting values (``3GLCM_ASM`` 1, ``3GLCM_CONTRAST`` 0, ``3GLCM_JAVE`` the level).
-   ``3GLCM_CORRELATION`` and ``3GLCM_INFOMEAS1`` divide by zero; the result is the ``--noval``
-   substitute in CSV files and pandas, and ``-0.0`` in Arrow and Parquet files. This differs from
-   the 2D family, which returns the substitute for every feature (see :ref:`glcm-possible-issues`).
+   When all voxels of the ROI share one grey level after binning, every 3D GLCM feature, the
+   ``_AVE`` codes included, returns the ``--noval`` substitute (0 by default), as in 2D. Unlike 2D,
+   which bins the ROI's minimum and maximum to ``--coarseGrayDepth`` levels even in IBSI mode (see
+   :ref:`glcm-possible-issues`), the 3D family decides on the levels it builds its matrices from, so
+   in IBSI mode a ROI returns the substitute when its voxels have one nonzero intensity. Voxels of
+   intensity 0 form no pairs there, so a ROI of intensities 0 and 5 returns the substitute in 3D,
+   while in 2D the same ROI's minimum and maximum differ and its features are computed.
 
 ``get_metaparam("3glcm/...")`` returns the 2D settings
    ``get_metaparam("3glcm/greydepth")`` and ``get_metaparam("3glcm/offset")`` return the 2D GLCM
@@ -645,7 +651,9 @@ are compared at a looser tolerance because of the approximate logarithm. With th
 cluster prominence, shade and tendency, sum variance, joint variance and the first information
 measure of correlation are checked in all 13 directions against their IBSI definitions on an
 independently counted matrix, on a volume and on its mirror; the other features are covered there
-by regression tests only. IBSI mode is covered only by the worked-example script on this page.
+by regression tests only. In IBSI mode every ``_AVE`` code is checked against MIRP's ``3d_average``
+on a ROI one plane deep, where 9 directions have no pairs, and on a three-plane control where all
+13 have.
 
 
 References

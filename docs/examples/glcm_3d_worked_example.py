@@ -76,9 +76,10 @@ holes[1, 1, 1] = holes[1, 1, 2] = holes[3, 4, 4] = 0
 check(run(img, holes, "holes_def", False), "3GLCM_CONTRAST", 493.2, "masked default")
 check(run(img, holes, "holes_ibsi", True), "3GLCM_CONTRAST", 2.0, "masked IBSI")
 
-# A ROI one plane thick: the (1,1,1) direction has no pairs
+# A ROI one plane thick: the (1,1,1) direction has no pairs, and the _AVE codes average the four
+# in-plane directions that have
 thin = np.zeros_like(seg)
 thin[2, 1:5, 1:5] = 1
 flat = run(img, thin, "thin", True)
 check(flat, "3GLCM_CONTRAST", 0.0, "one-plane")
-check(flat, "3GLCM_CONTRAST_AVE", 0.67308, "one-plane")
+check(flat, "3GLCM_CONTRAST_AVE", 2.1875, "one-plane")

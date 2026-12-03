@@ -874,7 +874,7 @@ Definitions, formulas and settings: :doc:`/Math/f_morphology`.
 Grey-level co-occurrence matrix (GLCM)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The grey-level co-occurrence matrix counts pairs of ROI pixels one pixel apart, built separately for each angle in ``--glcmAngles`` (default 0, 45, 90 and 135 degrees); pairs with a pixel of stored intensity 0 are skipped, which covers every pixel outside the ROI and any ROI pixel whose value is 0. Each plain code is output as one column per angle, named with the angle as a suffix (for example GLCM_ASM_45), and its _AVE code is the mean of those columns. Grey levels come from ``--coarseGrayDepth`` binning or are the raw intensities under ``--ibsi``; each ordered pair is counted once with a positive grey depth, and the matrix is made symmetric with a negative or zero grey depth and under ``--ibsi``.
+The grey-level co-occurrence matrix counts pairs of ROI pixels one pixel apart, built separately for each angle in ``--glcmAngles`` (default 0, 45, 90 and 135 degrees); pairs with a pixel of stored intensity 0 are skipped, which covers every pixel outside the ROI and any ROI pixel whose value is 0. Each plain code is output as one column per angle, named with the angle as a suffix (for example GLCM_ASM_45), and its _AVE code is the mean of the columns of the angles that have pixel pairs; an angle along which the ROI is one pixel thin has none, holds the ``--noval`` substitute and is left out, and the _AVE code is the substitute when no angle has pairs. Grey levels come from ``--coarseGrayDepth`` binning or are the raw intensities under ``--ibsi``; each ordered pair is counted once with a positive grey depth, and the matrix is made symmetric with a negative or zero grey depth and under ``--ibsi``.
 
 Definitions, formulas and settings: :doc:`/Math/f_glcm`.
 
@@ -977,94 +977,94 @@ Definitions, formulas and settings: :doc:`/Math/f_glcm`.
      - vetted: analytic, IBSI, PyRadiomics
    * - ``GLCM_ASM_AVE``
      - Angular second moment, averaged over the angles.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``GLCM_ACOR_AVE``
      - Autocorrelation, averaged over the angles.
      - vetted: MIRP, PyRadiomics
    * - ``GLCM_CLUPROM_AVE``
      - Cluster prominence, averaged over the angles.
-     - vetted: IBSI, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLCM_CLUSHADE_AVE``
      - Cluster shade, averaged over the angles.
-     - vetted: IBSI, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLCM_CLUTEND_AVE``
      - Cluster tendency, averaged over the angles.
-     - vetted: IBSI, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLCM_CONTRAST_AVE``
      - Contrast, averaged over the angles.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``GLCM_CORRELATION_AVE``
      - Correlation, averaged over the angles.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``GLCM_DIFAVE_AVE``
      - Difference average, averaged over the angles.
-     - vetted: IBSI, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLCM_DIFENTRO_AVE``
      - Difference entropy, averaged over the angles.
-     - vetted: IBSI, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLCM_DIFVAR_AVE``
      - Difference variance, averaged over the angles.
-     - vetted: IBSI, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLCM_DIS_AVE``
      - Dissimilarity, averaged over the angles.
-     - vetted: IBSI, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLCM_ENERGY_AVE``
      - Energy, averaged over the angles.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``GLCM_ENTROPY_AVE``
      - Entropy, averaged over the angles.
-     - vetted: IBSI, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLCM_HOM1_AVE``
      - Homogeneity 1, averaged over the angles.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``GLCM_HOM2_AVE``
      - Homogeneity 2, averaged over the angles.
-     - vetted: IBSI
+     - vetted: IBSI, MIRP
    * - ``GLCM_ID_AVE``
      - Inverse difference, averaged over the angles.
-     - vetted: IBSI, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLCM_IDN_AVE``
      - Inverse difference normalized, averaged over the angles.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``GLCM_IDM_AVE``
      - Inverse difference moment, averaged over the angles.
-     - vetted: IBSI, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLCM_IDMN_AVE``
      - Inverse difference moment normalized, averaged over the angles.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``GLCM_IV_AVE``
      - Inverse variance, averaged over the angles.
-     - vetted: IBSI, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLCM_JAVE_AVE``
      - Joint average, averaged over the angles.
-     - vetted: IBSI, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLCM_JE_AVE``
      - Joint entropy, averaged over the angles.
-     - vetted: IBSI, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLCM_INFOMEAS1_AVE``
      - Informational measure of correlation 1, averaged over the angles.
-     - vetted: IBSI, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLCM_INFOMEAS2_AVE``
      - Informational measure of correlation 2, averaged over the angles.
-     - vetted: IBSI, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLCM_VARIANCE_AVE``
      - Variance, averaged over the angles.
-     - vetted: IBSI, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLCM_JMAX_AVE``
      - Joint maximum, averaged over the angles.
-     - vetted: IBSI, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLCM_JVAR_AVE``
      - Joint variance, averaged over the angles.
-     - vetted: IBSI, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLCM_SUMAVERAGE_AVE``
      - Sum average, averaged over the angles.
      - vetted: MIRP, PyRadiomics
    * - ``GLCM_SUMENTROPY_AVE``
      - Sum entropy, averaged over the angles.
-     - vetted: IBSI, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLCM_SUMVARIANCE_AVE``
      - Sum variance, averaged over the angles.
-     - vetted: IBSI, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
 
 .. _features-glrlm:
 
@@ -2306,7 +2306,7 @@ Definitions, formulas and settings: :doc:`/Math/f_morphology_3d`.
 GLCM (3D)
 ^^^^^^^^^
 
-The co-occurrence matrix counts pairs of voxels one voxel apart within the bounding box, built separately for the 13 unique directions of the 26-voxel neighbourhood; pairs touching a voxel of the bounding box outside the ROI are skipped under every binning, and with no binning or under ``--ibsi`` so are pairs touching a ROI voxel of intensity 0. Each _AVE code is the mean over the 13 directions; the plain code is a single value taken from the first direction only (one voxel step along x, y and z together), not an average. Grey levels come from ``--coarseGrayDepth`` binning (overridable with the 3glcm/greydepth metaparameter) or are the raw intensities under ``--ibsi``; each ordered pair is counted once with a positive grey depth, and the matrix is made symmetric with a negative or zero grey depth and under ``--ibsi``.
+The co-occurrence matrix counts pairs of voxels one voxel apart within the bounding box, built separately for the 13 unique directions of the 26-voxel neighbourhood; pairs touching a voxel of the bounding box outside the ROI are skipped under every binning, and with no binning or under ``--ibsi`` so are pairs touching a ROI voxel of intensity 0. Each _AVE code is the mean over the directions that have voxel pairs, all 13 unless the ROI is one voxel thin along some of them, and is the ``--noval`` substitute when none has pairs; the plain code is a single value taken from the first direction only (one voxel step along x, y and z together), not an average. Grey levels come from ``--coarseGrayDepth`` binning (overridable with the 3glcm/greydepth metaparameter) or are the raw intensities under ``--ibsi``; each ordered pair is counted once with a positive grey depth, and the matrix is made symmetric with a negative or zero grey depth and under ``--ibsi``.
 
 Definitions, formulas and settings: :doc:`/Math/f_glcm_3d`.
 
@@ -2409,94 +2409,94 @@ Definitions, formulas and settings: :doc:`/Math/f_glcm_3d`.
      - vetted: analytic, PyRadiomics
    * - ``3GLCM_ASM_AVE``
      - Angular second moment, averaged over the directions.
-     - vetted: analytic, PyRadiomics
+     - vetted: analytic, MIRP, PyRadiomics
    * - ``3GLCM_ACOR_AVE``
      - Autocorrelation, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``3GLCM_CLUPROM_AVE``
      - Cluster prominence, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``3GLCM_CLUSHADE_AVE``
      - Cluster shade, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``3GLCM_CLUTEND_AVE``
      - Cluster tendency, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``3GLCM_CONTRAST_AVE``
      - Contrast, averaged over the directions.
-     - vetted: analytic, PyRadiomics
+     - vetted: analytic, MIRP, PyRadiomics
    * - ``3GLCM_CORRELATION_AVE``
      - Correlation, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``3GLCM_DIFAVE_AVE``
      - Difference average, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``3GLCM_DIFENTRO_AVE``
      - Difference entropy, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``3GLCM_DIFVAR_AVE``
      - Difference variance, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``3GLCM_DIS_AVE``
      - Dissimilarity, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``3GLCM_ENERGY_AVE``
      - Energy, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``3GLCM_ENTROPY_AVE``
      - Entropy, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``3GLCM_HOM1_AVE``
      - Homogeneity 1, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``3GLCM_HOM2_AVE``
      - Homogeneity 2, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``3GLCM_ID_AVE``
      - Inverse difference, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``3GLCM_IDN_AVE``
      - Inverse difference normalized, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``3GLCM_IDM_AVE``
      - Inverse difference moment, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``3GLCM_IDMN_AVE``
      - Inverse difference moment normalized, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``3GLCM_IV_AVE``
      - Inverse variance, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``3GLCM_JAVE_AVE``
      - Joint average, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``3GLCM_JE_AVE``
      - Joint entropy, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``3GLCM_INFOMEAS1_AVE``
      - Informational measure of correlation 1, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``3GLCM_INFOMEAS2_AVE``
      - Informational measure of correlation 2, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``3GLCM_VARIANCE_AVE``
      - Variance, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``3GLCM_JMAX_AVE``
      - Joint maximum, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``3GLCM_JVAR_AVE``
      - Joint variance, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``3GLCM_SUMAVERAGE_AVE``
      - Sum average, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``3GLCM_SUMENTROPY_AVE``
      - Sum entropy, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
    * - ``3GLCM_SUMVARIANCE_AVE``
      - Sum variance, averaged over the directions.
-     - vetted: PyRadiomics
+     - vetted: MIRP, PyRadiomics
 
 .. _features-glrlm-3d:
 

@@ -126,6 +126,141 @@ inline void test_2d_glcm_constant_roi_reports_noval_mechanics()
     }
 }
 
+// A ROI of two grey levels whose pixels are two apart has no pixel pair at any angle, so every angle
+// reports the substitute and so does every _AVE feature, the mean over no angle.
+inline void test_2d_glcm_no_pairs_reports_noval_mechanics()
+{
+    const double noval = -999.;
+    std::vector<NyxusPixel> intensity, mask;
+    for (unsigned int x = 0; x < 3; x++)
+    {
+        const bool in_roi = x != 1;
+        intensity.push_back (NyxusPixel {x, 0, in_roi ? (x == 0 ? 2u : 5u) : 0u});
+        mask.push_back (NyxusPixel {x, 0, in_roi ? 1u : 0u});
+    }
+
+    Fsettings s = make_2d_glcm_dense_settings();
+    s[(int)NyxSetting::SOFTNAN].rval = noval;
+
+    // the angle set is a static; restore it however this test exits
+    struct Restore { std::vector<int> a; ~Restore() { GLCMFeature::angles = a; } } restore { GLCMFeature::angles };
+    GLCMFeature::angles = {0, 45, 90, 135};
+    LR roidata;
+    Nyxus::load_masked_test_roi_data (roidata, intensity.data(), mask.data(), intensity.size());
+    roidata.initialize_fvals();
+    GLCMFeature::extract (roidata, s);
+
+    const std::vector<Nyxus::Feature2D> non_angled (GLCMFeature::nonAngledFeatures);
+    for (auto fc : GLCMFeature::featureset)
+    {
+        SCOPED_TRACE ("2D feature code " + std::to_string ((int)fc));
+        const auto& v = roidata.fvals[(int)fc];
+        if (std::find (non_angled.begin(), non_angled.end(), fc) != non_angled.end())
+        {
+            ASSERT_FALSE (v.empty());
+            ASSERT_EQ (v[0], noval);
+        }
+        else
+        {
+            ASSERT_EQ (v.size(), GLCMFeature::angles.size());
+            for (double x : v)
+                ASSERT_EQ (x, noval);
+        }
+    }
+}
+
+// A ROI one pixel tall, levels 2 5 2 along a row, has pixel pairs at 0 degrees only. The other three
+// angles report the substitute and stay out of the average, so every _AVE feature equals its 0-degree
+// value, not a mean taken with three substitutes in it. The substitute is -999 so that such a mean
+// could not pass for the 0-degree value.
+inline void test_2d_glcm_ave_skips_angles_without_pairs_mechanics()
+{
+    const double noval = -999.;
+    const PixIntens levels[] = {2, 5, 2};
+    std::vector<NyxusPixel> intensity, mask;
+    for (unsigned int x = 0; x < 3; x++)
+    {
+        intensity.push_back (NyxusPixel {x, 0, levels[x]});
+        mask.push_back (NyxusPixel {x, 0, 1u});
+    }
+
+    Fsettings s = make_2d_glcm_dense_settings();
+    s[(int)NyxSetting::SOFTNAN].rval = noval;
+
+    // the angle set is a static; restore it however this test exits
+    struct Restore { std::vector<int> a; ~Restore() { GLCMFeature::angles = a; } } restore { GLCMFeature::angles };
+    GLCMFeature::angles = {0, 45, 90, 135};
+    LR roidata;
+    Nyxus::load_masked_test_roi_data (roidata, intensity.data(), mask.data(), intensity.size());
+    roidata.initialize_fvals();
+    GLCMFeature::extract (roidata, s);
+
+    // only 0 degrees has pairs: a two-level row has contrast there and the substitute elsewhere
+    const auto& contrast = roidata.fvals[(int)Nyxus::Feature2D::GLCM_CONTRAST];
+    ASSERT_EQ (contrast.size(), 4u);
+    ASSERT_NE (contrast[0], noval);
+    for (size_t a = 1; a < 4; a++)
+        ASSERT_EQ (contrast[a], noval) << "angle " << GLCMFeature::angles[a];
+
+    int n_checked = 0;
+    for (const auto& [name, code] : Nyxus::UserFacingFeatureNames)
+    {
+        if (name.rfind ("GLCM_", 0) != 0 || name.size() < 4 || name.compare (name.size() - 4, 4, "_AVE") != 0)
+            continue;
+        auto plain = Nyxus::UserFacingFeatureNames.find (name.substr (0, name.size() - 4));
+        if (plain == Nyxus::UserFacingFeatureNames.end())
+            continue;
+        SCOPED_TRACE (name);
+        const auto& per_angle = roidata.fvals[(int)plain->second];
+        ASSERT_EQ (per_angle.size(), 4u);
+        EXPECT_DOUBLE_EQ (roidata.fvals[(int)code][0], per_angle[0]);
+        n_checked++;
+    }
+    ASSERT_EQ (n_checked, (int) GLCMFeature::nonAngledFeatures.size());
+}
+
+// An angle list of only unsupported angles computes no angle at all, so every _AVE feature is the
+// mean over no angle and reports the substitute, as it does when no angle has pairs. The ROI has two
+// grey levels and pairs at 0 degrees, so only the angle list keeps it from being computed. The
+// substitute is -999 so that it cannot be mistaken for a computed value or a default of 0.
+inline void test_2d_glcm_ave_no_angles_reports_noval_mechanics()
+{
+    const double noval = -999.;
+    const PixIntens levels[] = {2, 5, 2};
+    std::vector<NyxusPixel> intensity, mask;
+    for (unsigned int x = 0; x < 3; x++)
+    {
+        intensity.push_back (NyxusPixel {x, 0, levels[x]});
+        mask.push_back (NyxusPixel {x, 0, 1u});
+    }
+
+    Fsettings s = make_2d_glcm_dense_settings();
+    s[(int)NyxSetting::SOFTNAN].rval = noval;
+
+    // the angle set is a static; restore it however this test exits
+    struct Restore { std::vector<int> a; ~Restore() { GLCMFeature::angles = a; } } restore { GLCMFeature::angles };
+    GLCMFeature::angles = {30};
+    LR roidata;
+    Nyxus::load_masked_test_roi_data (roidata, intensity.data(), mask.data(), intensity.size());
+    roidata.initialize_fvals();
+    GLCMFeature::extract (roidata, s);
+
+    // no angle is computed, so the angled features hold no value and every _AVE feature the substitute
+    const std::vector<Nyxus::Feature2D> non_angled (GLCMFeature::nonAngledFeatures);
+    for (auto fc : GLCMFeature::featureset)
+    {
+        SCOPED_TRACE ("2D feature code " + std::to_string ((int)fc));
+        const auto& v = roidata.fvals[(int)fc];
+        if (std::find (non_angled.begin(), non_angled.end(), fc) != non_angled.end())
+        {
+            ASSERT_FALSE (v.empty());
+            EXPECT_EQ (v[0], noval);
+        }
+        else
+            ASSERT_TRUE (v.empty());
+    }
+}
+
 // The same pass on a ROI of two grey levels computes the features: no angle of any GLCM feature
 // reports the substitute, so it is the constant ROI, not the substitute setting, that selects it.
 inline void test_2d_glcm_two_level_roi_computes_mechanics()

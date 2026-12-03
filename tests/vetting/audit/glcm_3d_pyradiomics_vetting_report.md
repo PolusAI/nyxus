@@ -30,8 +30,11 @@ to the feature the registry's gap rows actually name:
 
 ```cpp
 copyfvals(fvals[(int)Feature3D::GLCM_ACOR], fvals_acor);      // per-angle vector
-fvals[(int)Feature3D::GLCM_ACOR_AVE][0] = calc_ave(fvals_acor); // 3d_glcm.cpp:148
+fvals[(int)Feature3D::GLCM_ACOR_AVE][0] = calc_ave_populated(fvals_acor, direction_has_pairs, noval);
 ```
+
+`calc_ave_populated()` averages the directions that have voxel pairs, as PyRadiomics does; on the
+compat phantom all 13 have pairs, so the stored `*_AVE` equals the plain mean of the 13 values.
 
 Nothing asserted the stored `*_AVE` features. The new `assert_3d_glcm_ave_feature_pyradiomics()`
 reads `fvals[..._AVE][0]` rather than recomputing `calc_ave`, so a defect in how `save_value`
@@ -140,9 +143,12 @@ the chain cannot rot silently at either end.
 
 `3GLCM_{DIFAVE,DIS,IDN,IDMN,INFOMEAS2}_AVE` read `oracle=mirp` while their base rows read
 `oracle=pyradiomics` — the same measured quantity attributed to two different tools, with no notes on
-either. No mirp run has ever existed for 3D GLCM in this tree: there is no `gen_glcm3d_mirp.py`, no
-mirp goldens, and no `test_3d_glcm_mirp.h`. The five now carry `oracle=pyradiomics`, which is the
-tool whose golden the assertion actually compares against.
+either. No mirp run backed those five rows: the assertion behind them compares against the PyRadiomics
+golden on the compat phantom. They carry `oracle=pyradiomics`, the tool that golden comes from.
+
+A MIRP oracle for 3D GLCM exists separately: `tests/vetting/oracles/gen_glcm3d_mirp.py` and
+`test_3d_glcm_mirp.h` pin all 30 `*_AVE` codes against MIRP 2.6.0 on `bench_plane9x8_thin` and its
+three-plane control, recipe `glcm3d.mirp_ibsi_3d_average`, in rows of their own with `oracle=mirp`.
 
 ## 26 assertions that existed but never ran
 

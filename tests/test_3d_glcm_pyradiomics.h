@@ -793,7 +793,8 @@ void test_3d_glcm_sum_entropy_pyradiomics()
 // is the Nyxus *_AVE aggregation -- assert_3d_glcm_feature_pyradiomics() above already compares that
 // quantity, but it recomputes it with calc_ave() and books the result against the per-angle base
 // feature. Nothing checked the *_AVE features that save_value() actually writes
-// (fvals[..._AVE][0] = calc_ave(...) in 3d_glcm.cpp), which is what the registry's *_AVE rows name.
+// (fvals[..._AVE][0] = calc_ave_populated(...) in 3d_glcm.cpp), which is what the registry's *_AVE rows
+// name. The plain calc_ave() above equals it here because every direction of these fixtures has pairs.
 //
 // These read the stored feature, so a defect in how save_value populates *_AVE fails here and
 // nowhere else.
@@ -1203,7 +1204,7 @@ void test_3d_glcm_gap_levels_pyradiomics()
         ASSERT_TRUE (it_code != Nyxus::UserFacing_3D_featureNames.end()) << feature_name;
         const auto& fv = fvals [(int) it_code->second];
         const bool ave = feature_name.size() > 4 && feature_name.compare (feature_name.size() - 4, 4, "_AVE") == 0;
-        const double value = ave ? fv[0] : f.calc_ave (fv);   // PyRadiomics averages its 13 directions
+        const double value = ave ? fv[0] : f.calc_ave (fv);   // all 13 directions have pairs here
         // the bands above, by base feature; ENTROPY is JE under another name and carries its band
         std::string base = ave ? feature_name.substr (0, feature_name.size() - 4) : feature_name;
         const double tol = glcm_3d_pyradiomics_tol (base == "3GLCM_ENTROPY" ? "3GLCM_JE" : base);
