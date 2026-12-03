@@ -45,10 +45,8 @@ static const ref_vals_map<double> morphology_3d_mirp_pca_ref_vals
 //                   voxel volume. MATLAB regionprops3 Volume is the same definition, asserted
 //                   separately in test_3d_morphology_matlab.h.
 //
-// Both voxel-volume oracles return 274432.00. Nyxus' 0.5236 packing-density approximation returns
-// 274431.36 on this fixture: a 2.34e-04% residual, within the existing SPEC 7 same-definition
-// rel=1e-3 tier. The rows therefore agree within tolerance; they do not claim a bitwise-exact Nyxus
-// result.
+// Both voxel-volume oracles return 274432.00, the phantom's voxel count, and Nyxus counts the same
+// voxels, so the row is held to exact equality (a 0% band).
 static const ref_vals_map<double> morphology_3d_mirp_volume_ref_vals
 {
     { "3VOXEL_VOLUME", 274432.0 }                // morph_vol_approx

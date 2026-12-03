@@ -62,8 +62,8 @@ MIRP = {
 # rows and counts the feature as vetted when at least one oracle assertion covers it.
 #
 #   3VOXEL_VOLUME       <- morph_vol_approx, IBSI "volume (voxel counting)": count x voxel volume.
-#                          MIRP and MATLAB both return 274432. Nyxus agrees within the shared
-#                          rel=1e-3 tier; the measured residual is 2.338e-04%.
+#                          MIRP and MATLAB both return 274432, and Nyxus returns it exactly;
+#                          the assertion is exact (a 0% band).
 MIRP_VOLUME_SOURCES = ("morph_vol_approx",)
 
 # The ROI surface mesh, its convex hull and the ratios over the mesh. Nyxus and MIRP build the same

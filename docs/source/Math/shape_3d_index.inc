@@ -53,30 +53,30 @@
    * - :ref:`3VOXEL_VOLUME <feature-3voxel-volume>`
      - Volume (voxel counting)
      - YEKZ
-     - MATLAB (rel. 1e-3), MIRP (rel. 1e-3)
+     - analytic (exact), MATLAB (exact), MIRP (exact)
      - 44
    * - :ref:`3MAJOR_AXIS_LEN <feature-3major-axis-len>`
      - Major axis length
      - TDIC
-     - MIRP (rel. 1e-9), PyRadiomics (rel. 1e-9)
+     - analytic (rel. 1e-12), MIRP (rel. 1e-9), PyRadiomics (rel. 1e-9)
      - 5.786
    * - :ref:`3MINOR_AXIS_LEN <feature-3minor-axis-len>`
      - Minor axis length
      - P9VJ
-     - MIRP (rel. 1e-9), PyRadiomics (rel. 1e-9)
+     - analytic (rel. 1e-12), MIRP (rel. 1e-9), PyRadiomics (rel. 1e-9)
      - 3.881
    * - :ref:`3LEAST_AXIS_LEN <feature-3least-axis-len>`
      - Least axis length
      - 7J51
-     - MIRP (rel. 1e-9), PyRadiomics (rel. 1e-9)
+     - analytic (rel. 1e-12), MIRP (rel. 1e-9), PyRadiomics (rel. 1e-9)
      - 2.892
    * - :ref:`3ELONGATION <feature-3elongation>`
      - Elongation
      - Q3CK
-     - MIRP (rel. 1e-9), PyRadiomics (rel. 1e-9)
+     - analytic (rel. 1e-12), MIRP (rel. 1e-9), PyRadiomics (rel. 1e-9)
      - 0.6708
    * - :ref:`3FLATNESS <feature-3flatness>`
      - Flatness
      - N17B
-     - MIRP (rel. 1e-9), PyRadiomics (rel. 1e-9)
+     - analytic (rel. 1e-12), MIRP (rel. 1e-9), PyRadiomics (rel. 1e-9)
      - 0.4998

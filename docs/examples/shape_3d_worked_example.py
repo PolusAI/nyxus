@@ -46,7 +46,7 @@ for code, facts in extras.items():
         f"{code} = {got}, page says {facts['example']}"
 
 f = {c: float(features[c][0]) for c in extras}
-PACK = (math.pi / 6) / 0.5236                          # the voxel-volume factor, 0.9999976...
+AXES = ("3MAJOR_AXIS_LEN", "3MINOR_AXIS_LEN", "3LEAST_AXIS_LEN", "3ELONGATION", "3FLATNESS")
 
 
 def box_area(w, h, d):
@@ -56,7 +56,7 @@ def box_area(w, h, d):
 
 # Values the page quotes for the worked example
 assert math.isclose(f["3AREA"], 66.365538, rel_tol=1e-7)
-assert math.isclose(f["3VOXEL_VOLUME"], 44 * PACK, rel_tol=1e-14)
+assert f["3VOXEL_VOLUME"] == 44
 assert math.isclose(f["3MESH_VOLUME"], 475 / 12, rel_tol=1e-14)
 assert math.isclose(f["3VOLUME_CONVEXHULL"], 122 / 3, rel_tol=1e-14)
 z, y, x = np.nonzero(roi)
@@ -101,19 +101,20 @@ assert math.isclose(ball["3SPHERICITY"], 0.9099, rel_tol=5e-4)
 assert math.isclose(ball["3MESH_VOLUME"], 4147.8333, rel_tol=1e-7)
 assert math.isclose(ball["3ELONGATION"], 1.0, rel_tol=1e-12)
 
-# A 6 x 4 x 5 box filling its volume: segmented ROI vs whole-volume (single-ROI) mode
+# A 6 x 4 x 5 box filling its volume: segmented ROI vs single-ROI mode, which agree on a mask that
+# fills its box
 box = np.ones((5, 4, 6), np.uint16)
 seg_box, whole = shape3d(box), shape3d(box, single_roi=True)
-# pins known defect https://github.com/PolusAI/nyxus/issues/494
 assert math.isclose(seg_box["3MESH_VOLUME"], 120 - 12 / 2 - 5 / 6, rel_tol=1e-14)
 assert whole["3MESH_VOLUME"] == seg_box["3MESH_VOLUME"]
 for c in ("3AREA", "3SPHERICITY"):
     assert math.isclose(whole[c], seg_box[c], rel_tol=1e-14), c
+for c in AXES:
+    assert math.isclose(whole[c], seg_box[c], rel_tol=1e-12), c
 assert math.isclose(seg_box["3AREA"], box_area(6, 4, 5), rel_tol=1e-14)        # 129.673
-assert whole["3VOXEL_VOLUME"] == 120 and math.isclose(seg_box["3VOXEL_VOLUME"], 120 * PACK, rel_tol=1e-14)
-assert math.isclose(seg_box["3MAJOR_AXIS_LEN"], 6.8599, rel_tol=5e-4)
-assert whole["3MAJOR_AXIS_LEN"] == whole["3MINOR_AXIS_LEN"] == whole["3LEAST_AXIS_LEN"] == 0
-assert whole["3ELONGATION"] == whole["3FLATNESS"] == 0
+assert whole["3VOXEL_VOLUME"] == seg_box["3VOXEL_VOLUME"] == 120
+# the box's covariance is diagonal, (L^2 - 1)/12 * N/(N - 1) along an axis of L voxels
+assert math.isclose(whole["3MAJOR_AXIS_LEN"], 4 * math.sqrt(35 / 12 * 120 / 119), rel_tol=1e-12)  # 6.860
 
 # Anisotropy: the voxels as acquired, with the coordinates scaled; anisotropy_z=2 doubles the volumes
 aniso = shape3d(seg, anisotropy_z=2.0)
@@ -125,9 +126,9 @@ lam_z2 = np.sort(np.linalg.eigvalsh(np.cov(np.vstack([x, y, 2.0 * z]).astype(flo
 for code, k in (("3MAJOR_AXIS_LEN", 0), ("3MINOR_AXIS_LEN", 1), ("3LEAST_AXIS_LEN", 2)):
     assert math.isclose(aniso[code], 4 * math.sqrt(lam_z2[k]), rel_tol=1e-12), code
 # The same in the first image plane: every plane is measured once, at its scaled position
-assert math.isclose(shape3d(seg, anisotropy_z=3.0)["3VOXEL_VOLUME"], 3 * 44 * PACK, rel_tol=1e-14)
+assert shape3d(seg, anisotropy_z=3.0)["3VOXEL_VOLUME"] == 3 * 44
 first = np.pad(roi, ((0, 1), (1, 1), (1, 1)))           # slice z = 0 of the ROI in image plane 0
-assert math.isclose(shape3d(first, anisotropy_z=3.0)["3VOXEL_VOLUME"], 3 * 44 * PACK, rel_tol=1e-14)
+assert shape3d(first, anisotropy_z=3.0)["3VOXEL_VOLUME"] == 3 * 44
 
 # Whole-volume mode on the command line or through featurize_directory: a box one voxel larger on
 # every axis, 7 x 5 x 6 for the 6 x 4 x 5 volume
@@ -139,7 +140,7 @@ r = Nyxus3D(["*3D_ALL_MORPHOLOGY*"]).featurize_directory("whole_dir", "whole_dir
 assert r["3VOXEL_VOLUME"][0] == 210
 assert math.isclose(r["3AREA"][0], box_area(7, 5, 6), rel_tol=1e-14)           # 192.158
 assert math.isclose(r["3MESH_VOLUME"][0], 210 - 15 / 2 - 5 / 6, rel_tol=1e-14)
-assert r["3MAJOR_AXIS_LEN"][0] == 0
+assert math.isclose(r["3MAJOR_AXIS_LEN"][0], 4 * math.sqrt(48 / 12 * 210 / 209), rel_tol=1e-12)  # 8.019
 
 # featurize_files(..., single_roi=True) skips zero voxels: the box is that of the nonzero voxels
 part = np.zeros((5, 4, 6), np.uint16)
@@ -156,9 +157,9 @@ ball5 = (np.sum(g5 ** 2, axis=0) <= 25).astype(np.uint16)
 tifffile.imwrite("ball5.ome.tif", 7 * ball5, ome=True, metadata={"axes": "ZYX"})
 tifffile.imwrite("ball5_mask.ome.tif", ball5, ome=True, metadata={"axes": "ZYX"})
 codes = ("3VOXEL_VOLUME", "3AREA", "3MAJOR_AXIS_LEN")
-for single, expected in ((False, (514.999, 340.08, 8.909)),
+for single, expected in ((False, (515, 340.08, 8.909)),
                          # pins known defect https://github.com/PolusAI/nyxus/issues/494
-                         (True, (1331, 686.58, 0))):
+                         (True, (1331, 686.58, 12.65))):
     r = Nyxus3D(["*3D_ALL_MORPHOLOGY*"]).featurize_files(["./ball5.ome.tif"], ["./ball5_mask.ome.tif"],
                                                          single)
     for code, value in zip(codes, expected):
