@@ -422,8 +422,7 @@ ORIENTATION = { name = "Orientation", ibsi = "", example = -18.77 }
 ROUNDNESS = { name = "Roundness", ibsi = "", example = 0.7635 }
 
 [circles]
-# example pins known defect https://github.com/PolusAI/nyxus/issues/498
-DIAMETER_MIN_ENCLOSING_CIRCLE = { name = "Minimum enclosing circle diameter", ibsi = "", example = 14.17 }
+DIAMETER_MIN_ENCLOSING_CIRCLE = { name = "Minimum enclosing circle diameter", ibsi = "", example = 13.62 }
 DIAMETER_CIRCUMSCRIBING_CIRCLE = { name = "Circumscribing circle diameter", ibsi = "", example = 14.72 }
 DIAMETER_INSCRIBING_CIRCLE = { name = "Inscribing circle diameter", ibsi = "", example = 1.705 }
 
@@ -462,11 +461,9 @@ MIN_FERET_ANGLE = { name = "Angle of the smallest Feret diameter", ibsi = "", ex
 MAX_FERET_ANGLE = { name = "Angle of the largest Feret diameter", ibsi = "", example = 50 }
 STAT_FERET_DIAM_MIN = { name = "Feret diameter, minimum", ibsi = "", example = 11 }
 STAT_FERET_DIAM_MAX = { name = "Feret diameter, maximum", ibsi = "", example = 13.57 }
-# example pins known defect https://github.com/PolusAI/nyxus/issues/500
-STAT_FERET_DIAM_MEAN = { name = "Feret diameter, mean", ibsi = "", example = 12.42 }
+STAT_FERET_DIAM_MEAN = { name = "Feret diameter, mean", ibsi = "", example = 12.5 }
 STAT_FERET_DIAM_MEDIAN = { name = "Feret diameter, median", ibsi = "", example = 12.39 }
-# example pins known defect https://github.com/PolusAI/nyxus/issues/500
-STAT_FERET_DIAM_STDDEV = { name = "Feret diameter, standard deviation", ibsi = "", example = 0.8183 }
+STAT_FERET_DIAM_STDDEV = { name = "Feret diameter, standard deviation", ibsi = "", example = 0.7675 }
 STAT_FERET_DIAM_MODE = { name = "Feret diameter, mode", ibsi = "", example = 12 }
 
 [martin]
@@ -486,22 +483,22 @@ STAT_NASSENSTEIN_DIAM_STDDEV = { name = "Nassenstein diameter, standard deviatio
 STAT_NASSENSTEIN_DIAM_MODE = { name = "Nassenstein diameter, mode", ibsi = "", example = 11 }
 
 [chords]
-MAXCHORDS_MAX = { name = "Maximum chords, maximum", ibsi = "", example = 12 }
-MAXCHORDS_MAX_ANG = { name = "Maximum chords, angle of the maximum", ibsi = "", example = 0.1571 }
-MAXCHORDS_MIN = { name = "Maximum chords, minimum", ibsi = "", example = 4 }
-MAXCHORDS_MIN_ANG = { name = "Maximum chords, angle of the minimum", ibsi = "", example = 0.6283 }
-MAXCHORDS_MEDIAN = { name = "Maximum chords, median", ibsi = "", example = 11 }
-MAXCHORDS_MEAN = { name = "Maximum chords, mean", ibsi = "", example = 9.5 }
-MAXCHORDS_MODE = { name = "Maximum chords, mode", ibsi = "", example = 12 }
-MAXCHORDS_STDDEV = { name = "Maximum chords, standard deviation", ibsi = "", example = 3.137 }
-ALLCHORDS_MAX = { name = "All chords, maximum", ibsi = "", example = 12 }
-ALLCHORDS_MAX_ANG = { name = "All chords, angle of the maximum", ibsi = "", example = 0.1571 }
+MAXCHORDS_MAX = { name = "Maximum chords, maximum", ibsi = "", example = 14 }
+MAXCHORDS_MAX_ANG = { name = "Maximum chords, angle of the maximum", ibsi = "", example = 0.6283 }
+MAXCHORDS_MIN = { name = "Maximum chords, minimum", ibsi = "", example = 12 }
+MAXCHORDS_MIN_ANG = { name = "Maximum chords, angle of the minimum", ibsi = "", example = 0 }
+MAXCHORDS_MEDIAN = { name = "Maximum chords, median", ibsi = "", example = 13 }
+MAXCHORDS_MEAN = { name = "Maximum chords, mean", ibsi = "", example = 13.05 }
+MAXCHORDS_MODE = { name = "Maximum chords, mode", ibsi = "", example = 13 }
+MAXCHORDS_STDDEV = { name = "Maximum chords, standard deviation", ibsi = "", example = 0.7592 }
+ALLCHORDS_MAX = { name = "All chords, maximum", ibsi = "", example = 14 }
+ALLCHORDS_MAX_ANG = { name = "All chords, angle of the maximum", ibsi = "", example = 0.6283 }
 ALLCHORDS_MIN = { name = "All chords, minimum", ibsi = "", example = 1 }
 ALLCHORDS_MIN_ANG = { name = "All chords, angle of the minimum", ibsi = "", example = 0.1571 }
-ALLCHORDS_MEDIAN = { name = "All chords, median", ibsi = "", example = 4 }
-ALLCHORDS_MEAN = { name = "All chords, mean", ibsi = "", example = 5.441 }
-ALLCHORDS_MODE = { name = "All chords, mode", ibsi = "", example = 4 }
-ALLCHORDS_STDDEV = { name = "All chords, standard deviation", ibsi = "", example = 2.865 }
+ALLCHORDS_MEDIAN = { name = "All chords, median", ibsi = "", example = 7 }
+ALLCHORDS_MEAN = { name = "All chords, mean", ibsi = "", example = 7.824 }
+ALLCHORDS_MODE = { name = "All chords, mode", ibsi = "", example = 12 }
+ALLCHORDS_STDDEV = { name = "All chords, standard deviation", ibsi = "", example = 3.477 }
 
 [neighbors]
 NUM_NEIGHBORS = { name = "Number of neighbours", ibsi = "", example = 1 }

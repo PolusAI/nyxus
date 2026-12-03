@@ -236,6 +236,100 @@ static void calculate_ellipse_caliper_values(std::vector<std::vector<double>>& f
 	fvals = roi.fvals;
 }
 
+// One ROI drawn as rows of text, 'X' a ROI pixel of intensity 1 and anything else background, its
+// first row at y0 and its first column at x0. Computes the features its prerequisites allow: basic
+// morphology, contour, hull, the three calipers, chords and the three circle diameters.
+static void calculate_drawn_roi_shape_values (const std::vector<std::string>& rows, int x0, int y0, std::vector<std::vector<double>>& fvals)
+{
+	Fsettings s = make_shape2d_settings();
+
+	LR roi(5);
+	bool first = true;
+	for (int r = 0; r < (int)rows.size(); r++)
+		for (int c = 0; c < (int)rows[r].size(); c++)
+		{
+			if (rows[r][c] != 'X')
+				continue;
+			const int x = x0 + c, y = y0 + r;
+			if (first) { init_label_record_3(roi, x, y, 1); first = false; }
+			else update_label_record_3(roi, x, y, 1);
+			roi.raw_pixels.push_back(Pixel2(static_cast<size_t>(x), static_cast<size_t>(y), static_cast<PixIntens>(1)));
+		}
+	roi.make_nonanisotropic_aabb();
+	roi.aux_image_matrix = ImageMatrix(roi.raw_pixels);
+	roi.initialize_fvals();
+
+	BasicMorphologyFeatures basic;	// CENTROID_X/Y for the circle diameters
+	basic.calculate(roi, s);
+	basic.save_value(roi.fvals);
+
+	ContourFeature contour;
+	contour.calculate(roi, s);
+	contour.save_value(roi.fvals);
+
+	ConvexHullFeature hull;
+	hull.calculate(roi, s);
+	hull.save_value(roi.fvals);
+
+	CaliperFeretFeature feret;
+	feret.calculate(roi, s);
+	feret.save_value(roi.fvals);
+
+	CaliperMartinFeature martin;
+	martin.calculate(roi, s);
+	martin.save_value(roi.fvals);
+
+	CaliperNassensteinFeature nassenstein;
+	nassenstein.calculate(roi, s);
+	nassenstein.save_value(roi.fvals);
+
+	ChordsFeature chords;
+	chords.calculate(roi, s);
+	chords.save_value(roi.fvals);
+
+	EnclosingInscribingCircumscribingCircleFeature circle;
+	circle.calculate(roi, s);
+	circle.save_value(roi.fvals);
+
+	fvals = roi.fvals;
+}
+
+// The worked example of the morphology documentation page (docs/examples/morphology_worked_example.py,
+// ROI 1): a 12x12 square with a notch cut from its top edge and its corners trimmed, 116 pixels, at
+// x 1..12, y 1..12.
+static const std::vector<std::string> notched_docs_roi_rows = {
+	"..XXX...XXX.",
+	".XXXX...XXXX",
+	"XXXXX...XXXX",
+	"XXXXX...XXXX",
+	"XXXXX...XXXX",
+	"XXXXXXXXXXXX",
+	"XXXXXXXXXXXX",
+	"XXXXXXXXXXXX",
+	"XXXXXXXXXXXX",
+	"XXXXXXXXXXX.",
+	".XXXXXXXXX..",
+	"..XXXXXXX..."
+};
+
+// A filled square of side 'n' pixels, as rows of text
+static std::vector<std::string> square_roi_rows (int n)
+{
+	return std::vector<std::string> (n, std::string(n, 'X'));
+}
+
+// A filled digital disk of radius R, {(x,y) : (x-c)^2 + (y-c)^2 <= R^2} with c = R + 3, as rows of text
+static std::vector<std::string> disk_roi_rows (int R)
+{
+	const int side = 2 * R + 7, c = R + 3;
+	std::vector<std::string> rows (side, std::string(side, '.'));
+	for (int y = 0; y < side; y++)
+		for (int x = 0; x < side; x++)
+			if ((x - c) * (x - c) + (y - c) * (y - c) <= R * R)
+				rows[y][x] = 'X';
+	return rows;
+}
+
 // Build a filled circle (r=15) ROI and compute basic morphology + contour + the 3 circle diameters.
 static void calculate_circle_shape_values(std::vector<std::vector<double>>& fvals)
 {

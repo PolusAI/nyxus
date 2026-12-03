@@ -64,7 +64,7 @@ void CaliperMartinFeature::calculate (LR& r, const Fsettings& settings)
 		return;
 	}
 
-	std::vector<double> allD;	// Diameters at 0-180 degrees rotation
+	std::vector<double> allD;	// Diameters at 0 to 170 degrees rotation
 	calculate_imp(r.convHull_CH, allD);
 
 	auto s = ComputeCommonStatistics2(allD);

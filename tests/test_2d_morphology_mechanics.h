@@ -1,11 +1,13 @@
 #pragma once
 
-#include <gtest/gtest.h>
+#include <algorithm>
+#include <cmath>
+#include <set>
+#include <utility>
 
 #include "../src/nyx/features/edt.h"
-#include "../src/nyx/features/erosion.h"
-#include "../src/nyx/features/roi_radius.h"
-#include "test_main_nyxus.h"   // roi_cache.h / featureset.h / pixel.h
+#include "../src/nyx/features/rotation.h"
+#include "test_2d_morphology_common.h"   // gtest, erosion.h, roi_radius.h, test_main_nyxus.h; calculate_drawn_roi_shape_values
 
 // Degenerate and out-of-range inputs to the two distance engines (SPEC 2 mechanics tier -- plumbing,
 // no oracle claim).
@@ -232,4 +234,103 @@ void test_2d_morphology_gpu_erosion_mechanics()
 #else
 	GTEST_SKIP() << "built without USE_GPU";
 #endif
+}
+
+// The calipers' hull rotation at the right angles: turned by 0 or 90 degrees, a hull of whole pixels
+// is a hull of whole numbers, whatever its centroid, so its extents are exact in single precision.
+// The right triangle (0,0), (6,0), (0,5) has a vertex mean of (2, 5/3); it is checked near the image
+// origin and 50000 pixels out.
+void test_2d_morphology_caliper_rotation_right_angle_mechanics()
+{
+	SCOPED_TRACE("MECHANICS__CALIPER_ROTATION__RIGHT_ANGLES");
+	for (StatsInt origin : { 2, 50001 })
+	{
+		const std::vector<Pixel2> hull { Pixel2(origin, origin, 1), Pixel2(origin + 6, origin, 1), Pixel2(origin, origin + 5, 1) };
+		for (float deg : { 0.f, 90.f })
+		{
+			std::vector<Point2f> rotated;
+			Rotation::rotate_around_center_fp (hull, deg, rotated);
+			ASSERT_EQ(rotated.size(), hull.size());
+			float xmin = rotated[0].x, xmax = rotated[0].x, ymin = rotated[0].y, ymax = rotated[0].y;
+			for (auto& p : rotated)
+			{
+				ASSERT_EQ(p.x, std::round(p.x)) << "x at " << deg << " degrees, origin " << origin;
+				ASSERT_EQ(p.y, std::round(p.y)) << "y at " << deg << " degrees, origin " << origin;
+				xmin = std::min(xmin, p.x); xmax = std::max(xmax, p.x);
+				ymin = std::min(ymin, p.y); ymax = std::max(ymax, p.y);
+			}
+			ASSERT_EQ(xmax - xmin, deg == 0.f ? 6.f : 5.f) << deg << " degrees, origin " << origin;
+			ASSERT_EQ(ymax - ymin, deg == 0.f ? 5.f : 6.f) << deg << " degrees, origin " << origin;
+		}
+	}
+}
+
+// A column that background splits, and a run that ends before the column's last row, keep the length
+// of their longest run: the column x = 2 below holds a run of 1, a background pixel, then a run of 2
+// that reaches the last row; x = 3 holds a run of 2 above two background rows.
+void test_2d_morphology_chords_runs_split_by_background_mechanics()
+{
+	std::vector<Pixel2> cloud { Pixel2(2, 0, 1), Pixel2(2, 2, 1), Pixel2(2, 3, 1), Pixel2(3, 0, 1), Pixel2(3, 1, 1) };
+	ImageMatrix im (cloud);	// 2 columns, 4 rows
+
+	SCOPED_TRACE("MECHANICS__CHORDS__SPLIT_RUNS");
+	ASSERT_EQ(im.height, 4);
+	ASSERT_EQ(im.get_chlen(0), 2);
+	ASSERT_EQ(im.get_chlen(1), 2);
+}
+
+// The rotated raster is nearest-neighbour point sampling: a raster pixel (X, Y)
+// belongs to the ROI exactly when the inverse rotation about (3,3),
+// (3 + (X-3) cos theta + (Y-3) sin theta, 3 + (Y-3) cos theta - (X-3) sin theta), rounds to a ROI
+// pixel. Checked on a 7x7 square with one-pixel holes at (4,4) and (6,5) over every raster pixel
+// near it at all 20 chord rotations.
+//
+// The definition's limit is pinned too: a ROI pixel whose rotated square holds no raster pixel's
+// centre is not in the raster. Two pixels on a diagonal, (2,2) and (4,4), at 27 degrees both fall
+// between the raster's centres, so that rotation has no ROI pixel at all, and the chord features
+// of that ROI come from the other 19 rotations.
+void test_2d_morphology_chords_raster_sampling_mechanics()
+{
+	const double PI = 3.14159265358979323846;
+	std::set<std::pair<StatsInt, StatsInt>> roi;
+	std::vector<Pixel2> cloud;
+	for (int y = 0; y < 7; y++)
+		for (int x = 0; x < 7; x++)
+			if (!((x == 4 && y == 4) || (x == 6 && y == 5)))
+			{
+				roi.insert({ x, y });
+				cloud.push_back(Pixel2(x, y, 1));
+			}
+
+	SCOPED_TRACE("MECHANICS__CHORDS__RASTER_SAMPLING");
+	for (int k = 0; k < 20; k++)
+	{
+		const double theta = k * PI / 20.0;
+		const double c = std::cos(theta), s = std::sin(theta);
+		std::vector<Pixel2> rotated;
+		Rotation::rotate_cloud (cloud, 3.0, 3.0, theta, rotated);
+		std::set<std::pair<StatsInt, StatsInt>> raster;
+		for (auto& p : rotated)
+		{
+			ASSERT_TRUE(p.x >= -4 && p.x <= 10 && p.y >= -4 && p.y <= 10) << p.x << "," << p.y;
+			raster.insert({ p.x, p.y });
+		}
+		for (StatsInt Y = -4; Y <= 10; Y++)
+			for (StatsInt X = -4; X <= 10; X++)
+			{
+				// the arithmetic in the order rotate_cloud does it, so a preimage at half a pixel rounds alike
+				const double xo = double(X) - 3.0, yo = double(Y) - 3.0;
+				const StatsInt x = (StatsInt) std::floor(xo * c + yo * s + 3.0 + 0.5),
+					y = (StatsInt) std::floor(yo * c - xo * s + 3.0 + 0.5);
+				ASSERT_EQ(raster.count({ X, Y }), roi.count({ x, y })) << "raster pixel (" << X << "," << Y << ") at " << k * 9 << " degrees";
+			}
+	}
+
+	std::vector<Pixel2> rotated;
+	Rotation::rotate_cloud ({ Pixel2(2, 2, 1), Pixel2(4, 4, 1) }, 3.0, 3.0, 3 * PI / 20.0, rotated);
+	ASSERT_TRUE(rotated.empty());
+
+	std::vector<std::vector<double>> fvals;
+	ASSERT_NO_THROW(calculate_drawn_roi_shape_values ({ "X..", "...", "..X" }, 2, 2, fvals));
+	ASSERT_GE(fvals[static_cast<int>(Nyxus::Feature2D::MAXCHORDS_MIN)][0], 1.0);
 }

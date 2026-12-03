@@ -805,17 +805,15 @@ Minimum enclosing circle
 :Range: :math:`[0, \infty)`, pixels
 
 The diameter of the smallest circle that holds every contour pixel centre, found by Welzl's
-incremental algorithm in single precision. Each radius carries an extra :math:`10^{-4}`, so the
+incremental algorithm in double precision on the contour taken relative to its first pixel, so the
+result does not depend on where the ROI lies or on its size. Each radius carries an extra
+:math:`10^{-4}`, so the
 diameter of an exact circle comes out :math:`2 \times 10^{-4}` larger: 4.4723 for ROI 2 of the
 worked example, whose exact value is :math:`2\sqrt{5} = 4.4721`.
 
-**Possible issues.** When a circle through three contour pixels is needed, the midpoints of their
-chords are truncated to whole pixels, so the circle found can be larger than the smallest one;
-this and the collinear branch below are a known defect (`#498 <https://github.com/PolusAI/nyxus/issues/498>`__). ROI 1
-of the worked example gives 14.17; the smallest circle has a diameter of 13.62, centred at
-:math:`(6.71, 6.29)`. Three collinear support points take a separate branch whose radius is half
-the square root of the longest distance between them, not half that distance; it does not change
-either ROI of the worked example.
+The circle of ROI 1 passes through four of its hull pixels, :math:`(12,2)`, :math:`(11,1)`,
+:math:`(1,10)` and :math:`(3,12)`. Its centre :math:`(255/38, 239/38) = (6.71, 6.29)` falls
+between pixels, and its diameter is :math:`\sqrt{66970}/19 = 13.6203`, so Nyxus reports 13.6205.
 
 
 .. _feature-diameter-circumscribing-circle:
@@ -980,10 +978,14 @@ When :math:`P^2/16 < N` no such rectangle exists and both are :math:`P/4`. On th
 Caliper diameters
 ^^^^^^^^^^^^^^^^^
 
-The three caliper families measure the convex hull, rotated about the mean of its vertices in steps
-of 10°. A rotation by :math:`\theta` maps a vertex :math:`(X, Y)` to
-:math:`X' = (X - \bar X)\cos\theta - (Y - \bar Y)\sin\theta + \bar X` and
-:math:`Y' = (Y - \bar Y)\cos\theta + (X - \bar X)\sin\theta + \bar Y`, in single precision. The
+The three caliper families measure the convex hull, rotated in steps of 10° from 0° to 170° about
+the whole pixel :math:`(X_0, Y_0) = (\lfloor\bar X\rfloor, \lfloor\bar Y\rfloor)` below the mean of
+its vertices. A rotation by :math:`\theta` maps a vertex :math:`(X, Y)` to
+:math:`X' = (X - X_0)\cos\theta - (Y - Y_0)\sin\theta` and
+:math:`Y' = (Y - Y_0)\cos\theta + (X - X_0)\sin\theta`, relative to that pixel, so a diameter
+does not depend on where the ROI lies in the image. The angle and the products are in double
+precision and :math:`X', Y'` are stored in single precision; at 0° and 90° every vertex is a whole
+number, so a diameter there is exact. The
 statistics of a family's diameters are their minimum, maximum, mean, median, population standard
 deviation and mode. The mode is the most populated of the 1-pixel bins
 :math:`[\lfloor F_{\min}\rfloor + i, \lfloor F_{\min}\rfloor + i + 1)`, reported as the bin's lower
@@ -1004,32 +1006,30 @@ Feret diameters
 :Codes: ``STAT_FERET_DIAM_MIN``, ``STAT_FERET_DIAM_MAX``, ``STAT_FERET_DIAM_MEAN``,
    ``STAT_FERET_DIAM_MEDIAN``, ``STAT_FERET_DIAM_STDDEV``, ``STAT_FERET_DIAM_MODE``,
    ``MIN_FERET_ANGLE``, ``MAX_FERET_ANGLE``
-:Range: :math:`[0, \infty)` pixels; angles :math:`[0, 180]` degrees
+:Range: :math:`[0, \infty)` pixels; angles :math:`[0, 170]` degrees
 
 .. image:: feret3.jpg
    :align: center
    :width: 400
 
 The Feret, or caliper, diameter at angle :math:`\theta` is the hull's extent along :math:`x` after
-the rotation, for :math:`\theta = 0°, 10°, \dots, 180°`:
+the rotation, for :math:`\theta = 0°, 10°, \dots, 170°`; 180° would measure the 0° direction again:
 
 .. math::
 
    F(\theta) = \max_i X'_i - \min_i X'_i
 
-The six ``STAT_FERET_DIAM_*`` codes are the statistics of the 19 values; an angle with
+The six ``STAT_FERET_DIAM_*`` codes are the statistics of the 18 values; an angle with
 :math:`F(\theta) = 0` is left out. ``MIN_FERET_ANGLE`` and ``MAX_FERET_ANGLE`` are the first angles
 at which the smallest and the largest diameter occur. On the worked example ROI 1's diameters run
 from 11 at 0° to 13.57 at 40° and 50°, so ``MAX_FERET_ANGLE`` is 50 only because the values at 40°
-and 50° differ in the last digits of single precision.
+and 50° differ in the last digits of single precision. The mean is 12.50 and the standard
+deviation 0.7675.
 
-**Possible issues.** 0° and 180° measure the same direction, so it counts twice, a known defect
-(`#500 <https://github.com/PolusAI/nyxus/issues/500>`__): on ROI 1 the mean
-is 12.42 and the standard deviation 0.8183, where the 18 directions 0° to 170° give 12.50 and
-0.7675. The 10° steps miss diameters between them: ``skimage.measure.regionprops``
-``feret_diameter_max``, which does not sample angles, gives 14.42 for ROI 1. Two
-angles with equal diameters in exact arithmetic are told apart by rounding, so the reported angle
-can be either.
+**Possible issues.** The 10° steps miss diameters between them: ``skimage.measure.regionprops``
+``feret_diameter_max``, which does not sample angles and measures to the pixels' edges rather than
+their centres, gives 14.42 for ROI 1. Two angles with equal diameters in exact arithmetic are told
+apart by rounding, so the reported angle can be either.
 
 
 .. _feature-stat-martin-diam-min:
@@ -1120,12 +1120,16 @@ Chord statistics
    ``_MIN_ANG``, ``_MEDIAN``, ``_MEAN``, ``_MODE`` and ``_STDDEV``
 :Range: :math:`[0, \infty)` pixels; angles :math:`[0, \pi)` radians
 
-A chord is a vertical run of ROI pixels. The ROI's pixels are rotated about the centre of the
-bounding box by :math:`\alpha = j\pi/20`, :math:`j = 0 \dots 19` (0° to 171° in 9° steps), and each
-rotated position is truncated to whole pixels. The rotated pixels, with their grey levels, form a
-new raster. In each column of it, every column unless the raster is 200 or more pixels wide, then
-every :math:`\lfloor\text{width}/100\rfloor`-th, the column's chord is its longest run of nonzero
-pixels that ends before the raster's last row; a column without one has no chord.
+A chord is a vertical run of ROI pixels. The ROI is rotated by :math:`\alpha = j\pi/20`,
+:math:`j = 0 \dots 19` (0° to 171° in 9° steps), about the pixel
+:math:`(\lfloor c_x \rfloor, \lfloor c_y \rfloor)`, where :math:`(c_x, c_y)` is the centre of its
+bounding box. The rotated ROI is rasterized by nearest neighbour: a pixel of the new raster is a ROI
+pixel, with that pixel's grey level, when the inverse rotation takes its centre to within half a
+pixel of one, that is into the ROI pixel's rotated square. The squares tile the plane, so the
+raster of a solid ROI has no holes. In each column of the raster, every column unless
+it is 200 or more pixels wide, then every :math:`\lfloor\text{width}/100\rfloor`-th, the column's
+chord is its longest run of nonzero pixels, a run that reaches the raster's first or last row
+included; a column without one has no chord.
 
 - The ``ALLCHORDS_*`` codes are statistics of all chords of all rotations.
 - The ``MAXCHORDS_*`` codes are statistics of the longest chord of each rotation that has a chord.
@@ -1135,20 +1139,18 @@ For each set, ``_MAX``, ``_MIN`` and ``_MEAN`` are its largest, smallest and mea
 mean of the two middle lengths for an even count, and ``_MODE`` its most frequent length, the
 smallest on ties. ``_MAX_ANG`` and ``_MIN_ANG`` are the rotation angles :math:`\alpha`, in radians,
 of the first chord with the largest and with the smallest length. On the worked example ROI 1 has
-247 chords; its longest chords per rotation are 11, 12, 12, 12, 4, 9, 4, 11, 11, 11, 7, 12, 12, 12,
-4, 9, 4, 9, 12 and 12.
+272 chords; its longest chords per rotation are 12, 12, 13, 12, 14, 13, 13, 14, 13, 12, 12, 13, 13,
+13, 14, 14, 14, 14, 13 and 13. ROI 2, a 3 × 5 rectangle, has chords of 3 at 0° and of 5 at 90°.
 
-**Possible issues.** Three conventions of the raster change the values:
-
-- A run that reaches the raster's last row is not counted. At 0° every column of ROI 2, a 3 × 5
-  rectangle, ends there, so ROI 2 has no chord at 0° or at 90°; on ROI 1 the longest chord at 0°
-  is 11 where the longest column holds 12 pixels. Counting those runs too gives 14 for
-  ``MAXCHORDS_MAX`` and 10.55 for ``MAXCHORDS_MEAN`` of ROI 1, instead of 12 and 9.5.
-- Truncating the rotated positions makes several pixels land on one cell and leaves holes between
-  them: at 36° the 116 pixels of ROI 1 fill 94 cells and the longest chord is 4, where a
-  nearest-neighbour rotation of the mask has a column of 14.
-- A ROI pixel of grey level 0 is a gap. Setting one pixel of ROI 1 to 0 lowers ``MAXCHORDS_MEAN``
-  from 9.5 to 8.8 and ``ALLCHORDS_MEAN`` from 5.441 to 5.197, although the mask is unchanged.
+**Possible issues.** The raster rounds the rotated outline to whole pixels, so a chord can be a pixel
+longer or shorter than the ROI's width in that direction: a solid disk of radius :math:`R` has
+longest chords of :math:`2R` or :math:`2R + 1` at every rotation. A pixel whose rotated square
+holds no raster pixel's centre is missing from the raster. An isolated ROI pixel or a
+one-pixel-wide diagonal line can drop out at some rotations: two pixels at :math:`(2,2)` and
+:math:`(4,4)` have no raster pixel at all at 27°, so that rotation adds no chord. Likewise a hole of
+one pixel can close at some rotations, and a chord then runs across it. A ROI pixel of grey level 0 is a
+gap. Setting one pixel of ROI 1 to 0 lowers ``MAXCHORDS_MEAN`` from 13.05 to 12.8 and
+``ALLCHORDS_MEAN`` from 7.824 to 7.46, although the mask is unchanged.
 
 
 Neighbours
@@ -1253,18 +1255,13 @@ Possible issues
 ---------------
 
 Minimum enclosing circle
-   Truncated chord midpoints make the circle too large on some ROIs, a known defect
-   (`#498 <https://github.com/PolusAI/nyxus/issues/498>`__): 14.17 for ROI 1 where the
-   smallest circle has a diameter of 13.62. Every diameter also carries :math:`2 \times 10^{-4}`.
+   Every diameter carries :math:`2 \times 10^{-4}` above the smallest circle's.
 
 Chords
-   A run that reaches the last row of the rotated raster is not counted, truncated rotations leave
-   holes, and pixels of grey level 0 break chords; see :ref:`Chord statistics <feature-maxchords-max>`.
-   The ``*_ANG`` chord codes are in radians while every other angle is in degrees.
-
-Feret angles
-   The Feret family samples both 0° and 180°, which are one direction, so that direction counts
-   twice in the statistics, a known defect (`#500 <https://github.com/PolusAI/nyxus/issues/500>`__). Martin and Nassenstein sample 0° to 170°.
+   The rotated raster rounds the outline to whole pixels, so a chord can be a pixel longer or
+   shorter than the ROI's width in that direction, and pixels of grey level 0 break chords; see
+   :ref:`Chord statistics <feature-maxchords-max>`. The ``*_ANG`` chord codes are in radians while
+   every other angle is in degrees.
 
 Neighbour statistics
    Directions are averaged linearly, and the standard deviation of two directions is 0, a known defect
@@ -1284,7 +1281,8 @@ Small ROIs
    A single pixel is its own contour: the ``EDGE_*`` features are its grey level (the standard
    deviation 0), ``PERIMETER``, ``CIRCULARITY``, the circumscribing and inscribing circles and
    ``ROI_RADIUS_*`` are 0, and the minimum enclosing circle is :math:`2 \times 10^{-4}`. A single
-   pixel has a hull area of 1, and 0 for every caliper and chord feature. A ROI of two pixels is
+   pixel has a hull area of 1, 0 for every caliper feature, and one chord of 1 at every rotation,
+   so the chord lengths are 1 and their standard deviations 0. A ROI of two pixels is
    walked there and back, so ``PERIMETER`` is 2 and ``CIRCULARITY`` 2.507. A ROI whose pixel centres lie on one straight line, such
    as a one-pixel-wide bar, has a hull of two vertices and gives 0 for every Nassenstein
    statistic and Martin statistics of at most about 10\ :sup:`-6`, rounding residue of the
@@ -1370,18 +1368,27 @@ The test suite checks the morphology features against six references:
   ``DIAMETER_INSCRIBING_CIRCLE`` exactly on a digital circle, the same circle with a hole and two
   separate disks under one label; ``CLOSEST_NEIGHBOR1_ANG``,
   ``CLOSEST_NEIGHBOR2_DIST``, ``CLOSEST_NEIGHBOR2_ANG`` and the three ``ANG_BW_NEIGHBORS_*`` codes
-  to an absolute 10\ :sup:`-9`; ``CIRCULARITY`` and ``ROUNDNESS`` against their formulas.
+  to an absolute 10\ :sup:`-9`; ``CIRCULARITY`` and ``ROUNDNESS`` against their formulas;
+  ``DIAMETER_MIN_ENCLOSING_CIRCLE`` on ROI 1 of the worked example, a one-pixel-wide line and a
+  digital disk, to within its :math:`2 \times 10^{-4}`, and on a three-armed ROI a thousand pixels
+  across to :math:`10^{-7}` of its circumcircle plus that :math:`2 \times 10^{-4}`; the minimum, maximum, mean, median and
+  standard deviation of the Feret, Martin and Nassenstein diameters of a square, near the image
+  origin and 50000 pixels out, to a relative 10\ :sup:`-6`, and their minima and ``MIN_FERET_ANGLE``
+  on a 9 × 5 rectangle exactly; ``MAXCHORDS_MIN`` and ``MAXCHORDS_MIN_ANG`` exactly on a 3 × 5
+  rectangle, at 0°, and on a standing 130 × 400 bar, at 90°; ``MAXCHORDS_MIN`` and ``MAXCHORDS_MAX``
+  within a pixel of the diameter of digital disks, and ``MAXCHORDS_MAX`` between the bar's height and
+  its diagonal.
 
 ``COMPACTNESS``, ``EDGE_STDDEV_INTENSITY``, ``POLYGONALITY_AVE``, ``HEXAGONALITY_AVE``,
-``HEXAGONALITY_STDDEV``, ``MIN_FERET_ANGLE``, ``MAX_FERET_ANGLE``, the three ``*_DIAM_MODE``
-codes and every chord code except ``ALLCHORDS_MIN`` are regression-only. The
+``HEXAGONALITY_STDDEV``, ``MAX_FERET_ANGLE``, the three ``*_DIAM_MODE``
+codes and every chord code except ``ALLCHORDS_MIN``, ``MAXCHORDS_MIN``, ``MAXCHORDS_MIN_ANG``
+and ``MAXCHORDS_MAX`` are regression-only. The
 out-of-core values of every code except the neighbour features, ``POLYGONALITY_AVE`` and
 ``HEXAGONALITY_*`` are checked against the in-memory values of the same build, on ROIs away from
 the image origin, with a diagonal boundary, with a hole, in two fragments, across several tiles
 and with anisotropy. The *Example* values and the values the
 worked-example script checks beside them are pinned by that script. The comparisons with
-``skimage.measure.regionprops``, the alternative conventions (Feret over 18 directions, chords
-counting the last row, merged ROIs) and the out-of-core, anisotropy and
+``skimage.measure.regionprops``, the merged-ROI alternative and the out-of-core, anisotropy and
 whole-slide values are measured but not pinned.
 
 

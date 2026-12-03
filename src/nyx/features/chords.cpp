@@ -25,19 +25,19 @@ void ChordsFeature::calculate (LR & r, const Fsettings& s)
 	std::vector<HistoItem> AC, MC; // lengths
 	std::vector<double> ACang, MCang; // angles
 
-	// Gather chord lengths at various angles
+	// Gather chord lengths at various angles, from one raster of the ROI
+	const Rotation::CloudRaster src (r.raw_pixels);
 	double angStep = M_PI / double(n_angle_segments);
 	for (double ang = 0; ang < M_PI; ang += angStep)
 	{
 		// Chords at angle theta
-		std::vector<int> TC; 
-
-		// Container for rotated pixel cloud
-		std::vector<Pixel2> R;
-		R.resize(r.raw_pixels.size(), { 0,0,0 });
+		std::vector<int> TC;
 
 		// Rotate the cloud and save as image matrix
-		Rotation::rotate_cloud (r.raw_pixels, cenx, ceny, ang, R);
+		std::vector<Pixel2> R;
+		Rotation::rotate_cloud (src, cenx, ceny, ang, R);
+		if (R.empty())
+			continue;	// no raster pixel samples the rotated ROI, so this rotation has no chord
 		ImageMatrix im (R);
 
 		// Explore column chords, with step to keep the timing under control at huge ROIs

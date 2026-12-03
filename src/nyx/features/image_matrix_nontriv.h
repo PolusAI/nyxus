@@ -164,7 +164,6 @@ public:
 	size_t size();
 	size_t get_width();
 	size_t get_height();
-	size_t get_chlen(size_t x);
 	bool safe(size_t y, size_t x) const;
 	PixIntens operator[] (size_t idx) { return (PixIntens) get_at(idx); }
 	void check_non_empty();

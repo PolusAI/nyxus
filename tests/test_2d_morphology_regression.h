@@ -16,9 +16,9 @@
 static const ref_vals_map<double> morphology_2d_regression_caliper_shape2d_ref_vals{
 	{"STAT_FERET_DIAM_MIN", 4.47301},
 	{"STAT_FERET_DIAM_MAX", 6.3222},
-	{"STAT_FERET_DIAM_MEAN", 5.40848},
-	{"STAT_FERET_DIAM_MEDIAN", 5.19615},
-	{"STAT_FERET_DIAM_STDDEV", 0.550668},
+	{"STAT_FERET_DIAM_MEAN", 5.43117},
+	{"STAT_FERET_DIAM_MEDIAN", 5.33013},
+	{"STAT_FERET_DIAM_STDDEV", 0.557044},
 	{"STAT_FERET_DIAM_MODE", 5.0},
 	{"STAT_MARTIN_DIAM_MIN", 4.25885},
 	{"STAT_MARTIN_DIAM_MAX", 6.12801},
@@ -31,7 +31,7 @@ static const ref_vals_map<double> morphology_2d_regression_caliper_shape2d_ref_v
 	{"STAT_NASSENSTEIN_DIAM_MEAN", 4.77746},
 	{"STAT_NASSENSTEIN_DIAM_MEDIAN", 5.03857},
 	{"STAT_NASSENSTEIN_DIAM_STDDEV", 1.09628},
-	{"STAT_NASSENSTEIN_DIAM_MODE", 4.0},
+	{"STAT_NASSENSTEIN_DIAM_MODE", 5.0},	// 8 of the 18 diameters lie in [5, 6), the one at 90 degrees exactly 5
 	{"ALLCHORDS_MIN", 1.0},
 };
 
@@ -80,18 +80,18 @@ static const ref_vals_map<double> morphology_2d_regression_caliper_chords_ref_va
 	// to the float-precision hull rotation (rotation.cpp rotate_around_center_fp); the diameters
 	// themselves are vetted against imea on the ellipse in test_2d_morphology_imea.h.
 	{"MAX_FERET_ANGLE", 110.0},
-	{"MAXCHORDS_MAX", 6.0},
-	{"MAXCHORDS_MIN", 3.0},
-	{"MAXCHORDS_MEDIAN", 4.0},
-	{"MAXCHORDS_MEAN", 4.5500000000000007},
-	{"MAXCHORDS_MODE", 4.0},
-	{"MAXCHORDS_STDDEV", 0.94451324138833304},
-	{"ALLCHORDS_MAX", 6.0},
+	{"MAXCHORDS_MAX", 7.0},
+	{"MAXCHORDS_MIN", 5.0},
+	{"MAXCHORDS_MEDIAN", 6.0},
+	{"MAXCHORDS_MEAN", 5.7999999999999998},
+	{"MAXCHORDS_MODE", 6.0},
+	{"MAXCHORDS_STDDEV", 0.52314836378059693},
+	{"ALLCHORDS_MAX", 7.0},
 	// the ALLCHORDS_* statistics range over every chord, not only the per-angle maxima
 	{"ALLCHORDS_MEDIAN", 3.0},
-	{"ALLCHORDS_MEAN", 2.9134615384615379},
-	{"ALLCHORDS_MODE", 3.0},
-	{"ALLCHORDS_STDDEV", 1.3446086298393252},
+	{"ALLCHORDS_MEAN", 3.6093750000000004},
+	{"ALLCHORDS_MODE", 2.0},
+	{"ALLCHORDS_STDDEV", 1.5885137658364721},
 };
 
 static const ref_vals_map<double> morphology_2d_regression_polygonality_chords_ref_vals{
@@ -104,11 +104,11 @@ static const ref_vals_map<double> morphology_2d_regression_polygonality_chords_r
 	{"POLYGONALITY_AVE", 2.0833333333333357},
 	{"HEXAGONALITY_AVE", 6.8823312738837217},
 	{"HEXAGONALITY_STDDEV", 0.188079},
-	// the max-angle indexes the longest chord, which on this fixture lies at angle 0
-	{"MAXCHORDS_MAX_ANG", 0.0},
-	{"MAXCHORDS_MIN_ANG", 0.94247779607693793},
-	{"ALLCHORDS_MAX_ANG", 0.0},
-	{"ALLCHORDS_MIN_ANG", 0.15707963267948966},
+	// the max-angle indexes the longest chord, which on this fixture lies at 4 pi / 20
+	{"MAXCHORDS_MAX_ANG", 0.62831853071795862},
+	{"MAXCHORDS_MIN_ANG", 1.2566370614359172},
+	{"ALLCHORDS_MAX_ANG", 0.62831853071795862},
+	{"ALLCHORDS_MIN_ANG", 0.31415926535897931},
 };
 
 static void assert_morphology_polygonality_chords_regression(

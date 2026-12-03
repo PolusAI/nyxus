@@ -13,27 +13,27 @@
    * - :ref:`STAT_MARTIN_DIAM_MIN <feature-stat-martin-diam-min>`
      - Martin diameter, minimum
      - —
-     - IMEA (rel. 6e-2)
+     - analytic (rel. 1e-6), IMEA (rel. 6e-2)
      - 11
    * - :ref:`STAT_MARTIN_DIAM_MAX <feature-stat-martin-diam-max>`
      - Martin diameter, maximum
      - —
-     - IMEA (rel. 6e-2)
+     - analytic (rel. 1e-6), IMEA (rel. 6e-2)
      - 13.49
    * - :ref:`STAT_MARTIN_DIAM_MEAN <feature-stat-martin-diam-mean>`
      - Martin diameter, mean
      - —
-     - IMEA (rel. 6e-2)
+     - analytic (rel. 1e-6), IMEA (rel. 6e-2)
      - 11.93
    * - :ref:`STAT_MARTIN_DIAM_MEDIAN <feature-stat-martin-diam-median>`
      - Martin diameter, median
      - —
-     - IMEA (rel. 6e-2)
+     - analytic (rel. 1e-6), IMEA (rel. 6e-2)
      - 11.71
    * - :ref:`STAT_MARTIN_DIAM_STDDEV <feature-stat-martin-diam-stddev>`
      - Martin diameter, standard deviation
      - —
-     - IMEA (rel. 6e-2)
+     - analytic (rel. 1e-6), IMEA (rel. 6e-2)
      - 0.7683
    * - :ref:`STAT_MARTIN_DIAM_MODE <feature-stat-martin-diam-mode>`
      - Martin diameter, mode

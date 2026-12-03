@@ -8,8 +8,8 @@ what [`oracle_coverage.csv`](oracle_coverage.csv) CLAIMS to what the test tree A
 
 ## Coverage
 
-Features vetted by >=1 oracle: 648/760 (85%)
-regression: 112  invariant: 0  untested: 0
+Features vetted by >=1 oracle: 652/760 (86%)
+regression: 108  invariant: 0  untested: 0
 
 | family | total | vetted | regression | invariant | untested |
 |---|---|---|---|---|---|
@@ -23,7 +23,7 @@ regression: 112  invariant: 0  untested: 0
 | imq | 6 | 4 | 2 | 0 | 0 |
 | intensity_histogram | 47 | 43 | 4 | 0 | 0 |
 | moments | 180 | 118 | 62 | 0 | 0 |
-| morphology | 113 | 86 | 27 | 0 | 0 |
+| morphology | 113 | 90 | 23 | 0 | 0 |
 | neighbor | 9 | 9 | 0 | 0 | 0 |
 | ngldm | 38 | 33 | 5 | 0 | 0 |
 | ngtdm | 10 | 10 | 0 | 0 | 0 |
@@ -32,11 +32,11 @@ regression: 112  invariant: 0  untested: 0
 
 ## Verdicts
 
-1397 of 1397 assertion rows agree with the tree.
+1417 of 1417 assertion rows agree with the tree.
 
 | verdict | rows | meaning |
 |---|---:|---|
-| `agree` | 1397 | the claim and the tree say the same thing |
+| `agree` | 1417 | the claim and the tree say the same thing |
 
 ### How far each verdict reaches
 
@@ -45,7 +45,7 @@ regression: 112  invariant: 0  untested: 0
 
 | scope | rows | what was compared |
 |---|---:|---|
-| `feature` | 760 | `test_name` is empty, so the tree was read for the feature and not for this row's own assertion |
+| `feature` | 780 | `test_name` is empty, so the tree was read for the feature and not for this row's own assertion |
 | `row` | 402 | the case named in `test_name` asserts this feature, at this row's kind; its configuration is unchecked, the family declaring no recipe reader |
 | `row+config` | 235 | the case named in `test_name` asserts this feature at this `config_recipe` |
 
@@ -66,7 +66,7 @@ that alone understates every family that corroborates.
 | 2D | glszm | 2 | . | . | 16 | . | . | 16 | . | . | . | . |
 | 2D | intensity_histogram | 26 | . | . | 16 | . | . | 23 | . | . | . | 4 |
 | 2D | moments | . | . | . | . | . | . | . | . | . | 118 | 62 |
-| 2D | morphology | 9 | 5 | 2 | . | 20 | 33 | . | 1 | . | 8 | 27 |
+| 2D | morphology | 29 | 5 | 2 | . | 20 | 33 | . | 1 | . | 8 | 23 |
 | 2D | neighbor | 6 | 3 | . | . | . | . | . | . | . | . | . |
 | 2D | ngldm | . | . | . | 17 | . | . | 17 | . | . | . | 2 |
 | 2D | ngtdm | . | . | . | 5 | . | . | 5 | . | . | . | . |
@@ -82,13 +82,13 @@ that alone understates every family that corroborates.
 | 3D | ngldm | . | . | . | . | . | . | 16 | . | . | . | 3 |
 | 3D | ngtdm | . | . | . | . | . | . | 5 | . | 5 | . | . |
 | IMQ | imq | 1 | 2 | . | . | . | . | . | 2 | . | . | 2 |
-| | **all** | **117** | **10** | **2** | **183** | **20** | **95** | **220** | **3** | **277** | **127** | **112** |
+| | **all** | **137** | **10** | **2** | **183** | **20** | **95** | **220** | **3** | **277** | **127** | **108** |
 
 ## By dimensionality
 
 | dim | features | vetted | scanned | no oracle assertion | unscanned |
 |---|---:|---:|---:|---:|---:|
-| 2D | 540 | 438 | 540 | 102 | 0 |
+| 2D | 540 | 442 | 540 | 98 | 0 |
 | 3D | 214 | 206 | 214 | 8 | 0 |
 | IMQ | 6 | 4 | 6 | 2 | 0 |
 

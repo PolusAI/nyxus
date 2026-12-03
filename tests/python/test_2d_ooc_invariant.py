@@ -546,16 +546,20 @@ def _make_pair_2d_two_rois(tmp_path, size=128):
 
 
 def test_2d_ooc_2d_one_pixel_roi_after_ordinary_roi_matches_in_ram_invariant(tmp_path):
-    """A one-pixel ROI computed after an ordinary ROI in the same out-of-core run. It has no chords
-    and an empty convex hull, so the chord features must read 0 rather than the previous ROI's values
-    (one feature instance serves every out-of-core ROI) and the Martin and Nassenstein diameters must
-    take the guard for an empty hull rather than read past it. Those diameters are requested without
-    any convex hull feature, so the ordinary ROI's nonzero values also require their dependency on
-    the hull."""
+    """A one-pixel ROI computed after an ordinary ROI in the same out-of-core run. Its only chord is
+    the pixel itself, 1 at every rotation, and its convex hull is empty, so the chord features must
+    read 1 rather than the previous ROI's values (one feature instance serves every out-of-core ROI)
+    and the Martin and Nassenstein diameters must take the guard for an empty hull and read 0 rather
+    than read past it. Those diameters are requested without any convex hull feature, so the
+    ordinary ROI's nonzero values also require their dependency on the hull. A third ROI, whose
+    pixels are all of intensity 0, has no chord at all (a pixel of intensity 0 is a gap), so its
+    chord features must read 0 rather than the one-pixel ROI's 1."""
     inten = np.arange(1, 64 * 64 + 1, dtype=np.uint32).reshape(64, 64)
     mask = np.zeros((64, 64), np.uint32)
     mask[5:35, 5:35] = 1
     mask[50, 50] = 2
+    mask[55:58, 10:13] = 3
+    inten[mask == 3] = 0
     intdir = tmp_path / "int"
     segdir = tmp_path / "seg"
     intdir.mkdir()
@@ -574,12 +578,15 @@ def test_2d_ooc_2d_one_pixel_roi_after_ordinary_roi_matches_in_ram_invariant(tmp
         frames.append(df.sort_values("ROI_label").reset_index(drop=True))
     df_ram, df_ooc = frames
 
-    assert df_ooc["MAXCHORDS_MAX"].iloc[0] > 0, "the ordinary ROI must have chords to leak"
+    assert df_ooc["MAXCHORDS_MAX"].iloc[0] > 1, "the ordinary ROI must have chords to leak"
     assert df_ooc["STAT_MARTIN_DIAM_MAX"].iloc[0] > 0
     assert df_ooc["STAT_NASSENSTEIN_DIAM_MAX"].iloc[0] > 0
+    assert df_ooc["ROI_label"].tolist() == [1, 2, 3]
     for c in feats:
         assert df_ooc[c].to_numpy() == pytest.approx(df_ram[c].to_numpy(), rel=1e-6, abs=1e-9), c
-        assert df_ooc[c].iloc[1] == 0, c
+        assert df_ooc[c].iloc[1] == (1 if "CHORDS" in c else 0), c
+        if "CHORDS" in c:
+            assert df_ooc[c].iloc[2] == 0, c
 
 
 def test_2d_ooc_2d_two_rois_no_state_leak_invariant(tmp_path):
