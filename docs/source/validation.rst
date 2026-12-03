@@ -122,10 +122,9 @@ Where Nyxus deliberately or knowingly computes something other than a reference 
 family page says so in its *Possible issues* section, with the size of the difference. The main
 ones are:
 
-* Morphology: the minimum enclosing circle truncates chord midpoints, a known defect
-  (`#498 <https://github.com/PolusAI/nyxus/issues/498>`__), and the Feret statistics count one
-  direction twice, a known defect (`#500 <https://github.com/PolusAI/nyxus/issues/500>`__). See
-  :ref:`morphology-possible-issues`.
+* Morphology: the calipers measure the convex hull of the pixel centres, so the Feret diameters
+  come out about a pixel below those of imea and scikit-image, which measure to the pixels' edges.
+  See :ref:`Feret diameters <feature-stat-feret-diam-max>`.
 * Moments: the weighted moments use an approximate distance search. See
   :ref:`moments-possible-issues`.
 * GLCM: the matrix is asymmetric by default, so several features differ from PyRadiomics and

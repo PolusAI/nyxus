@@ -480,8 +480,8 @@ Definitions, formulas and settings: :doc:`/Math/f_morphology`.
      - Description
      - Validation
    * - ``DIAMETER_MIN_ENCLOSING_CIRCLE``
-     - Diameter in pixels of the circle that Welzl's algorithm fits to the ROI's contour pixels, with chord midpoints truncated to whole pixels (known defect, https://github.com/PolusAI/nyxus/issues/498); it approximates the smallest enclosing circle and can come out about a pixel larger or smaller than it.
-     - vetted: IMEA
+     - Diameter in pixels of the smallest circle that holds the centres of the ROI's contour pixels, found by Welzl's algorithm in double precision; it carries 2e-4 above the exact diameter.
+     - vetted: analytic, IMEA
    * - ``DIAMETER_CIRCUMSCRIBING_CIRCLE``
      - Twice the largest distance from the ROI's centroid to the pixels of its outer borders, in pixels; the borders of holes are left out.
      - vetted: analytic
@@ -672,28 +672,28 @@ Definitions, formulas and settings: :doc:`/Math/f_morphology`.
      - Description
      - Validation
    * - ``MIN_FERET_ANGLE``
-     - Rotation angle in degrees (0 to 180, in 10-degree steps) at which the ROI's convex hull has its smallest Feret diameter.
-     - regression
+     - Rotation angle in degrees (0 to 170, in 10-degree steps) at which the ROI's convex hull has its smallest Feret diameter.
+     - vetted: analytic
    * - ``MAX_FERET_ANGLE``
-     - Rotation angle in degrees (0 to 180, in 10-degree steps) at which the ROI's convex hull has its largest Feret diameter.
+     - Rotation angle in degrees (0 to 170, in 10-degree steps) at which the ROI's convex hull has its largest Feret diameter.
      - regression
    * - ``STAT_FERET_DIAM_MIN``
-     - Smallest Feret (caliper) diameter of the ROI's convex hull over rotations from 0 to 180 degrees in 10-degree steps, in pixels.
-     - vetted: IMEA
+     - Smallest Feret (caliper) diameter of the ROI's convex hull over rotations from 0 to 170 degrees in 10-degree steps, in pixels.
+     - vetted: analytic, IMEA
    * - ``STAT_FERET_DIAM_MAX``
-     - Largest Feret (caliper) diameter of the ROI's convex hull over rotations from 0 to 180 degrees in 10-degree steps, in pixels.
-     - vetted: IMEA
+     - Largest Feret (caliper) diameter of the ROI's convex hull over rotations from 0 to 170 degrees in 10-degree steps, in pixels.
+     - vetted: analytic, IMEA
    * - ``STAT_FERET_DIAM_MEAN``
-     - Mean Feret (caliper) diameter of the ROI's convex hull over rotations from 0 to 180 degrees in 10-degree steps, in pixels.
-     - vetted: IMEA
+     - Mean Feret (caliper) diameter of the ROI's convex hull over rotations from 0 to 170 degrees in 10-degree steps, in pixels.
+     - vetted: analytic, IMEA
    * - ``STAT_FERET_DIAM_MEDIAN``
-     - Median Feret (caliper) diameter of the ROI's convex hull over rotations from 0 to 180 degrees in 10-degree steps, in pixels.
-     - vetted: IMEA
+     - Median Feret (caliper) diameter of the ROI's convex hull over rotations from 0 to 170 degrees in 10-degree steps, in pixels.
+     - vetted: analytic, IMEA
    * - ``STAT_FERET_DIAM_STDDEV``
-     - Population standard deviation of the Feret (caliper) diameters of the ROI's convex hull over rotations from 0 to 180 degrees in 10-degree steps, in pixels.
-     - vetted: IMEA
+     - Population standard deviation of the Feret (caliper) diameters of the ROI's convex hull over rotations from 0 to 170 degrees in 10-degree steps, in pixels.
+     - vetted: analytic, IMEA
    * - ``STAT_FERET_DIAM_MODE``
-     - Mode of the Feret diameters of the ROI's convex hull over rotations from 0 to 180 degrees, taken over 1-pixel-wide bins and reported as the bin's whole-pixel value.
+     - Mode of the Feret diameters of the ROI's convex hull over rotations from 0 to 170 degrees, taken over 1-pixel-wide bins and reported as the bin's whole-pixel value.
      - regression
 
 .. _features-martin:
@@ -712,19 +712,19 @@ Definitions, formulas and settings: :doc:`/Math/f_morphology`.
      - Validation
    * - ``STAT_MARTIN_DIAM_MIN``
      - Smallest Martin diameter of the ROI's convex hull over rotations from 0 to 170 degrees in 10-degree steps; the Martin diameter is the length of the horizontal chord that splits the hull's area in half, in pixels.
-     - vetted: IMEA
+     - vetted: analytic, IMEA
    * - ``STAT_MARTIN_DIAM_MAX``
      - Largest Martin diameter (area-bisecting horizontal chord) of the ROI's convex hull over rotations from 0 to 170 degrees in 10-degree steps, in pixels.
-     - vetted: IMEA
+     - vetted: analytic, IMEA
    * - ``STAT_MARTIN_DIAM_MEAN``
      - Mean Martin diameter (area-bisecting horizontal chord) of the ROI's convex hull over rotations from 0 to 170 degrees in 10-degree steps, in pixels.
-     - vetted: IMEA
+     - vetted: analytic, IMEA
    * - ``STAT_MARTIN_DIAM_MEDIAN``
      - Median Martin diameter (area-bisecting horizontal chord) of the ROI's convex hull over rotations from 0 to 170 degrees in 10-degree steps, in pixels.
-     - vetted: IMEA
+     - vetted: analytic, IMEA
    * - ``STAT_MARTIN_DIAM_STDDEV``
      - Population standard deviation of the Martin diameters (area-bisecting horizontal chords) of the ROI's convex hull over rotations from 0 to 170 degrees in 10-degree steps, in pixels.
-     - vetted: IMEA
+     - vetted: analytic, IMEA
    * - ``STAT_MARTIN_DIAM_MODE``
      - Mode of the Martin diameters of the ROI's convex hull over rotations from 0 to 170 degrees, taken over 1-pixel-wide bins and reported as the bin's whole-pixel value.
      - regression
@@ -745,19 +745,19 @@ Definitions, formulas and settings: :doc:`/Math/f_morphology`.
      - Validation
    * - ``STAT_NASSENSTEIN_DIAM_MIN``
      - Smallest Nassenstein diameter of the ROI's convex hull over rotations from 0 to 170 degrees in 10-degree steps; the Nassenstein diameter is the hull's vertical extent through its lowest point, in pixels.
-     - vetted: IMEA
+     - vetted: analytic, IMEA
    * - ``STAT_NASSENSTEIN_DIAM_MAX``
      - Largest Nassenstein diameter (vertical extent through the lowest point) of the ROI's convex hull over rotations from 0 to 170 degrees in 10-degree steps, in pixels.
-     - vetted: IMEA
+     - vetted: analytic, IMEA
    * - ``STAT_NASSENSTEIN_DIAM_MEAN``
      - Mean Nassenstein diameter (vertical extent through the lowest point) of the ROI's convex hull over rotations from 0 to 170 degrees in 10-degree steps, in pixels.
-     - vetted: IMEA
+     - vetted: analytic, IMEA
    * - ``STAT_NASSENSTEIN_DIAM_MEDIAN``
      - Median Nassenstein diameter (vertical extent through the lowest point) of the ROI's convex hull over rotations from 0 to 170 degrees in 10-degree steps, in pixels.
-     - vetted: IMEA
+     - vetted: analytic, IMEA
    * - ``STAT_NASSENSTEIN_DIAM_STDDEV``
      - Population standard deviation of the Nassenstein diameters of the ROI's convex hull over rotations from 0 to 170 degrees in 10-degree steps, in pixels.
-     - vetted: IMEA
+     - vetted: analytic, IMEA
    * - ``STAT_NASSENSTEIN_DIAM_MODE``
      - Mode of the Nassenstein diameters of the ROI's convex hull over rotations from 0 to 170 degrees, taken over 1-pixel-wide bins and reported as the bin's whole-pixel value.
      - regression
@@ -777,17 +777,17 @@ Definitions, formulas and settings: :doc:`/Math/f_morphology`.
      - Description
      - Validation
    * - ``MAXCHORDS_MAX``
-     - Largest of the ROI's maximum chords, in pixels. At each of 20 rotations from 0 to 171 degrees in 9-degree steps, a chord is the longest vertical run of ROI pixels, ending before the raster's last row, in a sampled column of the rotated ROI (every column under 200 pixels of width, otherwise every (width/100)-th), and the maximum chord is the longest of them.
-     - regression
+     - Largest of the ROI's maximum chords, in pixels. At each of 20 rotations from 0 to 171 degrees in 9-degree steps, a chord is the longest vertical run of ROI pixels in a sampled column of the ROI rotated and rasterized by nearest neighbour (every column under 200 pixels of width, otherwise every (width/100)-th), and the maximum chord is the longest of them.
+     - vetted: analytic
    * - ``MAXCHORDS_MAX_ANG``
      - Rotation angle in radians at which MAXCHORDS_MAX occurs.
      - regression
    * - ``MAXCHORDS_MIN``
      - Smallest of the ROI's per-rotation maximum chords (see MAXCHORDS_MAX), one for each of the 20 rotations that has a chord, in pixels.
-     - regression
+     - vetted: analytic
    * - ``MAXCHORDS_MIN_ANG``
      - Rotation angle in radians at which MAXCHORDS_MIN occurs.
-     - regression
+     - vetted: analytic
    * - ``MAXCHORDS_MEDIAN``
      - Median of the ROI's per-rotation maximum chords, one for each of the 20 rotations that has a chord, in pixels.
      - regression
@@ -801,7 +801,7 @@ Definitions, formulas and settings: :doc:`/Math/f_morphology`.
      - Unbiased (n-1) standard deviation of the ROI's per-rotation maximum chords, one for each of the 20 rotations that has a chord, in pixels.
      - regression
    * - ``ALLCHORDS_MAX``
-     - Longest of all the ROI's chords, in pixels: one chord per column, the column's longest vertical run of ROI pixels ending before the raster's last row, over the columns of the ROI rotated by 0 to 171 degrees in 9-degree steps; every column when the rotated ROI is under 200 pixels wide, otherwise every (width/100)-th column.
+     - Longest of all the ROI's chords, in pixels: one chord per column, the column's longest vertical run of ROI pixels, over the columns of the ROI rotated by 0 to 171 degrees in 9-degree steps and rasterized by nearest neighbour; every column when the rotated ROI is under 200 pixels wide, otherwise every (width/100)-th column.
      - regression
    * - ``ALLCHORDS_MAX_ANG``
      - Rotation angle in radians at which ALLCHORDS_MAX occurs.

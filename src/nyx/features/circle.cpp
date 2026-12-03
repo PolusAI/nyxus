@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cmath>
 #include "circle.h"
 
 using namespace Nyxus;
@@ -38,146 +39,111 @@ void EnclosingInscribingCircumscribingCircleFeature::save_value(std::vector<std:
 double EnclosingInscribingCircumscribingCircleFeature::calculate_min_enclosing_circle_diam (const std::vector<Pixel2>& Contour)
 {
     // Inspired by https://git.rwth-aachen.de/ants/sensorlab/imea/-/blob/master/imea/measure_2d/macro.py#L166
-    
-    // Find the minimum enclosing circle of an object
-    Point2f center;
-    float radius = 0;
-    minEnclosingCircle(Contour, center, radius);
+
+    // Find the minimum enclosing circle of an object. The fit runs in double precision on the contour
+    // taken relative to its first pixel, so the centre and the radius keep their precision wherever
+    // the ROI lies in the image and however large it is. Shifting the points does not change the radius.
+    std::vector<CirclePoint> local;
+    local.reserve (Contour.size());
+    for (auto& p : Contour)
+        local.push_back ({ double(p.x - Contour[0].x), double(p.y - Contour[0].y) });
+    CirclePoint center;
+    double radius = 0;
+    minEnclosingCircle(local, center, radius);
 
     // Diameter of the minimum circumference of the projection area.
     double diameter_min_enclosing_circle = 2 * radius;
     return diameter_min_enclosing_circle;
 }
 
-void EnclosingInscribingCircumscribingCircleFeature::findCircle3pts (const std::vector<Pixel2>& pts, Point2f& center, float& radius)
+void EnclosingInscribingCircumscribingCircleFeature::findCircle3pts (const CirclePoint& p0, const CirclePoint& p1, const CirclePoint& p2, CirclePoint& center, double& radius)
 {
     // 2 edges of the triangle v1, v2
-    Point2f v1 = pts[1] - pts[0],
-        v2 = pts[2] - pts[0];
+    const double v1x = p1.x - p0.x, v1y = p1.y - p0.y,
+        v2x = p2.x - p0.x, v2y = p2.y - p0.y;
 
     // Center is intersection of midperpendicular lines of the two edges v1, v2
     //      a1*x + b1*y = c1 where a1 = v1.x, b1 = v1.y
     //      a2*x + b2*y = c2 where a2 = v2.x, b2 = v2.y
 
-    Point2f midPoint1 = (pts[0] + pts[1]) / 2.0f;
-    float c1 = midPoint1.x * v1.x + midPoint1.y * v1.y;
-    Point2f midPoint2 = (pts[0] + pts[2]) / 2.0f;
-    float c2 = midPoint2.x * v2.x + midPoint2.y * v2.y;
-    float det = v1.x * v2.y - v1.y * v2.x;
-    if (fabs(det) <= EPS)
+    const double c1 = (p0.x + p1.x) / 2.0 * v1x + (p0.y + p1.y) / 2.0 * v1y,
+        c2 = (p0.x + p2.x) / 2.0 * v2x + (p0.y + p2.y) / 2.0 * v2y,
+        det = v1x * v2y - v1y * v2x;
+    if (std::fabs(det) <= EPS)
     {
         // v1 and v2 are colinear, so the longest distance between any 2 points is the diameter of the minimum enclosing circle
-        float d1 = normL2 (pts[0] - pts[1]),    // Note: d1-3 are squared distances
-            d2 = normL2 (pts[0] - pts[2]),
-            d3 = normL2 (pts[1] - pts[2]);
-        radius = sqrt(std::max(d1, std::max(d2, d3))) * 0.5f + EPS;
+        const double d1 = std::hypot (p0.x - p1.x, p0.y - p1.y),    // lengths of the three sides
+            d2 = std::hypot (p0.x - p2.x, p0.y - p2.y),
+            d3 = std::hypot (p1.x - p2.x, p1.y - p2.y);
+        radius = std::max(d1, std::max(d2, d3)) * 0.5 + EPS;
         if (d1 >= d2 && d1 >= d3)
-        {
-            center = (pts[0] + pts[1]) * 0.5f;
-        }
+            center = { (p0.x + p1.x) / 2.0, (p0.y + p1.y) / 2.0 };
         else if (d2 >= d1 && d2 >= d3)
-        {
-            center = (pts[0] + pts[2]) * 0.5f;
-        }
+            center = { (p0.x + p2.x) / 2.0, (p0.y + p2.y) / 2.0 };
         else
-        {
-            center = (pts[1] + pts[2]) * 0.5f;
-        }
+            center = { (p1.x + p2.x) / 2.0, (p1.y + p2.y) / 2.0 };
         return;
     }
-    float cx = (c1 * v2.y - c2 * v1.y) / det;
-    float cy = (v1.x * c2 - v2.x * c1) / det;
-    center.x = (float)cx;
-    center.y = (float)cy;
-    cx -= pts[0].x;
-    cy -= pts[0].y;
-    radius = (float)(std::sqrt(cx * cx + cy * cy)) + EPS;
+    center = { (c1 * v2y - c2 * v1y) / det, (v1x * c2 - v2x * c1) / det };
+    radius = std::hypot (center.x - p0.x, center.y - p0.y) + EPS;
 }
 
-void EnclosingInscribingCircumscribingCircleFeature::findThirdPoint (const std::vector<Pixel2>& pts, int i, int j, Point2f& center, float& radius)
+void EnclosingInscribingCircumscribingCircleFeature::findThirdPoint (const std::vector<CirclePoint>& pts, size_t i, size_t j, CirclePoint& center, double& radius)
 {
-    center.x = (float)(pts[j].x + pts[i].x) / 2.0f;
-    center.y = (float)(pts[j].y + pts[i].y) / 2.0f;
-    float dx = (float)(pts[j].x - pts[i].x);
-    float dy = (float)(pts[j].y - pts[i].y);
-    radius = (float)normL2(Point2f(dx, dy)) / 2.0f + EPS;
+    center = { (pts[j].x + pts[i].x) / 2.0, (pts[j].y + pts[i].y) / 2.0 };
+    radius = std::hypot (pts[j].x - pts[i].x, pts[j].y - pts[i].y) / 2.0 + EPS;
 
-    for (int k = 0; k < j; k++)
+    for (size_t k = 0; k < j; k++)
     {
-        dx = center.x - (float)pts[k].x;
-        dy = center.y - (float)pts[k].y;
-        if (normL2(Point2f(dx, dy)) < radius)
+        if (std::hypot (center.x - pts[k].x, center.y - pts[k].y) < radius)
             continue;
-        else
+        CirclePoint new_center;
+        double new_radius = 0;
+        findCircle3pts (pts[i], pts[j], pts[k], new_center, new_radius);
+        if (new_radius > 0)
         {
-            std::vector<Pixel2> ptsf;   
-            ptsf.push_back (Pixel2(pts[i].x, pts[i].y, 0));   
-            ptsf.push_back(Pixel2(pts[j].x, pts[j].y, 0));   
-            ptsf.push_back(Pixel2(pts[k].x, pts[k].y, 0));  
-            Point2f new_center; float new_radius = 0;
-            findCircle3pts(ptsf, new_center, new_radius);
-            if (new_radius > 0)
-            {
-                radius = new_radius;
-                center = new_center;
-            }
+            radius = new_radius;
+            center = new_center;
         }
     }
 }
 
-void EnclosingInscribingCircumscribingCircleFeature::findSecondPoint (const std::vector<Pixel2>& pts, int i, Point2f& center, float& radius)
+void EnclosingInscribingCircumscribingCircleFeature::findSecondPoint (const std::vector<CirclePoint>& pts, size_t i, CirclePoint& center, double& radius)
 {
-    center.x = (float)(pts[0].x + pts[i].x) / 2.0f;
-    center.y = (float)(pts[0].y + pts[i].y) / 2.0f;
-    float dx = (float)(pts[0].x - pts[i].x);
-    float dy = (float)(pts[0].y - pts[i].y);
-    radius = (float)normL2(Point2f(dx, dy)) / 2.0f + EPS;
+    center = { (pts[0].x + pts[i].x) / 2.0, (pts[0].y + pts[i].y) / 2.0 };
+    radius = std::hypot (pts[0].x - pts[i].x, pts[0].y - pts[i].y) / 2.0 + EPS;
 
-    for (int j = 1; j < i; j++)
+    for (size_t j = 1; j < i; j++)
     {
-        dx = center.x - (float)pts[j].x;
-        dy = center.y - (float)pts[j].y;
-        if (normL2(Point2f(dx, dy)) < radius)
+        if (std::hypot (center.x - pts[j].x, center.y - pts[j].y) < radius)
             continue;
-        else
+        CirclePoint new_center;
+        double new_radius = 0;
+        findThirdPoint (pts, i, j, new_center, new_radius);
+        if (new_radius > 0)
         {
-            Point2f new_center; float new_radius = 0;
-            findThirdPoint(pts, i, j, new_center, new_radius);
-            if (new_radius > 0)
-            {
-                radius = new_radius;
-                center = new_center;
-            }
+            radius = new_radius;
+            center = new_center;
         }
     }
 }
 
-void EnclosingInscribingCircumscribingCircleFeature::findMinEnclosingCircle (const std::vector<Pixel2>& contour, Point2f& center, float& radius)
+void EnclosingInscribingCircumscribingCircleFeature::findMinEnclosingCircle (const std::vector<CirclePoint>& contour, CirclePoint& center, double& radius)
 {
-    center.x = (float)(contour[0].x + contour[1].x) / 2.0f;
-    center.y = (float)(contour[0].y + contour[1].y) / 2.0f;
-    float dx = (float)(contour[0].x - contour[1].x),
-        dy = (float)(contour[0].y - contour[1].y);
-    radius = (float)normL2(Point2f(dx, dy)) / 2.0f + EPS;
+    center = { (contour[0].x + contour[1].x) / 2.0, (contour[0].y + contour[1].y) / 2.0 };
+    radius = std::hypot (contour[0].x - contour[1].x, contour[0].y - contour[1].y) / 2.0 + EPS;
 
-    auto count = contour.size();
-    for (auto i = 2; i < count; i++)
+    for (size_t i = 2; i < contour.size(); i++)
     {
-        dx = (float)contour[i].x - center.x;
-        dy = (float)contour[i].y - center.y;
-        float d = (float)normL2(Point2f(dx, dy));
-        if (d < radius)
+        if (std::hypot (contour[i].x - center.x, contour[i].y - center.y) < radius)
             continue;
-        else
+        CirclePoint new_center;
+        double new_radius = 0;
+        findSecondPoint (contour, i, new_center, new_radius);
+        if (new_radius > 0)
         {
-            Point2f new_center; 
-            float new_radius = 0;
-            findSecondPoint(contour, i, new_center, new_radius);
-            if (new_radius > 0)
-            {
-                radius = new_radius;
-                center = new_center;
-            }
+            radius = new_radius;
+            center = new_center;
         }
     }
 }
@@ -185,44 +151,28 @@ void EnclosingInscribingCircumscribingCircleFeature::findMinEnclosingCircle (con
 // See Welzl, Emo. Smallest enclosing disks (balls and ellipsoids). Springer Berlin Heidelberg, 1991.
 void EnclosingInscribingCircumscribingCircleFeature::minEnclosingCircle(
 	// in:
-	const std::vector<Pixel2>& Contour,
+	const std::vector<CirclePoint>& Contour,
 	// out:
-	Point2f & _center, float& _radius)
+	CirclePoint& _center, double& _radius)
 {
-    _center.x = _center.y = 0.f;
-    _radius = 0.f;
-    auto count = Contour.size();
+    _center = {};
+    _radius = 0;
 
-    if (count == 0)
-        return;
-
-    switch (count)
+    switch (Contour.size())
     {
+        case 0:
+            break;
         case 1:
-        {
-            _center = Point2f ((float)Contour[0].x, (float)Contour[0].y);   //(is_float) ? ptsf[0] : Point2f((float)ptsi[0].x, (float)ptsi[0].y);
+            _center = Contour[0];
             _radius = EPS;
             break;
-        }
         case 2:
-        {
-            Point2f p1 = Point2f ((float)Contour[0].x, (float)Contour[0].y);   //(is_float) ? ptsf[0] : Point2f((float)ptsi[0].x, (float)ptsi[0].y);
-            Point2f p2 = Point2f ((float)Contour[1].x, (float)Contour[1].y);    //(is_float) ? ptsf[1] : Point2f((float)ptsi[1].x, (float)ptsi[1].y);
-            _center.x = (p1.x + p2.x) / 2.0f;
-            _center.y = (p1.y + p2.y) / 2.0f;
-            _radius = (float)(normL2(p1 - p2) / 2.0) + EPS;
+            _center = { (Contour[0].x + Contour[1].x) / 2.0, (Contour[0].y + Contour[1].y) / 2.0 };
+            _radius = std::hypot (Contour[0].x - Contour[1].x, Contour[0].y - Contour[1].y) / 2.0 + EPS;
             break;
-        }
         default:
-        {
-            Point2f center;
-            float radius = 0.f;
-
-            findMinEnclosingCircle (Contour, center, radius);
-            _center = center;
-            _radius = radius;
+            findMinEnclosingCircle (Contour, _center, _radius);
             break;
-        }
     }
 }
 

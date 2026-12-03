@@ -274,40 +274,6 @@ size_t WriteImageMatrix_nontriv::get_height()
 	return height;
 }
 
-// Returns chord length at x
-size_t WriteImageMatrix_nontriv::get_chlen (size_t col)
-{
-	bool noSignal = true;
-	int chlen = 0, maxChlen = 0;	// We will find the maximum chord in case ROI has holes
-
-	for (int row = 0; row < height; row++)
-	{
-		if (noSignal)
-		{
-			if (yx(row, col) != 0)
-			{
-				// begin tracking a new chord
-				noSignal = false;
-				chlen = 1;
-			}
-		}
-		else // in progress tracking a signal
-		{
-			if (yx(row, col) != 0)
-				chlen++;	// signal continues
-			else
-			{
-				// signal has ended
-				maxChlen = std::max(maxChlen, chlen);
-				chlen = 0;
-				noSignal = true;
-			}
-		}
-	}
-
-	return maxChlen;
-}
-
 bool WriteImageMatrix_nontriv::safe(size_t y, size_t x) const
 {
 	if (x >= width || y >= height)

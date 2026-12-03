@@ -35,7 +35,7 @@ static const ref_vals_map<double> morphology_2d_imea_shape2d_ref_vals{
 // dalpha=10 is not arbitrary -- it is the step Nyxus' own calipers sweep
 // (rot_angle_increment = 10 degrees, caliper.h), so the two sample the same angles. Every value here
 // comes from one run at that step; mixing steps inflates the tolerance
-// (audit/morphology_2d_imea_vetting_report.md). Worst residual 4.99%.
+// (audit/morphology_2d_imea_vetting_report.md). Worst residual 4.76%.
 static const ref_vals_map<double> morphology_2d_imea_ellipse_ref_vals{
 	{"STAT_MARTIN_DIAM_MIN", 19.0},
 	{"STAT_MARTIN_DIAM_MAX", 41.0},
@@ -76,10 +76,10 @@ static void assert_caliper_close_to_imea(
 	Nyxus::Feature2D feature,
 	const std::string& feature_name,
 	// Measured residuals against the dalpha=10 goldens: Martin 1.4-4.6%, Nassenstein 0.3-3.8%,
-	// Feret 1.3-5.0%. The floor is STAT_FERET_DIAM_STDDEV at 4.99% -- Nyxus' Feret sweep runs
-	// theta = 0..180 inclusive (caliper_feret.cpp) so it counts the 0/180 direction twice, which
-	// tilts the spread slightly; Martin and Nassenstein stop at theta < 180. That is a definitional
-	// sampling difference, not a precision loss, so 0.06 is the honest bound.
+	// Feret 2.0-4.8%. All three sweep theta = 0..170, as imea does. The floor is STAT_FERET_DIAM_MIN at
+	// 4.76%: imea measures the rotated raster's pixel extent (21 across the minor axis), Nyxus the
+	// hull of pixel centres (20). That is the hull-vs-raster convention, not a precision loss, so 0.06
+	// is the honest bound.
 	double reltol = 0.06)
 {
 	SCOPED_TRACE(std::string("CALIPER_VS_IMEA__") + feature_name);
