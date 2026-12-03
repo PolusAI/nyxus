@@ -185,7 +185,7 @@ finished. The first version carried a 48-entry literal of the phantom's levels �
 fixture-encodes-the-model shape, which would have kept passing after the loader started producing
 something else. The second took the voxel cube out of the run and rebuilt the matrix from it by
 calling `gather_zones()` and `calc_NGTDM()` itself. That reads the right input, but it is still a
-**second** computation: it reproduced `calculate()`'s zero-min correction rather than observing it,
+**second** computation: it reproduced `calculate()`'s level numbering rather than observing it,
 so nothing in `calculate()`'s preamble was under the assertion at all. The negative control below
 measures exactly that gap. This is the same finding the reviewer raised on #438 item 2 — a mean
 recomputed from a second featurisation of the same slices, where "only the accident that both are
@@ -212,8 +212,9 @@ chosen so that it exceeds the `rel=1e-9` band while level 5's share of every sca
 So the per-level table catches an error in the matrix that every scalar assertion in the family is
 blind to, and the generator catches it independently of the build.
 
-**A second control, for the property reading production state adds.** `calculate()`'s zero-min
-correction was disabled in `src/nyx/features/3d_ngtdm.cpp` (`if (false && I[0] == 0)`) with every
+**A second control, for the property reading production state adds.** Measured when `calculate()`
+lifted every level by 1 where the lowest was 0 (it now numbers the levels from 1 at the ROI's lowest,
+at ROI voxels only), that zero-min correction was disabled in `src/nyx/features/3d_ngtdm.cpp` (`if (false && I[0] == 0)`) with every
 golden left alone. Level 0 then stays level 0, `zeroI` still names 0 as background, and the 32
 zero-intensity voxels drop out of the matrix entirely:
 
@@ -530,9 +531,10 @@ neighbourhood rules:
 | every cell of the bounding box | fail | ×8.0 | ×0.22 |
 | bounding box, background told apart by value (`!= 0`) | fail | — | — |
 
-The third row fails because the zero-min correction lifts background to 1 along with every ROI level,
-so a test for 0 matches nothing; the ball's ROI voxels at 0 would defeat a test for the lifted value
-just as well.
+The table was measured when `calculate()` lifted background to 1 along with every ROI level, so a
+test for 0 matched nothing; the ball's ROI voxels at 0 would have defeated a test for the lifted value
+just as well. `calculate()` now numbers the levels at ROI voxels only and takes neighbours from the
+mask, so no rule that tells background apart by value is involved.
 
 **The out-of-core path** is asserted against the same oracle in
 `tests/python/test_3d_ngtdm_pyradiomics.py`, on a 24×60×60 ellipsoid (37,792 voxels in an
@@ -569,8 +571,8 @@ Recipe **`ngtdm3d.mirp_fbn_mixed`**: label 59 of `bench_compat_ngtdm_3d_ball` �
 chain at levels 3, 0, 3 and a lone voxel at level 2 — at the Nyxus settings of
 `ngtdm3d.pyradiomics_binwidth1`. MIRP runs at `by_slice=False`, distance 1,
 `base_discretisation_method="fixed_bin_number"` with 4 bins; over the ROI's integer levels 0..3 that
-maps `x` to `x + 1`, the levels Nyxus' zero-min correction produces, and the generator asserts the
-identity rather than relying on it. It also requires MIRP without discretisation on the lifted levels,
+maps `x` to `x + 1`, the levels Nyxus' numbering from 1 at the ROI's lowest produces, and the generator asserts the
+identity rather than relying on it. It also requires MIRP without discretisation on the levels `x + 1`,
 and an independent numpy NGTDM, to agree before pinning (residual 0). `test_3d_ngtdm_mirp.h` asserts
 the five features at `rel=1e-9` (measured residual 0) and the matrix: the lone voxel's level keeps an
 empty row, `N_v,p = 3`, and `N_g,p = 2`, not the ROI's three levels.

@@ -6,6 +6,7 @@
 #include <unordered_set>
 #include "3d_ngtdm.h"
 #include "3d_ooc_volume.h"
+#include "ngtdm_formulas.h"
 #include "image_matrix_nontriv.h"
 #include "../environment.h"
 
@@ -128,7 +129,7 @@ int nsh = sizeof(shifts) / sizeof(ShiftToNeighbor);
 // rows. A level carried only by neighbourless voxels has an empty row and is not counted.
 /*static*/ int D3_NGTDM_feature::count_nonempty_rows (const std::vector<int>& N)
 {
-	return (int) std::count_if (N.begin(), N.end(), [](int n) { return n > 0; });
+	return NgtdmFormulas::count_nonempty_rows (N);
 }
 
 //
@@ -219,12 +220,39 @@ void D3_NGTDM_feature::calculate (LR& r, const Fsettings& s)
 		if (M[i])
 			U.insert (D[i]);
 
+	// a ROI without voxels has no level and no matrix
+	if (U.empty())
+	{
+		_coarseness =
+		_contrast =
+		_busyness =
+		_complexity =
+		_strength = STNGS_NAN(s);
+		return;
+	}
+
+	// With no binning the grey levels are the intensities. IBSI and PyRadiomics number grey levels
+	// from 1 at the ROI's lowest, and busyness reads the level values themselves, so the ROI's levels
+	// are renumbered to start at 1; an intensity offset then changes no feature. Both binning schemes
+	// already give every ROI voxel a level of 1 or more.
+	const long long lift = ibsi_grey_binning(greyInfo) ? 1 - (long long) *std::min_element (U.begin(), U.end()) : 0;
+	if (lift)
+	{
+		for (size_t i = 0; i < D.size(); i++)
+			if (M[i])
+				D[i] = (PixIntens) ((long long) D[i] + lift);
+		std::unordered_set<PixIntens> renumbered;
+		for (auto x : U)
+			renumbered.insert ((PixIntens) ((long long) x + lift));
+		U.swap (renumbered);
+	}
+
 	// unique intensities (sorted vector)
 	if (STNGS_IBSI(s))
 	{
-		// ibsi expects a linspace [0 , max]
+		// ibsi expects a linspace [1 , max]
 		auto max_I = *std::max_element (U.begin(), U.end());
-		for (PixIntens i = 0; i <= max_I; i++)
+		for (PixIntens i = 1; i <= max_I; i++)
 			I.push_back(i);
 	}
 	else
@@ -234,26 +262,6 @@ void D3_NGTDM_feature::calculate (LR& r, const Fsettings& s)
 	}
 
 	std::sort (I.begin(), I.end());
-
-	// correct zero min for NGTDM
-	if (I[0] == 0)
-	{
-		// fix unique intens
-		std::for_each(I.begin(), I.end(), [](PixIntens& x) {x += 1;});
-		// fix data
-		std::for_each (D.begin(), D.end(), [](PixIntens& x) {x += 1;});
-	}
-
-	// is binned data informative?
-	if (I.size() < 2)
-	{
-		_coarseness =
-		_contrast =
-		_busyness =
-		_complexity =
-		_strength = STNGS_NAN(s);
-		return;
-	}
 
 	// gather zones
 	int neig_r = STNGS_NGTDM_RADIUS (s);
@@ -278,6 +286,7 @@ void D3_NGTDM_feature::calculate (LR& r, const Fsettings& s)
 	Ng = (int)I.size();
 	Nvp = D3_NGTDM_feature::calc_NGTDM (N, P, S, Z, I);
 	Ngp = count_nonempty_rows (N);
+	Nvc = (double) Z.size();
 
 	// Calculate features
 	_coarseness = calc_Coarseness();
@@ -301,9 +310,10 @@ void D3_NGTDM_feature::osized_add_online_pixel(size_t x, size_t y, uint32_t inte
 void D3_NGTDM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&)
 {
 	// The radius neighbourhood spans 2*radius+1 planes, which is the window. As in calculate(), grey
-	// levels are the unique levels of the ROI's voxels, lifted by one when the lowest is 0, and both
-	// the centres and their neighbours are ROI voxels only -- the window carries the ROI mask beside
-	// each plane, since a background cell and a ROI voxel of level 0 hold the same value.
+	// levels are the unique levels of the ROI's voxels, renumbered from 1 at the lowest when there is
+	// no binning, and both the centres and their neighbours are ROI voxels only -- the window carries
+	// the ROI mask beside each plane, since a background cell and a ROI voxel of level 0 hold the same
+	// value.
 	clear_buffers();
 	I.clear();
 
@@ -319,26 +329,26 @@ void D3_NGTDM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&
 	PixIntens maxbin = 0;
 	std::set<PixIntens> U = scan.levels (/*with_background=*/ false, /*drop_zero=*/ false, maxbin);
 
-	// --- grey levels I: IBSI uses a linspace [0, max]; otherwise the unique set. Then sort.
-	if (ibsi)
-		for (PixIntens i = 0; i <= maxbin; i++)
-			I.push_back (i);
-	else
-		I.assign (U.begin(), U.end());
-	std::sort (I.begin(), I.end());
-
-	// --- "+1 if min level is 0" shift (applied to I and every voxel value)
-	const bool shift = (!I.empty() && I[0] == 0);
-	if (shift)
-		for (auto& x : I) x += 1;
-	const PixIntens bgv = bg + (shift ? 1 : 0);				// background value in the shifted planes
-
-	// is binned data informative?
-	if (I.size() < 2)
+	// a ROI without voxels has no level and no matrix
+	if (U.empty())
 	{
 		_coarseness = _contrast = _busyness = _complexity = _strength = STNGS_NAN(s);
 		return;
 	}
+
+	// --- with no binning, the ROI's levels renumbered to start at 1 (applied to I and every voxel
+	// value); both binning schemes already start at 1 or more
+	const long long lift = ibsi_grey_binning(greyInfo) ? 1 - (long long) *U.begin() : 0;
+	const PixIntens maxlevel = (PixIntens) ((long long) maxbin + lift);
+
+	// --- grey levels I: IBSI uses a linspace [1, max]; otherwise the unique set. Then sort.
+	if (ibsi)
+		for (PixIntens i = 1; i <= maxlevel; i++)
+			I.push_back (i);
+	else
+		for (auto x : U)
+			I.push_back ((PixIntens) ((long long) x + lift));
+	std::sort (I.begin(), I.end());
 
 	const int rad = STNGS_NGTDM_RADIUS(s);
 	Ng = (int) I.size();
@@ -350,9 +360,9 @@ void D3_NGTDM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&
 	// grey level -> matrix row, over every shifted level up to I's largest
 	std::vector<int> rowLUT = Nyxus::ooc_row_lut (I, I.back());
 
-	// --- the binned cube with the shift baked into its levels
-	const PixIntens lift = shift ? 1 : 0;
-	Nyxus::OocBinnedVolume vol (r, [bin_of, lift](PixIntens v) { return bin_of (v) + lift; }, bgv, 2 * rad + 1, /*with_mask=*/ true);
+	// --- the binned cube with the renumbering baked into its levels; the mask, not the value, tells
+	// background cells from ROI voxels
+	Nyxus::OocBinnedVolume vol (r, [bin_of, lift](PixIntens v) { return (PixIntens) ((long long) bin_of (v) + lift); }, bg, 2 * rad + 1, /*with_mask=*/ true);
 
 	for (int c = 0; c < Dz; c++)
 	{
@@ -417,120 +427,30 @@ void D3_NGTDM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&
 	_strength = calc_Strength();
 }
 
+// The five features, shared with the 2D family (ngtdm_formulas.h)
 double D3_NGTDM_feature::calc_Coarseness()
 {
-	double sum = 0.0;
-	for (int i = 1; i <= Ng; i++)
-		sum += P[i - 1] * S[i - 1];
-	double retval = 1.0 / sum;
-	return retval;
+	return NgtdmFormulas::coarseness (P, S);
 }
 
 double D3_NGTDM_feature::calc_Contrast()
 {
-	// --term 1
-	double sum = 0.0;
-	for (int i = 1; i <= Ng; i++)
-	{
-		double ival = (double)I[i - 1];
-		for (int j = 1; j <= Ng; j++)
-		{
-			double jval = (double)I[j - 1];
-			double tmp = P[i - 1] * P[j - 1] * (ival - jval) * (ival - jval);
-			sum += tmp;
-		}
-	}
-	int Ngp_p2 = Ngp > 1 ? Ngp * (Ngp - 1) : Ngp;
-	double term1 = sum / double(Ngp_p2);
-
-	// --Nvc (sum of N)
-	Nvc = 0;
-	for (int i = 0; i < N.size(); i++)
-		Nvc += N[i];
-
-	// --term 2
-	sum = 0.0;
-	for (int i = 1; i <= Ng; i++)
-		sum += S[i - 1];
-	double term2 = sum / Nvc;
-
-	double retval = term1 * term2;
-	return retval;
+	return NgtdmFormulas::contrast (I, P, S, Ngp, Nvc);
 }
 
 double D3_NGTDM_feature::calc_Busyness()
 {
-	if (Ngp == 1)
-		return 0.0;
-
-	double sum1 = 0.0;
-	for (int i = 1; i <= Ng; i++)
-		sum1 += P[i - 1] * S[i - 1];
-
-	double sum2 = 0.0;
-	for (int i = 1; i <= Ng; i++)
-	{
-		double ival = (double)I[i - 1];
-		for (int j = 1; j <= Ng; j++)
-		{
-			double jval = (double)I[j - 1];
-			if (P[i - 1] != 0 && P[j - 1] != 0)
-			{
-				double tmp = P[i - 1] * ival - P[j - 1] * jval;
-				sum2 += std::abs(tmp);
-			}
-		}
-	}
-
-	if (sum2 == 0)
-		return 0;
-
-	double retval = sum1 / sum2;
-	return retval;
+	return NgtdmFormulas::busyness (I, N, P, S, Ngp);
 }
 
 double D3_NGTDM_feature::calc_Complexity()
 {
-	double sum = 0.0;
-	for (int i = 1; i <= Ng; i++)
-	{
-		double ival = (double)I[i - 1];
-		for (int j = 1; j <= Ng; j++)
-		{
-			double jval = (double)I[j - 1];
-			if (P[i - 1] != 0 && P[j - 1] != 0)
-			{
-				sum += std::abs(ival - jval) * (P[i - 1] * S[i - 1] + P[j - 1] * S[j - 1]) / (P[i - 1] + P[j - 1]);
-			}
-		}
-	}
-
-	double retval = sum / double(Nvp);
-	return retval;
+	return NgtdmFormulas::complexity (I, P, S, double(Nvp));
 }
 
 double D3_NGTDM_feature::calc_Strength()
 {
-	double sum1 = 0.0;
-	for (int i = 1; i <= Ng; i++)
-	{
-		double ival = (double)I[i - 1];
-		for (int j = 1; j <= Ng; j++)
-		{
-			double jval = (double)I[j - 1];
-			if (P[i - 1] != 0 && P[j - 1] != 0)
-			{
-				sum1 += (P[i - 1] + P[j - 1]) * (ival - jval) * (ival - jval);
-			}
-		}
-	}
-
-	double sum2 = 0.0;
-	for (int i = 1; i <= Ng; i++)
-		sum2 += S[i - 1];
-
-	double retval = sum1 / sum2;
-	return retval;
+	return NgtdmFormulas::strength (I, P, S);
 }
 
 void D3_NGTDM_feature::reduce (size_t start, size_t end, std::vector<int>* ptrLabels, std::unordered_map <int, LR>* ptrLabelData, const Fsettings & s, const Dataset & _)

@@ -3,9 +3,13 @@
 // Mechanics of the 3D NGTDM family: the settings a run reaches the feature with, rather than the
 // values it computes. Claims no oracle (SPEC 2).
 
-// Nothing of its own: gtest, <cmath> for std::isfinite, <string> for to_string, the phantom, the
-// mock workflow and the Environment graph all arrive with the common header.
-#include "test_3d_ngtdm_common.h"  // gtest, <cmath>, <string>, the phantom, extract_3d_ngtdm
+// gtest, <cmath> for std::isfinite and std::abs, <algorithm>, <string> for to_string, the phantom,
+// the mock workflow and the Environment graph all arrive with the common header. <utility> is for
+// the 2D/3D feature-code pairs, and ngtdm.h for the 2D family the one-plane comparison runs.
+#include <utility>
+
+#include "../src/nyx/features/ngtdm.h"   // NGTDMFeature
+#include "test_3d_ngtdm_common.h"  // gtest, <algorithm>, <cmath>, <string>, the phantom, extract_3d_ngtdm, the edge volumes
 
 // NGTDM_RADIUS is the Chebyshev radius of the neighbourhood a voxel's dependency is measured over,
 // and the family is undefined at 0: gather_zones() then visits only the centre voxel, skips it, and
@@ -151,4 +155,105 @@ void test_3d_ngtdm_ooc_empty_matrix_mechanics()
 		EXPECT_NE (ooc[(int)fc][0], sentinel);
 		EXPECT_DOUBLE_EQ (ooc[(int)fc][0], in_ram[(int)fc][0]);
 	}
+}
+
+// A ROI of one grey level reaches the formulas in every binning mode, in RAM and out of core, and gets
+// IBSI's values: coarseness 10^6, the other four 0. ngtdm3d.mirp_edges and ngtdm3d.pyradiomics_edges
+// pin those values for the constant volume with no binning and in IBSI mode; this checks that the
+// default MATLAB-style bins and PyRadiomics-style bins do not stop it before them.
+void test_3d_ngtdm_single_level_every_binning_mechanics()
+{
+	const double sentinel = -12345.0;
+	for (int greydepth : { 64, -8 })
+		for (bool ooc : { false, true })
+		{
+			Fsettings s = make_ngtdm3d_settings (100/*greydepth*/, greydepth, 1/*radius*/);
+			s[(int)NyxSetting::SOFTNAN].rval = sentinel;
+			const auto fvals = ngtdm_3d_edge_roi_values (ngtdm_3d_edge_roi_constant, 0, s, ooc);
+			SCOPED_TRACE ("greydepth " + std::to_string (greydepth) + (ooc ? " ooc" : " ram"));
+			ASSERT_EQ (fvals[(int)Nyxus::Feature3D::NGTDM_COARSENESS][0], 1e6);
+			ASSERT_EQ (fvals[(int)Nyxus::Feature3D::NGTDM_CONTRAST][0], 0.0);
+			ASSERT_EQ (fvals[(int)Nyxus::Feature3D::NGTDM_BUSYNESS][0], 0.0);
+			ASSERT_EQ (fvals[(int)Nyxus::Feature3D::NGTDM_COMPLEXITY][0], 0.0);
+			ASSERT_EQ (fvals[(int)Nyxus::Feature3D::NGTDM_STRENGTH][0], 0.0);
+		}
+}
+
+// Busyness is 0 where every i p_i is equal, decided on the integer products i n_i; in double the
+// products can round apart and the quotient reach about 10^16 (test_2d_ngtdm_busyness_equal_products_
+// mechanics drives the shared formula directly). One plane "111" over "115" has levels 1 and 5 at
+// counts 5 and 1 and busyness 0; "111" over "1.5" has counts 4 and 1 and busyness 8 (sum p_i s_i =
+// 3.2 over a denominator of 0.4). At radius 1 a single plane's 26-neighbourhood is the
+// 8-neighbourhood, so these are the 2D values, here with no binning and in IBSI mode, at the ROI's own
+// levels and raised by 9, through calculate() and osized_calculate().
+void test_3d_ngtdm_busyness_equal_products_mechanics()
+{
+	for (const auto& c : ngtdm_3d_edge_configs())
+	{
+		SCOPED_TRACE ("busyness_equal_products " + c.name);
+		const auto equal = ngtdm_3d_edge_roi_values ({ { "111", "115" } }, c.offset, c.s, c.out_of_core);
+		ASSERT_EQ (equal[(int)Nyxus::Feature3D::NGTDM_BUSYNESS][0], 0.0);
+		const auto apart = ngtdm_3d_edge_roi_values ({ { "111", "1.5" } }, c.offset, c.s, c.out_of_core);
+		ASSERT_NEAR (apart[(int)Nyxus::Feature3D::NGTDM_BUSYNESS][0], 8.0, 1e-12);
+	}
+}
+
+// The 2D family (ngtdm.cpp) and this one (3d_ngtdm.cpp) build their matrices in separate code. On a
+// single plane at radius 1 the 26-neighbourhood holds the same voxels as the 8-neighbourhood, so the
+// two must give the same five values, in IBSI mode and with no binning, at the ROI's own intensities
+// and raised by 9. The planes are the edge volumes that have one, and plane 0 of the shape volume.
+void test_3d_ngtdm_matches_2d_on_one_plane_mechanics()
+{
+	const std::vector<std::string> planes[] =
+	{
+		ngtdm_3d_edge_roi_shape[0],
+		ngtdm_3d_edge_roi_single_active_level[0],
+		ngtdm_3d_edge_roi_equal_weighted_levels[0]
+	};
+	const std::pair<Nyxus::Feature2D, Nyxus::Feature3D> codes[] =
+	{
+		{ Nyxus::Feature2D::NGTDM_COARSENESS, Nyxus::Feature3D::NGTDM_COARSENESS },
+		{ Nyxus::Feature2D::NGTDM_CONTRAST, Nyxus::Feature3D::NGTDM_CONTRAST },
+		{ Nyxus::Feature2D::NGTDM_BUSYNESS, Nyxus::Feature3D::NGTDM_BUSYNESS },
+		{ Nyxus::Feature2D::NGTDM_COMPLEXITY, Nyxus::Feature3D::NGTDM_COMPLEXITY },
+		{ Nyxus::Feature2D::NGTDM_STRENGTH, Nyxus::Feature3D::NGTDM_STRENGTH }
+	};
+
+	for (const auto& rows : planes)
+		for (bool ibsi : { false, true })
+			for (unsigned int offset : { 0u, 9u })
+			{
+				// 2D: the plane as a masked ROI, background at 0
+				std::vector<NyxusPixel> intensity, mask;
+				for (size_t y = 0; y < rows.size(); y++)
+					for (size_t x = 0; x < rows[y].size(); x++)
+					{
+						const bool in_roi = rows[y][x] != '.';
+						intensity.push_back (NyxusPixel {x, y, in_roi ? (unsigned int) (rows[y][x] - '0') + offset : 0u});
+						mask.push_back (NyxusPixel {x, y, in_roi ? 1u : 0u});
+					}
+				Fsettings s2 = make_ngtdm3d_settings (0/*greydepth*/, 0, 1);
+				s2[(int)NyxSetting::IBSI].bval = ibsi;
+				const int saved_n_levels = NGTDMFeature::n_levels;
+				NGTDMFeature::n_levels = 0;
+				LR r2;
+				Nyxus::load_masked_test_roi_data (r2, intensity.data(), mask.data(), intensity.size());
+				NGTDMFeature f2;
+				f2.calculate (r2, s2);
+				r2.initialize_fvals();
+				f2.save_value (r2.fvals);
+				NGTDMFeature::n_levels = saved_n_levels;
+
+				// 3D: the same plane as a one-plane volume
+				Fsettings s3 = make_ngtdm3d_settings (100/*greydepth*/, 0/*no ngtdm binning*/, 1/*radius*/);
+				s3[(int)NyxSetting::IBSI].bval = ibsi;
+				const auto f3 = ngtdm_3d_edge_roi_values ({ rows }, offset, s3, false);
+
+				for (const auto& c : codes)
+				{
+					SCOPED_TRACE (rows[0] + (ibsi ? " ibsi" : " greydepth0") + " +" + std::to_string (offset)
+						+ " feature " + std::to_string ((int)c.second));
+					ASSERT_NEAR (r2.fvals[(int)c.first][0], f3[(int)c.second][0], 1e-12 * (std::max) (1.0, std::abs (f3[(int)c.second][0])));
+				}
+			}
 }

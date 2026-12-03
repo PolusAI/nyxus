@@ -54,13 +54,15 @@ def check(table, quoted, label):
             f"{label} 3NGTDM_{name} = {got}, page says {expected}"
 
 
-# IBSI mode: grey levels are lifted by one, which moves busyness only
-check(run(vol, mask, ibsi=True), {"COARSENESS": 0.1549, "CONTRAST": 0.1889, "BUSYNESS": 1.502,
-                                  "COMPLEXITY": 5.241, "STRENGTH": 0.7111}, "IBSI")
+example = {code[len("3NGTDM_"):]: facts["example"] for code, facts in extras.items()}
 
-# Busyness depends on the grey levels themselves: every intensity shifted by 9
-check(run(vol + 9, mask), {"BUSYNESS": 0.9682, "COARSENESS": 0.1549}, "shifted")
-check(run(vol + 9, mask, ibsi=True), {"BUSYNESS": 0.8984}, "shifted IBSI")
+# IBSI mode gives the same five values
+check(run(vol, mask, ibsi=True), example, "IBSI")
+
+# Every intensity shifted by 9: the grey levels are numbered from 1 at the ROI's lowest, so no
+# feature changes, with no binning and in IBSI mode
+check(run(vol + 9, mask), example, "shifted")
+check(run(vol + 9, mask, ibsi=True), example, "shifted IBSI")
 
 # The default 64 MATLAB-style levels, from the coarse grey depth or from 3ngtdm/greydepth=64
 grey64 = {"COARSENESS": 0.009831, "CONTRAST": 734.1, "BUSYNESS": 1.485, "COMPLEXITY": 1294.3,
@@ -85,33 +87,28 @@ check(run(vol, mask, metaparams=["3ngtdm/radius=2"]),
        "STRENGTH": 0.7222}, "radius=2")
 
 # The eight corner voxels left out of the mask: neither centres nor neighbours, as in PyRadiomics;
-# IBSI mode moves busyness only
+# IBSI mode gives the same values
 corners = np.ones_like(vol)
 corners[::2, ::2, ::2] = 0
-check(run(vol, corners),
-      {"COARSENESS": 0.1843, "CONTRAST": 0.2407, "BUSYNESS": 1.097, "COMPLEXITY": 6.190,
-       "STRENGTH": 0.9691}, "corners off")
-check(run(vol, corners, ibsi=True),
-      {"COARSENESS": 0.1843, "CONTRAST": 0.2407, "BUSYNESS": 1.121, "COMPLEXITY": 6.190,
-       "STRENGTH": 0.9691}, "corners off (IBSI)")
+corners_off = {"COARSENESS": 0.1843, "CONTRAST": 0.2407, "BUSYNESS": 1.097, "COMPLEXITY": 6.190,
+               "STRENGTH": 0.9691}
+check(run(vol, corners), corners_off, "corners off")
+check(run(vol, corners, ibsi=True), corners_off, "corners off (IBSI)")
 check(run(vol, corners, depth=64),
       {"COARSENESS": 0.01173, "CONTRAST": 932.4, "BUSYNESS": 1.101, "COMPLEXITY": 1525.0,
        "STRENGTH": 15.18}, "corners off (64 levels)")
 
-# A constant ROI: every feature is 0 in Python (the substitute in every binning mode but IBSI),
-# whether or not it fills its box
+# A constant ROI: IBSI's values (coarseness 10^6, the other four 0) in every binning mode, whether
+# or not it fills its box
 const = np.full((3, 3, 3), 7, dtype=np.uint16)
+flat = {"COARSENESS": 1e6, "CONTRAST": 0.0, "BUSYNESS": 0.0, "COMPLEXITY": 0.0, "STRENGTH": 0.0}
 for ibsi in (False, True):
     for seg, label in ((mask, "constant"), (corners, "constant, corners off")):
-        check(run(const, seg, ibsi=ibsi),
-              {"COARSENESS": 0.0, "CONTRAST": 0.0, "BUSYNESS": 0.0, "COMPLEXITY": 0.0, "STRENGTH": 0.0},
-              f"{label} (ibsi={ibsi})")
+        check(run(const, seg, ibsi=ibsi), flat, f"{label} (ibsi={ibsi})")
 for depth in (64, -8):
-    check(run(const, mask, depth=depth),
-          {"COARSENESS": 0.0, "CONTRAST": 0.0, "BUSYNESS": 0.0, "COMPLEXITY": 0.0, "STRENGTH": 0.0},
-          f"constant (greydepth={depth})")
+    check(run(const, mask, depth=depth), flat, f"constant (greydepth={depth})")
 
-# A single-voxel ROI
+# A single-voxel ROI: no neighbour, so an empty matrix and the substitute, 0 in Python
 single = np.zeros_like(vol)
 single[1, 1, 1] = 1
 check(run(const, single), {"COARSENESS": 0.0, "CONTRAST": 0.0, "BUSYNESS": 0.0, "COMPLEXITY": 0.0,

@@ -71,10 +71,16 @@ here is the same volume. Its goldens are pinned at NGTDM_RADIUS=1 and 2, in that
 NGTDM_3D_NONBOX_PYRADIOMICS and NGTDM_3D_NONBOX_R2_PYRADIOMICS, and each is cross-checked against
 reference_ngtdm() at the same radius before it is compared with the pins.
 
+Recipe `ngtdm3d.pyradiomics_edges` (`ngtdm_3d_pyradiomics_edges_ref_vals`): the volumes of
+bench_ngtdm3d_edge_rois that have no voxel without a neighbour, read out of tests/test_3d_ngtdm_common.h
+by ngtdm_edge_rois.py, at their own levels and raised by 9. PyRadiomics numbers its bins from 1 at the
+ROI's lowest, so the two runs must agree, which is what lets one pin stand for Nyxus at both offsets.
+
 Provenance: tool=pyradiomics 3.0.1 (SimpleITK 2.3.1, Python 3.8); env=nyxus_oracle (conda, needs
 Python <= 3.9); generator=tests/vetting/oracles/gen_ngtdm3d_pyradiomics.py. Run offline; CI never
 invokes it.
 """
+import importlib.util
 import os
 import re
 import sys
@@ -429,7 +435,7 @@ def load_phantom():
     arr = sitk.GetArrayFromImage(img)
     lab = sitk.GetArrayFromImage(msk)
     # binWidth=1 over a phantom whose minimum is 0: level = value + 1, which is also what Nyxus'
-    # zero-min correction produces
+    # numbering from 1 at the ROI's lowest produces
     return img, msk, arr.astype(int) + 1, (lab == LABEL)
 
 
@@ -587,6 +593,70 @@ def distances_semantics_check(img, msk, levels, roi):
     return bad
 
 
+EDGES_TABLE = "ngtdm_3d_pyradiomics_edges_ref_vals"
+EDGE_ROIS = ("shape", "constant", "equal_weighted_levels")
+EDGE_ABSTOL = 1e-12     # several values are exactly 0 or 10^6, so the band is absolute (floored at 1)
+
+
+def edges_run():
+    """Recipe ngtdm3d.pyradiomics_edges: every volume of bench_ngtdm3d_edge_rois that has no voxel
+    without a neighbour, at its own levels and raised by 9, through RadiomicsNGTDM at binWidth=1 and
+    distances=[1]. PyRadiomics numbers its bins from 1 at the ROI's lowest, so the two runs must
+    agree; the first is pinned. -> ({"<feature>__<roi>": value}, failure count)."""
+    spec = importlib.util.spec_from_file_location(
+        "ngtdm_edge_rois", os.path.join(os.path.dirname(os.path.abspath(__file__)), "ngtdm_edge_rois.py"))
+    edges = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(edges)
+
+    def run(image, mask):
+        f = ngtdm.RadiomicsNGTDM(sitk.GetImageFromArray(image.astype(numpy.float64)),
+                                 sitk.GetImageFromArray(mask.astype(numpy.uint32)), label=1,
+                                 binWidth=BINWIDTH, resampledPixelSpacing=None, force2D=False,
+                                 distances=radius_distances(1))
+        f.enableAllFeatures()
+        res = f.execute()
+        return {nyx: float(res[PYRAD[nyx]]) for nyx in PYRAD}
+
+    got, bad = {}, 0
+    print("\n# recipe ngtdm3d.pyradiomics_edges (bench_ngtdm3d_edge_rois)")
+    for roi in EDGE_ROIS:
+        image, mask = edges.roi_3d(roi)
+        if isolated_voxels(mask > 0):
+            print("  FAIL %s: holds a voxel with no neighbour, which PyRadiomics keeps and IBSI drops" % roi)
+            bad += 1
+        at0 = run(image, mask)
+        at9 = run(*edges.roi_3d(roi, 9))
+        worst = max(abs(at0[k] - at9[k]) / max(1.0, abs(at0[k])) for k in PYRAD)
+        print("  %s: %d voxels; own levels vs raised by 9: worst %.3g" % (roi, int(mask.sum()), worst))
+        if worst > EDGE_ABSTOL:
+            print("  FAIL %s: raising the levels by 9 moves PyRadiomics' values" % roi)
+            bad += 1
+        for k in PYRAD:
+            got["%s__%s" % (k, roi)] = at0[k]
+    return got, bad
+
+
+def verify_edges(txt_h, got):
+    """Every pin of EDGES_TABLE against this run, and every value of this run against a pin."""
+    m = re.search(re.escape(EDGES_TABLE) + r"\s*\{", txt_h)
+    if not m:
+        print("  FAIL table %s not found" % EDGES_TABLE)
+        return 1
+    body = re.sub(r"//[^\n]*", "", txt_h[m.end():].split("};", 1)[0])
+    pins = {n: float(v) for n, v in re.findall(r'\{\s*"(3NGTDM_\w+)"\s*,\s*([-0-9.eE+]+)\s*\}', body)}
+    bad = 0
+    print("\n# verifying the %d pins of %s against this run" % (len(pins), EDGES_TABLE))
+    for name in sorted(set(pins) | set(got)):
+        if name not in got or name not in pins:
+            print("  FAIL %s: %s" % (name, "pinned but not produced" if name in pins else "produced but not pinned"))
+            bad += 1
+            continue
+        d = abs(pins[name] - got[name]) / max(1.0, abs(pins[name]))
+        print("  %s %s: pin=%r pyradiomics=%r" % ("OK  " if d <= EDGE_ABSTOL else "FAIL", name, pins[name], got[name]))
+        bad += d > EDGE_ABSTOL
+    return bad
+
+
 def main():
     if "--write-ball" in sys.argv[1:]:
         write_ball_phantom()
@@ -710,6 +780,13 @@ def main():
     bad += cross_table_checks(txt_h)
     bad += range_checks(txt_h)
     bad += distances_semantics_check(img, msk, levels, roi)
+
+    edge_feats, b = edges_run()
+    bad += b
+    print("\n# paste-ready goldens: %s" % EDGES_TABLE)
+    for name in sorted(edge_feats):
+        print('\t{"%s", %r},' % (name, edge_feats[name]))
+    bad += verify_edges(txt_h, edge_feats)
 
     print("\nALL CHECKS PASSED" if not bad else "\n%d MISMATCH(ES)" % bad)
     return 1 if bad else 0

@@ -12,6 +12,7 @@
 // the case the include-hygiene rule says to keep rather than strip. The three files that include
 // this one repeat none of it.
 #include <gtest/gtest.h>
+#include <algorithm>                          // std::min, std::max in make_ngtdm_3d_edge_roi
 #include <string>                             // the helpers' parameters and return types
 #include <tuple>                              // get_3d_compat_ngtdm_phantom's return type
 #include <vector>
@@ -22,8 +23,8 @@
 
 // The 4x4x3 NGTDM compatibility phantom: one populated slice of 16 voxels between two all-zero
 // slices, every voxel labelled 57. Its intensities are the discrete levels 0..5, and binWidth=1
-// discretisation maps those to 1..6 -- the same levels Nyxus' zero-min correction produces, which is
-// what makes a PyRadiomics run and a Nyxus run directly comparable on it.
+// discretisation maps those to 1..6 -- the same levels Nyxus' numbering from 1 at the ROI's lowest
+// produces, which is what makes a PyRadiomics run and a Nyxus run directly comparable on it.
 //
 // The mask has no background voxel at all, which PyRadiomics' own loader rejects; the generator
 // reaches RadiomicsNGTDM directly for that reason
@@ -52,7 +53,8 @@ static std::tuple<std::string, std::string, int> get_3d_compat_ngtdm_phantom()
 // background, and 18 of the ROI's own voxels are at intensity 0, the value the cube gives background.
 // It is the fixture the phantom above cannot be: a neighbourhood that reached past the ROI into its
 // bounding box, or that told ROI from background by value, moves every number this one produces.
-// Intensities are 0..5 as above, so binWidth=1 and Nyxus' zero-min correction again agree on 1..6.
+// Intensities are 0..5 as above, so binWidth=1 and Nyxus' numbering from 1 at the ROI's lowest
+// again agree on 1..6.
 //
 // Label 58 is two voxels at opposite corners of the volume, (0,0,0) at 0 and (8,8,8) at 2. Neither
 // is within any neighbourhood of the other, so no voxel of that ROI has a neighbour.
@@ -180,6 +182,143 @@ static void extract_3d_ngtdm (
 
 	if (matrix)
 		*matrix = { f.get_levels(), f.get_N(), f.get_P(), f.get_S(), f.get_Nvp(), f.get_Ngp() };
+}
+
+// bench_ngtdm3d_edge_rois: small volumes that reach the edges of the NGTDM definitions, built in
+// memory rather than read from a file. Each is a list of planes, z = 0 first; each plane is rows of
+// characters, '.' outside the ROI and a digit the voxel's intensity. None fills its bounding box and
+// none is symmetric. tests/vetting/oracles/ngtdm_edge_rois.py parses these arrays out of this file,
+// so the oracle generators and the tests read the same voxels.
+//
+// shape: three planes, levels 1..4, every voxel with a ROI neighbour.
+static const std::vector<std::vector<std::string>> ngtdm_3d_edge_roi_shape =
+{
+	{ "1223",
+	  "3141",
+	  "22.." },
+	{ "4313",
+	  ".432",
+	  "13.." },
+	{ "213.",
+	  "42..",
+	  "...." }
+};
+
+// constant: two planes of one intensity. Every s_i is 0 and N_g,p is 1.
+static const std::vector<std::vector<std::string>> ngtdm_3d_edge_roi_constant =
+{
+	{ "555",
+	  "5.." },
+	{ "55.",
+	  "..." }
+};
+
+// single_active_level: a 2x2 block of level 1 and a voxel of level 2 with no ROI neighbour, so N_g,p
+// is 1 although the ROI has two levels.
+static const std::vector<std::vector<std::string>> ngtdm_3d_edge_roi_single_active_level =
+{
+	{ "11..2",
+	  "11..." }
+};
+
+// equal_weighted_levels: four voxels of level 1 and two of level 2, all with a ROI neighbour, so
+// 1 * p_1 = 2 * p_2 and the denominator of busyness is 0 while N_g,p is 2.
+static const std::vector<std::vector<std::string>> ngtdm_3d_edge_roi_equal_weighted_levels =
+{
+	{ "1112",
+	  "1..2" }
+};
+
+// The ROI an edge volume describes, every intensity raised by 'offset', as the 3D workflow would hand
+// it to the feature: the voxel cloud, the bounding box, the intensity range, the dense cube, and the
+// disk-backed cloud osized_calculate() streams. 'tag' names the disk-backed cloud's file.
+static void make_ngtdm_3d_edge_roi (LR& r, const std::vector<std::vector<std::string>>& planes, unsigned int offset, const std::string& tag)
+{
+	bool first = true;
+	for (size_t z = 0; z < planes.size(); z++)
+		for (size_t y = 0; y < planes[z].size(); y++)
+			for (size_t x = 0; x < planes[z][y].size(); x++)
+			{
+				if (planes[z][y][x] == '.')
+					continue;
+				const PixIntens v = (PixIntens) (planes[z][y][x] - '0') + offset;
+				r.raw_pixels_3D.push_back (Pixel3 (x, y, z, v));
+				if (first)
+				{
+					r.aabb.init_x ((StatsInt) x); r.aabb.init_y ((StatsInt) y); r.aabb.init_z ((StatsInt) z);
+					r.aux_min = r.aux_max = v;
+					first = false;
+				}
+				else
+				{
+					r.aabb.update_x ((StatsInt) x); r.aabb.update_y ((StatsInt) y); r.aabb.update_z ((StatsInt) z);
+					r.aux_min = (std::min) (r.aux_min, v);
+					r.aux_max = (std::max) (r.aux_max, v);
+				}
+			}
+	r.aux_area = (unsigned int) r.raw_pixels_3D.size();
+	r.aux_image_cube.calculate_from_pixelcloud (r.raw_pixels_3D, r.aabb);
+
+	r.raw_voxels_NT.init (r.label, tag);
+	for (StatsInt z = r.aabb.get_zmin(); z <= r.aabb.get_zmax(); z++)
+	{
+		r.raw_voxels_NT.begin_slab ((size_t) z);
+		for (const auto& p : r.raw_pixels_3D)
+			if (p.z == z)
+				r.raw_voxels_NT.add_voxel (p);
+	}
+}
+
+// The five 3D NGTDM values of an edge volume under 's', in RAM (calculate) or streamed from the
+// disk-backed cloud (osized_calculate), indexed by Feature3D.
+static std::vector<std::vector<double>> ngtdm_3d_edge_roi_values (const std::vector<std::vector<std::string>>& planes,
+	unsigned int offset, const Fsettings& s, bool out_of_core)
+{
+	LR r (1);
+	make_ngtdm_3d_edge_roi (r, planes, offset, "ngtdm3d_edge_roi");
+	r.initialize_fvals();
+	D3_NGTDM_feature f;
+	if (out_of_core)
+	{
+		ImageLoader dummy;	// osized_calculate reads the cloud, not the loader
+		f.osized_calculate (r, s, dummy);
+	}
+	else
+		f.calculate (r, s);
+	f.save_value (r.fvals);
+	r.raw_voxels_NT.clear();
+	return r.fvals;
+}
+
+// The settings and paths the edge volumes are asserted under: no binning and IBSI mode, at the ROI's
+// own intensities and raised by 9, in RAM and out of core. IBSI and PyRadiomics number the grey
+// levels from 1 at the ROI's lowest, so one reference value holds for all eight. The soft-NaN value
+// is a sentinel no NGTDM feature takes, so a feature IBSI defines as 0 cannot pass by coming out
+// undefined.
+struct Ngtdm3dEdgeConfig
+{
+	std::string name;
+	Fsettings s;
+	unsigned int offset;
+	bool out_of_core;
+};
+
+static std::vector<Ngtdm3dEdgeConfig> ngtdm_3d_edge_configs()
+{
+	Fsettings raw = make_ngtdm3d_settings (100/*greydepth*/, 0/*no ngtdm binning*/, 1/*radius*/);
+	raw[(int)NyxSetting::SOFTNAN].rval = -12345.0;
+	Fsettings ibsi = raw;
+	ibsi[(int)NyxSetting::IBSI].bval = true;
+
+	std::vector<Ngtdm3dEdgeConfig> out;
+	for (bool ooc : { false, true })
+		for (unsigned int offset : { 0u, 9u })
+		{
+			const std::string where = std::string (ooc ? "ooc" : "ram") + (offset ? "+9" : "");
+			out.push_back ({ "greydepth0 " + where, raw, offset, ooc });
+			out.push_back ({ "ibsi " + where, ibsi, offset, ooc });
+		}
+	return out;
 }
 
 // Resolves a 3D feature name to its code and checks it is the one the caller expects, so a renamed

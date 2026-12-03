@@ -176,8 +176,8 @@ output ignore it. In Python, group the DataFrame instead, as the example above d
 .. note::
 
    The mean includes ROIs whose feature could not be computed, at their ``--noval`` value. With
-   ``--noval=-999``, 11 of 73 ROIs of an image had no valid ``NGTDM_COARSENESS``, and the
-   aggregated row reported -150.5 for it. Values that are still NaN or infinite at output time
+   ``--noval=-999``, 11 of 73 ROIs of an image had no valid ``GLSZM_SAE``, and the aggregated
+   row reported -149.8 for it. Values that are still NaN or infinite at output time
    are not averaged this way: see the ``--aggr`` entry in the :ref:`cli-reference`.
 
 
@@ -191,7 +191,7 @@ Parquet files. The tables therefore contain no NaN.
 
 .. code-block:: console
 
-   $ nyxus --features="*ALL_NGTDM*" --noval=-999 --intDir=/data/int --segDir=/data/seg \
+   $ nyxus --features="*ALL_GLSZM*" --noval=-999 --intDir=/data/int --segDir=/data/seg \
            --outDir=/data/out --outputType=singlecsv
 
 Choose a ``--noval`` that no real value can take, so you can tell such cells from real zeros in

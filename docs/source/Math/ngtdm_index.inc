@@ -13,25 +13,25 @@
    * - :ref:`NGTDM_COARSENESS <feature-ngtdm-coarseness>`
      - Coarseness
      - QCDE
-     - MIRP (abs. 1e-9)
+     - MIRP (abs. 1e-9), PyRadiomics (abs. 1e-9)
      - 0.2006
    * - :ref:`NGTDM_CONTRAST <feature-ngtdm-contrast>`
      - Contrast
      - 65HE
-     - MIRP (abs. 1e-9)
+     - MIRP (abs. 1e-9), PyRadiomics (abs. 1e-9)
      - 0.146
    * - :ref:`NGTDM_BUSYNESS <feature-ngtdm-busyness>`
      - Busyness
      - NQ30
-     - MIRP (abs. 1e-9)
+     - MIRP (abs. 1e-9), PyRadiomics (abs. 1e-9)
      - 0.636
    * - :ref:`NGTDM_COMPLEXITY <feature-ngtdm-complexity>`
      - Complexity
      - HDEZ
-     - MIRP (abs. 1e-9)
+     - MIRP (abs. 1e-9), PyRadiomics (abs. 1e-9)
      - 8.251
    * - :ref:`NGTDM_STRENGTH <feature-ngtdm-strength>`
      - Strength
      - 1X9X
-     - MIRP (abs. 1e-9)
+     - MIRP (abs. 1e-9), PyRadiomics (abs. 1e-9)
      - 1.373
