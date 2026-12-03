@@ -108,7 +108,7 @@ Feeds `ngtdm_3d_mirp_mixed_ref_vals` and `ngtdm_3d_mirp_mixed_matrix_ref_vals` i
 `tests/python/test_3d_ngtdm_mirp.py` (the out-of-core ellipsoid plus a lone corner voxel at level 12).
 It prints them paste-ready and re-verifies every pin. MIRP runs at `by_slice=False`, distance 1,
 `fixed_bin_number` with `max − min + 1` bins, which maps the ROI's integer levels to the same
-`x − min + 1` Nyxus' zero-min correction gives; the generator asserts that identity per ROI, runs
+`x − min + 1` Nyxus' numbering from 1 at the ROI's lowest gives; the generator asserts that identity per ROI, runs
 MIRP a second time with no discretisation on the lifted levels, and checks both against a numpy
 NGTDM. The matrix table is the numpy one, in Nyxus' layout (the lone voxel's level as an empty row),
 and the five MIRP values are recomputed from it. It also checks that MIRP reports NaN on label 58.

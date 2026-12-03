@@ -22,10 +22,11 @@ kind NGLDM has.
 | ibsi | binning | levels | verdict | recipe / oracle |
 |---|---|---|---|---|
 | True | none (identity on an already-discrete fixture) | phantom's own 1..6 | VALID, all 5 features | `ngtdm.ibsi_phantom_2d` — mirp + ibsi, at SPEC §7's exact tier |
+| True, and False with `GREYDEPTH = 0` | none; levels numbered from 1 at the ROI's lowest | each edge ROI's own, and raised by 9 | VALID, all 5 features | `ngtdm.mirp_edges` (mirp) and `ngtdm.pyradiomics_edges` (PyRadiomics, `binWidth=1`) on `bench_ngtdm2d_edge_rois`, at SPEC §7's exact tier |
 | False | MATLAB (`GREYDEPTH > 0` or `n_levels > 0`) | 100 | VALID-prod-only, all 5 | no oracle reproduces it → `test_2d_ngtdm_regression.h` |
 | False | MATLAB | 128, from `GREYDEPTH` with the static left at its default 0 | NOT PINNED | reachable and different — see below |
 | False | radiomics (`GREYDEPTH < 0`) | any | NOT MEASURED | see below |
-| any | any | ROI binning down to fewer than 2 levels | INVALID | degenerate — `calculate()` returns NaN before building a matrix (`ngtdm.cpp:70-78`), guarded in code rather than by an oracle |
+| any | any | no pixel with a ROI neighbour | INVALID | degenerate — the matrix is empty and `calculate()` reports all five as the soft-NaN value (MIRP: NaN); held by `test_2d_ngtdm_empty_matrix_mechanics`. A ROI of one grey level is not degenerate: it gets IBSI's values, coarseness 10^6 and the other four 0, in every binning mode (`ngtdm.mirp_edges`, `ngtdm.pyradiomics_edges`, `test_2d_ngtdm_single_level_every_binning_mechanics`) |
 
 ## Why the IBSI point is one row and not one per level count
 
@@ -66,6 +67,19 @@ slices that cancel, and reaches a defect confined to one slice quartered. Both q
 5 means and 20 per-slice values, and the mean is averaged from the per-slice vector the same test just
 asserted rather than from a second featurisation of the same four slices.
 
+## The edge ROIs: no binning, in IBSI mode and out of it
+
+`bench_ngtdm2d_edge_rois` holds small ROIs that do not fill their bounding boxes, each reaching one edge
+of the IBSI definitions: a pixel whose level no other pixel carries and which has no neighbour (that
+level's row is empty and is not one of the `N_g,p`), a constant ROI, a ROI in which only one level has
+`p_i > 0`, and one in which every `g_i p_i` is equal, so that busyness divides by 0 with `N_g,p = 2`.
+With no binning, in IBSI mode or at `GREYDEPTH = 0`, the levels are numbered from 1 at the ROI's
+lowest, as mirp's fixed bin number and PyRadiomics' `binWidth=1` number them, so the assertions run
+each ROI at its own intensities and raised by 9 against one pin. mirp is run on all four at
+`base_discretisation_method="none"` (pinned) and, raised by 9, at `fixed_bin_number` with one bin per
+level; the generator requires the two to agree. PyRadiomics, which keeps a pixel with no neighbour, runs
+on the three without one. Worst absolute residual 2.2e-16 against either tool.
+
 ## Why the `ibsi=false` point is prod-only rather than a second oracle cell
 
 Default mode is a genuinely different quantity, not a rescaling: the intensities are re-binned to a
@@ -90,9 +104,9 @@ can leak one cell's grey count into another's.
 ## Not measured
 
 The radiomics-binning variant of the production path (`GREYDEPTH < 0`, or a negative static) is
-reachable and is a third level assignment. **No 2D NGTDM assertion in the tree runs on it** — every
-test goes through `make_ngtdm2d_settings`, which passes `GREYDEPTH=128`, and the only static value
-any of them sets is 100 — and this family's vetting did not measure it.
+reachable and is a third level assignment. The only 2D NGTDM assertion that runs on it is
+`test_2d_ngtdm_single_level_every_binning_mechanics`, on a ROI of one grey level, where no binning can
+change the values; this family's vetting did not measure it on a ROI with more levels.
 
 ## No GPU axis
 

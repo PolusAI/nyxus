@@ -30,12 +30,15 @@ NOTE = {
 # PyRadiomics configurations -- two radii on one phantom, and the first radius on a phantom that does
 # not fill its bounding box -- so feature, kind and oracle are identical between them and only the
 # function name says which one a row records. The fourth oracle recipe is MIRP's, on a ROI that holds
-# a voxel with no neighbour, where PyRadiomics does not follow IBSI.
+# a voxel with no neighbour, where PyRadiomics does not follow IBSI. The last two hold the edge volumes
+# (bench_ngtdm3d_edge_rois) to MIRP and to PyRadiomics.
 RECIPE_READER = {
     "ngtdm3d.pyradiomics_binwidth1": re.compile(r"^test_3d_ngtdm_[a-z0-9]+_pyradiomics$"),
     "ngtdm3d.pyradiomics_binwidth1_r2": re.compile(r"^test_3d_ngtdm_[a-z0-9]+_r2_pyradiomics$"),
     "ngtdm3d.pyradiomics_binwidth1_ball": re.compile(r"^test_3d_ngtdm_[a-z0-9]+_ball_pyradiomics$"),
     "ngtdm3d.mirp_fbn_mixed": re.compile(r"^test_3d_ngtdm_[a-z0-9]+_mixed_mirp$"),
+    "ngtdm3d.mirp_edges": re.compile(r"^test_3d_ngtdm_[a-z0-9]+_edges_mirp$"),
+    "ngtdm3d.pyradiomics_edges": re.compile(r"^test_3d_ngtdm_[a-z0-9]+_edges_pyradiomics$"),
     "ngtdm3d.regression_ut_phantom": re.compile(r"^test_3d_ngtdm_[a-z0-9]+_regression$"),
 }
 

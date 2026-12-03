@@ -53,24 +53,37 @@ binned = np.minimum(64 * img // 5 + 1, 64).astype(np.uint32)
 check(Nyxus(["*ALL_NGTDM*"], ibsi=True).featurize(binned * holes, holes),
       {"COARSENESS": 0.01685, "CONTRAST": 277.7}, "masked binned")
 
-# The worked example with one more ROI pixel, of intensity 7, that has no ROI neighbour
+example = {name: features[f"NGTDM_{name}"][0]
+           for name in ("COARSENESS", "CONTRAST", "BUSYNESS", "COMPLEXITY", "STRENGTH")}
+
+# The worked example with one more ROI pixel, of intensity 7, that has no ROI neighbour: its level
+# has p_i = 0, so it is not one of the N_g,p levels and no feature changes
 wide = np.zeros((5, 7), dtype=np.uint32)
 wide[:, :5] = img
 wide[2, 6] = 7
 lone = Nyxus(["*ALL_NGTDM*"], ibsi=True).featurize(wide, (wide > 0).astype(np.uint32))
-check(lone, {"CONTRAST": 0.09734, "COARSENESS": 0.2006, "STRENGTH": 1.373,
-             "BUSYNESS": features["NGTDM_BUSYNESS"][0], "COMPLEXITY": features["NGTDM_COMPLEXITY"][0]},
-      "isolated pixel")
+check(lone, example, "isolated pixel")
+
+# Every intensity raised by 9: the grey levels are numbered from 1 at the ROI's lowest, so no
+# feature changes, in IBSI mode and with no binning
+for kw in ({"ibsi": True}, {"coarse_gray_depth": 0}):
+    check(Nyxus(["*ALL_NGTDM*"], **kw).featurize(img + 9, mask), example, f"shifted {kw}")
 
 # A block of 1s plus an isolated 2: no grey-tone difference anywhere, and only one level with p_i > 0
 block = np.array([[1, 1, 0, 0], [1, 1, 0, 0], [0, 0, 0, 2]], dtype=np.uint32)
 flat = Nyxus(["*ALL_NGTDM*"], ibsi=True).featurize(block, (block > 0).astype(np.uint32))
-check(flat, {"COARSENESS": 0.0, "CONTRAST": 0.0, "BUSYNESS": 0.0, "COMPLEXITY": 0.0,
+check(flat, {"COARSENESS": 1e6, "CONTRAST": 0.0, "BUSYNESS": 0.0, "COMPLEXITY": 0.0,
              "STRENGTH": 0.0}, "zero differences")
 
-# A constant ROI
+# A constant ROI, in IBSI mode and with the default binning
 const = np.full((4, 4), 7, dtype=np.uint32)
 for ibsi in (True, False):
     check(Nyxus(["*ALL_NGTDM*"], ibsi=ibsi).featurize(const, np.ones_like(const)),
-          {"COARSENESS": 0.0, "CONTRAST": 0.0, "BUSYNESS": 0.0, "COMPLEXITY": 0.0, "STRENGTH": 0.0},
+          {"COARSENESS": 1e6, "CONTRAST": 0.0, "BUSYNESS": 0.0, "COMPLEXITY": 0.0, "STRENGTH": 0.0},
           f"constant (ibsi={ibsi})")
+
+# Four pixels of level 1 and two of level 2 in a row: 1 x 4/6 = 2 x 2/6, so the denominator of
+# busyness is 0 with two levels
+pair = np.array([[1, 1, 1, 1, 2, 2]], dtype=np.uint32)
+check(Nyxus(["*ALL_NGTDM*"], ibsi=True).featurize(pair, np.ones_like(pair)), {"BUSYNESS": 0.0},
+      "equal i p_i")

@@ -4,6 +4,7 @@
 #include <sstream>
 #include <unordered_set>
 #include "ngtdm.h"
+#include "ngtdm_formulas.h"
 #include "image_matrix_nontriv.h"
 #include "../environment.h"
 
@@ -53,9 +54,42 @@ void NGTDMFeature::calculate (LR& r, const Fsettings& s)
 	std::unordered_set<PixIntens> U (D.begin(), D.end());
 	U.erase(0);	// discard intensity '0'
 
+	// no ROI pixel with a non-zero grey level: nothing to build a matrix from
+	if (U.empty())
+	{
+		_coarseness =
+		_contrast =
+		_busyness =
+		_complexity =
+		_strength = STNGS_NAN(s);
+		return;
+	}
+
+	// With no binning the grey levels are the intensities. IBSI and PyRadiomics number grey levels
+	// from 1 at the ROI's lowest, and busyness reads the level values themselves, so the ROI's levels
+	// are renumbered to start at 1. Pixel 0 stays the background, so an intensity offset changes no
+	// feature of a ROI that holds no pixel of intensity 0.
 	if (ibsi_grey_binning(greyInfo))
 	{
-		// intensities 0-max
+		const PixIntens shift = *std::min_element (U.begin(), U.end()) - 1;
+		if (shift)
+		{
+			for (auto& x : D)
+				if (x)
+					x -= shift;
+			std::unordered_set<PixIntens> renumbered;
+			for (auto x : U)
+				renumbered.insert (x - shift);
+			U.swap (renumbered);
+		}
+	}
+
+	if (ibsi_grey_binning(greyInfo))
+	{
+		// levels 0..max, so that the matrix row of level k is k itself ('row = inten' below). The ROI's
+		// levels start at 1, so row 0 stays empty and adds nothing to any feature; the 3D family builds
+		// 1..max and looks rows up instead. Starting this list at 1 needs that lookup (or row = inten - 1)
+		// too, or the largest level lands past the end of N, S and P.
 		auto max_I = *std::max_element(U.begin(), U.end());
 		for (PixIntens i = 0; i <= max_I; i++)
 			I.push_back (i);
@@ -66,17 +100,6 @@ void NGTDMFeature::calculate (LR& r, const Fsettings& s)
 
 	std::sort(I.begin(), I.end());
 
-	// is binned data informative?
-	if (I.size() < 2)
-	{
-		_coarseness =
-		_contrast =
-		_busyness =
-		_complexity =
-		_strength = STNGS_NAN(s);
-		return;
-	}
-	 
 	// Gather zones
 	using AveNeighborhoodInte = std::pair<PixIntens, double>;	// Pairs of (intensity, average intensity of all 8 neighbors)
 	std::vector<AveNeighborhoodInte> Z;	// list of intensity clusters (zones)
@@ -148,7 +171,17 @@ void NGTDMFeature::calculate (LR& r, const Fsettings& s)
 	// Fill the matrix
 	// --dimensions
 	Ng = (int) I.size();	//---pre 2024---> Ng = STNGS_IBSI(s) ? *std::max_element(std::begin(im.ReadablePixels()), std::end(im.ReadablePixels())) : (int) U.size();
-	Ngp = (int) U.size();
+
+	// no ROI pixel has a ROI neighbour: the matrix is empty and every feature undefined
+	if (Z.empty())
+	{
+		_coarseness =
+		_contrast =
+		_busyness =
+		_complexity =
+		_strength = STNGS_NAN(s);
+		return;
+	}
 
 	// --allocate the matrix
 	P.resize(Ng + 1, 0);
@@ -191,6 +224,10 @@ void NGTDMFeature::calculate (LR& r, const Fsettings& s)
 	for (int i = 0; i < N.size(); i++)
 		P[i] = (double)N[i] / Nvc;
 
+	// Ngp: the grey levels with p_i > 0. A level carried only by pixels with no neighbour has an
+	// empty row and is not counted.
+	Ngp = NgtdmFormulas::count_nonempty_rows (N);
+
 	// Calculate features
 	_coarseness = calc_Coarseness();
 	_contrast = calc_Contrast();
@@ -224,126 +261,31 @@ void NGTDMFeature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&)
 	calculate (r, s);
 }
 
-// Coarseness
+// The five features, shared with the 3D family (ngtdm_formulas.h). P and S carry one row past Ng,
+// always empty, which the formulas read as a level with p = 0.
 double NGTDMFeature::calc_Coarseness()
 {
-	// Calculate the feature
-	double sum = 0.0;
-	for (int i = 1; i <= Ng; i++)
-		sum += P[i-1] * S[i-1];
-	double retval = 1.0 / sum;
-	return retval;
+	return NgtdmFormulas::coarseness (P, S);
 }
 
-// Contrast
 double NGTDMFeature::calc_Contrast()
 {
-	// Calculate the feature
-	// --term 1
-	double sum = 0.0;
-	for (int i = 1; i <= Ng; i++)
-	{
-		double ival = (double) I [i-1];
-		for (int j = 1; j <= Ng; j++)
-		{
-			double jval = (double) I [j-1];
-			double tmp = P[i-1] * P[j-1] * (ival - jval) * (ival - jval);
-			sum += tmp;
-		}
-	}
-	int Ngp_p2 = Ngp > 1 ? Ngp * (Ngp - 1) : Ngp;
-	double term1 = sum / double(Ngp_p2);
-
-	// --term 2
-	sum = 0.0;
-	for (int i = 1; i <= Ng; i++)
-		sum += S[i-1];
-	double term2 = sum / Nvc;
-
-	double retval = term1 * term2;
-	return retval;
+	return NgtdmFormulas::contrast (I, P, S, Ngp, Nvc);
 }
 
-// Busyness
 double NGTDMFeature::calc_Busyness()
 {
-	// Trivial case?
-	if (Ngp == 1)
-		return 0.0;
-
-	// Calculate the feature
-	double sum1 = 0.0;
-	for (int i = 1; i <= Ng; i++)
-		sum1 += P[i-1] * S[i-1];
-
-	double sum2 = 0.0;
-	for (int i = 1; i <= Ng; i++)
-	{
-		double ival = (double) I [i-1];
-		for (int j = 1; j <= Ng; j++)
-		{
-			double jval = (double) I [j-1];
-			if (P[i-1] != 0 && P[j-1] != 0) 
-			{
-				double tmp = P[i-1] * ival - P[j-1] * jval;
-				sum2 += std::abs (tmp);
-			}
-		}
-	}
-	
-	if (sum2 == 0) 
-		return 0;
-
-	double retval = sum1 / sum2;
-	return retval;
+	return NgtdmFormulas::busyness (I, N, P, S, Ngp);
 }
 
-// Complexity
 double NGTDMFeature::calc_Complexity()
 {
-	// Calculate the feature
-	double sum = 0.0;
-	for (int i = 1; i <= Ng; i++)
-	{
-		double ival = (double) I [i-1];
-		for (int j = 1; j <= Ng; j++)
-		{
-			double jval = (double) I [j-1];
-			if (P[i-1] != 0 && P[j-1] != 0) 
-			{
-				sum += std::abs(ival-jval) * (P[i-1]*S[i-1] + P[j-1]*S[j-1]) / (P[i-1] + P[j-1]) ;
-			}
-		}
-	}
-
-	double retval = sum / double(Nvp);
-	return retval;
+	return NgtdmFormulas::complexity (I, P, S, double(Nvp));
 }
 
-// Strength
 double NGTDMFeature::calc_Strength()
 {
-	// Calculate the feature
-	double sum1 = 0.0;
-	for (int i = 1; i <= Ng; i++)
-	{
-		double ival = (double) I[i-1];
-		for (int j = 1; j <= Ng; j++)
-		{
-			double jval = (double) I[j-1];
-			if (P[i-1] != 0 && P[j-1] != 0) 
-			{
-				sum1 += (P[i-1] + P[j-1]) * (ival - jval) * (ival - jval);
-			}
-		}
-	}
-
-	double sum2 = 0.0;
-	for (int i = 1; i <= Ng; i++)
-		sum2 += S[i-1];
-
-	double retval = sum1 / sum2;
-	return retval;
+	return NgtdmFormulas::strength (I, P, S);
 }
 
 void NGTDMFeature::extract (LR& r, const Fsettings& s)
