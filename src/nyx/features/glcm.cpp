@@ -281,7 +281,8 @@ void GLCMFeature::Extract_Texture_Features2 (const Fsettings& s, int angle, cons
 
 void GLCMFeature::allocate_cooc (SimpleMatrix<double>& GLCM, size_t n_levels)
 {
-	// SimpleMatrix addresses a cell as W*y+x in an int, which bounds the side of a square matrix
+	// The documented limit on the levels of every binning: the largest square matrix within INT_MAX
+	// cells, 17 GB of doubles
 	const size_t max_levels = 46340;
 	if (n_levels > max_levels)
 		throw std::length_error ("a co-occurrence matrix of " + std::to_string(n_levels) + " grey levels exceeds the limit of " + std::to_string(max_levels));

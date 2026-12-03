@@ -328,10 +328,10 @@ void D3_GLCM_feature::calculateCoocMatAtAngle(
 
 			GLCM.allocate(n_ibsi_levels, n_ibsi_levels);
 		}
-	if (GLCM.capacity() < GLCM.width() * GLCM.height())
+	if (GLCM.capacity() < matrix_cells(GLCM.width(), GLCM.height()))
 	{
 		std::cerr << "Error: cannot allocate a " << GLCM.width() << "x" << GLCM.height() << " matrix \n";
-		throw std::runtime_error("Allocation error in GLCMFeature::calculateCoocMatAtAngle(): requested " + std::to_string(GLCM.width() * GLCM.height()) + " but received " + std::to_string(GLCM.capacity()));
+		throw std::runtime_error("Allocation error in GLCMFeature::calculateCoocMatAtAngle(): requested " + std::to_string(matrix_cells(GLCM.width(), GLCM.height())) + " but received " + std::to_string(GLCM.capacity()));
 	}
 
 	std::fill(GLCM.begin(), GLCM.end(), 0.0);
