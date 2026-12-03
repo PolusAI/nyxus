@@ -14,8 +14,8 @@ two volume rows a reference that can actually be re-run from this tree.
 | MIRP config | `by_slice=False`, `base_feature_families="morphology"`, `base_discretisation_method="none"`, native 1×1×1 spacing |
 | Nyxus config | `D3_SurfaceFeature`, `IBSI=true`, `GREYDEPTH=128`, `PIXELSIZEUM=100` (what `test_3d_morphology_common.h` sets) |
 | Generator | `tests/vetting/oracles/gen_morphology3d_mirp.py` |
-| Test | `test_3d_morphology_mirp.h`, with `test_3d_morphology_analytic.h` as a second, tool-independent oracle for `3AREA`, the two mesh volumes and the five area ratios |
-| Tolerance | axes `rel=1e-9`; `3AREA`, `3MESH_VOLUME`, `3VOLUME_CONVEXHULL` and the five ratios `rel=1e-6` on measured residuals of 2.7e-08 to 2.4e-07; `3VOXEL_VOLUME` 0.1% band on a measured 2.338e-04% residual |
+| Test | `test_3d_morphology_mirp.h`, with `test_3d_morphology_analytic.h` as a second, tool-independent oracle for `3AREA`, the two mesh volumes, the five area ratios, `3VOXEL_VOLUME`, and the axis lengths, `3ELONGATION` and `3FLATNESS` of whole-volume boxes |
+| Tolerance | axes `rel=1e-9`; `3AREA`, `3MESH_VOLUME`, `3VOLUME_CONVEXHULL` and the five ratios `rel=1e-6` on measured residuals of 2.7e-08 to 2.4e-07; `3VOXEL_VOLUME` exact (both count 274432 voxels) |
 
 Morphology is computed from the mask geometry, so no grey-level binning applies on either side —
 `GREYDEPTH` is set only because the shared fixture sets it, and MIRP is told `none` explicitly.

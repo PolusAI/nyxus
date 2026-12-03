@@ -32,11 +32,11 @@ regression: 111  invariant: 0  untested: 0
 
 ## Verdicts
 
-1543 of 1543 assertion rows agree with the tree.
+1549 of 1549 assertion rows agree with the tree.
 
 | verdict | rows | meaning |
 |---|---:|---|
-| `agree` | 1543 | the claim and the tree say the same thing |
+| `agree` | 1549 | the claim and the tree say the same thing |
 
 ### How far each verdict reaches
 
@@ -45,7 +45,7 @@ regression: 111  invariant: 0  untested: 0
 
 | scope | rows | what was compared |
 |---|---:|---|
-| `feature` | 760 | `test_name` is empty, so the tree was read for the feature and not for this row's own assertion |
+| `feature` | 766 | `test_name` is empty, so the tree was read for the feature and not for this row's own assertion |
 | `row` | 538 | the case named in `test_name` asserts this feature, at this row's kind; its configuration is unchecked, the family declaring no recipe reader |
 | `row+config` | 245 | the case named in `test_name` asserts this feature at this `config_recipe` |
 
@@ -78,11 +78,11 @@ that alone understates every family that corroborates.
 | 3D | gldzm | . | . | . | . | . | . | 16 | . | . | . | 2 |
 | 3D | glrlm | 14 | . | . | . | . | . | . | . | 32 | . | . |
 | 3D | glszm | 2 | . | . | . | . | . | . | . | 16 | . | . |
-| 3D | morphology | 8 | . | . | . | . | 2 | 14 | . | 9 | . | . |
+| 3D | morphology | 14 | . | . | . | . | 2 | 14 | . | 9 | . | . |
 | 3D | ngldm | . | . | . | . | . | . | 16 | . | . | . | 3 |
 | 3D | ngtdm | . | . | . | . | . | . | 5 | . | 5 | . | . |
 | IMQ | imq | 1 | 2 | . | . | . | . | . | 2 | . | . | 2 |
-| | **all** | **123** | **10** | **2** | **183** | **20** | **95** | **250** | **3** | **282** | **127** | **111** |
+| | **all** | **129** | **10** | **2** | **183** | **20** | **95** | **250** | **3** | **282** | **127** | **111** |
 
 ## By dimensionality
 

@@ -124,7 +124,7 @@ To take the spacing from the file, set ``use_physical_spacing=True`` (command li
 keeps a factor of 1. A factor other than 1 in any ``anisotropy_*`` or ``--aniso*`` replaces the
 physical spacing on all three axes; the axes not given then use 1. For
 example, a volume with a pixel size of 0.5 x 0.5 x 2 µm gets the factors 1, 1 and 4: a ROI of 500
-voxels then reports a ``3VOXEL_VOLUME`` of about 2000. Shape features are measured in units of
+voxels then reports a ``3VOXEL_VOLUME`` of 2000. Shape features are measured in units of
 the finest axis's voxel, not in physical units. The ``phys_x``, ``phys_y`` and ``phys_z`` columns report the
 file's pixel size whether or not the option is on.
 

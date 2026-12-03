@@ -10,21 +10,25 @@
 #include "test_3d_morphology_common.h"        // gtest, <string>, agrees_gt
 
 // ---------------------------------------------------------------------------------------------------
-// Analytic oracle for 3MESH_VOLUME, 3VOLUME_CONVEXHULL, 3AREA and the five ratios built on 3AREA. The
-// goldens are closed-form geometry rather than another tool's output, so they hold at every precision
-// and on every platform, and they establish the features independently of the MIRP rows next door.
+// Analytic oracle for 3MESH_VOLUME, 3VOLUME_CONVEXHULL, 3AREA and the five ratios built on 3AREA,
+// 3VOXEL_VOLUME, and the principal-axis features of a box in whole-volume mode. The goldens are
+// closed-form geometry rather than another tool's output, so they hold at every precision and on every
+// platform, and they establish the features independently of the MIRP rows next door.
 //
 // Provenance (SPEC 6.4):
 //   tool      = analytic (SPEC 4 token); no external reference is involved
 //   quantity  = IBSI section 3.1 volume (mesh) and area (mesh) -- the volume enclosed by the
 //               marching-cubes surface of the mask at the 0.5 isolevel, which for a binary field puts
 //               every vertex on the midpoint between an in-ROI and an out-of-ROI voxel, and that
-//               surface's area; the volume of the convex hull of the surface's vertices; and IBSI's
-//               volume-area ratios over the two mesh measures
+//               surface's area; the volume of the convex hull of the surface's vertices; IBSI's
+//               volume-area ratios over the two mesh measures; IBSI volume (voxel counting), the voxel
+//               count times a voxel's volume; and the axis lengths, elongation and flatness from the
+//               sample covariance of a box's voxel centres
 //   recipe   = morphology3d.analytic_lattice_solids
 //   fixture   = voxel clouds built in this file; nothing is read from disk
 //
-// Every golden here is exact and pinned at rel=1e-12. The shapes are chosen so the convention is the
+// Every golden here is exact and pinned at rel=1e-12, and 3VOXEL_VOLUME, an integer count times the
+// spacing, at exact equality. The shapes are chosen so the convention is the
 // whole difference between passing and failing: counting voxels returns 1 for the single voxel where
 // the octahedron encloses 1/6, counting exposed faces returns 6 where its area is sqrt 3, and the hull
 // of the voxel centres falls short of the hull of the mesh by half a lattice step on every face.
@@ -391,4 +395,129 @@ void test_3d_morphology_zero_intensity_hull_analytic()
         ASSERT_TRUE (agrees_gt (mesh_volume, want, 1e12)) << which << ": 3MESH_VOLUME actual=" << mesh_volume;
         ASSERT_TRUE (agrees_gt (hull_volume, want, 1e12)) << which << ": 3VOLUME_CONVEXHULL actual=" << hull_volume;
     }
+}
+
+// 3VOXEL_VOLUME is IBSI's volume (voxel counting): the number of voxels times a voxel's volume. A
+// count of unit voxels is an integer, and the product with the spacing is one rounding, so both the
+// general path and the whole-volume branch are held to exact equality. Non-cubic grids keep a spacing
+// applied to the wrong power or left out from passing.
+void test_3d_morphology_voxel_volume_analytic()
+{
+    SCOPED_TRACE("ANALYTIC_ORACLE__3d_morphology_voxel_volume");
+
+    const int boxes[][3] = { {1,1,1}, {1,4,9}, {3,5,2}, {6,4,5}, {5,7,11} };
+    const double grids[][3] = { {1., 1., 1.}, {1.3, 0.8, 2.5} };
+    for (bool single_roi : { false, true })
+        for (const auto& b : boxes)
+            for (const auto& g : grids)
+            {
+                const auto cloud = morphology_3d_box_cloud (b[0], b[1], b[2], 3, 3, 3);
+                std::vector<std::vector<double>> fvals;
+                calculate_3d_morphology_fvals_on_cloud (cloud, single_roi, g[0], g[1], g[2], fvals);
+                if (::testing::Test::HasFatalFailure())
+                    return;
+
+                const double want = double(cloud.size()) * g[0] * g[1] * g[2],
+                    got = fvals[(int)Nyxus::Feature3D::VOXEL_VOLUME][0];
+                ASSERT_EQ (got, want) << b[0] << "x" << b[1] << "x" << b[2] << " at (" << g[0] << ", " << g[1] << ", " << g[2] << ")"
+                    << (single_roi ? " whole-volume" : " general path") << " 3VOXEL_VOLUME";
+            }
+
+    // a ragged, non-convex ROI on the general path: its count is not that of any box
+    std::vector<Pixel3> ell;
+    for (int z = 0; z < 4; z++)
+        for (int y = 0; y < 9; y++)
+            for (int x = 0; x < 9; x++)
+                if ((x < 3 || y < 3) && ! (x == 1 && y == 1))
+                    ell.push_back (Pixel3 (x + 10, y + 10, z + 10, 1000));
+    std::vector<std::vector<double>> fvals;
+    calculate_3d_morphology_fvals_on_cloud (ell, false, 1., 1., 1., fvals);
+    if (::testing::Test::HasFatalFailure())
+        return;
+    ASSERT_EQ (fvals[(int)Nyxus::Feature3D::VOXEL_VOLUME][0], double(ell.size())) << "3VOXEL_VOLUME of the ragged ROI";
+}
+
+// The principal axes of a solid w x h x d box. Its voxel centres are a full lattice, so their
+// covariance is diagonal: along an axis of L voxels of spacing s the squared deviations sum to
+// N s^2 (L^2 - 1) / 12 over the N voxels, and the general path divides by N - 1 (the sample
+// covariance). The axis lengths are 4 sqrt of those variances, largest first, and ELONGATION and
+// FLATNESS the square roots of their ratios to the largest. A 6 x 4 x 5 box of unit voxels has
+// 3MAJOR_AXIS_LEN = 4 sqrt(35/12 * 120/119) = 6.860.
+static void morphology_3d_box_axes (int w, int h, int d, double sx, double sy, double sz, double axes[5])
+{
+    const double n = double(w) * h * d;
+    double var[3] = {
+        sx * sx * n * (double(w) * w - 1.) / 12. / (n - 1.),
+        sy * sy * n * (double(h) * h - 1.) / 12. / (n - 1.),
+        sz * sz * n * (double(d) * d - 1.) / 12. / (n - 1.) };
+    std::sort (std::begin(var), std::end(var), [](double a, double b) { return a > b; });
+    axes[0] = 4. * std::sqrt (var[0]);
+    axes[1] = 4. * std::sqrt (var[1]);
+    axes[2] = 4. * std::sqrt (var[2]);
+    axes[3] = std::sqrt (var[1] / var[0]);
+    axes[4] = std::sqrt (var[2] / var[0]);
+}
+
+// The whole-volume (SINGLEROI) branch reports the principal axes of the box it takes the ROI to be,
+// held to the closed form above and to the general path's values for the same box, box for box and
+// grid for grid. The boxes are unequal on every axis, so a branch that reported zeros, sorted the
+// variances the wrong way or applied a spacing to the wrong axis misses. A box one voxel thick has a
+// zero least axis and zero flatness on both paths. A single voxel has no sample covariance (N - 1 is
+// 0) and no axes: both paths report 0 for all five.
+void test_3d_morphology_box_axes_singleroi_analytic()
+{
+    SCOPED_TRACE("ANALYTIC_ORACLE__3d_morphology_box_axes_singleroi");
+
+    const struct { Nyxus::Feature3D f; const char* name; } axes[] = {
+        { Nyxus::Feature3D::MAJOR_AXIS_LEN, "3MAJOR_AXIS_LEN" },
+        { Nyxus::Feature3D::MINOR_AXIS_LEN, "3MINOR_AXIS_LEN" },
+        { Nyxus::Feature3D::LEAST_AXIS_LEN, "3LEAST_AXIS_LEN" },
+        { Nyxus::Feature3D::ELONGATION, "3ELONGATION" },
+        { Nyxus::Feature3D::FLATNESS, "3FLATNESS" } };
+
+    // the 6 x 4 x 5 box of unit voxels, whose major axis is 4 sqrt(35/12 * 120/119) = 6.860
+    {
+        std::vector<std::vector<double>> whole;
+        calculate_3d_morphology_fvals_on_cloud (morphology_3d_box_cloud (6, 4, 5, 0, 0, 0), true, 1., 1., 1., whole);
+        if (::testing::Test::HasFatalFailure())
+            return;
+        ASSERT_TRUE (agrees_gt (whole[(int)Nyxus::Feature3D::MAJOR_AXIS_LEN][0], 4. * std::sqrt (35. / 12. * 120. / 119.), 1e12))
+            << "whole-volume 3MAJOR_AXIS_LEN of the 6x4x5 box";
+    }
+
+    const int boxes[][3] = { {1,1,1}, {1,4,9}, {2,2,2}, {3,5,2}, {6,4,5}, {5,7,11}, {8,8,8} };
+    const double grids[][3] = { {1., 1., 1.}, {1.3, 0.8, 2.5}, {0.5, 2., 1.} };
+    for (const auto& b : boxes)
+        for (const auto& g : grids)
+        {
+            const auto cloud = morphology_3d_box_cloud (b[0], b[1], b[2], 3, 3, 3);
+            std::vector<std::vector<double>> whole, general;
+            calculate_3d_morphology_fvals_on_cloud (cloud, true, g[0], g[1], g[2], whole);
+            if (::testing::Test::HasFatalFailure())
+                return;
+            calculate_3d_morphology_fvals_on_cloud (cloud, false, g[0], g[1], g[2], general);
+            if (::testing::Test::HasFatalFailure())
+                return;
+
+            double want[5];
+            morphology_3d_box_axes (b[0], b[1], b[2], g[0], g[1], g[2], want);
+            const bool one_voxel = cloud.size() == 1;
+            for (int k = 0; k < 5; k++)
+            {
+                const double w = whole[(int)axes[k].f][0], s = general[(int)axes[k].f][0];
+                const std::string where = std::to_string(b[0]) + "x" + std::to_string(b[1]) + "x" + std::to_string(b[2])
+                    + " at (" + std::to_string(g[0]) + ", " + std::to_string(g[1]) + ", " + std::to_string(g[2]) + ") " + axes[k].name;
+                if (one_voxel)
+                {
+                    ASSERT_EQ (w, 0.) << where << " whole-volume";
+                    ASSERT_EQ (s, 0.) << where << " general path";
+                    continue;
+                }
+                // a zero is a zero on both paths; anything else agrees to rounding
+                const double tol = want[k] == 0. ? 0. : 1e-12 * want[k];
+                ASSERT_NEAR (s, want[k], tol) << where << " general path vs closed form";
+                ASSERT_NEAR (w, want[k], tol) << where << " whole-volume vs closed form";
+                ASSERT_NEAR (w, s, tol) << where << " whole-volume vs general path";
+            }
+        }
 }
