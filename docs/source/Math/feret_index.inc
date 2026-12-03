@@ -13,7 +13,7 @@
    * - :ref:`MIN_FERET_ANGLE <feature-min-feret-angle>`
      - Angle of the smallest Feret diameter
      - —
-     - regression
+     - analytic (exact)
      - 0
    * - :ref:`MAX_FERET_ANGLE <feature-max-feret-angle>`
      - Angle of the largest Feret diameter
@@ -23,28 +23,28 @@
    * - :ref:`STAT_FERET_DIAM_MIN <feature-stat-feret-diam-min>`
      - Feret diameter, minimum
      - —
-     - IMEA (rel. 6e-2)
+     - analytic (rel. 1e-6), IMEA (rel. 6e-2)
      - 11
    * - :ref:`STAT_FERET_DIAM_MAX <feature-stat-feret-diam-max>`
      - Feret diameter, maximum
      - —
-     - IMEA (rel. 6e-2)
+     - analytic (rel. 1e-6), IMEA (rel. 6e-2)
      - 13.57
    * - :ref:`STAT_FERET_DIAM_MEAN <feature-stat-feret-diam-mean>`
      - Feret diameter, mean
      - —
-     - IMEA (rel. 6e-2)
-     - 12.42
+     - analytic (rel. 1e-6), IMEA (rel. 6e-2)
+     - 12.5
    * - :ref:`STAT_FERET_DIAM_MEDIAN <feature-stat-feret-diam-median>`
      - Feret diameter, median
      - —
-     - IMEA (rel. 6e-2)
+     - analytic (rel. 1e-6), IMEA (rel. 6e-2)
      - 12.39
    * - :ref:`STAT_FERET_DIAM_STDDEV <feature-stat-feret-diam-stddev>`
      - Feret diameter, standard deviation
      - —
-     - IMEA (rel. 6e-2)
-     - 0.8183
+     - analytic (rel. 1e-6), IMEA (rel. 6e-2)
+     - 0.7675
    * - :ref:`STAT_FERET_DIAM_MODE <feature-stat-feret-diam-mode>`
      - Feret diameter, mode
      - —

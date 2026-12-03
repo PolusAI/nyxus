@@ -202,35 +202,18 @@ void ImageMatrix::apply_distance_to_contour_weights (const std::vector<Pixel2>& 
 	}
 }
 
-// Returns chord length at x
+// Returns the length of the longest vertical run of nonzero pixels in column 'col', a run that
+// reaches the last row included
 int ImageMatrix::get_chlen (int col)
 {
-	bool noSignal = true;
-	int chlen = 0, maxChlen = 0;	// We will find the maximum chord in case ROI has holes
+	int chlen = 0, maxChlen = 0;	// the longest run, in case the column crosses a hole
 
 	for (int row = 0; row < height; row++)
 	{
-		if (noSignal)
-		{
-			if (_pix_plane.yx(row, col) != 0)
-			{
-				// begin tracking a new chord
-				noSignal = false;
-				chlen = 1;
-			}
-		}
-		else // in progress tracking a signal
-		{
-			if (_pix_plane.yx(row, col) != 0)
-				chlen++;	// signal continues
-			else
-			{
-				// signal has ended
-				maxChlen = std::max(maxChlen, chlen);
-				chlen = 0;
-				noSignal = true;
-			}
-		}
+		if (_pix_plane.yx(row, col) != 0)
+			maxChlen = std::max (maxChlen, ++chlen);
+		else
+			chlen = 0;
 	}
 
 	return maxChlen;

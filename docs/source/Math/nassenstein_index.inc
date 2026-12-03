@@ -13,27 +13,27 @@
    * - :ref:`STAT_NASSENSTEIN_DIAM_MIN <feature-stat-nassenstein-diam-min>`
      - Nassenstein diameter, minimum
      - —
-     - IMEA (rel. 6e-2)
+     - analytic (rel. 1e-6), IMEA (rel. 6e-2)
      - 11
    * - :ref:`STAT_NASSENSTEIN_DIAM_MAX <feature-stat-nassenstein-diam-max>`
      - Nassenstein diameter, maximum
      - —
-     - IMEA (rel. 6e-2)
+     - analytic (rel. 1e-6), IMEA (rel. 6e-2)
      - 13.49
    * - :ref:`STAT_NASSENSTEIN_DIAM_MEAN <feature-stat-nassenstein-diam-mean>`
      - Nassenstein diameter, mean
      - —
-     - IMEA (rel. 6e-2)
+     - analytic (rel. 1e-6), IMEA (rel. 6e-2)
      - 11.93
    * - :ref:`STAT_NASSENSTEIN_DIAM_MEDIAN <feature-stat-nassenstein-diam-median>`
      - Nassenstein diameter, median
      - —
-     - IMEA (rel. 6e-2)
+     - analytic (rel. 1e-6), IMEA (rel. 6e-2)
      - 11.71
    * - :ref:`STAT_NASSENSTEIN_DIAM_STDDEV <feature-stat-nassenstein-diam-stddev>`
      - Nassenstein diameter, standard deviation
      - —
-     - IMEA (rel. 6e-2)
+     - analytic (rel. 1e-6), IMEA (rel. 6e-2)
      - 0.7805
    * - :ref:`STAT_NASSENSTEIN_DIAM_MODE <feature-stat-nassenstein-diam-mode>`
      - Nassenstein diameter, mode

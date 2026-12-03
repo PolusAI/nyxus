@@ -58,7 +58,7 @@ matched no run at any step tested (5, 9, 10, 15, 18, 20, 30, 36; the closest was
 
 Nyxus sweeps its calipers at a fixed 10° step (`rot_angle_increment`, `src/nyx/features/caliper.h`),
 so `dalpha=10` is the matched configuration. Regenerated at that step, all 17 goldens come from one
-run and the worst Nyxus-vs-imea residual falls from 8.9% to **4.99%**, which let the assertion
+run and the worst Nyxus-vs-imea residual is **4.76%**, down from 8.9%, which let the assertion
 tolerance tighten from `reltol=0.10` to `0.06`. The old 10% bound existed to accommodate the stale
 pin.
 
@@ -76,16 +76,16 @@ pin.
 | STAT_NASSENSTEIN_DIAM_STDDEV | 7.365459931328117 | 7.384585 | 0.26% |
 | STAT_FERET_DIAM_MIN | 21.0 | 20.000000 | 4.76% |
 | STAT_FERET_DIAM_MAX | 41.0 | 40.000000 | 2.44% |
-| STAT_FERET_DIAM_MEAN | 31.555555555555557 | 31.150595 | 1.28% |
-| STAT_FERET_DIAM_MEDIAN | 32.0 | 32.966415 | 3.02% |
-| STAT_FERET_DIAM_STDDEV | 6.7595382996689475 | 7.096753 | 4.99% |
+| STAT_FERET_DIAM_MEAN | 31.555555555555557 | 30.658959 | 2.84% |
+| STAT_FERET_DIAM_MEDIAN | 32.0 | 31.364076 | 1.99% |
+| STAT_FERET_DIAM_STDDEV | 6.7595382996689475 | 6.969182 | 3.10% |
 | ALLCHORDS_MIN | 1.0 | 1.000000 | 0 |
 | DIAMETER_MIN_ENCLOSING_CIRCLE | 40.00019836425781 | 40.000198 | 0 |
 
-The 4.99% floor is `STAT_FERET_DIAM_STDDEV`. Nyxus' Feret sweep runs `theta = 0..180` **inclusive**
-(`caliper_feret.cpp:89`) so it counts the 0/180 direction twice, while Martin and Nassenstein stop at
-`theta < 180`. That tilts the spread slightly; it is a sampling-definition difference, not a
-precision loss.
+The floor is `STAT_FERET_DIAM_MIN` at 4.76%: imea measures the rotated raster's pixel extent (21
+across the minor axis), Nyxus the convex hull of the pixel centres (20). All three Nyxus calipers sweep
+`theta = 0..170`, as imea does, so the gap is the hull-vs-raster convention, not a sampling or
+precision difference.
 
 ## Finding 3 — the MODE statistics cannot be vetted, at any tolerance
 
@@ -109,7 +109,7 @@ SPEC §7 calls a test bug. All three are demoted to `status=regression` and drif
 `test_2d_morphology_regression.h`.
 
 The standard deviations behave the opposite way — stable to ~3% in the oracle across that same sweep
-and agreeing with Nyxus to 0.26–5.0% — so they, and `ALLCHORDS_MIN` (exact), are newly vetted.
+and agreeing with Nyxus to 0.26–4.8% — so they, and `ALLCHORDS_MIN` (exact), are newly vetted.
 
 ## Finding 4 — three goldens were pinned twice, and had already drifted
 

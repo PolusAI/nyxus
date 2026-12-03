@@ -1,8 +1,12 @@
 #pragma once
 
+#include <algorithm>
 #include <cmath>
+#include <set>
+#include <utility>
 #include <vector>
 
+#include "../src/nyx/features/rotation.h"
 #include "test_2d_morphology_common.h"
 
 // Documented-formula conformance (oracle=analytic, SPEC 4). These features have a recognized closed
@@ -136,6 +140,274 @@ void test_2d_morphology_circle_diameters_holed_disk_analytic()
 	const double circ = 2.0 * R, insc = 2.0 * std::sqrt((R - 1.0) * (R - 1.0) + 1.0);
 	ASSERT_NEAR(fvals[static_cast<int>(Nyxus::Feature2D::DIAMETER_CIRCUMSCRIBING_CIRCLE)][0], circ, 1e-12 * circ);
 	ASSERT_NEAR(fvals[static_cast<int>(Nyxus::Feature2D::DIAMETER_INSCRIBING_CIRCLE)][0], insc, 1e-12 * insc);
+}
+
+// DIAMETER_MIN_ENCLOSING_CIRCLE on the documentation page's notched ROI, against the exact smallest
+// circle (oracle=analytic). Four of the ROI's hull pixels lie on one circle, (12,2), (11,1), (1,10)
+// and (3,12): its centre (255/38, 239/38) is equidistant from them and every other ROI pixel is
+// inside, so the smallest enclosing circle's diameter is 2 sqrt((201/38)^2 + (163/38)^2) =
+// sqrt(66970)/19 = 13.6203. The centre lies between pixels, so the fit has to keep the midpoints
+// of its chords exact to find it.
+//
+// The fit adds 1e-4 to the radius (circle.h), so the diameter carries 2e-4 above the exact value,
+// which the tolerance covers. The same ROI 50000 pixels from the image origin has the same circle:
+// the fit runs in double precision on the contour taken relative to its first pixel.
+void test_2d_morphology_min_enclosing_circle_notched_analytic()
+{
+	const double exact = std::sqrt(66970.0) / 19.0;
+	for (int origin : { 1, 50001 })
+	{
+		SCOPED_TRACE("ANALYTIC_ORACLE__MIN_ENCLOSING_CIRCLE__NOTCHED_DOCS_ROI_AT_" + std::to_string(origin));
+		std::vector<std::vector<double>> fvals;
+		calculate_drawn_roi_shape_values (notched_docs_roi_rows, origin, origin, fvals);
+		ASSERT_NEAR(fvals[static_cast<int>(Nyxus::Feature2D::DIAMETER_MIN_ENCLOSING_CIRCLE)][0], exact, 2.5e-4)
+			<< "DIAMETER_MIN_ENCLOSING_CIRCLE is not the smallest enclosing circle's diameter " << exact;
+	}
+}
+
+// DIAMETER_MIN_ENCLOSING_CIRCLE of a large ROI (oracle=analytic): three one-pixel-wide arms from the
+// pixel (520, 520), along x to the tip A = (+600, 0), and along the diagonals to B = (-400, +400) and
+// C = (-500, -500), relative to that pixel. ABC is acute and every arm pixel lies on a segment
+// inside it, so the smallest enclosing circle is ABC's circumcircle. Its centre solves
+// 2 (B - A) . P = |B|^2 - |A|^2 and 2 (C - A) . P = |C|^2 - |A|^2, and the fit adds 1e-4 to the
+// radius. With coordinates of a thousand pixels, the fit agrees to 1e-7.
+void test_2d_morphology_min_enclosing_circle_large_three_point_analytic()
+{
+	const int ox = 520, oy = 520;
+	std::set<std::pair<int, int>> pix;
+	for (int k = 0; k <= 600; k++)
+		pix.insert({ ox + k, oy });
+	for (int k = 0; k <= 400; k++)
+		pix.insert({ ox - k, oy + k });
+	for (int k = 0; k <= 500; k++)
+		pix.insert({ ox - k, oy - k });
+
+	Fsettings s = make_shape2d_settings();
+	LR roi(5);
+	bool first = true;
+	for (auto& [x, y] : pix)
+	{
+		if (first) { init_label_record_3(roi, x, y, 1); first = false; }
+		else update_label_record_3(roi, x, y, 1);
+		roi.raw_pixels.push_back(Pixel2(static_cast<size_t>(x), static_cast<size_t>(y), static_cast<PixIntens>(1)));
+	}
+	roi.make_nonanisotropic_aabb();
+	roi.aux_image_matrix = ImageMatrix(roi.raw_pixels);
+	roi.initialize_fvals();
+	BasicMorphologyFeatures basic;
+	basic.calculate(roi, s);
+	basic.save_value(roi.fvals);
+	ContourFeature contour;
+	contour.calculate(roi, s);
+	contour.save_value(roi.fvals);
+	EnclosingInscribingCircumscribingCircleFeature circle;
+	circle.calculate(roi, s);
+	circle.save_value(roi.fvals);
+
+	const double ax = 600, ay = 0, bx = -400, by = 400, cx = -500, cy = -500;
+	const double a11 = 2 * (bx - ax), a12 = 2 * (by - ay), r1 = bx * bx + by * by - ax * ax - ay * ay,
+		a21 = 2 * (cx - ax), a22 = 2 * (cy - ay), r2 = cx * cx + cy * cy - ax * ax - ay * ay,
+		det = a11 * a22 - a12 * a21,
+		px = (r1 * a22 - r2 * a12) / det, py = (a11 * r2 - a21 * r1) / det,
+		diameter = 2.0 * (std::hypot(ax - px, ay - py) + 1e-4);
+
+	SCOPED_TRACE("ANALYTIC_ORACLE__MIN_ENCLOSING_CIRCLE__THREE_ARMS");
+	ASSERT_NEAR(roi.fvals[static_cast<int>(Nyxus::Feature2D::DIAMETER_MIN_ENCLOSING_CIRCLE)][0], diameter, 1e-7);
+}
+
+// DIAMETER_MIN_ENCLOSING_CIRCLE where its support is two points: a one-pixel-wide line of 21 pixels,
+// whose smallest circle has the end pixels as a diameter, 20 long, and the r=15 disk, whose axial
+// pixels (0, +-15) give 30. All of a line's pixels are collinear, and the circle must still be the
+// two-point one.
+void test_2d_morphology_min_enclosing_circle_two_point_analytic()
+{
+	std::vector<std::vector<double>> line;
+	calculate_drawn_roi_shape_values ({ std::string(21, 'X') }, 2, 2, line);
+
+	std::vector<std::vector<double>> disk;
+	calculate_drawn_roi_shape_values (disk_roi_rows(15), 0, 0, disk);
+
+	SCOPED_TRACE("ANALYTIC_ORACLE__MIN_ENCLOSING_CIRCLE__LINE21_DISK15");
+	ASSERT_NEAR(line[static_cast<int>(Nyxus::Feature2D::DIAMETER_MIN_ENCLOSING_CIRCLE)][0], 20.0, 2.5e-4);
+	ASSERT_NEAR(disk[static_cast<int>(Nyxus::Feature2D::DIAMETER_MIN_ENCLOSING_CIRCLE)][0], 30.0, 2.5e-4);
+}
+
+// The three calipers of a 9x9 square against their closed forms (oracle=analytic). The convex hull of
+// the pixel centres is a square of side a = 8, and turned by theta its
+//
+//   Feret diameter (x extent)                              is a (|cos theta| + |sin theta|)
+//   Martin diameter (the horizontal chord through the centre, which halves the area by symmetry)
+//   Nassenstein diameter (the vertical chord from the lowest vertex to the opposite side)
+//                                                          are both a / max(|cos theta|, |sin theta|)
+//
+// since both chords cross two parallel sides a apart. The calipers sample theta = 0, 10, ..., 170
+// degrees, 180 being the 0-degree caliper again. The mean and spread of 18 samples differ from those
+// of any other set of angles, so they pin the sweep for every caliper; MIN and MAX do not. The square
+// is drawn near the image origin and 50000 pixels out, and both give the closed forms.
+struct CaliperSquareStats { double min, max, mean, median, stddev; };
+
+// The statistics of the 18 closed-form diameters, as the calipers take them: population standard
+// deviation, and the median of an even count the mean of the two middle values
+static CaliperSquareStats caliper_square_stats (std::vector<double> v)
+{
+	double mean = 0, var = 0;
+	for (double x : v)
+		mean += x;
+	mean /= v.size();
+	for (double x : v)
+		var += (x - mean) * (x - mean);
+	std::sort(v.begin(), v.end());
+	return { v.front(), v.back(), mean, (v[v.size() / 2 - 1] + v[v.size() / 2]) / 2.0, std::sqrt(var / v.size()) };
+}
+
+// One caliper statistic of the square against its closed form. The rotation runs in single
+// precision, so the agreement is to about 1e-7 of the value.
+static void assert_caliper_square_analytic (const std::vector<std::vector<double>>& fvals, Nyxus::Feature2D code, double expected, const std::string& name)
+{
+	SCOPED_TRACE(std::string("ANALYTIC_ORACLE__CALIPER_SQUARE9__") + name);
+	ASSERT_NEAR(fvals[static_cast<int>(code)][0], expected, 1e-6 * expected) << name;
+}
+
+void test_2d_morphology_caliper_square_analytic()
+{
+	const double PI = 3.14159265358979323846, a = 8.0;
+	std::vector<double> feret, chord;
+	for (int deg = 0; deg < 180; deg += 10)
+	{
+		double c = std::abs(std::cos(deg * PI / 180.0)), s = std::abs(std::sin(deg * PI / 180.0));
+		feret.push_back (a * (c + s));
+		chord.push_back (a / std::max(c, s));
+	}
+	const CaliperSquareStats f = caliper_square_stats(feret), m = caliper_square_stats(chord);
+
+	for (int origin : { 2, 50001 })
+	{
+		SCOPED_TRACE("origin " + std::to_string(origin));
+		std::vector<std::vector<double>> fvals;
+		calculate_drawn_roi_shape_values (square_roi_rows(9), origin, origin, fvals);
+
+		assert_caliper_square_analytic (fvals, Nyxus::Feature2D::STAT_FERET_DIAM_MIN, f.min, "STAT_FERET_DIAM_MIN");
+		assert_caliper_square_analytic (fvals, Nyxus::Feature2D::STAT_FERET_DIAM_MAX, f.max, "STAT_FERET_DIAM_MAX");
+		assert_caliper_square_analytic (fvals, Nyxus::Feature2D::STAT_FERET_DIAM_MEAN, f.mean, "STAT_FERET_DIAM_MEAN");
+		assert_caliper_square_analytic (fvals, Nyxus::Feature2D::STAT_FERET_DIAM_MEDIAN, f.median, "STAT_FERET_DIAM_MEDIAN");
+		assert_caliper_square_analytic (fvals, Nyxus::Feature2D::STAT_FERET_DIAM_STDDEV, f.stddev, "STAT_FERET_DIAM_STDDEV");
+		assert_caliper_square_analytic (fvals, Nyxus::Feature2D::STAT_MARTIN_DIAM_MIN, m.min, "STAT_MARTIN_DIAM_MIN");
+		assert_caliper_square_analytic (fvals, Nyxus::Feature2D::STAT_MARTIN_DIAM_MAX, m.max, "STAT_MARTIN_DIAM_MAX");
+		assert_caliper_square_analytic (fvals, Nyxus::Feature2D::STAT_MARTIN_DIAM_MEAN, m.mean, "STAT_MARTIN_DIAM_MEAN");
+		assert_caliper_square_analytic (fvals, Nyxus::Feature2D::STAT_MARTIN_DIAM_MEDIAN, m.median, "STAT_MARTIN_DIAM_MEDIAN");
+		assert_caliper_square_analytic (fvals, Nyxus::Feature2D::STAT_MARTIN_DIAM_STDDEV, m.stddev, "STAT_MARTIN_DIAM_STDDEV");
+		assert_caliper_square_analytic (fvals, Nyxus::Feature2D::STAT_NASSENSTEIN_DIAM_MIN, m.min, "STAT_NASSENSTEIN_DIAM_MIN");
+		assert_caliper_square_analytic (fvals, Nyxus::Feature2D::STAT_NASSENSTEIN_DIAM_MAX, m.max, "STAT_NASSENSTEIN_DIAM_MAX");
+		assert_caliper_square_analytic (fvals, Nyxus::Feature2D::STAT_NASSENSTEIN_DIAM_MEAN, m.mean, "STAT_NASSENSTEIN_DIAM_MEAN");
+		assert_caliper_square_analytic (fvals, Nyxus::Feature2D::STAT_NASSENSTEIN_DIAM_MEDIAN, m.median, "STAT_NASSENSTEIN_DIAM_MEDIAN");
+		assert_caliper_square_analytic (fvals, Nyxus::Feature2D::STAT_NASSENSTEIN_DIAM_STDDEV, m.stddev, "STAT_NASSENSTEIN_DIAM_STDDEV");
+	}
+}
+
+// The calipers of a 9x5 rectangle at the right angles (oracle=analytic). The convex hull of the pixel
+// centres is 8 wide and 4 tall: the Feret diameter at 90 degrees, the Martin chord at 90 degrees and
+// the Nassenstein chord at 0 degrees are each its short side, 4, and no angle gives less. A whole
+// number stays whole, so the minima equal 4 exactly, near the image origin and 50000 pixels out.
+void test_2d_morphology_caliper_rectangle_right_angle_analytic()
+{
+	for (int origin : { 2, 50001 })
+	{
+		SCOPED_TRACE("ANALYTIC_ORACLE__CALIPER_RECT9X5__origin " + std::to_string(origin));
+		std::vector<std::vector<double>> fvals;
+		calculate_drawn_roi_shape_values (std::vector<std::string>(5, std::string(9, 'X')), origin, origin, fvals);
+
+		ASSERT_EQ(fvals[static_cast<int>(Nyxus::Feature2D::STAT_FERET_DIAM_MIN)][0], 4.0);
+		ASSERT_EQ(fvals[static_cast<int>(Nyxus::Feature2D::MIN_FERET_ANGLE)][0], 90.0);
+		ASSERT_EQ(fvals[static_cast<int>(Nyxus::Feature2D::STAT_MARTIN_DIAM_MIN)][0], 4.0);
+		ASSERT_EQ(fvals[static_cast<int>(Nyxus::Feature2D::STAT_NASSENSTEIN_DIAM_MIN)][0], 4.0);
+	}
+}
+
+// Chords of a solid 3x5 rectangle, 3 rows by 5 columns (oracle=analytic). Unrotated, every column is
+// one vertical run of 3 pixels; turned by 90 degrees, every column of the raster is a run of 5. Each
+// of those runs reaches the raster's last row. MAXCHORDS_MIN is the 3 at angle 0.
+//
+// A standing bar 130 pixels wide and 400 tall has its shortest maximum chord at 90 degrees, where
+// every column is a run of 130. Tilted by 9 degrees or more from that, a column through the bar
+// crosses at least 130 / cos 9 = 131.6 pixels, and the raster rounds a run by less than a pixel, so
+// no other rotation gets down to 130. (A thin bar would not do: 3 / cos 18 rounds to 3.) Its longest
+// maximum chord is at least the 400 of every column at angle 0, and no chord is longer than the bar's
+// diagonal, sqrt(399^2 + 129^2) + 1 = 420.3 pixels, so MAXCHORDS_MAX lies in [400, 421].
+void test_2d_morphology_chords_rectangle_analytic()
+{
+	const std::vector<std::string> rect (3, "XXXXX");
+	std::vector<Pixel2> cloud;
+	for (int y = 0; y < 3; y++)
+		for (int x = 0; x < 5; x++)
+			cloud.push_back(Pixel2(x + 2, y + 2, 1));
+
+	SCOPED_TRACE("ANALYTIC_ORACLE__CHORDS__RECT3X5");
+	struct Turn { double ang; int columns, len; };
+	for (const Turn& t : { Turn{ 0.0, 5, 3 }, Turn{ 3.14159265358979323846 / 2.0, 3, 5 } })
+	{
+		std::vector<Pixel2> rotated;
+		Rotation::rotate_cloud (cloud, 4.0, 3.0, t.ang, rotated);
+		ImageMatrix im (rotated);
+		ASSERT_EQ(im.width, t.columns);
+		ASSERT_EQ(im.height, t.len);
+		for (int col = 0; col < im.width; col++)
+			ASSERT_EQ(im.get_chlen(col), t.len) << "column " << col << " at " << t.ang << " rad";
+	}
+
+	std::vector<std::vector<double>> fvals;
+	calculate_drawn_roi_shape_values (rect, 2, 2, fvals);
+	ASSERT_EQ(fvals[static_cast<int>(Nyxus::Feature2D::MAXCHORDS_MIN)][0], 3.0);
+	ASSERT_EQ(fvals[static_cast<int>(Nyxus::Feature2D::MAXCHORDS_MIN_ANG)][0], 0.0);
+
+	// a standing bar, 400 rows by 130 columns: its shortest maximum chord, 130, is at 90 degrees
+	SCOPED_TRACE("ANALYTIC_ORACLE__CHORDS__BAR130X400");
+	std::vector<std::vector<double>> standing;
+	calculate_drawn_roi_shape_values (std::vector<std::string>(400, std::string(130, 'X')), 2, 2, standing);
+	ASSERT_EQ(standing[static_cast<int>(Nyxus::Feature2D::MAXCHORDS_MIN)][0], 130.0);
+	ASSERT_NEAR(standing[static_cast<int>(Nyxus::Feature2D::MAXCHORDS_MIN_ANG)][0], 3.14159265358979323846 / 2.0, 1e-12);
+	ASSERT_GE(standing[static_cast<int>(Nyxus::Feature2D::MAXCHORDS_MAX)][0], 400.0);
+	ASSERT_LE(standing[static_cast<int>(Nyxus::Feature2D::MAXCHORDS_MAX)][0], 421.0);
+}
+
+// Chords of filled digital disks of radius R = 10 and 20 (oracle=analytic). A disk is 2R + 1 pixels
+// across in every direction, so at each of the 20 rotations its longest chord is 2R + 1 give or take
+// the one pixel the raster rounds off: MAXCHORDS_MIN and MAXCHORDS_MAX are both 2R or 2R + 1. The rotated
+// raster has no holes either. Turned about its centre c, the disk is the same disk, so every pixel
+// within R - 1 of c is a ROI pixel of the raster at every angle. Only the stair-stepped rim, within a
+// pixel of radius R, depends on how the raster rounds.
+void test_2d_morphology_chords_disk_analytic()
+{
+	for (int R : { 10, 20 })
+	{
+		SCOPED_TRACE(std::string("ANALYTIC_ORACLE__CHORDS__DISK_R") + std::to_string(R));
+
+		std::vector<std::vector<double>> fvals;
+		calculate_drawn_roi_shape_values (disk_roi_rows(R), 0, 0, fvals);
+		ASSERT_GE(fvals[static_cast<int>(Nyxus::Feature2D::MAXCHORDS_MIN)][0], 2.0 * R);
+		ASSERT_LE(fvals[static_cast<int>(Nyxus::Feature2D::MAXCHORDS_MIN)][0], 2.0 * R + 1);
+		ASSERT_GE(fvals[static_cast<int>(Nyxus::Feature2D::MAXCHORDS_MAX)][0], 2.0 * R);
+		ASSERT_LE(fvals[static_cast<int>(Nyxus::Feature2D::MAXCHORDS_MAX)][0], 2.0 * R + 1);
+
+		const auto rows = disk_roi_rows(R);
+		std::vector<Pixel2> cloud;
+		for (int y = 0; y < (int)rows.size(); y++)
+			for (int x = 0; x < (int)rows[y].size(); x++)
+				if (rows[y][x] == 'X')
+					cloud.push_back(Pixel2(x, y, 1));
+		const int c = R + 3;
+		for (int k = 0; k < 20; k++)
+		{
+			std::vector<Pixel2> rotated;
+			Rotation::rotate_cloud (cloud, c, c, k * 3.14159265358979323846 / 20.0, rotated);
+			std::set<std::pair<StatsInt, StatsInt>> raster;
+			for (auto& p : rotated)
+				raster.insert({ p.x, p.y });
+			for (int y = c - R; y <= c + R; y++)
+				for (int x = c - R; x <= c + R; x++)
+					if ((x - c) * (x - c) + (y - c) * (y - c) <= (R - 1) * (R - 1))
+						ASSERT_EQ(raster.count({ x, y }), 1u) << "hole at (" << x << "," << y << ") in the raster turned by " << k * 9 << " degrees";
+		}
+	}
 }
 
 // A ROI of several fragments has one outer border per fragment, and the diameters are measured from

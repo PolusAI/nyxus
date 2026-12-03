@@ -13,53 +13,53 @@
    * - :ref:`MAXCHORDS_MAX <feature-maxchords-max>`
      - Maximum chords, maximum
      - —
-     - regression
-     - 12
+     - analytic (abs. 1)
+     - 14
    * - :ref:`MAXCHORDS_MAX_ANG <feature-maxchords-max-ang>`
      - Maximum chords, angle of the maximum
      - —
      - regression
-     - 0.1571
+     - 0.6283
    * - :ref:`MAXCHORDS_MIN <feature-maxchords-min>`
      - Maximum chords, minimum
      - —
-     - regression
-     - 4
+     - analytic (exact)
+     - 12
    * - :ref:`MAXCHORDS_MIN_ANG <feature-maxchords-min-ang>`
      - Maximum chords, angle of the minimum
      - —
-     - regression
-     - 0.6283
+     - analytic (exact)
+     - 0
    * - :ref:`MAXCHORDS_MEDIAN <feature-maxchords-median>`
      - Maximum chords, median
      - —
      - regression
-     - 11
+     - 13
    * - :ref:`MAXCHORDS_MEAN <feature-maxchords-mean>`
      - Maximum chords, mean
      - —
      - regression
-     - 9.5
+     - 13.05
    * - :ref:`MAXCHORDS_MODE <feature-maxchords-mode>`
      - Maximum chords, mode
      - —
      - regression
-     - 12
+     - 13
    * - :ref:`MAXCHORDS_STDDEV <feature-maxchords-stddev>`
      - Maximum chords, standard deviation
      - —
      - regression
-     - 3.137
+     - 0.7592
    * - :ref:`ALLCHORDS_MAX <feature-allchords-max>`
      - All chords, maximum
      - —
      - regression
-     - 12
+     - 14
    * - :ref:`ALLCHORDS_MAX_ANG <feature-allchords-max-ang>`
      - All chords, angle of the maximum
      - —
      - regression
-     - 0.1571
+     - 0.6283
    * - :ref:`ALLCHORDS_MIN <feature-allchords-min>`
      - All chords, minimum
      - —
@@ -74,19 +74,19 @@
      - All chords, median
      - —
      - regression
-     - 4
+     - 7
    * - :ref:`ALLCHORDS_MEAN <feature-allchords-mean>`
      - All chords, mean
      - —
      - regression
-     - 5.441
+     - 7.824
    * - :ref:`ALLCHORDS_MODE <feature-allchords-mode>`
      - All chords, mode
      - —
      - regression
-     - 4
+     - 12
    * - :ref:`ALLCHORDS_STDDEV <feature-allchords-stddev>`
      - All chords, standard deviation
      - —
      - regression
-     - 2.865
+     - 3.477

@@ -13,8 +13,8 @@
    * - :ref:`DIAMETER_MIN_ENCLOSING_CIRCLE <feature-diameter-min-enclosing-circle>`
      - Minimum enclosing circle diameter
      - —
-     - IMEA (rel. 6e-2)
-     - 14.17
+     - analytic (abs. 2.5e-4), IMEA (rel. 6e-2)
+     - 13.62
    * - :ref:`DIAMETER_CIRCUMSCRIBING_CIRCLE <feature-diameter-circumscribing-circle>`
      - Circumscribing circle diameter
      - —

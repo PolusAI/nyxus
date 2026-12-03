@@ -38,18 +38,21 @@ public:
 	}
 
 private:
+	/// @brief A point of the minimum enclosing circle's fit, in double precision
+	struct CirclePoint { double x = 0, y = 0; };
+
 	double calculate_min_enclosing_circle_diam(const std::vector<Pixel2>& Contour);
 	std::tuple <double, double> calculate_inscribing_circumscribing_circle(const std::vector<Pixel2>& contours, double xCentroid, double yCentroid);
 	void minEnclosingCircle(
 		// in:
-		const std::vector<Pixel2>& Contour,
+		const std::vector<CirclePoint>& Contour,
 		// out:
-		Point2f& center,
-		float& radius);
-	void findMinEnclosingCircle(const std::vector<Pixel2>& contour, Point2f& center, float& radius);
-	void findSecondPoint(const std::vector<Pixel2>& pts, int i, Point2f& center, float& radius);
-	void findThirdPoint(const std::vector<Pixel2>& pts, int i, int j, Point2f& center, float& radius);
-	void findCircle3pts(const std::vector<Pixel2>& pts, Point2f& center, float& radius);
+		CirclePoint& center,
+		double& radius);
+	void findMinEnclosingCircle(const std::vector<CirclePoint>& contour, CirclePoint& center, double& radius);
+	void findSecondPoint(const std::vector<CirclePoint>& pts, size_t i, CirclePoint& center, double& radius);
+	void findThirdPoint(const std::vector<CirclePoint>& pts, size_t i, size_t j, CirclePoint& center, double& radius);
+	void findCircle3pts(const CirclePoint& p0, const CirclePoint& p1, const CirclePoint& p2, CirclePoint& center, double& radius);
 	double d_minEnclo = 0, d_inscr = 0, d_circum = 0;
-	const float EPS = 1.0e-4f;
+	const double EPS = 1.0e-4;
 };
