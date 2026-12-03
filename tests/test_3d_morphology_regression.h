@@ -29,7 +29,7 @@ static const ref_vals_map<double> morphology_3d_regression_ref_vals{
     { "3SPHERICAL_DISPROPORTION",   2.2891337610474518 },
     { "3SPHERICITY",    0.43684646874563782 },
     { "3VOLUME_CONVEXHULL", 496958.33333333331 },
-    { "3VOXEL_VOLUME",  274431.35826022143 }
+    { "3VOXEL_VOLUME",  274432.0 }
 };
 
 // frac_tolerance = 1e9, i.e. rel=1e-9, for all eight -- the band the family's other tables

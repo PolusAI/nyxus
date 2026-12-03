@@ -36,7 +36,8 @@ NOTE = {
                           "asserted at 0.174% in a 0.5% band; also pinned at rel=1e-12 against "
                           "boxes, octahedra and rhombic prisms in the analytic file",
     "3VOXEL_VOLUME": "MIRP morph_vol_approx and MATLAB Volume both report 274432; each separately "
-                     "asserts Nyxus 274431.358260 within rel=1e-3 (2.338e-04% residual)",
+                     "asserts Nyxus exactly; also pinned exactly against boxes and a ragged ROI in "
+                     "the analytic file",
     "3MAJOR_AXIS_LEN": "the eigenvalue-order defect that once made LEAST>MAJOR is guarded by the MIRP "
                        "pins and by the generator's identity check",
     "3FLATNESS": "was >1 before the eigenvalue-order fix, which is structurally impossible",
