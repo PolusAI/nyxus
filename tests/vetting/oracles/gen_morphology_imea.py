@@ -23,7 +23,7 @@ SHAPE2D (the 8x8 mask from test_data.h) -- the two DIN ISO 9276-6 transforms onl
 
 ELLIPSE (a=20, b=10, from calculate_ellipse_caliper_values) -- the caliper distributions.
   Run at dalpha=10 because that is the step Nyxus' own calipers sweep (rot_angle_increment = 10
-  degrees, caliper.h), so both sample the same angles. Worst residual 4.99%.
+  degrees, caliper.h), so both sample the same angles. Worst residual 4.76%.
   NOT vetted here: the three _MODE statistics. imea's own mode moves across 19..24 as dalpha goes
   5 -> 30, i.e. further than the Nyxus-imea gap, so no tolerance separates agreement from angular
   sampling noise. They are regression rows; the `mode instability` block below is the evidence.

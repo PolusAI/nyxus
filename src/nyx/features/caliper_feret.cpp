@@ -86,7 +86,9 @@ void CaliperFeretFeature::calculate_angled_caliper_measurements (const std::vect
 	// Rotate and calculate the diameter
 	angles.clear();
 	ferets.clear();
-	for (float theta = 0.f; theta <= 180.f; theta += rot_angle_increment)
+	// 180 degrees is the 0-degree caliper again, so the sweep stops short of it, as Martin's and
+	// Nassenstein's do
+	for (float theta = 0.f; theta < 180.f; theta += rot_angle_increment)
 	{
 		Rotation::rotate_around_center_fp (convex_hull, theta, CH_rot);	// FIX (caliper float-precision): no integer truncation
 		// FIX (caliper float-precision): min/max X directly over the float hull (AABB::from_pixelcloud takes Pixel2)

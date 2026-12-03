@@ -2407,6 +2407,56 @@ TEST(TEST_NYXUS, TEST_2D_MORPHOLOGY_CIRCLE_DIAMETERS_TWO_FRAGMENTS_ANALYTIC)
 	ASSERT_NO_THROW(test_2d_morphology_circle_diameters_two_fragments_analytic());
 }
 
+TEST(TEST_NYXUS, TEST_2D_MORPHOLOGY_MIN_ENCLOSING_CIRCLE_NOTCHED_ANALYTIC)
+{
+	ASSERT_NO_THROW(test_2d_morphology_min_enclosing_circle_notched_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_2D_MORPHOLOGY_MIN_ENCLOSING_CIRCLE_TWO_POINT_ANALYTIC)
+{
+	ASSERT_NO_THROW(test_2d_morphology_min_enclosing_circle_two_point_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_2D_MORPHOLOGY_CALIPER_SQUARE_ANALYTIC)
+{
+	ASSERT_NO_THROW(test_2d_morphology_caliper_square_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_2D_MORPHOLOGY_CALIPER_RECTANGLE_RIGHT_ANGLE_ANALYTIC)
+{
+	ASSERT_NO_THROW(test_2d_morphology_caliper_rectangle_right_angle_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_2D_MORPHOLOGY_CALIPER_ROTATION_RIGHT_ANGLE_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_morphology_caliper_rotation_right_angle_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_MORPHOLOGY_MIN_ENCLOSING_CIRCLE_LARGE_THREE_POINT_ANALYTIC)
+{
+	ASSERT_NO_THROW(test_2d_morphology_min_enclosing_circle_large_three_point_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_2D_MORPHOLOGY_CHORDS_RECTANGLE_ANALYTIC)
+{
+	ASSERT_NO_THROW(test_2d_morphology_chords_rectangle_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_2D_MORPHOLOGY_CHORDS_RUNS_SPLIT_BY_BACKGROUND_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_morphology_chords_runs_split_by_background_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_MORPHOLOGY_CHORDS_DISK_ANALYTIC)
+{
+	ASSERT_NO_THROW(test_2d_morphology_chords_disk_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_2D_MORPHOLOGY_CHORDS_RASTER_SAMPLING_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_morphology_chords_raster_sampling_mechanics());
+}
+
 TEST(TEST_NYXUS, TEST_2D_MORPHOLOGY_ROI_RADIUS_DISKS_SKIMAGE)
 {
 	ASSERT_NO_THROW(test_2d_morphology_roi_radius_disks_skimage());

@@ -476,12 +476,39 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   `shape_measurements_2d(mask, spatial_resolution_xy=1.0, dalpha=10)`. Used by:
   `test_2d_morphology_imea.h`.
 - `dalpha=10` matches Nyxus' own caliper sweep (`rot_angle_increment = 10` degrees, `caliper.h`), so
-  both sample the same angles. Worst residual across the 17 pinned goldens is 4.99%; the assertions
-  use `reltol=0.06` for the definitional hull-vs-raster gap.
+  both sample the same angles, 0 to 170 degrees. Worst residual across the 17 pinned goldens is
+  4.76% (`STAT_FERET_DIAM_MIN`: imea measures the raster's pixel extent, Nyxus the hull of pixel
+  centres); the assertions use `reltol=0.06` for the definitional hull-vs-raster gap.
 - The `_MODE` statistics are **excluded**: imea's own mode ranges over 19..24 as `dalpha` goes 5 to
   30, further than the Nyxus-imea gap, so no tolerance distinguishes agreement from sampling noise.
   They stay `regression`. The caliper statistics on the coarse 8x8 raster are excluded for the same
   class of reason - there imea's own values differ from Nyxus by 3.9-79.3%.
+
+## morphology.caliper_chord_closed_forms
+- ROIs drawn as rows of text by `calculate_drawn_roi_shape_values()` (`test_2d_morphology_common.h`),
+  at `make_shape2d_settings()`. Oracle: `analytic`. Used by: `test_2d_morphology_analytic.h`.
+- `DIAMETER_MIN_ENCLOSING_CIRCLE`: the documentation page's notched ROI, whose smallest circle passes
+  through four hull pixels, diameter `sqrt(66970)/19 = 13.6203`, drawn at (1, 1) and again 50000
+  pixels from the image origin; a one-pixel-wide line of 21 pixels,
+  20; a digital disk of radius 15, 30. The fit adds 1e-4 to each radius, hence `abs=2.5e-4`. A ROI
+  of three one-pixel-wide arms to (+600, 0), (-400, +400) and (-500, -500) from one pixel, whose
+  tips form an acute triangle, has the tips' circumcircle as its smallest circle; the fit, in double
+  precision, gives its diameter plus 2e-4 to 1e-7.
+- Feret, Martin and Nassenstein MIN/MAX/MEAN/MEDIAN/STDDEV: a 9x9 square, whose hull of pixel centres
+  has side a = 8. Turned by theta, the Feret diameter is `a(|cos| + |sin|)` and the Martin and
+  Nassenstein diameters are `a / max(|cos|, |sin|)`, over theta = 0, 10, ..., 170. A sample at 180
+  would move every mean (Feret 10.160 -> 10.046), so the statistics pin the sweep. The square is
+  drawn at (2, 2) and again 50000 pixels out. `rel=1e-6`, the single-precision rotated vertices.
+- Feret, Martin and Nassenstein MIN at a right angle: a 9x5 rectangle, hull 8 x 4, whose minima are
+  the short side 4 exactly (`MIN_FERET_ANGLE` 90), at (2, 2) and 50000 pixels out.
+- Chords: a 3x5 rectangle, whose raster columns are runs of 3 unrotated and of 5 turned by 90
+  degrees, so `MAXCHORDS_MIN` is 3 at angle 0; a standing bar 130 wide and 400 tall, whose shortest
+  maximum chord is 130 at 90 degrees (a tilt of 9 degrees lengthens it to 131.6) and whose `MAXCHORDS_MAX`
+  lies between its 400 at angle 0 and its diagonal, 420.3 (a sanity bound that tells the maximum from
+  the minimum; the `abs=1` of `MAXCHORDS_MAX` is the disks' band); digital disks of radius 10 and 20, whose longest chord
+  is `2R` or `2R + 1` at every rotation and whose rotated raster holds every pixel within `R - 1` of
+  the centre. The rotated raster itself is checked against its definition, nearest-neighbour point
+  sampling, on a square with one-pixel holes at all 20 rotations.
 
 ## morphology.fractal_blob512
 - The 512x512 mask `tests/data/fractal_blob512_seg.ome.tif`, loaded by

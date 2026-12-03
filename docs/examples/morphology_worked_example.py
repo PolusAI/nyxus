@@ -73,7 +73,7 @@ check(two, {"AREA_PIXELS_COUNT": 15, "PERIMETER": 12, "CIRCULARITY": 1.144, "ASP
             "CLOSEST_NEIGHBOR1_ANG": 174.4, "DIAMETER_MIN_ENCLOSING_CIRCLE": 4.4723,
             "DIAMETER_CIRCUMSCRIBING_CIRCLE": 4.472, "DIAMETER_INSCRIBING_CIRCLE": 2,
             "ROI_RADIUS_MEAN": 0.2, "ROI_RADIUS_MAX": 1, "ROI_RADIUS_MEDIAN": 0,
-            "MAXCHORDS_MIN": 2, "MAXCHORDS_MEAN": 3.722}, "ROI 2")
+            "MAXCHORDS_MIN": 3, "MAXCHORDS_MEAN": 4.3}, "ROI 2")
 
 # Settings that change nothing in memory: IBSI mode, the grey-level depth, the anisotropy keywords
 cols = list(features.columns)
@@ -103,7 +103,7 @@ check(z2, {"WEIGHTED_CENTROID_X": 0, "WEIGHTED_CENTROID_Y": 0, "MASS_DISPLACEMEN
 # One pixel of intensity 0 inside ROI 1 splits chords
 hole = img.copy()
 hole[9, 6] = 0
-check(run(hole, mask), {"AREA_PIXELS_COUNT": 116, "MAXCHORDS_MEAN": 8.8, "ALLCHORDS_MEAN": 5.197},
+check(run(hole, mask), {"AREA_PIXELS_COUNT": 116, "MAXCHORDS_MEAN": 12.8, "ALLCHORDS_MEAN": 7.46},
       "zero pixel")
 
 # PERIMETER of a ROI with a hole, and of a label in two pieces: the sum of their closed walks. The
@@ -132,7 +132,8 @@ check(flat, {"PERIMETER": 24}, "1 x 13 bar")
 dot = run(np.pad(np.full((1, 1), 7, np.uint32), 2), np.pad(np.ones((1, 1), np.uint32), 2))
 check(dot, {"PERIMETER": 0, "EDGE_MEAN_INTENSITY": 7, "EDGE_INTEGRATED_INTENSITY": 7, "CIRCULARITY": 0,
             "DIAMETER_MIN_ENCLOSING_CIRCLE": 2e-4, "DIAMETER_CIRCUMSCRIBING_CIRCLE": 0,
-            "DIAMETER_INSCRIBING_CIRCLE": 0, "ROI_RADIUS_MAX": 0, "CONVEX_HULL_AREA": 1}, "one pixel")
+            "DIAMETER_INSCRIBING_CIRCLE": 0, "ROI_RADIUS_MAX": 0, "CONVEX_HULL_AREA": 1,
+            "MAXCHORDS_MAX": 1, "ALLCHORDS_MIN": 1, "ALLCHORDS_STDDEV": 0}, "one pixel")
 pair = run(np.pad(np.full((1, 2), 7, np.uint32), 2), np.pad(np.ones((1, 2), np.uint32), 2))
 check(pair, {"PERIMETER": 2, "CIRCULARITY": 2.507}, "two pixels")
 for stat in ("MIN", "MAX", "MEAN", "MEDIAN", "STDDEV", "MODE"):
@@ -190,7 +191,7 @@ assert (alone(hex_codes, dimg, disk)[hex_codes].to_numpy() == 0).all()
 circle_codes = ["DIAMETER_MIN_ENCLOSING_CIRCLE", "DIAMETER_CIRCUMSCRIBING_CIRCLE", "DIAMETER_INSCRIBING_CIRCLE"]
 full = alone(["*ALL_MORPHOLOGY*"])
 check(alone(circle_codes), {c: full[c][0] for c in circle_codes}, "circles alone")
-check(alone(circle_codes), {"DIAMETER_MIN_ENCLOSING_CIRCLE": 14.17, "DIAMETER_CIRCUMSCRIBING_CIRCLE": 14.72}, "circles alone, quoted")
+check(alone(circle_codes), {"DIAMETER_MIN_ENCLOSING_CIRCLE": 13.62, "DIAMETER_CIRCUMSCRIBING_CIRCLE": 14.72}, "circles alone, quoted")
 
 # Whole-slide mode on a 64 x 48 image: the box is one pixel larger than the image
 # pins known defect https://github.com/PolusAI/nyxus/issues/493
