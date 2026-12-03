@@ -99,7 +99,8 @@ void test_matrix_index_simple_cube_reads_last_voxel_mechanics()
 	EXPECT_FALSE (C.xyz (1, H - 1, D - 2));
 }
 
-// A cell outside the buffer is still refused, below and past INT_MAX cells alike
+// A row or slice past the end of the buffer, or before its start, is refused, below and past INT_MAX
+// cells alike
 void test_matrix_index_refuses_cell_outside_buffer_mechanics()
 {
 	SimpleMatrix<int> m (3, 2);
