@@ -55,16 +55,11 @@ void D3_GLCM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&)
 	}
 	const int Ng = (int) I.size();
 
-	// nothing to featurize: 13 blank angles, so the angled vectors and their averages line up
-	if (Ng == 0 || nvox == 0)
+	// No voxels, or one grey level after binning: no texture, so every direction reports the
+	// substitute, as calculate() does
+	if (Ng == 0 || nvox == 0 || uniq.size() <= 1)
 	{
-		P_matrix.allocate (1, 1);
-		std::fill (P_matrix.begin(), P_matrix.end(), 0.0);
-		for (int k = 0; k < 13; k++)
-		{
-			sum_p = 0;
-			finalize_angle (soft_nan);
-		}
+		push_noval_all_directions (soft_nan);
 		return;
 	}
 

@@ -749,3 +749,28 @@ worked example of the 2D GLCM documentation page.
 | Why it exists | asymmetric matrices in all 13 directions at the default binning; the x-mirror pairs direction (1, dy, dz) with the transpose of (1, -dy, -dz) |
 
 Recipes: `glcm3d.analytic_default_asymmetric`. Tests: `test_3d_glcm_analytic.h`.
+
+---
+
+## `bench_plane9x8_thin` — a 3D ROI one plane deep
+
+| | |
+|---|---|
+| Fixture | `glcm_3d_one_plane_voxels` in `tests/test_3d_glcm_mirp.h`, 9 x 8, grey levels 1..6, a three-voxel notch at two opposite corners; run one plane deep, and as the control three planes deep: the plane, the plane with every level moved one up (6 wrapping to 1), and the plane again |
+| ROI | the 66 non-zero voxels |
+| Why it exists | the four in-plane directions have voxel pairs and the nine that leave the plane have none, which is what a structure cut to one slice by the scan's field of view looks like to a 3D texture family; in the control all 13 directions have pairs, and none pairs only equal levels |
+
+Recipes: `glcm3d.mirp_ibsi_3d_average`, and `glcm3d.ooc_parity` for in-memory against out-of-core.
+Tests: `test_3d_glcm_mirp.h`, `test_3d_glcm_invariant.h`.
+
+---
+
+## `bench_row10_thin` — a 2D ROI one pixel tall
+
+| | |
+|---|---|
+| Fixture | `glcm_2d_one_row_pixels` in `tests/test_2d_glcm_mirp.h`, ten pixels, grey levels 1..6 |
+| ROI | the whole row |
+| Why it exists | only the 0-degree angle has pixel pairs; 45, 90 and 135 degrees have none |
+
+Recipes: `glcm.ibsi_identity_one_row`. Tests: `test_2d_glcm_mirp.h` (`test_2d_glcm_one_row_ave_mirp`).

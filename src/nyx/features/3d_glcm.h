@@ -166,6 +166,7 @@ private:
 	void calculatePxpmy();
 	void calculate_marginal_means();
 	void push_noval (double softnan);
+	void push_noval_all_directions (double softnan);
 
 	static inline int cast_to_range(PixIntens orig_I, PixIntens min_orig_I, PixIntens max_orig_I, int min_target_I, int max_target_I)
 	{
@@ -232,6 +233,11 @@ private:
 		fvals_sum_var,
 		fvals_sum_entropy,
 		fvals_variance;
+
+	// Whether each direction, in the order of the angled values, has any voxel pair, and the
+	// substitute the _AVE codes take when none has
+	std::vector<bool> direction_has_pairs;
+	double noval = 0;
 
 	void clear_result_buffers();
 
