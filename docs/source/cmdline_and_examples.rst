@@ -285,7 +285,8 @@ and of a child channel:
 
 Some child ROIs lie inside parent ROIs. In this data set the channel is part of the file name:
 ``c0`` marks the child channel and ``c1`` the parent channel, so a regular expression selects
-each one. First compute the features of the child ROIs, then find the relations:
+each one. First compute the features of the child ROIs, then find the relations and aggregate
+the children's features per parent:
 
 .. literalinclude:: ../examples/nested_rois.py
    :language: python
@@ -293,13 +294,13 @@ each one. First compute the features of the child ROIs, then find the relations:
    :end-before: # example-end
 
 ``find_relations`` returns one row per parent/child pair, with the columns
-``Image, Parent_Label, Child_Label``.
+``Image, Child_Image, Parent_Label, Child_Label, Child_Pixels``: the two mask files, the two
+labels and the child's pixel count. A child whose bounding box lies inside the boxes of two
+parents is a child of both.
 
-.. warning::
-
-   ``find_relations`` reports every child ROI as contained in every parent ROI: on the images
-   above it returns 4818 pairs for 73 parents and 66 children, while 57 of the children lie
-   inside a parent's bounding box. ``Nested.featurize`` expects the child label column to be
-   named ``label``, while ``featurize_directory`` names it ``ROI_label``, and it groups the
-   joined child features by that child label, not by parent. Check the relations before relying
-   on aggregated results.
+``Nested.featurize`` takes the ``featurize_directory`` result as it is, matches each relation to
+its child's row by mask file and label, and returns one row per parent, indexed by
+``(Image, Parent_Label)``. ``"WMA"`` weights each child's value by its pixel count; the other
+aggregations go to pandas' ``DataFrameGroupBy.aggregate`` over each parent's children. Without
+aggregations, each child's features get their own columns. A parent without children has no row.
+``find_relations`` pairs the parent and child masks in file name order.

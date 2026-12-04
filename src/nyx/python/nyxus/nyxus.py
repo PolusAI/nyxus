@@ -3221,16 +3221,19 @@ class Nested:
 
     :meth:`find_relations` relates each child ROI to every parent ROI whose
     bounding box contains the child's bounding box; :meth:`featurize` joins
-    child features to those relations and optionally aggregates them.
+    child features to those relations and aggregates them per parent.
 
     Parameters
     ----------
     aggregate : list, optional
-        Aggregations applied by :meth:`featurize`, in any form accepted by
+        Aggregations applied by :meth:`featurize`, or one of them given bare:
+        ``"WMA"``, the children's
+        mean weighted by their pixel counts, and anything accepted by
         :meth:`pandas.DataFrame.aggregate`: names such as ``"mean"``,
-        ``"min"``, ``"max"``, ``"std"``, ``"count"``, functions, or
-        ``(name, function)`` tuples such as
-        ``("nanmean", lambda x: np.nanmean(x))``. Default [] (no aggregation).
+        ``"sum"``, ``"min"``, ``"max"``, ``"std"``, ``"count"``, functions, or,
+        as list entries, ``(name, function)`` tuples such as
+        ``("nanmean", lambda x: np.nanmean(x))``; a bare tuple is a sequence
+        of aggregations, as a list is. Default [] (no aggregation).
 
     Examples
     --------
@@ -3243,12 +3246,13 @@ class Nested:
     >>> nyx = Nyxus(["MEAN"])
     >>> child_features = nyx.featurize_directory("int", "seg",
     ...                                          file_pattern=r".*_c0\.ome\.tif")
-    >>> child_features = child_features.rename(columns={"ROI_label": "label"})
-    >>> nn = Nested(aggregate=["mean", "max"])
+    >>> nn = Nested(aggregate=["mean", "max", "WMA"])
     >>> rels = nn.find_relations("seg", r".*_c1\.ome\.tif", r".*_c0\.ome\.tif")
     >>> list(rels.columns)
-    ['Image', 'Parent_Label', 'Child_Label']
+    ['Image', 'Child_Image', 'Parent_Label', 'Child_Label', 'Child_Pixels']
     >>> df = nn.featurize(rels, child_features)
+    >>> list(df.index.names)
+    ['Image', 'Parent_Label']
     >>> bool(df[("MEAN", "mean")].notna().all())
     True
     """
@@ -3278,8 +3282,9 @@ class Nested:
         r"""Find parent-child relations between two sets of mask images.
 
         Parent and child masks are read from the same directory and paired in
-        file order; each child ROI is related to every parent ROI whose bounding
-        box contains the child's bounding box.
+        file name order, the i-th parent mask with the i-th child mask; each
+        child ROI is related to every parent ROI whose bounding box contains the
+        child's bounding box.
 
         Parameters
         ----------
@@ -3296,7 +3301,8 @@ class Nested:
         -------
         pandas.DataFrame
             One row per relation, with the columns ``Image`` (path of the parent
-            mask), ``Parent_Label`` and ``Child_Label``.
+            mask), ``Child_Image`` (path of the child mask), ``Parent_Label``,
+            ``Child_Label`` and ``Child_Pixels`` (the child's pixel count).
 
         Raises
         ------
@@ -3322,6 +3328,11 @@ class Nested:
 
         header, string_data, numeric_data = findrelations_imp (id(self), label_dir, parent_file_pattern, child_file_pattern)
 
+        if string_data.ndim < 2:
+            # No child lies in a parent: the columns alone
+            return pd.DataFrame({c: pd.Series(dtype=object if c in ("Image", "Child_Image") else np.int64)
+                                 for c in header})
+
         df = pd.concat(
             [
                 pd.DataFrame(string_data, columns=header[: string_data.shape[1]]),
@@ -3330,66 +3341,138 @@ class Nested:
             axis=1,
         )
 
-        # Labels should always be uint.
-        if "label" in df.columns:
-            df["label"] = df.label.astype(np.uint32)
+        # Labels and pixel counts are whole numbers.
+        for col in ("Parent_Label", "Child_Label", "Child_Pixels"):
+            if col in df.columns:
+                df[col] = df[col].astype(np.int64)
 
         return df
-	
-    def featurize(self, parent_child_map: pd.DataFrame, child_features: pd.DataFrame):
-        r"""Join child ROI features to parent-child relations.
 
-        Merges `parent_child_map` with `child_features` on ``Child_Label`` ==
-        ``label``. With aggregations set in the constructor, the joined feature
-        columns are grouped by ``label`` and aggregated. Without them, the result
-        is pivoted with ``label`` as the index and ``Child_Label`` as the columns.
+    def featurize(self, parent_child_map: pd.DataFrame, child_features: pd.DataFrame):
+        r"""Join child ROI features to parent-child relations and aggregate them per parent.
+
+        Each relation is matched to the row of `child_features` whose mask file
+        is the relation's ``Child_Image`` and whose ``ROI_label`` is its
+        ``Child_Label``. The feature columns are those after ``phys_z``, the
+        last of the non-feature columns Nyxus output leads with.
 
         Parameters
         ----------
         parent_child_map : pandas.DataFrame
             Relations returned by :meth:`find_relations`.
         child_features : pandas.DataFrame
-            Features of the child ROIs, e.g. from :meth:`Nyxus.featurize_directory`.
-            Must have a ``label`` column holding the child ROI label; Nyxus names
-            that column ``ROI_label``, so rename it first.
+            Features of the child ROIs as :meth:`Nyxus.featurize_directory` or
+            :meth:`Nyxus.featurize_files` return them, with one row per child
+            ROI.
 
         Returns
         -------
         pandas.DataFrame
-            Aggregated features, one row per ``label``, with a
-            ``(feature, aggregation)`` column for each pair when aggregations are
-            set; otherwise the pivoted table.
+            One row per parent, indexed by ``(Image, Parent_Label)``. With
+            aggregations set in the constructor, a ``(feature, aggregation)``
+            column for each pair; without them, a ``(feature, Child_Label)``
+            column for each child, empty where a parent lacks that child.
 
         Raises
         ------
-        KeyError
-            If `child_features` has no ``label`` column.
+        ValueError
+            If `parent_child_map` lacks a column :meth:`find_relations`
+            returns, `child_features` lacks ``mask_image``, ``ROI_label`` or
+            ``phys_z``, `child_features` holds more than one row for a child
+            ROI (several timeframes, channels or intensity images: select one
+            first), `child_features` has no feature columns, or, without aggregations,
+            the relations relate a parent to children of more than one child
+            mask.
 
         Notes
         -----
-        The aggregated and pivoted columns are every joined column after the
-        sixth, which on Nyxus output includes ``label`` itself. Without
-        aggregations the pivot therefore raises ValueError on Nyxus output.
-        ``label`` holds the child label, so the grouping is by child, not by
-        parent.
+        ``"WMA"`` (in any case) in the constructor's `aggregate` list is the mean of the
+        children's values weighted by their pixel counts (``Child_Pixels``),
+        sum(w * f) / sum(w) over the children whose value is not NaN, the same
+        aggregate as the command line's ``--hag=WMA``. A feature undefined on a
+        child is reported as 0 (the command line's ``--noval`` sets another
+        value) and counts with its weight; only NaN values are skipped.
+        The other entries go to
+        :meth:`pandas.core.groupby.DataFrameGroupBy.aggregate`.
+
+        Child masks are matched by file name, so `child_features` must not hold
+        two child masks of the same name from different directories. A
+        relation whose child has no row in `child_features` (a blacklisted
+        ROI, say) is left out with a warning, as the command line leaves it
+        out of its aggregates.
+
+        A parent without children has no relations, so it has no row.
 
         Examples
         --------
         See :class:`Nested`.
         """
-        
-        joined_df = parent_child_map.merge(child_features, left_on=['Child_Label'], right_on=['label'])
-        
-        feature_columns = list(joined_df.columns)[6:]
 
-        if(self.aggregate == []):
-            joined_df.apply(lambda x: x) # convert group_by object to dataframe
-        
-            return joined_df.pivot_table(index='label', columns='Child_Label', values=feature_columns)
-        
-        agg_features = {}
-        for col in feature_columns:
-            agg_features[col] = self.aggregate
-            
-        return joined_df.groupby(by='label').agg(agg_features)
+        keys = ["Image", "Parent_Label"]
+        missing = [c for c in ("Image", "Child_Image", "Parent_Label", "Child_Label", "Child_Pixels")
+                   if c not in parent_child_map.columns]
+        if missing:
+            raise ValueError(f"parent_child_map lacks the column(s) {missing} that find_relations returns")
+        missing = [c for c in ("mask_image", "ROI_label", "phys_z") if c not in child_features.columns]
+        if missing:
+            raise ValueError(f"child_features lacks the column(s) {missing} that Nyxus output has")
+
+        # The features follow phys_z, the last of the non-feature columns
+        columns = list(child_features.columns)
+        feature_columns = columns[columns.index("phys_z") + 1 :]
+        if not feature_columns:
+            raise ValueError("child_features has no feature columns after phys_z")
+
+        # A child is known by its mask file and its label
+        rels = parent_child_map.assign(
+            _mask=parent_child_map["Child_Image"].map(os.path.basename),
+            _label=parent_child_map["Child_Label"].astype(np.int64))
+        feats = child_features.assign(
+            _mask=child_features["mask_image"].map(os.path.basename),
+            _label=child_features["ROI_label"].astype(np.int64))
+        if feats.duplicated(["_mask", "_label"]).any():
+            raise ValueError("child_features holds more than one row for a child ROI; "
+                             "select one timeframe, channel and intensity image first")
+        joined_df = rels.merge(feats[["_mask", "_label"] + feature_columns], on=["_mask", "_label"])
+        if len(joined_df) < len(rels):
+            # a blacklisted child has no row; its parent aggregates the children that have one
+            import warnings
+            warnings.warn(f"{len(rels) - len(joined_df)} relation(s) have no row for their child in "
+                          "child_features and are left out", stacklevel=2)
+
+        # One aggregation, a name or a function, may be given bare; None or an empty sequence
+        # asks for none
+        aggs = self.aggregate
+        aggs = [] if aggs is None else [aggs] if isinstance(aggs, str) or callable(aggs) else list(aggs)
+        if not aggs:
+            if joined_df.duplicated(keys + ["Child_Label"]).any():
+                raise ValueError("the relations relate a parent to more than one child mask, whose labels "
+                                 "collide when laid out by Child_Label; featurize each child mask's "
+                                 "relations separately, or aggregate")
+            return joined_df.pivot(index=keys, columns="Child_Label", values=feature_columns)
+
+        # WMA is one column per feature however often it is listed
+        is_wma_entry = lambda a: isinstance(a, str) and a.upper() == "WMA"
+        first_wma = next((i for i, a in enumerate(aggs) if is_wma_entry(a)), None)
+        aggs = [a for i, a in enumerate(aggs) if not is_wma_entry(a) or i == first_wma]
+        is_wma = [is_wma_entry(a) for a in aggs]
+        parts, pandas_names = [], []
+        pandas_aggs = [a for a, wma in zip(aggs, is_wma) if not wma]
+        if pandas_aggs:
+            part = joined_df.groupby(keys)[feature_columns].agg(pandas_aggs)
+            parts.append(part)
+            pandas_names = list(part.columns.get_level_values(1).unique())
+        if any(is_wma):
+            values = joined_df[feature_columns].astype(float)
+            w = values.notna().mul(joined_df["Child_Pixels"].astype(float), axis=0)
+            group_of = [joined_df[k] for k in keys]
+            part = (values * w).groupby(group_of).sum() / w.groupby(group_of).sum()
+            part.columns = pd.MultiIndex.from_product([feature_columns, ["WMA"]])
+            parts.append(part)
+
+        # A feature's aggregations side by side, in the order the constructor lists them
+        names = iter(pandas_names)
+        order = ["WMA" if wma else next(names) for wma in is_wma]
+        result = pd.concat(parts, axis=1)
+        return result[[(f, n) for f in feature_columns for n in order]]
     

@@ -6756,6 +6756,18 @@ TEST(TEST_NYXUS, TEST_2D_NESTED_ROI_CSV_MECHANICS) {
 	ASSERT_NO_THROW (test_2d_nested_roi_csv_mechanics());
 }
 
+TEST(TEST_NYXUS, TEST_2D_NESTED_ROI_WMA_WEIGHTS_BY_CHILD_PIXELS_MECHANICS) {
+	ASSERT_NO_THROW (test_2d_nested_roi_wma_weights_by_child_pixels_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_NESTED_ROI_WEIGHTED_MEAN_SKIPS_NAN_MECHANICS) {
+	test_2d_nested_roi_weighted_mean_skips_nan_mechanics();
+}
+
+TEST(TEST_NYXUS, TEST_2D_NESTED_ROI_WMA_WEIGHTS_BY_MASK_PIXELS_UNDER_ANISOTROPY_MECHANICS) {
+	ASSERT_NO_THROW (test_2d_nested_roi_wma_weights_by_mask_pixels_under_anisotropy_mechanics());
+}
+
 int main(int argc, char **argv)
 {
   ::testing::InitGoogleTest(&argc, argv);

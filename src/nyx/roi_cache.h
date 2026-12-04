@@ -110,8 +110,10 @@ public:
 	{
 		this->aabb = r.aabb;
 		this->slide_idx = r.slide_idx;
+		this->n_pixels = r.aux_area;
 	}
 	NestedLR(): BasicLR(-1) {} // use default label '-1'
 	std::vector<int> children;
 	std::string segFname;
+	size_t n_pixels = 0;	// pixels (voxels in 3D) of the ROI, the weight of a child in a WMA aggregate
 };

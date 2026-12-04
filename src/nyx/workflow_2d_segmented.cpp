@@ -89,6 +89,11 @@ namespace Nyxus
 				{
 					return true;
 				}
+
+				// Nested-ROI analysis relates and weighs the ROIs as gathered: the anisotropic
+				// resampling of the feature passes replaces a ROI's box and pixel count
+				if (env.nestedOptions.defined())
+					save_nested_roi_info (nestedRoiData, env.uniqueLabels, env.roiData, env.dataset);
 			}
 
 			{ STOPWATCH("Image scan2b/scan2b/s2b/#aabbcc", "\t=");
@@ -458,10 +463,6 @@ namespace Nyxus
 				}
 
 			env.theImLoader.close();
-
-			// Save nested ROI related info of this image
-			if (env.nestedOptions.defined())
-				save_nested_roi_info (nestedRoiData, env.uniqueLabels, env.roiData, env.dataset);
 
 #ifdef WITH_PYTHON_H
 			// Allow keyboard interrupt

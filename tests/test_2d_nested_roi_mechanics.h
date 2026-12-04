@@ -2,8 +2,11 @@
 
 #include <gtest/gtest.h>
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
+#include <limits>
 #include <fstream>
+#include <map>
 #include <set>
 #include <sstream>
 #include <string>
@@ -312,5 +315,162 @@ void test_2d_nested_roi_csv_mechanics()
 
     f.close();
     Nyxus::nestedRoiData.clear();
+    fs::remove_all(root, ec);
+}
+
+// The masks of tests/python/test_2d_nested_roi_mechanics.py: parents 1, 2, 3 in channel 1; in
+// channel 0 children 1 (16 px, intensity 100) and 2 (100 px, 40) inside parent 1, 3 (36 px, 200)
+// and 4 (32 px, 60) inside parent 2, 5 (48 px, 80) inside parent 3, child 6 inside no parent and
+// child 7 straddling the boxes of parents 1 and 2. Runs the CLI flow with --hag='hag' and returns
+// each parent's aggr_MEAN from the nested table, and its relations as (parent, child) pairs.
+// 'extra' adds command-line options; 'children', when not empty, replaces the child mask.
+struct NestedRoiBox { int label, value; uint32_t x0, x1, y0, y1; };
+static void run_2d_nested_roi_cli (const fs::path& root, const std::string& hag,
+    std::map<int, double>& aggrMean, std::set<std::pair<int, int>>& relations,
+    const std::vector<std::string>& extra = {}, std::vector<NestedRoiBox> children = {})
+{
+    fs::path intDir = root / "int", segDir = root / "seg", outDir = root / ("out_" + hag);
+    fs::create_directories(intDir);
+    fs::create_directories(segDir);
+    fs::create_directories(outDir);
+
+    using Box = NestedRoiBox;
+    const std::vector<Box> parents = { {1, 10, 2, 29, 2, 29}, {2, 20, 34, 61, 2, 29}, {3, 30, 2, 29, 34, 61} };
+    if (children.empty())
+        children = { {1, 100, 4, 7, 4, 7}, {2, 40, 10, 19, 10, 19}, {3, 200, 36, 41, 4, 9}, {4, 60, 44, 47, 20, 27},
+            {5, 80, 5, 12, 40, 45}, {6, 30, 40, 45, 40, 45}, {7, 90, 27, 36, 22, 25} };
+    auto paint = [](const std::vector<Box>& boxes, bool label)
+    {
+        return [&boxes, label](uint32_t x, uint32_t y)
+        {
+            for (const auto& b : boxes)
+                if (x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1)
+                    return label ? b.label : b.value;
+            return 0;
+        };
+    };
+    ASSERT_NO_FATAL_FAILURE(write_2d_nested_roi_tiff(intDir / "a_c1.tif", 64, 64, paint(parents, false)));
+    ASSERT_NO_FATAL_FAILURE(write_2d_nested_roi_tiff(segDir / "a_c1.tif", 64, 64, paint(parents, true)));
+    ASSERT_NO_FATAL_FAILURE(write_2d_nested_roi_tiff(intDir / "a_c0.tif", 64, 64, paint(children, false)));
+    ASSERT_NO_FATAL_FAILURE(write_2d_nested_roi_tiff(segDir / "a_c0.tif", 64, 64, paint(children, true)));
+
+    std::vector<std::string> args = { "nyxus",
+        "--intDir=" + intDir.generic_string() + "/", "--segDir=" + segDir.generic_string() + "/",
+        "--outDir=" + outDir.generic_string() + "/", "--features=MEAN,PERIMETER", "--filePattern=.*\\.tif",
+        "--outputType=separatecsv", "--hsig=_c", "--hpar=1", "--hchi=0", "--hag=" + hag };
+    args.insert(args.end(), extra.begin(), extra.end());
+    std::vector<char*> argv;
+    for (auto& a : args)
+        argv.push_back(a.data());
+
+    Nyxus::nestedRoiData.clear();
+    Environment env;
+    ASSERT_TRUE(env.parse_cmdline((int) argv.size(), argv.data()));
+    ASSERT_TRUE(env.theFeatureMgr.compile());
+    env.theFeatureMgr.apply_user_selection(env.theFeatureSet);
+    ASSERT_TRUE(env.theFeatureMgr.init_feature_classes (env.using_gpu()));
+    env.compile_feature_settings();
+
+    std::vector<std::string> intensFiles, labelFiles;
+    auto err = Nyxus::read_2D_dataset(env.intensity_dir, env.labels_dir, env.get_file_pattern(), env.output_dir,
+        env.intSegMapDir, env.intSegMapFile, true, intensFiles, labelFiles);
+    ASSERT_FALSE(err.has_value()) << *err;
+    ASSERT_EQ(Nyxus::processDataset_2D_segmented(env, intensFiles, labelFiles, env.n_reduce_threads, env.saveOption, env.output_dir), 0);
+    ASSERT_TRUE(Nyxus::mine_segment_relations2(env, labelFiles));
+    Nyxus::nestedRoiData.clear();
+
+    std::ifstream ft(outDir / "a_c1_nested_features.csv");
+    std::string line;
+    ASSERT_TRUE((bool) std::getline(ft, line));
+    std::vector<std::string> header = split_2d_nested_roi_csv(line);
+    auto column = [&header](const std::string& name) -> size_t
+    {
+        auto it = std::find(header.begin(), header.end(), name);
+        return it == header.end() ? header.size() : (size_t) (it - header.begin());
+    };
+    const size_t cLabel = column(Nyxus::colname_roi_label), cAggr = column("aggr_MEAN");
+    ASSERT_LT(cAggr, header.size()) << line;
+    while (std::getline(ft, line))
+    {
+        auto row = split_2d_nested_roi_csv(line);
+        ASSERT_LT(cAggr, row.size()) << line;
+        aggrMean[std::stoi(row[cLabel])] = std::stod(row[cAggr]);
+    }
+
+    std::ifstream fr(outDir / "a_c1_nested_relations.csv");
+    ASSERT_TRUE((bool) std::getline(fr, line));	// header
+    while (std::getline(fr, line))
+    {
+        auto row = split_2d_nested_roi_csv(line);
+        ASSERT_EQ(row.size(), 3u) << line;
+        relations.insert({ std::stoi(row[1]), std::stoi(row[2]) });
+    }
+}
+
+// --hag=WMA weights each child's value by its pixel count: on parents whose children differ in
+// size it differs from --hag=MEAN and equals sum(w * f) / sum(w); on a parent with one child the
+// two agree. Each child is a child of its own parent only.
+void test_2d_nested_roi_wma_weights_by_child_pixels_mechanics()
+{
+    fs::path root = fs::temp_directory_path() / "nyxus_2d_nested_roi_wma";
+    std::error_code ec;
+    fs::remove_all(root, ec);
+
+    std::map<int, double> wma, mean;
+    std::set<std::pair<int, int>> relWma, relMean;
+    ASSERT_NO_FATAL_FAILURE(run_2d_nested_roi_cli(root, "WMA", wma, relWma));
+    ASSERT_NO_FATAL_FAILURE(run_2d_nested_roi_cli(root, "MEAN", mean, relMean));
+
+    const std::set<std::pair<int, int>> expected = { {1, 1}, {1, 2}, {2, 3}, {2, 4}, {3, 5} };
+    EXPECT_EQ(relWma, expected);
+    EXPECT_EQ(relMean, expected);
+
+    ASSERT_EQ(wma.size(), 3u);
+    ASSERT_EQ(mean.size(), 3u);
+    // the table writes doubles at the stream's default 6 significant digits
+    const double wma1 = (16 * 100 + 100 * 40) / 116.0, wma2 = (36 * 200 + 32 * 60) / 68.0;
+    EXPECT_NEAR(wma[1], wma1, 1e-5 * wma1);
+    EXPECT_NEAR(wma[2], wma2, 1e-5 * wma2);
+    EXPECT_DOUBLE_EQ(mean[1], 70.0);
+    EXPECT_DOUBLE_EQ(mean[2], 130.0);
+    EXPECT_GT(std::abs(wma[1] - mean[1]), 1.0);
+    EXPECT_GT(std::abs(wma[2] - mean[2]), 1.0);
+    EXPECT_DOUBLE_EQ(wma[3], 80.0);
+    EXPECT_DOUBLE_EQ(mean[3], 80.0);
+
+    fs::remove_all(root, ec);
+}
+
+// WMA skips a child whose value is NaN, as Nested.featurize does: the remaining children's
+// weighted mean, not NaN; NaN only when no child has a value. One child gives its own value.
+void test_2d_nested_roi_weighted_mean_skips_nan_mechanics()
+{
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const std::vector<std::vector<double>> rows = { { 100.0, nan }, { 40.0, nan }, { nan, nan } };
+    const std::vector<double> w = { 16, 100, 50 };
+    EXPECT_DOUBLE_EQ(Nyxus::weighted_mean(rows, w, 0), (16 * 100.0 + 100 * 40.0) / 116.0);
+    EXPECT_TRUE(std::isnan(Nyxus::weighted_mean(rows, w, 1)));
+    EXPECT_DOUBLE_EQ(Nyxus::weighted_mean({ { 7.5 } }, { 3 }, 0), 7.5);
+}
+
+// Under anisotropy the WMA weights stay the children's pixel counts in the mask. The feature
+// passes resample a ROI's pixels onto the anisotropic grid (PERIMETER selects that), where a
+// 1 x 3 child and a 10 x 10 child do not keep the 3 : 100 ratio of their pixel counts.
+void test_2d_nested_roi_wma_weights_by_mask_pixels_under_anisotropy_mechanics()
+{
+    fs::path root = fs::temp_directory_path() / "nyxus_2d_nested_roi_wma_aniso";
+    std::error_code ec;
+    fs::remove_all(root, ec);
+
+    std::map<int, double> wma;
+    std::set<std::pair<int, int>> rel;
+    ASSERT_NO_FATAL_FAILURE(run_2d_nested_roi_cli(root, "WMA", wma, rel, { "--anisox=0.5", "--anisoy=0.5" },
+        { {1, 100, 4, 4, 4, 6}, {2, 40, 10, 19, 10, 19} }));
+
+    EXPECT_EQ(rel, (std::set<std::pair<int, int>>{ {1, 1}, {1, 2} }));
+    const double want = (3 * 100 + 100 * 40) / 103.0;
+    ASSERT_EQ(wma.count(1), 1u);
+    EXPECT_NEAR(wma[1], want, 1e-5 * want);
+
     fs::remove_all(root, ec);
 }
