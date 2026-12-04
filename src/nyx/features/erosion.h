@@ -1,6 +1,8 @@
 #pragma once
 
+#include <cstdint>
 #include <unordered_map>
+#include <vector>
 #include "../cache.h"
 #include "../dataset.h"
 #include "../roi_cache.h"
@@ -8,7 +10,19 @@
 #include "../feature_method.h"
 #include "../feature_settings.h"
 
-/// @brief Determine number of erosions that are necessary to fully erase all the pixels in a binary image.
+namespace Nyxus
+{
+	/// @brief Number of erosions with the 3x3 cross (the pixel and its 4 neighbours) after which no
+	/// pixel of a binary image is left, counting the erosion that removes the last one. Pixels outside
+	/// the image are background, so the image erodes from its edges as well. An empty image gives 0
+	/// and a single pixel 1.
+	/// @param mask w*h cells in row-major order, nonzero meaning set
+	/// @param cap value returned when the image needs more erosions than this
+	int erosions_to_vanish (const std::vector<uint8_t>& mask, size_t w, size_t h, int cap);
+}
+
+/// @brief Erosions to vanish (DIN ISO 9276-6) of the ROI's mask, and of the pixels of its convex hull
+/// that are not ROI pixels.
 class ErosionPixelsFeature: public FeatureMethod
 {
 public:
@@ -39,56 +53,12 @@ public:
 
 private:
 
-	const int SANITY_MAX_NUM_EROSIONS = 1000;	// Prevent infinite erosions
+	// The most erosions either feature reports
+	const int SANITY_MAX_NUM_EROSIONS = 1000;
 
-	// Structuring element definition:
-	static const int SE_R = 3, SE_C = 3; 	// rows, columns
-	int strucElem [SE_R][SE_C] = { {0,1,0}, {1,1,1}, {0,1,0} };
+	// EROSIONS_2_VANISH_COMPLEMENT of ROI 'r', whose mask over its bounding box is 'roimask'
+	int complement_erosions (LR& r, const std::vector<uint8_t>& roimask) const;
 
-#if 0
-	// 5x5
-	static const int SE_R = 5, SE_C = 5;	 // rows, columns
-	int strucElem[SE_R][SE_C] = {
-		{0,     0,     1,     0,     0},
-		{0,     1,     1,     1,     0},
-		{1,     1,     1,     1,     1},
-		{0,     1,     1,     1,     0},
-		{0,     0,     1,     0,     0}
-	};
-#endif
-
-#if 0
-	// 7x7
-	static const int SE_R = 7, SE_C = 7;		// rows, columns
-
-	int strucElem[SE_R][SE_C] = {
-		{0,     0,     0,     1,     0,     0,     0}, 
-		{0,     0,     1,     1,     1,     0,     0}, 
-		{0,     1,      1,      1,      1,      1,      0}, 
-		{1,     1,      1,      1,      1,      1,      1}, 
-		{0,     1,      1,      1,      1,      1,      0}, 
-		{0,     0,      1,      1,      1,      0,      0}, 
-		{0,     0,      0,      1,      0,      0,      0}
-	};
-#endif
-
-#if 0
-	// 11x11
-	static const int SE_R = 11, SE_C = 11;		// rows, columns
-	int strucElem[SE_R][SE_C] = {
-		{0,     0,     0,     0,     0,     1,     0,     0,     0,     0,     0},
-		{0,     0,     0,     0,     1,     1,     1,     0,     0,     0,     0}, 
-		{0,     0,     0,     1,     1,     1,     1,     1,     0,     0,     0}, 
-		{0,     0,     1,     1,     1,     1,     1,     1,     1,     0,     0}, 
-		{0,     1,     1,     1,     1,     1,     1,     1,     1,     1,     0}, 
-		{1,     1,     1,     1,     1,     1,     1,     1,     1,     1,     1}, 
-		{0,     1,     1,     1,     1,     1,     1,     1,     1,     1,     0}, 
-		{0,     0,     1,     1,     1,     1,     1,     1,     1,     0,     0}, 
-		{0,     0,     0,     1,     1,     1,     1,     1,     0,     0,     0}, 
-		{0,     0,     0,     0,     1,     1,     1,     0,     0,     0,     0}, 
-		{0,     0,     0,     0,     0,     1,     0,     0,     0,     0,     0}
-	};
-#endif
-
-	int numErosions = 0;	// Feature value
+	int numErosions = 0;			// EROSIONS_2_VANISH
+	int numErosionsComplement = 0;	// EROSIONS_2_VANISH_COMPLEMENT
 };

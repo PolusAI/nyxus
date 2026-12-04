@@ -974,7 +974,7 @@ the command line, ``use_gpu_device`` in Python). All CUDA-dependent C++ code is 
        contours and intermediate buffers. The cache is allocated per dataset in
        ``workflow_2d_segmented.cpp``.
    * - ``erosion.cu``
-     - ``EROSIONS_2_VANISH``.
+     - ``EROSIONS_2_VANISH``. ``EROSIONS_2_VANISH_COMPLEMENT`` stays on the CPU.
    * - ``geomoments_*.cu``, ``geomoments.cuh``
      - Shape and intensity geometric moments: raw, central, normalized, Hu, weighted.
    * - ``gabor.cu``, ``gabor.cuh``

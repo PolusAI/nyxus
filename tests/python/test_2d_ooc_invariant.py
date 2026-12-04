@@ -510,8 +510,7 @@ def test_2d_ooc_2d_blank_matches_in_ram_invariant(tmp_path):
       ROOT_MEAN_SQUARED and the percentiles with the soft-NAN sentinel even though all of them are
       well defined on a constant ROI, and its excess kurtosis came from Moments4 in-core but from
       KURTOSIS-3 out-of-core (equal on ordinary data, not on a constant ROI);
-    - erosion has no in-RAM value for a constant ROI (its driver skips one) but out-of-core ran the
-      chain to the sanity cap and reported that instead;
+    - erosion counts a constant ROI by its shape alone, on both paths;
     - zernike's streaming variant lacked calculate()'s constant-ROI guard and produced moments where
       the in-RAM path reports the soft-NAN sentinel."""
     _ooc_vs_ram_2d(tmp_path, ALL_2D_FEATURE_GROUPS, const=42)
@@ -616,9 +615,10 @@ def test_2d_ooc_2d_two_rois_no_state_leak_invariant(tmp_path):
     df_ram = df_ram.sort_values("ROI_label").reset_index(drop=True)
     df_ooc = df_ooc.sort_values("ROI_label").reset_index(drop=True)
 
-    # Scope to the families this change makes agree out-of-core: Zernike's moment buffer and
-    # erosion's count (per-instance state a degenerate ROI must reset), and the ellipse-fitting
-    # family (its out-of-core eccentricity/elongation formulas had drifted from the in-RAM path).
+    # Scope to the families this change makes agree out-of-core: Zernike's moment buffer
+    # (per-instance state a degenerate ROI must reset), erosion's counts (out of core runs the
+    # in-RAM calculate() on the materialized pixels), and the ellipse-fitting family (its
+    # out-of-core eccentricity/elongation formulas had drifted from the in-RAM path).
     ellipse = ("MAJOR_AXIS_LENGTH", "MINOR_AXIS_LENGTH", "ECCENTRICITY", "ELONGATION",
                "ORIENTATION", "ROUNDNESS")
     cols = [c for c in df_ram.columns

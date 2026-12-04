@@ -34,6 +34,7 @@ and Gabor also need a label image: in whole-slide mode only GLSZM uses the GPU.
      - Erodes each ROI on the GPU, but only when a moment feature is in the same run: without one,
        the buffer the erosion kernel needs is not allocated, every ROI gets 0 and the run prints
        ``ErosionFeature: error calculating on GPU``. This is a known defect (`#520 <https://github.com/PolusAI/nyxus/issues/520>`__).
+       ``EROSIONS_2_VANISH_COMPLEMENT`` is computed on the CPU.
    * - Shape moments
      - ``*SGEOMOMS*``: spatial, central, normalized, Hu and weighted moments
      - Computes the moments and their weights on the GPU.

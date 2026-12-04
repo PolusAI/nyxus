@@ -14,8 +14,8 @@ Closes the two `oracle=skimage` gap rows (`DIAMETER_EQUAL_AREA`, `ROI_RADIUS_MED
 |---|---|
 | Tool | scikit-image 0.26.0, numpy 2.4.6, env `nyxus_mirp` (conda) |
 | Generator | `tests/vetting/oracles/gen_morphology_skimage.py` |
-| Recipes | `morphology.shape2d_native`, `morphology.perimeter_circles` |
-| Fixtures | `shape2d_morphology_mask` and `roiDataForPerimeterTest`, read out of `tests/test_data.h` |
+| Recipes | `morphology.shape2d_native`, `morphology.perimeter_circles`, `morphology.erosion_bitten_square` |
+| Fixtures | `shape2d_morphology_mask`, `roiDataForPerimeterTest` and `erosion_bitten_square_mask`, read out of `tests/test_data.h` |
 | Test | `test_2d_morphology_skimage.h` |
 | Tolerance | `rel=1e-3`, except the hull pair at `rel=1e-2` |
 
@@ -23,8 +23,8 @@ Closes the two `oracle=skimage` gap rows (`DIAMETER_EQUAL_AREA`, `ROI_RADIUS_MED
 python tests/vetting/oracles/gen_morphology_skimage.py
 ```
 
-Verifies every golden pinned in both tables of the test header and exits non-zero on mismatch.
-Current run: **6 verified, 0 failed, 0 unproducible**.
+Verifies every golden pinned in the three tables of the test header it reads and exits non-zero on mismatch.
+Current run: **9 verified, 0 failed, 0 unproducible**; the four erosion pins (shape2d and the bitten square) are in their own table.
 
 ## Results
 
@@ -32,7 +32,8 @@ Current run: **6 verified, 0 failed, 0 unproducible**.
 |---|---|---|---|---|
 | DIAMETER_EQUAL_AREA | 5.7536273917515919 | 5.753627391751592 | 0 | `regionprops.equivalent_diameter_area` |
 | ORIENTATION | 70.417394498420663 | 70.417394498420663 | 0 | `90 - degrees(regionprops.orientation)` |
-| EROSIONS_2_VANISH | 1 | 1 | 0 | `erosion(footprint_rectangle((3,3)))` count |
+| EROSIONS_2_VANISH | 2 | 2 | 0 | `erosion(np.pad(m, 1), diamond(1))` count |
+| EROSIONS_2_VANISH_COMPLEMENT | 1 | 1 | 0 | the same on the hull pixels outside the ROI |
 | CONVEX_HULL_AREA | 27 | 27 | 0 | `convex_hull_image(offset_coordinates=False).sum()` |
 | SOLIDITY | 0.9629629629629629 | 0.9629629629629629 | 0 | area / hull area |
 | PERIMETER | 999.25901807804871 | 999.25901807804496 | 3.8e-15 | `measure.perimeter`, circles fixture |

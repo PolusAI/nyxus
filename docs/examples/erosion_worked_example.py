@@ -34,13 +34,12 @@ for code, facts in extras.items():
 
 
 def erosions(m, values=None):
-    """EROSIONS_2_VANISH of mask `m` placed with a background margin of 3 pixels."""
+    """(EROSIONS_2_VANISH, EROSIONS_2_VANISH_COMPLEMENT) of mask `m` placed with a background margin of 3 pixels."""
     m = np.pad(np.asarray(m, dtype=np.uint32), 3)
     if values is None:
         values = np.arange(1, m.size + 1, dtype=np.uint32).reshape(m.shape)
     f = Nyxus(["EROSIONS_2_VANISH", "EROSIONS_2_VANISH_COMPLEMENT"]).featurize(values * m, m)
-    assert f["EROSIONS_2_VANISH_COMPLEMENT"][0] == 0
-    return f["EROSIONS_2_VANISH"][0]
+    return f["EROSIONS_2_VANISH"][0], f["EROSIONS_2_VANISH_COMPLEMENT"][0]
 
 
 def disk(r):
@@ -48,41 +47,38 @@ def disk(r):
     return (x * x + y * y <= r * r).astype(np.uint32)
 
 
-# Values the page quotes
-assert erosions(mask) == 2
-# pins known defect https://github.com/PolusAI/nyxus/issues/501
-assert erosions(np.fliplr(mask)) == 3, "mirrored worked example"
-assert erosions(np.rot90(mask, 2)) == 3, "worked example rotated by 180 degrees"
-# pins known defect https://github.com/PolusAI/nyxus/issues/501
-assert erosions(np.ones((7, 9))) == 1000, "rectangle filling its box"
+# Values the page quotes. The count does not depend on the ROI's orientation.
+assert erosions(mask) == (3, 1)
+assert erosions(np.fliplr(mask)) == (3, 1), "mirrored worked example"
+assert erosions(np.rot90(mask, 2)) == (3, 1), "worked example rotated by 180 degrees"
+assert erosions(np.ones((7, 9))) == (4, 0), "rectangle filling its box"
 notched = np.ones((7, 9)); notched[0, 0] = 0
-assert erosions(notched) == 1000, "rectangle less one corner pixel"
-assert erosions(disk(3)) == 3
-assert erosions(disk(6)) == 6
-assert erosions(disk(10)) == 10
-assert erosions(disk(20)) == 21
+assert erosions(notched) == (4, 0), "rectangle less one corner pixel"
+assert erosions(disk(3)) == (4, 0)
+assert erosions(disk(6)) == (7, 0)
+assert erosions(disk(10)) == (11, 0)
+assert erosions(disk(20)) == (21, 0)
 tee = np.zeros((5, 5)); tee[1:, 1:] = 1; tee[0, 2] = tee[2, 0] = 1   # 4x4 square, two pixels sticking out
-# pins known defect https://github.com/PolusAI/nyxus/issues/501
-assert erosions(tee) == 1000, "pixels sticking out at the top and left"
-assert erosions(np.rot90(tee, 2)) == 2, "pixels sticking out at the bottom and right"
-for h, w in ((1, 1), (2, 5), (3, 3), (3, 9)):
-    assert erosions(np.ones((h, w))) == 0, f"{h}x{w} rectangle"
-for h, w in ((4, 4), (4, 9), (5, 5)):
-    assert erosions(np.ones((h, w))) == 1000, f"{h}x{w} rectangle"
+assert erosions(tee) == (3, 0), "pixels sticking out at the top and left"
+assert erosions(np.rot90(tee, 2)) == (3, 0), "pixels sticking out at the bottom and right"
+for (h, w), want in (((1, 1), 1), ((2, 5), 1), ((3, 3), 2), ((3, 9), 2), ((4, 4), 2), ((4, 9), 2), ((5, 5), 3)):
+    assert erosions(np.ones((h, w))) == (want, 0), f"{h}x{w} rectangle"
+u = np.ones((10, 13)); u[:7, 3:10] = 0   # arms 3 pixels wide around a 7x7 notch
+assert erosions(u) == (2, 4), "U: the arms vanish after 2 erosions, the notch after 4"
 
-# A ROI of one intensity reports 0, whatever its shape
-for m in (mask, disk(6), np.ones((7, 9))):
-    # pins known defect https://github.com/PolusAI/nyxus/issues/502
-    assert erosions(m, values=np.full(np.pad(m, 3).shape, 5, dtype=np.uint32)) == 0, "constant ROI"
+# A ROI of one intensity gives what the same shape gives with varying intensities
+for m in (mask, disk(6), np.ones((7, 9)), u):
+    assert erosions(m, values=np.full(np.pad(m, 3).shape, 5, dtype=np.uint32)) == erosions(m), "constant ROI"
 
-# Whole-slide mode: the smaller side minus 3, constant images included (files in the working dir)
+# Whole-slide mode: the image is the ROI, so the value is the image's smaller side halved, rounded
+# up, constant images included (files in the working dir)
 import tifffile
-for (h, w), want in (((10, 10), 7), ((20, 20), 17), ((20, 40), 17), ((3, 9), 0)):
+for (h, w), want in (((10, 10), 5), ((20, 20), 10), ((20, 40), 10), ((3, 9), 2)):
     for const in (True, False):
         img = (np.full((h, w), 5, dtype=np.uint16) if const
                else np.arange(1, h * w + 1, dtype=np.uint16).reshape(h, w))
         path = f"./ero_slide_{h}x{w}.tif"
         tifffile.imwrite(path, img)
-        got = Nyxus(["EROSIONS_2_VANISH"]).featurize_files([path], [path], single_roi=True)
-        # pins known defect https://github.com/PolusAI/nyxus/issues/493
+        got = Nyxus(["EROSIONS_2_VANISH", "EROSIONS_2_VANISH_COMPLEMENT"]).featurize_files([path], [path], single_roi=True)
         assert got["EROSIONS_2_VANISH"][0] == want, f"whole-slide {h}x{w}, constant={const}"
+        assert got["EROSIONS_2_VANISH_COMPLEMENT"][0] == 0, f"whole-slide {h}x{w}, constant={const}"
