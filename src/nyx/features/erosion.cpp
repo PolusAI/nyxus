@@ -1,8 +1,57 @@
 #include <algorithm>
+#include <limits>
 #include "../cache.h"
+#include "convex_hull.h"
 #include "erosion.h"
 
 using namespace Nyxus;
+
+namespace Nyxus
+{
+	// Erosion with the cross removes exactly the set pixels that have a background pixel among their 4
+	// neighbours, so k erosions remove the pixels whose city-block distance to the nearest background
+	// pixel is at most k. The count to vanish is therefore the largest such distance, which the classic
+	// two-pass transform gives in one sweep down and one up instead of one image pass per erosion.
+	int erosions_to_vanish (const std::vector<uint8_t>& mask, size_t w, size_t h, int cap)
+	{
+		if (w == 0 || h == 0)
+			return 0;
+
+		std::vector<int> d (w * h);
+
+		// Top-left to bottom-right: distance through the neighbours above and to the left. A neighbour
+		// outside the image is background, at distance 0.
+		for (size_t y = 0; y < h; y++)
+			for (size_t x = 0; x < w; x++)
+			{
+				size_t i = y * w + x;
+				if (!mask[i])
+				{
+					d[i] = 0;
+					continue;
+				}
+				int up = y > 0 ? d[i - w] : 0,
+					left = x > 0 ? d[i - 1] : 0;
+				d[i] = std::min (up, left) + 1;
+			}
+
+		// Bottom-right to top-left: the neighbours below and to the right
+		int deepest = 0;
+		for (size_t y = h; y-- > 0; )
+			for (size_t x = w; x-- > 0; )
+			{
+				size_t i = y * w + x;
+				if (d[i] == 0)
+					continue;
+				int down = y + 1 < h ? d[i + w] : 0,
+					right = x + 1 < w ? d[i + 1] : 0;
+				d[i] = std::min (d[i], std::min (down, right) + 1);
+				deepest = std::max (deepest, d[i]);
+			}
+
+		return std::min (deepest, cap);
+	}
+}
 
 #ifdef USE_GPU
 namespace NyxusGpu 
@@ -17,116 +66,98 @@ ErosionPixelsFeature::ErosionPixelsFeature() : FeatureMethod("ErosionPixelsFeatu
 	add_dependencies({ Feature2D::CONVEX_HULL_AREA });	// Feature EROSIONS_2_VANISH_COMPLEMENT requires the convex hull
 }
 
+// The ROI's mask over its bounding box: 1 at its pixels, 0 elsewhere. Intensities are not used.
+static std::vector<uint8_t> roi_mask (const LR& r)
+{
+	const size_t w = r.aabb.get_width(),
+		h = r.aabb.get_height();
+	const auto minx = r.aabb.get_xmin(),
+		miny = r.aabb.get_ymin();
+
+	std::vector<uint8_t> m (w * h, 0);
+	for (const auto& px : r.raw_pixels)
+		m[size_t(px.y - miny) * w + size_t(px.x - minx)] = 1;
+	return m;
+}
+
+// Floor and ceiling of n / d for d > 0
+static int64_t floor_div (int64_t n, int64_t d) { return n >= 0 ? n / d : -((-n + d - 1) / d); }
+static int64_t ceil_div (int64_t n, int64_t d) { return n >= 0 ? (n + d - 1) / d : -((-n) / d); }
+
+int ErosionPixelsFeature::complement_erosions (LR& r, const std::vector<uint8_t>& roimask) const
+{
+	// The hull is built from the ROI's pixel centres, as for CONVEX_HULL_AREA. The hull reduce runs only
+	// when a hull feature is requested, so build it here when it is missing.
+	if (r.convHull_CH.empty() && r.raw_pixels.size() >= 2)
+	{
+		ConvexHullFeature hull;
+		hull.calculate (r, Fsettings());
+	}
+	const std::vector<Pixel2>& V = r.convHull_CH;
+	const size_t n = V.size();
+	if (n < 2)
+		return 0;	// a single pixel is its own hull
+
+	const size_t w = r.aabb.get_width(),
+		h = r.aabb.get_height();
+	const int64_t minx = r.aabb.get_xmin(),
+		miny = r.aabb.get_ymin();
+
+	// The hull's pixels are the pixel centres inside the hull or on its edges, the CONVEX_HULL_AREA
+	// count. The hull is convex, so on each row they run from the leftmost to the rightmost point
+	// where the row meets an edge, rounded inwards.
+	std::vector<uint8_t> comp (w * h, 0);
+	for (size_t row = 0; row < h; row++)
+	{
+		const int64_t y = miny + (int64_t)row;
+		int64_t lo = std::numeric_limits<int64_t>::max(),
+			hi = std::numeric_limits<int64_t>::min();
+		for (size_t i = 0; i < n; i++)
+		{
+			const int64_t ax = V[i].x, ay = V[i].y,
+				bx = V[(i + 1) % n].x, by = V[(i + 1) % n].y;
+			if (y < std::min (ay, by) || y > std::max (ay, by))
+				continue;
+			if (ay == by)
+			{
+				lo = std::min (lo, std::min (ax, bx));
+				hi = std::max (hi, std::max (ax, bx));
+				continue;
+			}
+			// x = ax + (y - ay) (bx - ax) / (by - ay), exactly, as num / den with den > 0
+			int64_t num = ax * (by - ay) + (y - ay) * (bx - ax),
+				den = by - ay;
+			if (den < 0)
+			{
+				num = -num;
+				den = -den;
+			}
+			lo = std::min (lo, ceil_div (num, den));
+			hi = std::max (hi, floor_div (num, den));
+		}
+		for (int64_t x = lo; x <= hi; x++)
+		{
+			const size_t i = row * w + size_t(x - minx);
+			comp[i] = roimask[i] ? 0 : 1;
+		}
+	}
+
+	return erosions_to_vanish (comp, w, h, SANITY_MAX_NUM_EROSIONS);
+}
+
 void ErosionPixelsFeature::calculate (LR& r, const Fsettings& s)
 {
-	// Build the mask image matrix 'I2'
-	auto width = r.aabb.get_width(),
-		height = r.aabb.get_height(),
-		minx = r.aabb.get_xmin(),
-		miny = r.aabb.get_ymin();
-	
-	SimpleMatrix<PixIntens> I2((int)width, (int)height);
-
-	for (auto px : r.raw_pixels)
-	{
-		auto x = px.x - minx,
-			y = px.y - miny;
-		//<--shape erosion, not greyscale!-- 
-		//		I2.xy(x, y) = px.inten + 1;	// '+1' does the job: wherever intensity pixels are defined (via raw_pixels), in the MIM we have at least 1 even if the intensity is 0
-		I2.xy(x, y) = 1;
-	}
-
-	// structural element's half-width and height
-	auto halfHeight = (int)floor(SE_R / 2);
-	auto halfWidth = (int)floor(SE_C / 2);
-
-	// Initialize output image
-	std::vector<PixIntens> Nv;
-	Nv.reserve(SE_R*SE_C/2);	// Reserving the nnz(struc elem matrix), roughly equal to the 50% of the SE matrix size
-	
-	// Blank auxiliary image that we'll need in the loop
-	SimpleMatrix<PixIntens> I1;
-
-	for (numErosions = 0; numErosions < SANITY_MAX_NUM_EROSIONS; numErosions++)
-	{
-		// Copy the matrix from previous iteration
-		I1 = I2;
-
-		// Perform an erosion operation and count the number of surviving non-blank pixels
-		int numNon0 = 0;
-
-		// --Perform local min operation, which is morphological erosion
-		for (int col = (halfWidth + 1); col < (width - halfWidth); col++)
-			for (int row = (halfHeight + 1); row < (height - halfHeight); row++)
-			{
-				// Get the 3x3 (or in general, NxN) neighborhood
-				int row1 = row - halfHeight;
-				int row2 = row + halfHeight;
-				int col1 = col - halfWidth;
-				int col2 = col + halfWidth;
-
-				bool all0 = true;
-				int N[SE_R][SE_C];
-				for (int r = row1; r <= row2; r++)
-					for (int c = col1; c <= col2; c++)
-					{
-						auto pi = I1.xy(c,r);
-						N[r - row1][c - col1] = pi;
-
-						if (pi)
-							all0 = false;
-					}
-
-				// Skip finding minimum if we have all-zeros
-				if (all0)
-				{
-					I2.xy(col, row) = 0;
-					continue;
-				}
-
-				// Apply the structuring element
-				Nv.clear();
-				for (int r = 0; r < SE_R; r++)
-					for (int c = 0; c < SE_C; c++)
-					{
-						int s = strucElem[r][c];
-						if (s)
-							Nv.push_back(N[r][c]);
-					}
-
-				PixIntens minPixel = *std::min_element(Nv.begin(), Nv.end());
-				I2.xy(col, row) = minPixel;
-
-				// Count non-0 pixels
-				if (minPixel > 0)
-					numNon0++;
-			}
-
-		// Any remaining nonzero pixels?
-		if (numNon0 == 0)
-			break;
-	}
+	const std::vector<uint8_t> m = roi_mask (r);
+	numErosions = erosions_to_vanish (m, r.aabb.get_width(), r.aabb.get_height(), SANITY_MAX_NUM_EROSIONS);
+	numErosionsComplement = complement_erosions (r, m);
 }
 
 void ErosionPixelsFeature::osized_add_online_pixel (size_t x, size_t y, uint32_t intensity) {} // Not supporting online for erosions
 
 void ErosionPixelsFeature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&)
 {
-	// The in-RAM driver (parallel_process_1_batch) skips a constant-intensity ROI, leaving this
-	// feature at its initial 0. Mirror that skip here: without it an ROI that never vanishes runs
-	// the chain to SANITY_MAX_NUM_EROSIONS and reports the cap, disagreeing with the in-RAM path.
-	// Reset numErosions first: save_value() runs after this early return, so leaving the member at a
-	// previous oversized ROI's cap would report that stale count instead of the skipped-ROI's 0.
-	if (r.aux_min == r.aux_max)
-	{
-		numErosions = 0;
-		return;
-	}
-
-	// Materialize the ROI's pixel cloud from the disk-backed one and reuse the identical in-RAM
-	// calculate(). The previous streaming re-implementation ran the entire erosion chain over
-	// disk-backed matrices, copying and rescanning one per iteration, so every pixel access was a
-	// file read: a 100x100 ROI took ~285 s against 0.23 s in-RAM (~1250x) for the same result.
+	// Materialize the ROI's pixel cloud from the disk-backed one and reuse the in-RAM calculate():
+	// the erosion count needs the whole mask at once.
 	r.rebuild_raw_pixels_from_cloud();
 
 	calculate (r, s);
@@ -135,6 +166,7 @@ void ErosionPixelsFeature::osized_calculate (LR& r, const Fsettings& s, ImageLoa
 void ErosionPixelsFeature::save_value(std::vector<std::vector<double>>& fvals)
 {
 	fvals[(int)Feature2D::EROSIONS_2_VANISH][0] = numErosions;
+	fvals[(int)Feature2D::EROSIONS_2_VANISH_COMPLEMENT][0] = numErosionsComplement;
 }
 
 void ErosionPixelsFeature::extract (LR& r, const Fsettings& s)
@@ -154,11 +186,7 @@ void ErosionPixelsFeature::parallel_process_1_batch (size_t start, size_t end, s
 		if (r.has_bad_data())
 			continue;
 
-		// Check if data is good
-		if (r.aux_min == r.aux_max)
-			continue;
-
-		// Calculate feature
+		// Both features depend on the shape alone, so a ROI of a single intensity is measured too
 		extract (r, s);
 	}
 }
@@ -179,7 +207,9 @@ void ErosionPixelsFeature::gpu_process_all_rois (
 		LR& r = RoiData[lab];
 
 		ErosionPixelsFeature f;
-		f.calculate_via_gpu (r, i, 1000/*SANITY_MAX_NUM_EROSIONS*/, f.numErosions, devside);
+		f.calculate_via_gpu (r, i, f.SANITY_MAX_NUM_EROSIONS, f.numErosions, devside);
+		// The complement's mask is built from the hull on the host, and is eroded there too
+		f.numErosionsComplement = f.complement_erosions (r, roi_mask (r));
 		f.save_value(r.fvals);
 	}
 }

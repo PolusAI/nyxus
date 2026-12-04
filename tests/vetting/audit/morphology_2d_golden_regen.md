@@ -65,14 +65,15 @@ correction — is the reverse.
 python tests/vetting/oracles/gen_morphology_skimage.py
 ```
 
-Expect `6 verified, 0 failed, 0 unproducible`.
+Expect `9 verified, 0 failed, 0 unproducible`.
 
 | Nyxus | from | note |
 |---|---|---|
 | `CONVEX_HULL_AREA` | `convex_hull_image(mask, offset_coordinates=False).sum()` | Nyxus hulls through pixel centres; the regionprops default (`offset_coordinates=True`) rasterises to 28, not 27 |
 | `SOLIDITY` | area / hull area | — |
 | `ORIENTATION` | `regionprops.orientation` | `90 − degrees(...)`: skimage measures from the row axis, Nyxus from x |
-| `EROSIONS_2_VANISH` | `erosion(m, footprint_rectangle((3,3)))` until empty | 8-connected; `disk(1)` gives 2, not 1 |
+| `EROSIONS_2_VANISH` | `erosion(np.pad(m, 1), diamond(1))` until empty, counting every erosion | the 4-connected cross; `footprint_rectangle((3,3))` gives 1, not 2, on shape2d |
+| `EROSIONS_2_VANISH_COMPLEMENT` | the same on `convex_hull_image(m, offset_coordinates=False) & ~m` | also on the bitten square, recipe `morphology.erosion_bitten_square` |
 | `DIAMETER_EQUAL_AREA` | `regionprops.equivalent_diameter_area` | `sqrt(4A/π)` |
 | `PERIMETER` | `measure.perimeter(mask)` | **circles fixture only** — recipe `morphology.perimeter_circles` |
 

@@ -2,6 +2,14 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <random>
+#include <string>
+#include <tuple>
+#include <unordered_map>
+#include <utility>
+
+#include "../src/nyx/features/convex_hull.h"
 #include "../src/nyx/features/edt.h"
 #include "../src/nyx/features/erosion.h"
 #include "../src/nyx/features/roi_radius.h"
@@ -191,6 +199,193 @@ inline void test_2d_roi_radius_contour_outside_bbox_mechanics()
     const double mx = roi.fvals[(int)Nyxus::Feature2D::ROI_RADIUS_MAX][0];
     ASSERT_GE (mx, 0.0);
     ASSERT_LE (mx, bound) << "a distance past the union's diagonal means the raster was mis-sized";
+}
+
+// Textbook erosion, one image pass per erosion: a pixel stays set when it and its 4 neighbours are
+// set, a neighbour outside the image being background. Counts the erosions until nothing is left.
+static int iterative_cross_erosions (std::vector<uint8_t> m, size_t w, size_t h)
+{
+	auto set = [&] (const std::vector<uint8_t>& a, long x, long y)
+	{
+		return x >= 0 && y >= 0 && x < (long)w && y < (long)h && a[y * w + x] != 0;
+	};
+	int k = 0;
+	while (std::any_of (m.begin(), m.end(), [] (uint8_t v) { return v != 0; }))
+	{
+		std::vector<uint8_t> e (w * h, 0);
+		for (long y = 0; y < (long)h; y++)
+			for (long x = 0; x < (long)w; x++)
+				e[y * w + x] = set(m, x, y) && set(m, x - 1, y) && set(m, x + 1, y) && set(m, x, y - 1) && set(m, x, y + 1);
+		m.swap (e);
+		k++;
+	}
+	return k;
+}
+
+// erosions_to_vanish counts what eroding one pass at a time counts: on every mask of a 4 x 4 image,
+// on random masks of up to 24 x 24 pixels at several densities, and on the degenerate images. The cap
+// bounds the count and nothing else.
+inline void test_2d_erosion_count_mechanics()
+{
+	for (unsigned bits = 0; bits < (1u << 16); bits++)
+	{
+		std::vector<uint8_t> m (16);
+		for (int i = 0; i < 16; i++)
+			m[i] = (bits >> i) & 1;
+		ASSERT_EQ (iterative_cross_erosions (m, 4, 4), Nyxus::erosions_to_vanish (m, 4, 4, 1000)) << "4x4 mask " << bits;
+	}
+
+	std::mt19937 rng (20261203);
+	for (int trial = 0; trial < 400; trial++)
+	{
+		const size_t w = 1 + rng() % 24, h = 1 + rng() % 24;
+		const unsigned density = 50 + rng() % 50;	// percent of pixels set
+		std::vector<uint8_t> m (w * h);
+		for (auto& v : m)
+			v = (rng() % 100) < density;
+		ASSERT_EQ (iterative_cross_erosions (m, w, h), Nyxus::erosions_to_vanish (m, w, h, 1000)) << "random " << w << "x" << h << " trial " << trial;
+	}
+
+	ASSERT_EQ (0, Nyxus::erosions_to_vanish ({}, 0, 0, 1000));
+	ASSERT_EQ (0, Nyxus::erosions_to_vanish (std::vector<uint8_t> (12, 0), 4, 3, 1000));
+	ASSERT_EQ (1, Nyxus::erosions_to_vanish ({ 1 }, 1, 1, 1000));
+	ASSERT_EQ (5, Nyxus::erosions_to_vanish (std::vector<uint8_t> (81, 1), 9, 9, 1000));
+	ASSERT_EQ (3, Nyxus::erosions_to_vanish (std::vector<uint8_t> (81, 1), 9, 9, 3));
+}
+
+// Makes 'r' a ROI over the '#' cells of 'rows', each pixel at intensity inten(x, y)
+static void erosion_test_roi (LR& r, const std::vector<std::string>& rows, PixIntens (*inten)(int, int))
+{
+	bool first = true;
+	for (int y = 0; y < (int)rows.size(); y++)
+		for (int x = 0; x < (int)rows[y].size(); x++)
+			if (rows[y][x] == '#')
+			{
+				const PixIntens v = inten (x, y);
+				if (first)
+					Nyxus::init_label_record_3 (r, x, y, v);
+				else
+					Nyxus::update_label_record_3 (r, x, y, v);
+				first = false;
+				r.raw_pixels.push_back (Pixel2 (x, y, v));
+			}
+	r.make_nonanisotropic_aabb();
+	r.initialize_fvals();
+}
+
+static PixIntens erosion_test_graded (int x, int y) { return PixIntens (10 + 3 * x + 7 * y); }
+static PixIntens erosion_test_constant (int, int) { return 5; }
+
+// 'rows' turned by 90 degrees clockwise, and mirrored left to right
+static std::vector<std::string> erosion_test_turn (const std::vector<std::string>& rows)
+{
+	const size_t h = rows.size(), w = rows[0].size();
+	std::vector<std::string> t (w, std::string (h, '.'));
+	for (size_t y = 0; y < h; y++)
+		for (size_t x = 0; x < w; x++)
+			t[x][h - 1 - y] = rows[y][x];
+	return t;
+}
+
+static std::vector<std::string> erosion_test_mirror (std::vector<std::string> rows)
+{
+	for (auto& s : rows)
+		std::reverse (s.begin(), s.end());
+	return rows;
+}
+
+// Both erosion features of a ROI over the '#' cells of 'rows'
+static std::pair<double, double> erosion_test_values (const std::vector<std::string>& rows, PixIntens (*inten)(int, int) = erosion_test_graded)
+{
+	LR r (1);
+	erosion_test_roi (r, rows, inten);
+	ErosionPixelsFeature f;
+	f.calculate (r, make_shape2d_settings());
+	f.save_value (r.fvals);
+	return { r.fvals[(int)Nyxus::Feature2D::EROSIONS_2_VANISH][0], r.fvals[(int)Nyxus::Feature2D::EROSIONS_2_VANISH_COMPLEMENT][0] };
+}
+
+// Shapes whose counts follow from the definition. A filled h x w rectangle vanishes after
+// ceil(min(h, w) / 2) erosions and is its own hull, so its complement is empty. A U's complement is
+// the rectangle its arms enclose. Every count is the same in all eight orientations of the shape, and
+// with the hull built before the erosion features or by them.
+inline void test_2d_erosion_shapes_mechanics()
+{
+	// filled rectangles, the one-pixel ROI among them
+	for (auto [h, w] : std::vector<std::pair<int, int>> { {1, 1}, {2, 5}, {3, 3}, {3, 9}, {4, 4}, {7, 9}, {12, 30} })
+	{
+		SCOPED_TRACE (std::to_string (h) + "x" + std::to_string (w) + " rectangle");
+		const auto [vanish, complement] = erosion_test_values (std::vector<std::string> (h, std::string (w, '#')));
+		ASSERT_EQ ((std::min (h, w) + 1) / 2, vanish);
+		ASSERT_EQ (0, complement);
+	}
+
+	// a U with arms 3 pixels wide around a 7 x 7 notch: the arms vanish after 2 erosions, the notch after 4
+	std::vector<std::string> u (10, std::string (13, '#'));
+	for (int y = 0; y < 7; y++)
+		for (int x = 3; x < 10; x++)
+			u[y][x] = '.';
+
+	// the worked example of the docs' erosion page: an irregular ROI with a hole
+	const std::vector<std::string> worked {
+		"..###....",
+		".#####...",
+		"#######..",
+		"########.",
+		"###.#####",
+		".########",
+		"..#####..",
+		"...##...." };
+
+	for (const auto& [rows, vanish, complement] : std::vector<std::tuple<std::vector<std::string>, double, double>> { { u, 2, 4 }, { worked, 3, 1 } })
+	{
+		std::vector<std::string> t = rows;
+		for (int turn = 0; turn < 4; turn++, t = erosion_test_turn (t))
+			for (const auto& v : { t, erosion_test_mirror (t) })
+			{
+				SCOPED_TRACE ("turn " + std::to_string (turn) + (v == t ? "" : ", mirrored") + ", first row " + v[0]);
+				const auto got = erosion_test_values (v);
+				ASSERT_EQ (vanish, got.first);
+				ASSERT_EQ (complement, got.second);
+			}
+	}
+
+	// the hull built by the hull feature first gives the complement the erosion's own hull gives
+	LR r (1);
+	erosion_test_roi (r, u, erosion_test_graded);
+	ConvexHullFeature hull;
+	hull.calculate (r, make_shape2d_settings());
+	ASSERT_FALSE (r.convHull_CH.empty());
+	ErosionPixelsFeature f;
+	f.calculate (r, make_shape2d_settings());
+	f.save_value (r.fvals);
+	ASSERT_EQ (4, r.fvals[(int)Nyxus::Feature2D::EROSIONS_2_VANISH_COMPLEMENT][0]);
+}
+
+// The batch driver measures a ROI whose pixels all have one intensity like any other: the counts of
+// a shape do not depend on its intensities.
+inline void test_2d_erosion_single_intensity_mechanics()
+{
+	// a 7 x 9 rectangle with a one-pixel hole at its centre: 3 erosions, and the hole is the complement
+	std::vector<std::string> rows (7, std::string (9, '#'));
+	rows[3][4] = '.';
+	std::unordered_map<int, LR> rois;
+	erosion_test_roi (rois.try_emplace (1, 1).first->second, rows, erosion_test_constant);
+	erosion_test_roi (rois.try_emplace (2, 2).first->second, rows, erosion_test_graded);
+	ASSERT_EQ (rois.at(1).aux_min, rois.at(1).aux_max);
+	ASSERT_NE (rois.at(2).aux_min, rois.at(2).aux_max);
+
+	std::vector<int> labels { 1, 2 };
+	const Fsettings s = make_shape2d_settings();
+	const Dataset ds;
+	ErosionPixelsFeature::parallel_process_1_batch (0, labels.size(), &labels, &rois, s, ds);
+
+	for (int lab : labels)
+	{
+		SCOPED_TRACE ("ROI " + std::to_string (lab));
+		ASSERT_EQ (3, rois.at(lab).fvals[(int)Nyxus::Feature2D::EROSIONS_2_VANISH][0]);
+		ASSERT_EQ (1, rois.at(lab).fvals[(int)Nyxus::Feature2D::EROSIONS_2_VANISH_COMPLEMENT][0]);
+	}
 }
 
 // The GPU erosion counts what the CPU counts, through a cache allocated for the ROI and through one

@@ -40,69 +40,8 @@ namespace NyxusGpu
         imatD[idx] = imatS[idx];
     }
 
-    __global__ void kerErosion (PixIntens* d_imat1, PixIntens* d_imat2, size_t roi_w, size_t roi_h, double* d_prereduce, size_t cloud_len)
-    {
-        int x = threadIdx.x + blockIdx.x * blockDim.x;
-        if (x >= roi_w)
-            return;
-
-        int y = threadIdx.y + blockIdx.y * blockDim.y;
-        if (y >= roi_h)
-            return;
-
-        // SE
-        static const int SE_NR = 3, SE_NC = 3; 	// rows, columns
-        int strucElem[SE_NR][SE_NC] = { {0,1,0}, {1,1,1}, {0,1,0} };
-
-        int hsenc = SE_NC / 2,
-            hsenr = SE_NR / 2;
-        if (y <= hsenr || y >= roi_h - hsenr)
-            return;
-        if (x <= hsenc || x >= roi_w - hsenc)
-            return;
-
-        // Check pixel's neighborhood within the SE
-        PixIntens N[SE_NR][SE_NC];
-
-        int row1 = y - hsenr;
-        int row2 = y + hsenr;
-        int col1 = x - hsenc;
-        int col2 = x + hsenc;
-
-        bool all0 = true;
- 
-        for (int r = row1; r <= row2; r++)
-            for (int c = col1; c <= col2; c++)
-            {
-                auto pi = d_imat1 [r * roi_w + c];
-                N[r - row1][c - col1] = pi;
-
-                if (pi)
-                    all0 = false;
-            }
-        if (all0)
-        {
-            d_imat2[y*roi_w+x] = 0; // cpuside: I2.set_at(row * width + col, 0)
-            return;
-        }
-
-        // Apply the structuring element
-        PixIntens minI = 999999; // cpuside: UINT32_MAX
-        //Nv.clear();
-        for (int r = 0; r < SE_NR; r++)
-            for (int c = 0; c < SE_NC; c++)
-            {
-                int s = strucElem[r][c];
-                if (s)
-                    minI = minI <= N[r][c] ? minI : N[r][c]; // cpuside: Nv.push_back(N[r][c])
-            }
-        d_imat2[y * roi_w + x] = minI; // cpuside: I2.set_at(row * width + col, minPixel)
-
-        if (minI != 0)
-            // catch the 1st, cpuside: if (d_prereduce[0] == 0)
-            d_prereduce[0] = y + double(x) / pow(10, ceil(log10(double(x)))); // flag "nnz > 0"
-    }
-
+    // One erosion with the 3x3 cross, at the ROI's pixels only (background pixels stay 0). A neighbour
+    // outside the bounding box is background, so the ROI erodes from the box's edges as well.
     __global__ void kerErosion2 (PixIntens* d_imat1, PixIntens* d_imat2, size_t roi_w, size_t roi_h, double* d_prereduce, Pixel2* d_cloud, size_t cloud_len)
     {
         int tid = threadIdx.x + blockIdx.x * blockSize;
@@ -112,56 +51,21 @@ namespace NyxusGpu
         Pixel2 * px = & (d_cloud[tid]);
         size_t x = px->x,
             y = px->y;
+        size_t i = y * roi_w + x;
 
-        // SE
-        static const int SE_NR = 3, SE_NC = 3; 	// rows, columns
-        int strucElem[SE_NR][SE_NC] = { {0,1,0}, {1,1,1}, {0,1,0} };
-
-        int hsenc = SE_NC / 2,
-            hsenr = SE_NR / 2;
-        if (y <= hsenr || y >= roi_h - hsenr)
-            return;
-        if (x <= hsenc || x >= roi_w - hsenc)
-            return;
-
-        // Check pixel's neighborhood within the SE
-        PixIntens N[SE_NR][SE_NC];
-
-        int row1 = y - hsenr;
-        int row2 = y + hsenr;
-        int col1 = x - hsenc;
-        int col2 = x + hsenc;
-
-        bool all0 = true;
-        for (int r = row1; r <= row2; r++)
-            for (int c = col1; c <= col2; c++)
-            {
-                auto pi = d_imat1[r * roi_w + c];
-                N[r - row1][c - col1] = pi;
-
-                if (pi)
-                    all0 = false;
-            }
-        if (all0)
+        PixIntens minI = d_imat1[i];
+        if (minI != 0)
         {
-            d_imat2[y * roi_w + x] = 0;
-            return;
+            PixIntens up = y > 0 ? d_imat1[i - roi_w] : 0,
+                down = y + 1 < roi_h ? d_imat1[i + roi_w] : 0,
+                left = x > 0 ? d_imat1[i - 1] : 0,
+                right = x + 1 < roi_w ? d_imat1[i + 1] : 0;
+            minI = min (min (minI, up), min (down, min (left, right)));
         }
-
-        // Apply the structuring element
-        PixIntens minI = 999999; // cpuside: UINT32_MAX
-        for (int r = 0; r < SE_NR; r++)
-            for (int c = 0; c < SE_NC; c++)
-            {
-                int s = strucElem[r][c];
-                if (s)
-                    minI = minI <= N[r][c] ? minI : N[r][c]; // cpuside: Nv.push_back(N[r][c]);
-            }
-        d_imat2[y * roi_w + x] = minI; // cpuside: I2.set_at(row * width + col, minPixel);
+        d_imat2[i] = minI;
 
         if (minI != 0)
-            // catch the 1st
-            d_prereduce[0] = y + double(x) / pow(10, ceil(log10(double(x)))); // flag "nnz > 0"
+            d_prereduce[0] = 1.0;  // flag "a pixel is left"
     }
 
     bool ErosionFeature_calculate_via_gpu (size_t roi_index, size_t roi_w, size_t roi_h, int max_n_erosions, int & fval, GpusideCache & devside)
@@ -212,7 +116,9 @@ namespace NyxusGpu
                 break;
         }
 
-        fval = i;
+        // Erosion i + 1 left no pixel, which is the count; a ROI still there after max_n_erosions
+        // erosions reports max_n_erosions
+        fval = i < max_n_erosions ? i + 1 : max_n_erosions;
 
         return true;
     }

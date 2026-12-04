@@ -13,10 +13,10 @@
    * - :ref:`EROSIONS_2_VANISH <feature-erosions-2-vanish>`
      - Erosions to vanish
      - —
-     - regression
-     - 2
+     - scikit-image (exact)
+     - 3
    * - :ref:`EROSIONS_2_VANISH_COMPLEMENT <feature-erosions-2-vanish-complement>`
-     - Erosions to vanish, complement (not computed)
+     - Erosions to vanish, complement
      - —
-     - regression
-     - 0
+     - scikit-image (exact)
+     - 1

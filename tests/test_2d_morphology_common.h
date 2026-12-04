@@ -111,6 +111,24 @@ static void calculate_shape2d_feature_values(std::vector<std::vector<double>>& f
 	fvals = roidata.fvals;
 }
 
+// The erosion features of the bitten square in test_data.h, computed on their own as in a run that
+// asks for nothing else: the erosion builds the ROI's convex hull itself.
+static void calculate_erosion_bitten_square_values(std::vector<std::vector<double>>& fvals)
+{
+	Fsettings s = make_shape2d_settings();
+
+	LR roidata(102);
+	const size_t n = sizeof(erosion_bitten_square_mask) / sizeof(NyxusPixel);
+	load_masked_test_roi_data(roidata, erosion_bitten_square_mask, erosion_bitten_square_mask, n);
+	roidata.initialize_fvals();
+
+	ErosionPixelsFeature erosion;
+	erosion.calculate(roidata, s);
+	erosion.save_value(roidata.fvals);
+
+	fvals = roidata.fvals;
+}
+
 // The multi-ROI neighborhood scene, one LR per label: hexagonality and polygonality need the
 // neighbor reduction, so every ROI gets its shape features and then NeighborsFeature runs over
 // the whole set.
