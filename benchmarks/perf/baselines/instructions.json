@@ -12,7 +12,7 @@
   },
   "kernels/convex_hull/side256": {
    "instructions": 19636292,
-   "library_instructions": 4568,
+   "library_instructions": 4548,
    "value": 39603.0
   },
   "kernels/convex_hull/side64": {
@@ -21,68 +21,68 @@
    "value": 2507.0
   },
   "kernels/erosion/side256": {
-   "instructions": 950569003,
-   "library_instructions": 1973830,
+   "instructions": 979443529,
+   "library_instructions": 1973825,
    "value": 88.0
   },
   "kernels/erosion/side64": {
-   "instructions": 15073894,
+   "instructions": 15497060,
    "library_instructions": 36662,
    "value": 24.0
   },
   "kernels/gabor/side256": {
    "instructions": 906538678,
-   "library_instructions": 1006038,
+   "library_instructions": 1006136,
    "value": 0.970198061134561
   },
   "kernels/gabor/side64": {
    "instructions": 53314474,
-   "library_instructions": 324180,
+   "library_instructions": 324278,
    "value": 0.9840025094102886
   },
   "kernels/glcm/side256": {
-   "instructions": 28990306,
+   "instructions": 30622097,
    "library_instructions": 171899,
    "value": 50.390373602399784
   },
   "kernels/glcm/side64": {
-   "instructions": 10206467,
+   "instructions": 10300836,
    "library_instructions": 72876,
    "value": 85.16995181778361
   },
   "kernels/gldzm/side256": {
-   "instructions": 308549072,
-   "library_instructions": 9778144,
+   "instructions": 308527517,
+   "library_instructions": 9778242,
    "value": 0.00626150908961002
   },
   "kernels/gldzm/side64": {
-   "instructions": 5719544,
-   "library_instructions": 810672,
+   "instructions": 5710413,
+   "library_instructions": 810770,
    "value": 0.03978557533026515
   },
   "kernels/glrlm/side256": {
-   "instructions": 54600227,
-   "library_instructions": 4087899,
+   "instructions": 54904659,
+   "library_instructions": 4087910,
    "value": 29782.44297021154
   },
   "kernels/glrlm/side64": {
-   "instructions": 5103287,
-   "library_instructions": 512661,
+   "instructions": 5128814,
+   "library_instructions": 512672,
    "value": 1897.8382608695651
   },
   "kernels/glszm/side256": {
-   "instructions": 472672152,
+   "instructions": 469357223,
    "library_instructions": 2953843,
    "value": 19142.049996454152
   },
   "kernels/glszm/side64": {
-   "instructions": 27349493,
+   "instructions": 27155589,
    "library_instructions": 227206,
    "value": 1454.3166240409207
   },
   "kernels/imoments/side256": {
    "instructions": 208524214,
-   "library_instructions": 607746983,
+   "library_instructions": 607746981,
    "value": 1110178144.0
   },
   "kernels/imoments/side64": {
@@ -91,18 +91,18 @@
    "value": 70896543.0
   },
   "kernels/ngldm/side256": {
-   "instructions": 26245792,
-   "library_instructions": 80320,
+   "instructions": 26799403,
+   "library_instructions": 80331,
    "value": 0.7008533283292505
   },
   "kernels/ngldm/side64": {
-   "instructions": 1694818,
-   "library_instructions": 47273,
+   "instructions": 1729730,
+   "library_instructions": 47284,
    "value": 0.7799434002563005
   },
   "kernels/smoments/side256": {
    "instructions": 211441273,
-   "library_instructions": 607746956,
+   "library_instructions": 607746954,
    "value": 36925.0
   },
   "kernels/smoments/side64": {
