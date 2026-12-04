@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <fstream>
 #include <sstream>
 #include <iostream>
@@ -26,6 +27,7 @@ namespace Nyxus
 	void init_label_record_hierarchical (HieLR& r, const std::string& segFile, const std::string& intFile, int x, int y, int label, PixIntens intensity, unsigned int tile_index)
 	{
 		r.init_aabb(x, y);
+		r.n_pixels = 1;
 
 		// Cache the ROI label
 		r.label = label;
@@ -38,6 +40,7 @@ namespace Nyxus
 	void update_label_record_2 (HieLR& lr, int x, int y, int label, PixIntens intensity, unsigned int tile_index)
 	{
 		lr.update_aabb(x, y);
+		lr.n_pixels++;
 	}
 
 	/// @brief Pixel feeder for nested ROI functionality (Python class NyxusHie, nyxushie CLI)
@@ -171,18 +174,14 @@ bool find_hierarchy (std::vector<int>& P, const std::string& par_fname, const st
 	for (auto l_chi : Nyxus::uniqueLabels2)
 	{
 		HieLR& r_chi = Nyxus::roiData2[l_chi];
-		const AABB& chiBB = r_chi.aabb;
 		bool parFound = false;
 		for (auto l2 : Nyxus::uniqueLabels1)
 		{
 			HieLR& r_par = Nyxus::roiData1[l2];
-			const AABB& parBB = r_par.aabb;
 
-			// Check the strict containment
-			if (parBB.get_xmin() <= chiBB.get_xmin() &&
-				parBB.get_xmax() >= chiBB.get_xmax() &&
-				parBB.get_ymin() <= chiBB.get_ymin() &&
-				parBB.get_ymax() >= chiBB.get_ymax())
+			// A child belongs to a parent whose pixel box contains the child's: the boxes the
+			// gather fills (ph_aabb), in the masks' pixel coordinates
+			if (r_par.ph_aabb.contains (r_chi.ph_aabb))
 			{
 				r_par.child_segs.push_back(l_chi);
 				n_non_orphans++;
@@ -226,20 +225,19 @@ bool 	output_roi_relational_table_2_rescache (
 	const std::vector<int>& P, 
 	ResultsCache& rescache)
 {
-	// Anything to do at all?
-	if (P.size() == 0)
-		return false;
-
-	// Process parents
+	// One row per relation (none when no child lies in a parent), in the header's order: Image, Child_Image, Parent_Label, Child_Label, Child_Pixels
 	for (auto l_par : P)
 	{
 		HieLR& r = Nyxus::roiData1[l_par];
 		for (auto l_chi : r.child_segs)
 		{
-			rescache.add_string(r.segFname);	
-			rescache.add_numeric(l_par); 
-			rescache.add_numeric(l_chi); 
-			rescache.inc_num_rows(); 
+			const HieLR& r_chi = Nyxus::roiData2[l_chi];
+			rescache.add_string(r.segFname);
+			rescache.add_string(r_chi.segFname);
+			rescache.add_numeric(l_par);
+			rescache.add_numeric(l_chi);
+			rescache.add_numeric((double) r_chi.n_pixels);
+			rescache.inc_num_rows();
 		}
 	}
 
@@ -416,6 +414,7 @@ bool 	aggregate_features (const std::vector<int>& P, const std::string& outdir, 
 		{
 			// read and aggregate
 			std::vector<std::vector<double>> aggrBuf;
+			std::vector<double> weights;	// each read child's pixel count, for WMA
 
 			int iCh = 1;
 			for (auto l_chi : r.child_segs)
@@ -441,6 +440,7 @@ bool 	aggregate_features (const std::vector<int>& P, const std::string& outdir, 
 					childRow.push_back(val); //---  ofile << field << ","
 				}
 				aggrBuf.push_back(childRow);
+				weights.push_back((double) r_chi.n_pixels);
 
 				// childrens' count
 				iCh++;
@@ -480,10 +480,10 @@ bool 	aggregate_features (const std::vector<int>& P, const std::string& outdir, 
 					for (int child = 0; child < n_chi; child++)
 						aggResult = std::max(aggrBuf[child][fea], aggResult);
 					break;
-				default: // aWMA
-					for (int child = 0; child < n_chi; child++)
-						aggResult += aggrBuf[child][fea];
-					aggResult /= n_chi;
+				case aWMA:
+					aggResult = weighted_mean (aggrBuf, weights, fea);
+					break;
+				default:
 					break;
 				}
 				feaAggregates.push_back(aggResult);
@@ -524,6 +524,11 @@ bool mine_segment_relations (
 	std::vector<std::string> childFiles;
 	readDirectoryFiles_2D (label_dir, child_file_pattern, childFiles, pureFnames);
 
+	// The i-th parent mask pairs with the i-th child mask in name order; a directory lists its
+	// files in an order of the file system's own
+	std::sort (parentFiles.begin(), parentFiles.end());
+	std::sort (childFiles.begin(), childFiles.end());
+
 	// Check if the dataset is meaningful
 	if (parentFiles.size() == 0)
 	{
@@ -542,7 +547,7 @@ bool mine_segment_relations (
 
 	// Prepare the header
 	theResultsCache.clear();
-	theResultsCache.add_to_header({ "Image", "Parent_Label", "Child_Label" });
+	theResultsCache.add_to_header({ "Image", "Child_Image", "Parent_Label", "Child_Label", "Child_Pixels" });
 
 	// Mine parent-child relations 
 	for (int i = 0; i < parentFiles.size(); ++i)

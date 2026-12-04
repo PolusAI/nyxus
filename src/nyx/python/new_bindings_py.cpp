@@ -890,6 +890,8 @@ py::tuple findrelations_imp(
     auto pyStrData = py::array(py::cast(env.theResultsCache.get_stringColBuf()));
     auto pyNumData = as_pyarray(std::move(env.theResultsCache.get_calcResultBuf()));
     auto nRows = env.theResultsCache.get_num_rows();
+    if (nRows == 0)
+        return py::make_tuple(pyHeader, pyStrData, pyNumData);    // no relations: the header and empty data
     pyStrData = pyStrData.reshape({ nRows, pyStrData.size() / nRows });
     pyNumData = pyNumData.reshape({ nRows, pyNumData.size() / nRows });
 

@@ -521,7 +521,7 @@ values = "string (channel marker in file names, e.g. _c)"
 build = ""
 summary = "Text that marks the channel number in mask file names (for example '_c' in p0_y1_r1_c1.ome.tiff). Nested-ROI analysis uses it to find the parent and child masks of the same image."
 notes = "Nested-ROI analysis runs only when all four of --hsig, --hpar, --hchi and --hag are given. If any is missing, the others are silently ignored. 2D only. The analysis reads back the per-image CSV files, so use --outputType=separatecsv: with singlecsv each parent's row is taken from the first row with its label in the combined file, which can belong to another image. It writes <stem>_nested_features.csv and a relations CSV to --outDir."
-evidence = "cli_nested_roi_options.cpp:15-21, 23-29, 156-183, 431, 682-798; output_2_csv.cpp:212-219; environment.cpp:799-807, 1046-1060; main_nyxus.cpp:125-135"
+evidence = "cli_nested_roi_options.cpp:15-21, 23-29, 156-183, 447, 700-816; output_2_csv.cpp:212-219; environment.cpp:799-807, 1046-1060; main_nyxus.cpp:125-135"
 
 [[option]]
 name = "--hpar"
@@ -543,7 +543,7 @@ values = "integer"
 build = ""
 summary = "Channel number of the masks that provide child ROIs. A child is a ROI whose bounding box lies inside a parent's bounding box."
 notes = "Needs --hsig, --hpar and --hag as well. A non-integer value stops the run with an error."
-evidence = "cli_nested_roi_options.cpp:46-59, 786-794"
+evidence = "cli_nested_roi_options.cpp:46-59, 805-812"
 
 [[option]]
 name = "--hag"
@@ -553,8 +553,8 @@ default = ""
 values = "SUM | MEAN | MIN | MAX | WMA | NONE (uppercase only)"
 build = ""
 summary = "How the features of a parent's children are combined into the parent's row. NONE lists every child's features side by side."
-notes = "Uppercase only. WMA computes the same unweighted mean as MEAN. There is no default: nested-ROI analysis runs only when all four nested options are given."
-evidence = "cli_nested_roi_options.cpp:61-91, 634-660"
+notes = "Uppercase only. WMA is the mean of the children's values weighted by their pixel counts, sum(w * f) / sum(w), so a larger child counts for more; with one child it equals MEAN. There is no default: nested-ROI analysis runs only when all four nested options are given."
+evidence = "cli_nested_roi_options.cpp:61-91, 192-205, 650-677; roi_cache.h:108-119; workflow_2d_segmented.cpp:93-96"
 
 [[option]]
 name = "--verbose"
