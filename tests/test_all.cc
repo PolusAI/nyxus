@@ -131,6 +131,7 @@
 #include "test_3d_anisotropy_mechanics.h"	// voxel spacing reaches shape alone, on every volumetric path
 #include "test_2d_anisotropy_mechanics.h"	// grid families on the pixels as acquired, geometric ones resampled
 #include "test_buffer_from_cloud_mechanics.h"	// a pixel outside the box that sizes its buffer is refused
+#include "test_matrix_index_mechanics.h"	// buffers past INT_MAX cells are sized and addressed whole
 #include "test_3d_morphology_pyradiomics.h"
 #include "test_3d_ngldm_mirp.h"
 #include "test_3d_ngldm_regression.h"
@@ -1374,6 +1375,32 @@ TEST(TEST_NYXUS, TEST_BUFFER_FROM_CLOUD_OOC_REFUSES_PIXEL_OUTSIDE_BOX_MECHANICS)
 
 TEST(TEST_NYXUS, TEST_BUFFER_FROM_CLOUD_OOC_FEATURES_REFUSE_PIXEL_OUTSIDE_BOX_MECHANICS) {
 	ASSERT_NO_THROW(test_buffer_from_cloud_ooc_features_refuse_pixel_outside_box_mechanics());
+}
+
+//***** Buffers past INT_MAX cells *****
+
+TEST(TEST_NYXUS, TEST_MATRIX_INDEX_CELLS_AND_OFFSETS_PAST_INT_MAX_MECHANICS) {
+	ASSERT_NO_THROW(test_matrix_index_cells_and_offsets_past_int_max_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_MATRIX_INDEX_SIMPLE_MATRIX_CONSTRUCTOR_PAST_INT_MAX_MECHANICS) {
+	ASSERT_NO_THROW(test_matrix_index_simple_matrix_constructor_past_int_max_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_MATRIX_INDEX_SIMPLE_MATRIX_READS_LAST_CELL_MECHANICS) {
+	ASSERT_NO_THROW(test_matrix_index_simple_matrix_reads_last_cell_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_MATRIX_INDEX_SIMPLE_CUBE_CONSTRUCTOR_PAST_INT_MAX_MECHANICS) {
+	ASSERT_NO_THROW(test_matrix_index_simple_cube_constructor_past_int_max_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_MATRIX_INDEX_SIMPLE_CUBE_READS_LAST_VOXEL_MECHANICS) {
+	ASSERT_NO_THROW(test_matrix_index_simple_cube_reads_last_voxel_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_MATRIX_INDEX_REFUSES_CELL_OUTSIDE_BUFFER_MECHANICS) {
+	ASSERT_NO_THROW(test_matrix_index_refuses_cell_outside_buffer_mechanics());
 }
 
 //***** 3D voxel spacing *****

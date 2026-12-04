@@ -95,6 +95,8 @@ DIM_AGNOSTIC = {
     "test_feature_calculation_common.h": "the assert_feature template, used from both dims",
     "test_buffer_from_cloud_mechanics.h":
         "the 2D and 3D cloud-to-buffer writers and the AABB they check against, asserted side by side",
+    "test_matrix_index_mechanics.h":
+        "the cell count and offset of the 2D matrix, the pixel plane and the 3D cube, asserted side by side",
     "test_texture_binning_mechanics.h": "the grey-binning helpers every 2D and 3D texture family shares",
     "test_vetting_mechanics.py": "self-test of check_coverage.py / check_test_names.py",
     "test_environment_lifecycle_mechanics.py":

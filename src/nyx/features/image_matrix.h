@@ -23,15 +23,29 @@ public:
 	}
 };
 
+/// @brief Number of cells of a row-major matrix of width w and height h, taken in size_t so that a
+/// matrix of more than INT_MAX cells is sized whole
+inline size_t matrix_cells (int w, int h)
+{
+	return size_t(w) * size_t(h);
+}
+
+/// @brief Offset of cell (x, y) of a row-major matrix of width w, = w * y + x, taken in size_t so
+/// that every cell of a matrix of more than INT_MAX cells can be addressed
+inline size_t matrix_offset (int w, int x, int y)
+{
+	return size_t(w) * size_t(y) + size_t(x);
+}
+
 /// @brief Generic pixel matrix class
 /// @tparam T - pixel intensity class (int, uint, float, etc)
 template <class T>
 class SimpleMatrix : public std::vector<T>
 {
 public:
-	SimpleMatrix(int _w, int _h) : W(_w), H(_h) 
-	{ 
-		this->resize (W*H, 0);
+	SimpleMatrix(int _w, int _h) : W(_w), H(_h)
+	{
+		this->resize (matrix_cells(W, H), 0);
 	}
 
 	SimpleMatrix() {}
@@ -41,7 +55,7 @@ public:
 	{
 		W = _w;
 		H = _h;
-		this->resize (size_t(W) * size_t(H));
+		this->resize (matrix_cells(W, H));
 	}
 
 	// Returns size in bytes
@@ -71,7 +85,7 @@ public:
 		}
 		#endif
 
-		return this->at(W * y + x);
+		return this->at(matrix_offset(W, x, y));
 	}
 	// = W * y + x
 	inline T xy (int x, int y) const
@@ -90,7 +104,7 @@ public:
 		}
 		#endif
 
-		T val = this->at(W * y + x);
+		T val = this->at(matrix_offset(W, x, y));
 		return val;
 	}
 
@@ -147,7 +161,7 @@ public:
 	{
 		W = width;
 		H = height;
-		std::vector<PixIntens>::resize (width * height, val);
+		std::vector<PixIntens>::resize (matrix_cells(width, height), val);
 	}
 
 	/// @brief Only initializes the image matrix buffer but does not allocate it. 
@@ -155,7 +169,7 @@ public:
 	{
 		W = width;
 		H = height;
-		for (size_t n=W*H, i=0; i<n; i++)
+		for (size_t n=matrix_cells(W, H), i=0; i<n; i++)
 			at(i) = val;
 	}
 	
@@ -175,7 +189,7 @@ public:
 		}
 		#endif
 
-		return this->at(W * y + x);
+		return this->at(matrix_offset(W, x, y));
 	}
 	// = W * y + x
 	inline PixIntens yx /*operator()*/ (int y, int x) const
@@ -194,7 +208,7 @@ public:
 		}
 		#endif
 
-		PixIntens val = this->at (W * y + x);
+		PixIntens val = this->at (matrix_offset(W, x, y));
 		return val;
 	}
 	
@@ -237,11 +251,11 @@ public:
 		// Dimensions
 		width = aabb.get_width();
 		height = aabb.get_height();
-		auto n = height * width;
+		size_t n = matrix_cells (width, height);
 
 		// Zero the matrix
 		_pix_plane.reserve(n);
-		for (auto i = 0; i < n; i++)
+		for (size_t i = 0; i < n; i++)
 			_pix_plane.push_back(0);
 
 		// Read pixels
@@ -250,7 +264,7 @@ public:
 			aabb.require_contains (pxl.x, pxl.y);
 			auto x = pxl.x - aabb.get_xmin(),
 				y = pxl.y - aabb.get_ymin();
-			_pix_plane[y * width + x] = pxl.inten;
+			_pix_plane[matrix_offset(width, x, y)] = pxl.inten;
 		}
 	}
 
@@ -261,11 +275,11 @@ public:
 		// Dimensions
 		width = original_aabb.get_width();
 		height = original_aabb.get_height();
-		auto n = height * width;
+		size_t n = matrix_cells (width, height);
 
 		// Zero the matrix
 		_pix_plane.reserve(n);
-		for (auto i = 0; i < n; i++)
+		for (size_t i = 0; i < n; i++)
 			_pix_plane.push_back(0);
 
 		// Read pixels
@@ -273,7 +287,7 @@ public:
 		{
 			auto x = pxl.x - original_aabb.get_xmin(),
 				y = pxl.y - original_aabb.get_ymin();
-			_pix_plane[y * width + x] = pxl.inten;
+			_pix_plane[matrix_offset(width, x, y)] = pxl.inten;
 		}
 	}
 
@@ -301,7 +315,7 @@ public:
 			original_aabb.require_contains (pxl.x, pxl.y);
 			auto x = pxl.x - xmin,
 				y = pxl.y - ymin;
-			_pix_plane[y * width + x] = pxl.inten;
+			_pix_plane[matrix_offset(width, x, y)] = pxl.inten;
 		}
 	}
 
@@ -407,7 +421,7 @@ public:
 		{
 			auto x = pxl.x - original_aabb.get_xmin() + padOffsetX,
 				y = pxl.y - original_aabb.get_ymin() + padOffsetY;
-			_pix_plane[y * width + x] = PixIntens(double(pxl.inten) * attenuation + base_level);
+			_pix_plane[matrix_offset(width, x, y)] = PixIntens(double(pxl.inten) * attenuation + base_level);
 		}
 	}
 };

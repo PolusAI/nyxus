@@ -2,6 +2,20 @@
 
 #include "aabb.h"
 
+/// @brief Number of voxels of a cube of width w, height h and depth d, taken in size_t so that a
+/// cube of more than INT_MAX voxels is sized whole
+inline size_t cube_cells (int w, int h, int d)
+{
+	return size_t(w) * size_t(h) * size_t(d);
+}
+
+/// @brief Offset of voxel (x, y, z) of a cube of width w and height h, = w * h * z + w * y + x,
+/// taken in size_t so that every voxel of a cube of more than INT_MAX voxels can be addressed
+inline size_t cube_offset (int w, int h, int x, int y, int z)
+{
+	return size_t(w) * size_t(h) * size_t(z) + size_t(w) * size_t(y) + size_t(x);
+}
+
 /// @brief Generic pixel matrix class
 /// @tparam T - pixel intensity class (int, uint, float, etc)
 template <class T>
@@ -12,7 +26,7 @@ public:
 	SimpleCube (int _w, int _h, int _d) : 
 		W(_w), H(_h), D(_d)
 	{
-		this->resize (W*H*D);
+		this->resize (cube_cells(W, H, D));
 		std::fill (this->begin(), this->end(), 0);
 	}
 
@@ -36,7 +50,7 @@ public:
 		W = _w;
 		H = _h;
 		D = _d;
-		this->resize (size_t(W) * size_t(H) * size_t(D));
+		this->resize (cube_cells(W, H, D));
 	}
 
 	void calculate_from_pixelcloud (const std::vector <Pixel3> & pixelcloud, const AABB & aabb)
@@ -88,7 +102,7 @@ public:
 		}
 #endif
 
-		return this->at (W*H*z + W*y + x);
+		return this->at (cube_offset(W, H, x, y, z));
 	}
 
 	// = W*H*z + W*y + x
@@ -104,7 +118,7 @@ public:
 		}
 #endif
 
-		T val = this->at (W*H*z + W*y + x);
+		T val = this->at (cube_offset(W, H, x, y, z));
 		return val;
 	}
 
