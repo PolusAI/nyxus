@@ -5,7 +5,7 @@
 //
 // The buffers are sized in size_t, and the offset of cell (x, y), W * y + x (W * H * z + W * y + x
 // in 3D), is taken in size_t as well, so a buffer of more than INT_MAX cells is sized whole and its
-// last cell can be addressed. The 3D GLCM's allocation check compares the matrix to the same count.
+// last cell can be addressed.
 //
 // The fixtures are bool buffers: std::vector<bool> packs a cell into one bit, so the 2^31 + 2 cells
 // these tests need take 256 MB. The smallest buffer whose offset passes INT_MAX has 2^31 cells
@@ -25,8 +25,8 @@ static const int matrix_index_w = 2, matrix_index_h = (1 << 30) + 1;
 static const int matrix_index_cube_w = 2, matrix_index_cube_h = 2, matrix_index_cube_d = (1 << 29) + 1;
 
 // The cell count and offset at sizes that pass INT_MAX, taken without allocating. 46,341 is the
-// smallest number of grey levels whose square co-occurrence matrix passes INT_MAX cells, the size
-// the 3D GLCM's allocation check meets, and 1300^3 voxels is a whole volume of ordinary size. The
+// smallest number of grey levels whose square co-occurrence matrix passes INT_MAX cells, and 1300^3
+// voxels is a whole volume of ordinary size. The
 // sizes are read through volatile so the compiler cannot fold the arithmetic.
 void test_matrix_index_cells_and_offsets_past_int_max_mechanics()
 {
