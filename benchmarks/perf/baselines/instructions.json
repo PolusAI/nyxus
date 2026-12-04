@@ -12,7 +12,7 @@
   },
   "kernels/convex_hull/side256": {
    "instructions": 19636292,
-   "library_instructions": 4568,
+   "library_instructions": 4548,
    "value": 39603.0
   },
   "kernels/convex_hull/side64": {
@@ -21,14 +21,14 @@
    "value": 2507.0
   },
   "kernels/erosion/side256": {
-   "instructions": 950569003,
-   "library_instructions": 1973830,
-   "value": 88.0
+   "instructions": 3310921,
+   "library_instructions": 66805,
+   "value": 89.0
   },
   "kernels/erosion/side64": {
-   "instructions": 15073894,
-   "library_instructions": 36662,
-   "value": 24.0
+   "instructions": 223019,
+   "library_instructions": 6792,
+   "value": 25.0
   },
   "kernels/gabor/side256": {
    "instructions": 906538678,
@@ -82,7 +82,7 @@
   },
   "kernels/imoments/side256": {
    "instructions": 208524214,
-   "library_instructions": 607746983,
+   "library_instructions": 607746981,
    "value": 1110178144.0
   },
   "kernels/imoments/side64": {
@@ -102,7 +102,7 @@
   },
   "kernels/smoments/side256": {
    "instructions": 211441273,
-   "library_instructions": 607746956,
+   "library_instructions": 607746954,
    "value": 36925.0
   },
   "kernels/smoments/side64": {
@@ -122,16 +122,17 @@
   }
  },
  "meta": {
-  "finished": "2026-11-28T00:05:55",
-  "git_dirty": null,
-  "git_sha": null,
+  "finished": "2026-12-04T01:29:47",
+  "git_dirty": false,
+  "git_sha": "50051985dadf2d43012fce29cced2b8ed0be484d",
   "kind": "instructions",
   "method": "valgrind callgrind Ir inside bench_kernel(), one repetition, no warm-up, no timing; GLIBC_TUNABLES=glibc.cpu.hwcaps=-SSE3,-SSSE3,-SSE4_1,-SSE4_2,-POPCNT,-AVX,-AVX2,-AVX_VNNI,-FMA,-FMA4,-F16C,-BMI1,-BMI2,-LZCNT,-MOVBE,-ERMS,-FSRM,-RTM,-AVX512F,-AVX512CD,-AVX512BW,-AVX512DQ,-AVX512VL,-AVX512_VNNI,-AVX512_BF16,-AVX512_FP16,-Fast_Rep_String,-Fast_Copy_Backward,-Fast_Unaligned_Load,-Fast_Unaligned_Copy,-Prefer_PMINUB_for_stringop,-Prefer_No_VZEROUPPER,-Prefer_ERMS,-Prefer_FSRM,-Prefer_No_AVX512,-Avoid_Short_Distance_REP_MOVSB,-Slow_SSE4_2,-Slow_BSF:glibc.cpu.x86_data_cache_size=32768:glibc.cpu.x86_shared_cache_size=1048576:glibc.cpu.x86_non_temporal_threshold=786432:glibc.cpu.x86_rep_movsb_threshold=2048:glibc.cpu.x86_rep_stosb_threshold=2048",
   "sides": [
    64,
    256
   ],
-  "started": "2026-11-28T00:05:37",
+  "source_sha": "5ecbd4f14f3daeb78937013b235d1355d2796c08",
+  "started": "2026-12-04T01:29:39",
   "toolchain": {
    "build_type": "Release",
    "checktiming": "off",

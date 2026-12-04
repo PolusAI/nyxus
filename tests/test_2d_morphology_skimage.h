@@ -76,6 +76,21 @@ static const ref_vals_map<double> morphology_2d_skimage_radius_disks_ref_vals{
 	{"ROI_RADIUS_MEDIAN_R40", 11.045361017187261},
 };
 
+// EROSIONS_2_VANISH and EROSIONS_2_VANISH_COMPLEMENT on two fixtures, a fourth benchmark and so a
+// fourth table (SPEC 6.3.1). The reference erodes with skimage.morphology.erosion and the 3x3 cross
+// footprint diamond(1), on the mask padded with background, and counts every erosion until nothing is
+// left. The complement is convex_hull_image(offset_coordinates=False) minus the ROI, the hull the
+// CONVEX_HULL_AREA pins above vet. Both fixtures give other counts with the 3x3 square
+// footprint_rectangle((3, 3)): 1 for shape2d's EROSIONS_2_VANISH, and 3 and 2 for the bitten square,
+// so they pin the structuring element as well as the count. shape2d's complement is its one-pixel
+// hole. Generator: tests/vetting/oracles/gen_morphology_skimage.py.
+static const ref_vals_map<double> morphology_2d_skimage_erosion_ref_vals{
+	{"EROSIONS_2_VANISH_SHAPE2D", 2.0},
+	{"EROSIONS_2_VANISH_COMPLEMENT_SHAPE2D", 1.0},
+	{"EROSIONS_2_VANISH_BITTEN", 4.0},
+	{"EROSIONS_2_VANISH_COMPLEMENT_BITTEN", 3.0},
+};
+
 static void assert_morphology_shape2d_skimage(const std::vector<std::vector<double>>& fvals,
 	Nyxus::Feature2D feature, const std::string& feature_name, double frac_tolerance = 1000.0)
 {
@@ -125,6 +140,24 @@ void test_2d_morphology_diameter_equal_area_skimage()
 	calculate_shape2d_feature_values(fvals);
 
 	assert_morphology_shape2d_skimage(fvals, Nyxus::Feature2D::DIAMETER_EQUAL_AREA, "DIAMETER_EQUAL_AREA");
+}
+
+// EROSIONS_2_VANISH / EROSIONS_2_VANISH_COMPLEMENT vs scikit-image's cross-footprint erosion on the
+// shape2d ROI and the bitten square. The counts are exact integers.
+void test_2d_morphology_erosions_skimage()
+{
+	std::vector<std::vector<double>> shape2d, bitten;
+	calculate_shape2d_feature_values(shape2d);
+	calculate_erosion_bitten_square_values(bitten);
+
+	for (const auto& [fvals, tag] : { std::make_pair(&shape2d, std::string("_SHAPE2D")), std::make_pair(&bitten, std::string("_BITTEN")) })
+		for (Nyxus::Feature2D f : { Nyxus::Feature2D::EROSIONS_2_VANISH, Nyxus::Feature2D::EROSIONS_2_VANISH_COMPLEMENT })
+		{
+			const std::string name = (f == Nyxus::Feature2D::EROSIONS_2_VANISH ? "EROSIONS_2_VANISH" : "EROSIONS_2_VANISH_COMPLEMENT") + tag;
+			SCOPED_TRACE(std::string("SKIMAGE_ORACLE__") + name);
+			ASSERT_TRUE(morphology_2d_skimage_erosion_ref_vals.count(name) > 0) << name;
+			ASSERT_EQ((*fvals)[static_cast<int>(f)][0], morphology_2d_skimage_erosion_ref_vals.at(name));
+		}
 }
 
 // ROI_RADIUS_MEAN / MAX / MEDIAN vs the skimage inner boundary on three filled disks

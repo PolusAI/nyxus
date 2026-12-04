@@ -144,7 +144,6 @@ ones are:
   :ref:`ngldm-possible-issues`.
 * Gabor: the command line and Python use different default filter pairs. See
   :ref:`gabor-possible-issues`.
-* Erosion: ``EROSIONS_2_VANISH_COMPLEMENT`` is always 0. See :ref:`erosion-possible-issues`.
 * Zernike: the disk differs from CellProfiler's, and the features are intensity-weighted. See
   :ref:`zernike-possible-issues`.
 * Intensity: percentiles take numpy's linear ranks, not the midpoint ranks MATLAB's ``prctile``

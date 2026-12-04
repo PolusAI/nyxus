@@ -70,10 +70,6 @@ void test_2d_morphology_caliper_shape2d_regression()
 }
 
 static const ref_vals_map<double> morphology_2d_regression_caliper_chords_ref_vals{
-	// A Nyxus snapshot. scikit-image's square-footprint erosion count also gives 1 on this shape, but
-	// with another structuring element and counting convention, so the agreement vets neither.
-	{"EROSIONS_2_VANISH", 1.0},
-	{"EROSIONS_2_VANISH_COMPLEMENT", 0.0},
 	{"MIN_FERET_ANGLE", 40.0},
 	// The Feret angles are a Nyxus-frame convention with no comparable imea output, so they are
 	// drift guards only. They tie between near-equal per-angle diameters, which makes them sensitive
@@ -336,20 +332,10 @@ void test_2d_morphology_fractal_circle_regression()
 // perimeter-truncation fix.
 
 // ---------------------------------------------------------------------------------------------------
-// Migrated from test_2d_remaining_features.h (Wave 6): erosion-complement, caliper (feret/martin/
-// nassenstein), chord stats and chord angles, and polygonality/hexagonality. All map to
-// test_2d_morphology_regression.h per the registry target_test. Shared fixture/oracle-data lives in
-// test_2d_morphology_common.h.
+// Migrated from test_2d_remaining_features.h (Wave 6): caliper (feret/martin/nassenstein), chord
+// stats and chord angles, and polygonality/hexagonality. All map to test_2d_morphology_regression.h
+// per the registry target_test. Shared fixture/oracle-data lives in test_2d_morphology_common.h.
 // ---------------------------------------------------------------------------------------------------
-
-void test_2d_morphology_erosions_regression()
-{
-	std::vector<std::vector<double>> fvals;
-	calculate_shape2d_feature_values(fvals);
-
-	assert_morphology_caliper_chords_regression(fvals, Nyxus::Feature2D::EROSIONS_2_VANISH, "EROSIONS_2_VANISH");
-	assert_morphology_caliper_chords_regression(fvals, Nyxus::Feature2D::EROSIONS_2_VANISH_COMPLEMENT, "EROSIONS_2_VANISH_COMPLEMENT");
-}
 
 // The 18 STAT_* caliper statistics and ALLCHORDS_MIN moved to test_2d_morphology_imea.h: their
 // registry rows are status=vetted, oracle=imea and target that file, and they were only reachable

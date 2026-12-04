@@ -609,11 +609,11 @@ Definitions, formulas and settings: :doc:`/Math/f_erosion`.
      - Description
      - Validation
    * - ``EROSIONS_2_VANISH``
-     - Number of binary erosions with a 3x3 cross-shaped structuring element, applied to the ROI mask inside its bounding box, before the one that leaves no pixel set in the eroded area; the first two and the last row and column of the box are never eroded, so a ROI that fills its box, such as a solid rectangle of at least 4x4 pixels, never vanishes and reports the cap of 1000. 0 for ROIs of a single intensity.
-     - regression
+     - Number of binary erosions with the 3x3 cross (a pixel and its 4 neighbours) after which no pixel of the ROI's mask is left, counting the erosion that removes the last one; everything outside the ROI is background, so the mask erodes from every side. A solid rectangle of h x w pixels gives the smaller of h and w halved, rounded up; a single pixel gives 1.
+     - vetted: scikit-image
    * - ``EROSIONS_2_VANISH_COMPLEMENT``
-     - Not computed: the column is never assigned and keeps its initial value of 0.
-     - regression
+     - EROSIONS_2_VANISH of the pixels of the ROI's convex hull that are not ROI pixels, its concavities and holes, eroded the same way: 0 when the ROI holds every pixel of its hull, as a filled rectangle or a disk does.
+     - vetted: scikit-image
 
 .. _features-fractal:
 

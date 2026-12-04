@@ -236,8 +236,8 @@ features differ when a ROI is processed out of core.
 Cost of the feature families
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Most families take about the same time as the intensity features. Erosion, geometric moments
-and Gabor cost the most, and their cost grows with ROI size. The times below were measured with
+Most families take about the same time as the intensity features. Geometric moments and Gabor
+cost the most, and their cost grows with ROI size. The times below were measured with
 the Python package on a 1024 x 1024 16-bit image, with 4 threads. Absolute times depend on the
 machine; compare the rows with each other.
 
@@ -249,33 +249,32 @@ machine; compare the rows with each other.
      - 64 ROIs of 5,013 pixels
      - 4 ROIs of 180,905 pixels
    * - ``*ALL_INTENSITY*``
-     - 0.07 s
-     - 0.11 s
+     - 0.04 s
+     - 0.08 s
    * - ``*ALL_GLCM*``
-     - 0.09 s
-     - 0.10 s
+     - 0.05 s
+     - 0.04 s
    * - ``GABOR``
-     - 0.23 s
-     - 0.43 s
+     - 0.12 s
+     - 0.25 s
    * - ``*GEOMOMS*``
-     - 0.34 s
-     - 0.69 s
+     - 0.20 s
+     - 0.43 s
    * - ``EROSIONS_2_VANISH``
-     - 0.17 s
-     - 1.38 s
+     - 0.03 s
+     - 0.03 s
    * - ``*ALL_MORPHOLOGY*`` (includes the erosion features)
-     - 0.16 s
-     - 1.44 s
+     - 0.06 s
+     - 0.11 s
    * - ``*ALL*``
-     - 0.95 s
-     - 3.36 s
+     - 0.57 s
+     - 1.39 s
 
 To speed up a run:
 
 * Request only the features you need. ``*ALL*`` is the default when ``--features`` is omitted.
-* Leave out ``GABOR``, the erosion features (``EROSIONS_2_VANISH``,
-  ``EROSIONS_2_VANISH_COMPLEMENT``) and the moment groups (``*GEOMOMS*``, ``*IGEOMOMS*``,
-  ``*SGEOMOMS*``) when you do not use them. Gabor computes one filtered image per frequency and
+* Leave out ``GABOR`` and the moment groups (``*GEOMOMS*``, ``*IGEOMOMS*``, ``*SGEOMOMS*``)
+  when you do not use them. Gabor computes one filtered image per frequency and
   orientation pair, so fewer ``--gaborfreqs`` / ``--gabortheta`` pairs cost less.
 * A GPU build runs the geometric moments on the GPU (``--useGpu=true``, Python
   ``use_gpu_device``), and erosion too, which returns 0 unless a moment feature is in the same
