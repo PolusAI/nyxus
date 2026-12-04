@@ -66,37 +66,19 @@ public:
 		bins_cust_[n_custBins - 1] += bins_cust_[n_custBins];
 		bins_cust_[n_custBins] = 0;
 
-		// percentiles
-		calc_percentiles();
-
-		// robust MAD, from the same frequencies
-		mean1090val_ = 0.0;
-		size_t pop1090 = 0;
-		for (const auto& vc : freq_)
-			if (double(vc.first) >= p10_ && double(vc.first) <= p90_)
-			{
-				mean1090val_ += double(vc.first) * double(vc.second);
-				pop1090 += vc.second;
-			}
-		rmad_ = 0.0;
-		if (pop1090)
-		{
-			mean1090val_ /= double(pop1090);
-			for (const auto& vc : freq_)
-				if (double(vc.first) >= p10_ && double(vc.first) <= p90_)
-					rmad_ += (std::fabs) (double(vc.first) - mean1090val_) * double(vc.second);
-			rmad_ /= double(pop1090);
-		}
+		calc_percentiles_and_rmad();
 	}
 
 	// How many distinct values the histogram currently describes. The map holds one entry per
 	// value, not per item, which is what bounds its footprint on a cloud of any size.
 	std::size_t n_distinct() const { return freq_.size(); }
 
-	// The value frequencies of 'raw_data', for a caller that needs only the median and the mode of
-	// a set of values (e.g. chord lengths) rather than a full intensity histogram. Each call
-	// describes ITS data: a caller that summarizes two sets through one instance (chords does,
-	// with the max chords and then all chords) gets the second set's statistics, not both sets'.
+	// The histogram of a set of values with one bin per distinct value, for a caller that has no bin
+	// count to give (e.g. chord lengths). Every statistic get_stats() returns describes THIS call's
+	// data: a caller that summarizes two sets through one instance (chords does, with the max chords
+	// and then all chords) gets the second set's statistics, not the first's or both sets'. Deriving
+	// them costs a few walks of the distinct values, paid even by a caller that reads only the median
+	// and the mode.
 	void initialize_uniques (const std::vector<HistoItem>& raw_data)
 	{
 		freq_.clear();
@@ -106,6 +88,15 @@ public:
 			++ freq_ [h];
 			++ pop_;
 		}
+
+		minVal_ = freq_.empty() ? 0 : freq_.begin()->first;
+		maxVal_ = freq_.empty() ? 0 : freq_.rbegin()->first;
+
+		bins_cust_.clear();
+		for (const auto& vc : freq_)
+			bins_cust_.push_back ((HistoItem) vc.second);
+
+		calc_percentiles_and_rmad();
 	}
 	// Returns
 	//	[0] median
@@ -177,10 +168,13 @@ public:
 	// (see Nyxus::to_grayscale), so bin k covers [min + k*range/n, min + (k+1)*range/n)
 	// and its center is min + (k+0.5)*range/n. We expose the raw per-bin
 	// frequencies plus the cached min/max so a caller can reconstruct the bin
-	// edges knowing only the bin count.
+	// edges knowing only the bin count. After initialize_uniques() the bins are the distinct values
+	// instead, in ascending order.
 
 	// Per-bin frequencies of the custom-resolution histogram, trimmed to exactly
 	// 'n_cust_bins' bins (the internal vector carries one extra, folded, slot).
+	// After initialize_uniques() there is no folded slot and one bin per distinct
+	// value: pass n_distinct() to read them all.
 	std::vector<double> get_cust_frequencies (int n_cust_bins) const
 	{
 		int n = std::abs(n_cust_bins);
@@ -198,12 +192,36 @@ public:
 private:
 
 	size_t pop_ = 0;
-	HistoItem minVal_, maxVal_;
-	double mean1090val_, rmad_;	// robust estimation (p10/p90-thresholded)
+	HistoItem minVal_ = 0, maxVal_ = 0;
+	double mean1090val_ = 0, rmad_ = 0;	// robust estimation (p10/p90-thresholded)
 	std::vector<HistoItem> bins_cust_;
 	// how many samples carry each value: one entry per distinct grey level, not per sample
 	std::map<HistoItem, std::size_t> freq_;
-	double p1_, p10_, p25_, p75_, p90_, p99_;
+	double p1_ = 0, p10_ = 0, p25_ = 0, p75_ = 0, p90_ = 0, p99_ = 0;
+
+	// The percentiles and the robust MAD, read off the value frequencies alone
+	void calc_percentiles_and_rmad()
+	{
+		calc_percentiles();
+
+		mean1090val_ = 0.0;
+		size_t pop1090 = 0;
+		for (const auto& vc : freq_)
+			if (double(vc.first) >= p10_ && double(vc.first) <= p90_)
+			{
+				mean1090val_ += double(vc.first) * double(vc.second);
+				pop1090 += vc.second;
+			}
+		rmad_ = 0.0;
+		if (pop1090)
+		{
+			mean1090val_ /= double(pop1090);
+			for (const auto& vc : freq_)
+				if (double(vc.first) >= p10_ && double(vc.first) <= p90_)
+					rmad_ += (std::fabs) (double(vc.first) - mean1090val_) * double(vc.second);
+			rmad_ /= double(pop1090);
+		}
+	}
 
 	// Each q-quantile of the samples, read off the value frequencies: the two samples whose ranks
 	// straddle (pop_ - 1) * q, interpolated linearly between. That is the default ('linear') method of

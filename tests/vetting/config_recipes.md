@@ -175,6 +175,45 @@ chosen reference tool (SPEC 5). Oracle tests reference a recipe by id; this file
   other `_VAL` feature is pinned against the closed forms in
   `oracles/gen_intensity_histogram_analytic.py`.
 
+## ih.mirp_fbn20_square12
+- `bench_square12_graded` (`test_main_nyxus.h`) at `GREYDEPTH=20`, `IBSI=true`: 20 bins over the
+  ROI's own [min, max], IBSI's fixed bin number `floor(20 (x - min) / (max - min)) + 1`. Oracle:
+  `mirp` 2.6.0, `base_discretisation_method="fixed_bin_number"`, `base_discretisation_n_bins=20`,
+  `by_slice=True`. Generator: `oracles/gen_intensity_histogram_mirp.py`, with the square from
+  `oracles/square12_graded.py`. Used by `test_2d_intensity_histogram_bin_edges_mirp` in
+  `test_2d_intensity_histogram_mirp.h`, at `rel=1e-9`.
+- 14 of the 144 pixels sit exactly on a bin edge, and the 5 at 181 are the ones a division by the bin
+  width sends one bin low. That moves 11 of the 21 compared features (the moments, the deviations, the
+  entropy, the uniformity, the IQR and QCoD); the extremes, median, mode, P90 and gradients stay.
+- `IH_P10_IDX` and `IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_IDX` are left out: Nyxus reports the bin of the
+  interpolated 10th percentile (2) where MIRP interpolates over bin indices (2.3), and the robust MAD
+  trims to the window those percentiles give (bins [2, 18] against [2.3, 18]; 4.5128 against
+  4.2487). On the phantom the 10th percentile falls on a whole bin and the two agree.
+
+## ih.mirp_fbn_gradient_rows
+- Three one-row ROIs from `test_2d_intensity_histogram_common.h`: a decreasing histogram
+  (`{1,1,1,1,2,2,3}`, 3 bins: counts 4, 2, 1), an increasing one (`{1,2,2,3,3,3,3}`, 3 bins: 1, 2, 4)
+  and a flat one (`{1,2}`, 2 bins: 1, 1), `IBSI=true`. Oracle: `mirp` 2.6.0, fixed bin number at the
+  same bin count. Generator: `oracles/gen_intensity_histogram_mirp.py`, which also checks the C++
+  arrays still hold those values. Used by `test_2d_intensity_histogram_gradients_mirp`, at an
+  absolute `1e-12` (two goldens are 0).
+- A histogram that never rises has a maximum gradient of 0 or below, and one that never falls a
+  minimum gradient of 0 or above; the phantom's histogram does neither.
+
+## ih.analytic_bin_edges
+- Closed forms on one-row ROIs from `test_2d_intensity_histogram_common.h`, `IBSI=true`, worked in the
+  comments above each golden table in `test_2d_intensity_histogram_analytic.h`, asserted at `abs=1e-9`:
+  - `{10, 17, 24}` at 100 bins: 17 sits on the edge between bins 49 and 50 and lands in 50, the bin
+    the edge opens (`test_2d_intensity_histogram_bin_edge_analytic`).
+  - the same ROI through the load-time map `-1000 + 0.4 x`, the shape of a CT slope and intercept: an
+    increasing affine map keeps every pixel's bin, though the mapped edge is not exact in floating
+    point (`test_2d_intensity_histogram_bin_edge_mapped_analytic`).
+  - 3,179,805 bins over a 32-bit range, with a pixel exactly on an edge where N (v - min) is past
+    2^53 (`test_2d_intensity_histogram_bin_edge_many_bins_analytic`).
+  - a 10th percentile exactly on a bin's upper edge names the next bin, and a 90th exactly on a bin's
+    lower edge names that bin; each edge is rebuilt in floating point on the other side of the bin
+    boundary (`test_2d_intensity_histogram_edge_percentile_analytic`).
+
 ## moments.skimage_regionprops
 - scikit-image `regionprops` moments. Caveats: skimage transposes row/col indices (skimage m[i,j] =
   Nyxus m_{j,i}); weighted moments center on the intensity-weighted centroid; Hu returned raw (not log),

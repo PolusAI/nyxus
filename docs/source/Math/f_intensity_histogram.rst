@@ -47,10 +47,12 @@ the pixels' positions, not their neighbours, not the pixels of the bounding box 
   :math:`X_{\max}`. :math:`N` is the absolute value of ``--coarseGrayDepth``, 64 by default, or 24
   when it is 0. The bin width is
   :math:`w = (X_{\max} - X_{\min}) / N`. A pixel of intensity :math:`x` falls in bin
-  :math:`b(x) = \min\left(\lfloor (x - X_{\min}) / w \rfloor,\; N - 1\right) + 1`, so bins are
-  numbered from 1 and :math:`X_{\max}` falls in bin :math:`N`. This is the IBSI fixed bin number
-  discretisation, except that a value on an inner bin edge can fall one bin low, a known defect
-  (`#492 <https://github.com/PolusAI/nyxus/issues/492>`__). IBSI mode does not turn the binning off, as it does for most texture families.
+  :math:`b(x) = \min\left(\lfloor N (x - X_{\min}) / (X_{\max} - X_{\min}) \rfloor,\; N - 1\right) + 1`,
+  so bins are numbered from 1 and :math:`X_{\max}` falls in bin :math:`N`. This is the IBSI fixed
+  bin number discretisation, as MIRP computes it. A value exactly on an inner bin edge
+  falls in the bin the edge opens: for the pixels 1, 10 and 19 with 14 bins, 10 lies on the lower
+  edge of bin 8 and ``IH_MEDIAN_IDX`` is 8. IBSI mode does not turn the binning off, as it does for
+  most texture families.
 - **Two kinds of value:** an ``_IDX`` feature is computed over the bin index :math:`i`, the
   discretised intensity of IBSI. A ``_VAL`` feature is the same statistic over the bin centre
   :math:`c_i = X_{\min} + (i - \tfrac{1}{2})\,w`, except the minimum and maximum, which are the
@@ -207,8 +209,9 @@ Output columns
 Each feature produces one column, named with its code: ``IH_MEAN_VAL``, ``IH_MEAN_IDX`` and so on.
 There are no per-bin columns and no ``_AVE`` columns. The bin counts themselves are not written;
 ``HISTOGRAM``, on the :doc:`pixel intensity page <f_pixel_intensity>`, writes the counts of a
-histogram with the same bins; a value on an inner bin edge can fall one bin lower in the ``IH_*``
-features, a known defect (`#492 <https://github.com/PolusAI/nyxus/issues/492>`__).
+histogram with the same bins. It computes a value's bin as :math:`(x - X_{\min}) / (X_{\max} -
+X_{\min})` times :math:`N`, so a value on an inner bin edge can fall one bin lower there than in the
+``IH_*`` features. A fix is coming.
 
 
 .. _intensity-histogram-index:
@@ -358,18 +361,13 @@ differences at the first and last bins and central differences inside, as IBSI d
    h_N - h_{N-1} & i = N
    \end{cases}
    \qquad
-   \mathrm{IH\_MAX\_GRADIENT} = \max\left(\max_i H'_i,\; \varepsilon\right)
+   \mathrm{IH\_MAX\_GRADIENT} = \max_i H'_i
 
-where :math:`\varepsilon = 2.2251 \times 10^{-308}`, the smallest positive normalized double
-(``DBL_MIN``).
-``IH_MAX_GRADIENT_IDX`` is the lowest :math:`i` at which :math:`H'_i` reaches the maximum, and 0
-when no :math:`H'_i` exceeds :math:`\varepsilon`.
+``IH_MAX_GRADIENT_IDX`` is the lowest :math:`i` at which :math:`H'_i` reaches the maximum.
 
-**Possible issues.** When no bin's gradient is above 0, the search never replaces its starting
-value: ``IH_MAX_GRADIENT`` is :math:`2.2251 \times 10^{-308}` and ``IH_MAX_GRADIENT_IDX`` is 0,
-which is not a bin. This is a known defect (`#491 <https://github.com/PolusAI/nyxus/issues/491>`__). IBSI gives the largest :math:`H'_i`, which is then 0 or negative, and its bin.
-A ROI of two pixels, 1 and 2, with 2 bins has :math:`H' = (0, 0)`: IBSI gives 0 at bin 1. The
-pixels 1, 1 and 2 give :math:`H' = (-1, -1)`: IBSI gives :math:`-1` at bin 1.
+A histogram that never rises has a maximum gradient of 0 or below. A ROI of two pixels, 1 and 2,
+with 2 bins has :math:`H' = (0, 0)`, so ``IH_MAX_GRADIENT`` is 0 at bin 1. The pixels 1, 1 and 2
+give :math:`H' = (-1, -1)`, so it is :math:`-1` at bin 1.
 
 
 .. _feature-ih-mean-val:
@@ -548,11 +546,12 @@ interpolated percentiles instead. On the worked example ``IH_P90_IDX`` is 5, whe
 ``numpy.percentile`` gives 4.6 with linear interpolation, 4 with ``method="lower"`` and 5 with
 ``method="higher"``. The robust features take their bin range from these two codes.
 
-When :math:`q` equals a cumulative fraction exactly, :math:`Q(q)` is the upper edge of its bin, and
-the ``_IDX`` code names the next bin, which can be empty. For the pixels 1, eight 3s and 5 with 4
+When :math:`q` equals a cumulative fraction exactly, :math:`Q(q)` lies on a bin edge, and the
+``_IDX`` code names the bin that edge opens, which can be empty. For :math:`q < 0.5` that is the
+upper edge of bin :math:`k`, so the code names the next bin. For the pixels 1, eight 3s and 5 with 4
 bins, :math:`F_1 = 0.1`, so ``IH_P10_VAL`` is 2 and ``IH_P10_IDX`` is 2, a bin that holds no pixel.
 The pixel of intensity 1 is then left out of the robust features: ``IH_ROBUST_MEAN_IDX`` is
-3.111.
+3.111. For :math:`q \ge 0.5` it is the lower edge of bin :math:`k`, so the code names bin :math:`k`.
 
 
 .. _feature-ih-quantile-coefficient-of-dispersion-val:
@@ -720,13 +719,7 @@ Values depend on the bin count
 Differences from IBSI conventions
    The median takes the upper middle pixel for an even pixel count, mode ties go to the lowest
    bin, and the percentile codes are the bins of interpolated percentiles. Each entry above gives
-   an example. When no bin's gradient is above 0, ``IH_MAX_GRADIENT`` is
-   :math:`2.2251 \times 10^{-308}` and ``IH_MAX_GRADIENT_IDX`` is 0, a known defect (`#491 <https://github.com/PolusAI/nyxus/issues/491>`__).
-
-Values on a bin edge
-   The bin of a value is computed in floating point as :math:`\lfloor (x - X_{\min}) / w \rfloor`.
-   A value that lies exactly on an inner edge can fall one bin low, a known defect (`#492 <https://github.com/PolusAI/nyxus/issues/492>`__). For the pixels 1, 10 and 19
-   with 14 bins, 10 lies on the lower edge of bin 8, but ``IH_MEDIAN_IDX`` is 7.
+   an example.
 
 No histogram
    A constant ROI, or a single bin (``--coarseGrayDepth`` 1 or -1), makes every ``IH_*`` feature
@@ -751,7 +744,11 @@ The test suite checks the family against two references, in IBSI mode:
 
 - **MIRP** 2.6.0 for the 19 ``_IDX`` statistics other than ``IH_ROBUST_MEAN_IDX`` and the 4
   gradient features, on the IBSI digital phantom taken as one ROI with 6 bins, to a relative
-  10\ :sup:`-9`; the largest difference measured is 1.3 × 10\ :sup:`-15`.
+  10\ :sup:`-9`; the largest difference measured is 1.3 × 10\ :sup:`-15`. The same features
+  except ``IH_P10_IDX`` and ``IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_IDX`` are checked on a 12 × 12
+  ROI with 20 bins in which 14 pixels lie exactly on a bin edge. Those two differ there by the
+  percentile convention above: the 10th percentile is bin 2 where MIRP interpolates to 2.3. The
+  four gradient features are also checked on ROIs whose histograms fall, rise and stay flat.
 - **Analytic** closed forms, evaluated from the published definitions on the phantom and on small
   test ROIs, for the ``_VAL`` features except the four below, and for ``IH_ROBUST_MEAN_IDX``,
   ``IH_NUM_BINS`` and ``IH_BIN_SIZE``, to a relative 10\ :sup:`-9`.
