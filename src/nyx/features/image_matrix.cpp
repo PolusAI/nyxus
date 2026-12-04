@@ -136,7 +136,8 @@ void ImageMatrix::print (std::ofstream& f, const std::string& head, const std::s
 // get image histogram 
 void ImageMatrix::histogram(double* bins, unsigned short nbins, bool imhist, const Moments2& in_stats) const 
 {
-	unsigned long a, bin, num = width * height;
+	unsigned long bin;
+	size_t a, num = matrix_cells (width, height);
 	double val, h_min = Nyxus::INF, h_max = -Nyxus::INF, h_scale;
 	readOnlyPixels pix_plane = ReadablePixels();
 

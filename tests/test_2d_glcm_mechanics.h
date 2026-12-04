@@ -349,8 +349,8 @@ static std::vector<std::vector<double>> extract_2d_glcm_ibsi (unsigned int top_l
     return roidata.fvals;
 }
 
-// 46340 levels is the largest square matrix SimpleMatrix can index, so 46341 is refused before anything
-// is allocated, and every value of the ROI carries the caller's no-value substitute.
+// 46340 levels is the documented limit of the matrix, so 46341 is refused before anything is
+// allocated, and every value of the ROI carries the caller's no-value substitute.
 inline void test_2d_glcm_ibsi_refused_roi_gets_noval_mechanics()
 {
     const double noval = -7.5;
