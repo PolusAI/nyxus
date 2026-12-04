@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include <string>
+#include <tuple>
 #include <vector>
 
 #include "../src/nyx/dataset.h"                       // Dataset, SlideProps
@@ -167,6 +168,130 @@ static const ref_vals_map<double> intensity_histogram_2d_analytic_phantom_ref_va
     {"IH_UNIFORMITY_VAL", 0.51241782322863394},
     {"IH_VARIANCE_VAL", 2.114910518626735},
 };
+
+// A value exactly on a bin edge belongs to the bin the edge opens. {10, 17, 24} at 100 bins spans
+// [10, 24], so 17 sits on the edge between bins 49 and 50 (0-based): IBSI's fixed bin number gives
+// floor(100 * 7 / 14) = 50. A division by the rounded bin width, 7 / 0.14, comes out just under 50
+// in floating point and puts it in bin 49. 24 is the maximum and folds into the last bin, 99.
+//   IH_MEDIAN_IDX  = bin of the second of three values, 1-based = 51
+//   IH_MEDIAN_VAL  = centre of that bin = 10 + 50.5 * 0.14 = 17.07
+//   IH_MEAN_IDX    = (0 + 50 + 99) / 3 + 1 = 152 / 3
+//   IH_MAXIMUM_IDX = 100
+static const ref_vals_map<double> intensity_histogram_2d_analytic_bin_edge_ref_vals
+{
+    {"IH_MAXIMUM_IDX", 100},
+    {"IH_MEAN_IDX", 50.666666666666667},
+    {"IH_MEDIAN_IDX", 51},
+    {"IH_MEDIAN_VAL", 17.07},
+};
+
+void test_2d_intensity_histogram_bin_edge_analytic()
+{
+    static const unsigned int values[] = { 10, 17, 24 };
+    std::vector<std::vector<double>> fvals;
+    calc_2d_intensity_histogram_row (values, std::size (values), 100, fvals);
+
+    for (const auto& [feature_name, golden] : intensity_histogram_2d_analytic_bin_edge_ref_vals)
+    {
+        double value = 0;
+        ASSERT_TRUE (read_2d_intensity_histogram_feature (fvals, feature_name, value)) << feature_name;
+        ASSERT_NEAR (value, golden, 1e-9) << feature_name;
+    }
+}
+
+// The same ROI through a load-time map, value = -1000 + 0.4 * stored level (the shape of a CT
+// slope and intercept): the map is increasing and affine, so every pixel keeps its bin, and 17 still
+// sits on the edge that opens bin 50. In the mapped domain the edge is -993.2, which the subtraction
+// of two mapped values does not reproduce exactly; the bins are taken from the stored levels.
+//   IH_MEDIAN_IDX = 51, IH_MEAN_IDX = 152 / 3 as above
+//   IH_MEDIAN_VAL = centre of bin 50 in the mapped domain = -996 + 50.5 * 0.056 = -993.172
+static const ref_vals_map<double> intensity_histogram_2d_analytic_bin_edge_mapped_ref_vals
+{
+    {"IH_MEAN_IDX", 50.666666666666667},
+    {"IH_MEDIAN_IDX", 51},
+    {"IH_MEDIAN_VAL", -993.172},
+};
+
+void test_2d_intensity_histogram_bin_edge_mapped_analytic()
+{
+    static const unsigned int values[] = { 10, 17, 24 };
+    std::vector<std::vector<double>> fvals;
+    calc_2d_intensity_histogram_row (values, std::size (values), 100, fvals, 0.4, -1000.0);
+
+    for (const auto& [feature_name, golden] : intensity_histogram_2d_analytic_bin_edge_mapped_ref_vals)
+    {
+        double value = 0;
+        ASSERT_TRUE (read_2d_intensity_histogram_feature (fvals, feature_name, value)) << feature_name;
+        ASSERT_NEAR (value, golden, 1e-9) << feature_name;
+    }
+}
+
+// The bin of a pixel stays exact at any bin count and range. 3,179,805 bins over [1, 3615438286], a
+// range of 3179805 * 1137, so every 1137th level opens a bin; the middle pixel is 2877798165 = 2531045
+// * 1137 above the minimum, exactly on the edge that opens bin 2531045. N (v - min) is about 9.2e15
+// there, past 2^53, where a double no longer holds every integer.
+//   IH_MEDIAN_IDX = 2531045 + 1
+static const ref_vals_map<double> intensity_histogram_2d_analytic_bin_edge_many_bins_ref_vals
+{
+    {"IH_MEDIAN_IDX", 2531046},
+};
+
+void test_2d_intensity_histogram_bin_edge_many_bins_analytic()
+{
+    static const unsigned int values[] = { 1, 2877798166u, 3615438286u };
+    std::vector<std::vector<double>> fvals;
+    calc_2d_intensity_histogram_row (values, std::size (values), 3179805, fvals);
+
+    for (const auto& [feature_name, golden] : intensity_histogram_2d_analytic_bin_edge_many_bins_ref_vals)
+    {
+        double value = 0;
+        ASSERT_TRUE (read_2d_intensity_histogram_feature (fvals, feature_name, value)) << feature_name;
+        ASSERT_NEAR (value, golden, 1e-9) << feature_name;
+    }
+}
+
+// A percentile exactly on a bin's upper edge names the next bin. 30 pixels over [2957, 57713] at 45
+// bins, one each in bins 0, 1 and 2, so the cumulative share reaches 3/30 = 0.1 exactly at the top of
+// bin 2 and the 10th percentile is that edge: bin 3, 1-based 4. The edge is rebuilt in floating point
+// as 2957 + 3 * (54756 / 45) = 6607.4, and binning that value again lands it in bin 2; the bin is
+// taken from where the percentile's walk stops.
+static const ref_vals_map<double> intensity_histogram_2d_analytic_edge_percentile_ref_vals
+{
+    {"IH_P10_IDX", 4},
+};
+
+// The upper half's walk, from the top: a percentile exactly on a bin's lower edge belongs to that
+// bin. 30 pixels over [1, 503] at 7 bins, one each in bins 4, 5 and 6 (grey levels 288, 360 and 503),
+// so the share above bin 4's lower edge is 3/30 = 0.1 and the 90th percentile is that edge: bin 4,
+// 1-based 5. The edge is rebuilt as 1 + 4 * (502 / 7) = 287.857..., which bins into bin 3 again.
+static const ref_vals_map<double> intensity_histogram_2d_analytic_edge_percentile_upper_ref_vals
+{
+    {"IH_P90_IDX", 5},
+};
+
+void test_2d_intensity_histogram_edge_percentile_analytic()
+{
+    std::vector<unsigned int> lower { 2957, 4174, 5391 };
+    lower.insert (lower.end(), 26, 30000);
+    lower.push_back (57713);
+    std::vector<unsigned int> upper { 1 };
+    upper.insert (upper.end(), 26, 252);
+    upper.insert (upper.end(), { 288, 360, 503 });
+
+    for (const auto& [values, nbins, goldens] : {
+            std::tuple (lower, 45, &intensity_histogram_2d_analytic_edge_percentile_ref_vals),
+            std::tuple (upper, 7, &intensity_histogram_2d_analytic_edge_percentile_upper_ref_vals) })
+    {
+        std::vector<std::vector<double>> fvals;
+        calc_2d_intensity_histogram_row (values.data(), values.size(), nbins, fvals);
+        for (const auto& [feature_name, golden] : *goldens)
+        {
+            double value = 0;
+            ASSERT_TRUE (read_2d_intensity_histogram_feature (fvals, feature_name, value)) << feature_name;
+            ASSERT_NEAR (value, golden, 1e-9) << feature_name;
+        }
+    }
+}
 
 void test_2d_intensity_histogram_phantom_analytic()
 {

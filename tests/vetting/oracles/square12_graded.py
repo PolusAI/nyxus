@@ -3,8 +3,8 @@
 A 12x12 ROI in a 14x14 frame at levels 100 + 3 ((7x + 11y + xy) mod 37), 36 of them over 100-208.
 tests/test_main_nyxus.h builds it for the C++ tests (`make_2d_square12_graded_phantom`); this module
 builds the same array for MIRP, and `check_square_in_header()` fails if the header's formula is no
-longer the one below. gen_ngldm_mirp.py and gen_gldzm_mirp.py both pin MIRP on it and both load it
-from here, so there is one Python copy of the fixture.
+longer the one below. gen_ngldm_mirp.py, gen_gldzm_mirp.py and gen_intensity_histogram_mirp.py all
+pin MIRP on it and all load it from here, so there is one Python copy of the fixture.
 
 At 20 PyRadiomics-style bins (range 108, bin width 5.4) the interior bin edges fall at 127, 154 and
 181, and 14 of its 144 pixels sit exactly on one: 5 at 127, 4 at 154, 5 at 181. IBSI's fixed bin
@@ -58,7 +58,8 @@ def mirp_fbn(family, mapping):
 
     `base_discretisation_method="fixed_bin_number"`, n_bins=20, `by_slice=True`: MIRP bins the ROI
     itself, so nothing of Nyxus' binning is reproduced here. `mapping` is Nyxus feature -> MIRP column
-    stem; each stem has to resolve to exactly one column at this configuration.
+    stem; each stem has to resolve to exactly one column at this configuration. The texture families'
+    columns carry the distance, angle and `2d` marker; the intensity histogram's carry neither.
     """
     import mirp
     logging.disable(logging.INFO)
@@ -71,7 +72,7 @@ def mirp_fbn(family, mapping):
     row = (res[0] if isinstance(res, list) else res).iloc[0]
     out = {}
     for nyx, stem in mapping.items():
-        pat = re.compile(re.escape(stem) + r"_(d1_a0\.0_)?2d" + f"_fbn_n{NBINS}$")
+        pat = re.compile(re.escape(stem) + r"_(d1_a0\.0_)?(2d_)?" + f"fbn_n{NBINS}$")
         cols = [c for c in row.index if pat.match(c)]
         if len(cols) != 1:
             raise RuntimeError(f"{nyx}: expected one MIRP column for {stem}, found {cols}")

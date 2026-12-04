@@ -6,15 +6,18 @@
 // IBSI Intensity Histogram (IH) family (46 features). All features are derived from a
 // single dedicated N-bin histogram over the per-ROI intensity range [min,max]
 // (N = coarse gray depth):
-//   * histogram = N equal-width bins over [aux_min, aux_max];
+//   * histogram = N equal-width bins over [aux_min, aux_max], a value v in bin
+//     floor(N (v-min)/(max-min)) clamped to [0,N-1] (IBSI's fixed bin number);
 //   * median = center of the bin where the running count first exceeds count/2
 //     (bin-center median, NOT an interpolated quantile);
 //   * p10/p25/p75/p90 = interpolated histogram quantiles;
-//   * "...Index" features = 1-based bin index of the corresponding value
-//     (floor((v-min)/binW), clamped to [0,N-1]).
+//   * "...Index" features = 1-based bin index of the corresponding value; a
+//     quantile exactly on a bin's upper edge names the next bin.
 //
-// For floating-point images the histogram is built in the original float intensity
-// domain (see float_domain_map()); for integer images it uses the native values.
+// Pixels are binned over their stored grey levels. For floating-point and mapped
+// (e.g. CT slope and intercept) images the bin geometry and the _VAL features are
+// reported in the slide's own intensity domain (see float_domain_map()); the map is
+// increasing and affine, so it leaves every pixel's bin unchanged.
 //
 // Availability is gated on IBSI mode: the family is only enabled when IBSI
 // compliance is on (see Environment::expand_featuregroups()). A defensive
@@ -98,13 +101,13 @@ public:
 
 private:
 	// Core routine: fills 'result_' (one entry per IH feature code) from the
-	// per-ROI histogram. Pixel intensities are mapped as (poffset + pscale*inten)
-	// before binning: for float images this undoes Nyxus's load-time uint
-	// quantization so the histogram lives in the original float domain;
-	// for integer images pscale=1/poffset=0 is a no-op. minVal/maxVal are the ROI
-	// bounds in that same (mapped) domain.
+	// per-ROI histogram. greyMin/greyMax are the ROI's stored grey-level bounds.
+	// The histogram's values live in the domain (poffset + pscale*grey): for float
+	// images this undoes Nyxus's load-time uint quantization, for integer images
+	// pscale=1/poffset=0 is a no-op. The map is increasing and affine, so each pixel
+	// is binned over its stored grey level, where the bin is exact.
 	template <class Pixelcloud>
-	void compute (const Pixelcloud& pixels, double minVal, double maxVal, size_t count, int nbins,
+	void compute (const Pixelcloud& pixels, double greyMin, double greyMax, size_t count, int nbins,
 	              double nan_val, double pscale, double poffset);
 	void fill_invalid (double nan_val);
 

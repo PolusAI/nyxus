@@ -226,7 +226,7 @@ Definitions, formulas and settings: :doc:`/Math/f_intensity_histogram`.
      - vetted: analytic
    * - ``IH_MEAN_IDX``
      - Frequency-weighted mean of the 1-based histogram bin indices.
-     - vetted: MIRP
+     - vetted: analytic, MIRP
    * - ``IH_VARIANCE_IDX``
      - Population variance of the histogram bin indices, weighted by bin frequency.
      - vetted: MIRP
@@ -238,19 +238,19 @@ Definitions, formulas and settings: :doc:`/Math/f_intensity_histogram`.
      - vetted: MIRP
    * - ``IH_MEDIAN_IDX``
      - 1-based index of the histogram bin that holds IH_MEDIAN_VAL.
-     - vetted: MIRP
+     - vetted: analytic, MIRP
    * - ``IH_MINIMUM_IDX``
      - 1-based index of the histogram bin that holds the ROI's minimum intensity, which is always 1.
      - vetted: MIRP
    * - ``IH_P10_IDX``
      - 1-based index of the histogram bin that holds the 10th percentile intensity.
-     - vetted: MIRP
+     - vetted: analytic, MIRP
    * - ``IH_P90_IDX``
      - 1-based index of the histogram bin that holds the 90th percentile intensity.
-     - vetted: MIRP
+     - vetted: analytic, MIRP
    * - ``IH_MAXIMUM_IDX``
      - 1-based index of the histogram bin that holds the ROI's maximum intensity, which is always N.
-     - vetted: MIRP
+     - vetted: analytic, MIRP
    * - ``IH_MODE_IDX``
      - 1-based index of the most populated histogram bin; the lowest such bin on ties.
      - vetted: MIRP
@@ -282,13 +282,13 @@ Definitions, formulas and settings: :doc:`/Math/f_intensity_histogram`.
      - Sum of the squared bin probabilities of the histogram; equal to IH_UNIFORMITY_VAL.
      - vetted: MIRP
    * - ``IH_MAX_GRADIENT``
-     - Largest gradient of the histogram's bin counts, in pixels per bin, using central differences inside and one-sided differences at the first and last bins; when no gradient is above 0 it returns 2.2251e-308 (DBL_MIN) instead.
+     - Largest gradient of the histogram's bin counts, in pixels per bin, using central differences inside and one-sided differences at the first and last bins; can be 0 or negative, as it is for a histogram that never rises.
      - vetted: MIRP
    * - ``IH_MAX_GRADIENT_IDX``
-     - 1-based index of the first histogram bin at which IH_MAX_GRADIENT occurs; 0 when no gradient is above 0.
+     - 1-based index of the first histogram bin at which IH_MAX_GRADIENT occurs.
      - vetted: MIRP
    * - ``IH_MIN_GRADIENT``
-     - Smallest (most negative) gradient of the histogram's bin counts, in pixels per bin, using central differences inside and one-sided differences at the first and last bins.
+     - Smallest gradient of the histogram's bin counts, in pixels per bin, using central differences inside and one-sided differences at the first and last bins; can be 0 or positive, as it is for a histogram that never falls.
      - vetted: MIRP
    * - ``IH_MIN_GRADIENT_IDX``
      - 1-based index of the histogram bin at which IH_MIN_GRADIENT occurs.
