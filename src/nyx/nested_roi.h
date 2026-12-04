@@ -12,6 +12,7 @@ public:
 	std::vector<int> child_segs;
 	std::string get_output_csv_fname();
 	std::string segFname;
+	size_t n_pixels = 0;	// pixels of the ROI in its mask, the weight of a child in a WMA aggregate
 };
 
 namespace Nyxus
@@ -41,4 +42,9 @@ namespace Nyxus
 	/// by the file's header. 'layout' receives the file's column layout.
 	bool find_csv_record(std::string& csvLine, std::vector<std::string>& csvHeader, std::vector<std::string>& csvFields, CsvLayout& layout, const std::string& csvFP, int label);
 	bool find_csv_record(std::string& csvLine, std::vector<std::string>& csvHeader, std::vector<std::string>& csvFields, const std::string& csvFP, int label);
+
+	/// @brief The WMA aggregate of column 'col' of the children's feature rows 'rows': each
+	/// child's value weighted by its pixel count 'weights[child]', sum(w * f) / sum(w) over the
+	/// children whose value is not NaN; NaN when every value is.
+	double weighted_mean (const std::vector<std::vector<double>>& rows, const std::vector<double>& weights, size_t col);
 }

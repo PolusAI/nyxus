@@ -291,7 +291,7 @@ Nested ROIs
    * - ``--hag``
      - no
      - —
-     - How the features of a parent's children are combined into the parent's row. NONE lists every child's features side by side. Values: SUM \| MEAN \| MIN \| MAX \| WMA \| NONE (uppercase only). Uppercase only. WMA computes the same unweighted mean as MEAN. There is no default: nested-ROI analysis runs only when all four nested options are given.
+     - How the features of a parent's children are combined into the parent's row. NONE lists every child's features side by side. Values: SUM \| MEAN \| MIN \| MAX \| WMA \| NONE (uppercase only). Uppercase only. WMA is the mean of the children's values weighted by their pixel counts, sum(w \* f) / sum(w), so a larger child counts for more; with one child it equals MEAN. There is no default: nested-ROI analysis runs only when all four nested options are given.
 
 Diagnostics
 -----------
