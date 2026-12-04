@@ -87,8 +87,7 @@ apart from ROI pixels of intensity 0. The texture families are covered under `Ba
        :doc:`erosion <Math/f_erosion>`, :doc:`fractal dimension <Math/f_fractal_dimension>`
      - The ROI's mask; intensities are not used, except by the few intensity-weighted morphology
        features
-     - Counted as part of the shape. The chords treat it as a gap, and an erosion count is 0 for a
-       ROI of one intensity, a known defect (`#502 <https://github.com/PolusAI/nyxus/issues/502>`__)
+     - Counted as part of the shape. The chords treat it as a gap
    * - :doc:`2D moments <Math/f_2dmoments>`
      - The ROI's pixels
      - Adds 1 to a shape moment and nothing to an intensity moment
@@ -508,8 +507,7 @@ A ROI whose pixels all have one intensity is the most common case:
      - All 30 columns return the substitute
      - No 3D family
    * - :doc:`Erosion <Math/f_erosion>`
-     - 0, whatever the ROI's shape, on the CPU, a known defect (`#502 <https://github.com/PolusAI/nyxus/issues/502>`__). The GPU path erodes the
-       ROI as usual
+     - The counts of the ROI's shape, as for any other ROI; intensities are not used
      - No 3D family
    * - :doc:`Image quality <Math/f_image_quality>`
      - ``MAX_SATURATION`` 1, ``MIN_SATURATION`` 0, ``POWER_SPECTRUM_SLOPE`` and ``SHARPNESS`` 0;

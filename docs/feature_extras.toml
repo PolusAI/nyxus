@@ -512,8 +512,8 @@ ANG_BW_NEIGHBORS_STDDEV = { name = "Neighbour direction standard deviation", ibs
 ANG_BW_NEIGHBORS_MODE = { name = "Most frequent neighbour direction", ibsi = "", example = 354 }
 
 [erosion]
-EROSIONS_2_VANISH = { name = "Erosions to vanish", ibsi = "", example = 2.0 }
-EROSIONS_2_VANISH_COMPLEMENT = { name = "Erosions to vanish, complement (not computed)", ibsi = "", example = 0.0 }
+EROSIONS_2_VANISH = { name = "Erosions to vanish", ibsi = "", example = 3.0 }
+EROSIONS_2_VANISH_COMPLEMENT = { name = "Erosions to vanish, complement", ibsi = "", example = 1.0 }
 
 [ngldm_3d]
 3NGLDM_DCENE = { name = "Dependence count energy", ibsi = "CAS9", example = 0.09191 }

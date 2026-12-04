@@ -3,7 +3,7 @@
     python tests/vetting/oracles/gen_morphology_skimage.py        (from the repository root)
 
 Prints the paste-ready goldens AND re-verifies every golden pinned in
-tests/test_2d_morphology_skimage.h -- both the shape2d table and the circles table. Any pin this
+tests/test_2d_morphology_skimage.h -- the shape2d, circles and erosion tables. Any pin this
 generator cannot produce is reported by name and the script exits non-zero on any mismatch, so the
 check cannot silently stop covering a golden added later.
 
@@ -25,11 +25,13 @@ ORIENTATION -- regionprops(...).orientation is the major-axis angle from the ROW
   though the AXIS LENGTHS differ ~1.4%. Those are vetted against MATLAB instead, which applies the
   same +1/12 correction Nyxus does -- see gen_morphology_matlab.m.
 
-EROSIONS_2_VANISH is not vetted here. Nyxus erodes with the 4-connected 3x3 cross and reports one
-  less than the number of erosions it performs; skimage.morphology.footprint_rectangle((3, 3))
-  counts every erosion of an 8-connected square. Both give 1 on this fixture, which confirms
-  neither the structuring element nor the counting convention, so the count is printed for
-  information and the Nyxus value is a regression pin (test_2d_morphology_regression.h).
+EROSIONS_2_VANISH / EROSIONS_2_VANISH_COMPLEMENT -- skimage.morphology.erosion with the 3x3 cross
+  diamond(1), on the mask padded with one pixel of background so that it erodes from the edges of
+  its box too, counting every erosion until nothing is left. The complement is
+  convex_hull_image(offset_coordinates=False) minus the ROI: the hull of the pixel centres, the
+  same pixels the CONVEX_HULL_AREA pin counts. On shape2d and on the bitten square the 3x3 square
+  footprint_rectangle((3, 3)) gives other counts (printed for information), so the pins vet the
+  structuring element as well as the count.
 
 DIAMETER_EQUAL_AREA -- regionprops(...).equivalent_diameter_area = sqrt(4*Area/pi), the same closed
   form Nyxus uses, over an exact pixel count.
@@ -49,7 +51,7 @@ import sys
 import numpy as np
 import skimage
 from skimage.measure import label, regionprops, perimeter
-from skimage.morphology import convex_hull_image, erosion, footprint_rectangle
+from skimage.morphology import convex_hull_image, diamond, erosion, footprint_rectangle
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TESTS = os.path.dirname(os.path.dirname(HERE))
@@ -80,21 +82,25 @@ def parse_pins(txt, table):
             re.findall(r'\{\s*"([A-Z0-9_]+)"\s*,\s*([-0-9.eE+]+)\s*\}', body)}
 
 
+def erosions_to_vanish(mask, footprint):
+    """Erosions until no pixel of mask is left, the pixels outside it being background."""
+    m, n = np.pad(mask.astype(bool), 1), 0
+    while m.any():
+        m = erosion(m, footprint)
+        n += 1
+    return n
+
+
 def main():
     data = open(DATA_H, encoding="utf-8", errors="replace").read()
     M = (parse_fixture(data, "shape2d_morphology_mask") > 0).astype(np.uint8)
     C = (parse_fixture(data, "roiDataForPerimeterTest") > 0).astype(np.uint8)
+    B = (parse_fixture(data, "erosion_bitten_square_mask") > 0).astype(np.uint8)
 
     rp = regionprops(label(M, connectivity=2))[0]
 
     hull = convex_hull_image(M.astype(bool), offset_coordinates=False)
     hull_area = float(hull.sum())
-
-    # footprint_rectangle((3, 3)) is odd-sized, so erosion() applies no half-pixel shift
-    m, erosions = M.astype(bool), 0
-    while m.any():
-        m = erosion(m, footprint_rectangle((3, 3)))
-        erosions += 1
 
     got = {
         "CONVEX_HULL_AREA": hull_area,
@@ -103,13 +109,22 @@ def main():
         "DIAMETER_EQUAL_AREA": float(rp.equivalent_diameter_area),
         "PERIMETER": float(perimeter(C)),
     }
+    # both footprints are odd-sized, so erosion() applies no half-pixel shift
+    square = {}
+    for tag, mask in (("SHAPE2D", M), ("BITTEN", B)):
+        comp = convex_hull_image(mask.astype(bool), offset_coordinates=False) & ~mask.astype(bool)
+        got["EROSIONS_2_VANISH_" + tag] = float(erosions_to_vanish(mask, diamond(1)))
+        got["EROSIONS_2_VANISH_COMPLEMENT_" + tag] = float(erosions_to_vanish(comp, diamond(1)))
+        square[tag] = (erosions_to_vanish(mask, footprint_rectangle((3, 3))),
+                       erosions_to_vanish(comp, footprint_rectangle((3, 3))))
 
     print(f"# scikit-image {skimage.__version__}, numpy {np.__version__}")
     print("# paste-ready goldens (17 significant digits)")
     for name in sorted(got):
         print(f'\t{{"{name}", {got[name]!r}}},')
 
-    print(f"  (info) square-footprint erosions to vanish={erosions}; not a pin, the conventions differ")
+    for tag, (roi, comp) in square.items():
+        print(f"  (info) {tag}: square-footprint erosions to vanish {roi}, complement {comp}; not pins")
     # informational: the moment-normalization gap that keeps the axis lengths out of the skimage set
     print(f"  (info) axis_major sk={rp.axis_major_length:.6f} nyx=6.968816 ; "
           f"eccentricity sk={rp.eccentricity:.6f} nyx=0.616174 -> ~1.4% gap, vetted vs MATLAB")
@@ -117,7 +132,8 @@ def main():
     test = open(TEST_H, encoding="utf-8", errors="replace").read()
     pins = {}
     for table in ("morphology_2d_skimage_shape2d_ref_vals",
-                  "morphology_2d_skimage_circles_ref_vals"):
+                  "morphology_2d_skimage_circles_ref_vals",
+                  "morphology_2d_skimage_erosion_ref_vals"):
         pins.update(parse_pins(test, table))
 
     print(f"\n# verifying {len(pins)} pinned goldens against this run")

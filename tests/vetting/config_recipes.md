@@ -391,6 +391,19 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
 - `PERIMETER` is **not** comparable on this fixture (Nyxus chain-code walk 26.935 vs skimage 12.657
   on a 26-pixel object with a hole); it is vetted at `morphology.perimeter_circles` instead.
 
+## morphology.erosion_bitten_square
+- The `erosion_bitten_square_mask` fixture (`test_data.h`): an 11x11 square with a disk of radius 4
+  bitten out of the middle of its top edge, 92 pixels, one pixel inside a 13x13 frame. The mask is
+  also the intensity image (all pixels 1). `make_shape2d_settings()`, single ROI, no anisotropy, and
+  only the erosion features computed, so that they build the convex hull themselves.
+- Oracle: `skimage` `morphology.erosion` with the 3x3 cross `diamond(1)` on the mask padded with one
+  pixel of background, counting every erosion until nothing is left; for the complement, the same
+  on `convex_hull_image(offset_coordinates=False)` minus the ROI. Used by:
+  `test_2d_morphology_skimage.h`. Generator: `oracles/gen_morphology_skimage.py`, which reads the
+  fixture from `test_data.h`.
+- The 3x3 square `footprint_rectangle((3, 3))` gives 3 and 2 where the cross gives 4 and 3, so the
+  fixture pins the structuring element as well as the count.
+
 ## morphology.cellprofiler_edge_intensity
 - **Nyxus side, the `EDGE_*` statistics:** `ContourFeature::calculate()` at
   `make_shape2d_settings()` with `SINGLEROI=false`, i.e. the in-RAM segmented contour
