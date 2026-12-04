@@ -55,8 +55,8 @@ per page; consecutive pages of the same size form the volume.
 * Only the full-resolution image is read. Pyramid levels and reduced-resolution pages are skipped.
 * An OME-TIFF whose planes are stored in companion files (multi-file OME-TIFF) is refused. Combine
   the planes into one file first.
-* Label values are read as integers: a floating-point label image is accepted and its values
-  truncated.
+* A floating-point label image is read when striped, its values narrowed as described under
+  :ref:`label-values`, and refused when tiled. A fix that makes the two layouts agree is coming.
 
 OME-Zarr
 --------
@@ -92,6 +92,15 @@ Nyxus reads 2D grayscale DICOM images of 8- or 16-bit integers, and binary (1-bi
 images as label images. Compressed pixel data is decoded with DCMTK: JPEG, JPEG-LS and RLE, and
 JPEG 2000 when the build includes it. ``RescaleSlope`` and ``RescaleIntercept`` are applied to the
 reported intensities (see :ref:`intensity-units`). Pixel spacing is not read.
+
+.. _label-values:
+
+Label values
+------------
+
+Label values in a label image file are read as integers. A floating-point label value is
+truncated, so 2.7 is label 2. A floating-point label that is NaN, infinite or below 1 reads as 0,
+the background, and one of 2\ :sup:`32` or more reads as 4294967295.
 
 Dimensions, channels and timepoints
 -----------------------------------

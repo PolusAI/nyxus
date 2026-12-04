@@ -60,15 +60,14 @@ public:
     {
     }
 
-    // The buffer holds the sample as the file states it, so a negative, non-finite or
-    // above-UINT32_MAX value reaches this accessor, and converting any of them to an unsigned
-    // integer is undefined. Nyxus::grey_level_truncated() zeroes the first two and saturates the
-    // third -- the same narrowing every load-time map now shares, rather than a clamp this accessor
-    // carries alone. That, not the fact that only a mask is read through it today, is what makes
-    // it safe. It truncates because it reads integer labels, not intensities.
+    // The buffer holds the sample as the file states it, widened to double, so a negative,
+    // non-finite or above-UINT32_MAX value reaches this accessor, and converting any of them to an
+    // unsigned integer is undefined. Nyxus::grey_level_label() zeroes the first two and saturates
+    // the third, the narrowing the TIFF and NIfTI raw loaders apply to a real-valued label. It
+    // truncates because it reads integer labels, not intensities.
     uint32_t get_uint32_pixel (size_t idx) const
     {
-        return Nyxus::grey_level_truncated<uint32_t> (dest[idx]);
+        return Nyxus::grey_level_label<uint32_t> (dest[idx]);
     }
 
     double get_dpequiv_pixel (size_t idx) const

@@ -84,6 +84,8 @@ DIM_AGNOSTIC = {
     "test_hu_analytic.h": "closed form of the scalar load-time intensity map on SlideProps",
     "test_io_plumbing_mechanics.h":
         "readers and accumulators shared by both dims - a TIFF sample type and a value histogram",
+    "test_io_real_sample_mechanics.h":
+        "real-valued samples read through the 2D TIFF loaders and the 3D NIfTI loader, side by side",
     "test_wholeslide_dirs_mechanics.h":
         "whole-slide detection from the directory arguments, which 2D and 3D share",
     "test_wholeslide_dirs_mechanics.py":
