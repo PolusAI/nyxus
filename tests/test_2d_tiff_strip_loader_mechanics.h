@@ -1,20 +1,12 @@
 #pragma once
 
-#include <gtest/gtest.h>
-
 #include <algorithm>
 #include <fstream>
 #include <stdexcept>
 
-#ifdef _WIN32
-    #include <process.h>    // _getpid
-#else
-    #include <unistd.h>     // getpid
-#endif
-
 #include "../src/nyx/raw_tiff.h"         // RawTiffStripLoader, and the <tiffio.h>, <cstdint>, <cstring>, <memory>, <string>, <vector> it includes
 #include "../src/nyx/grayscale_tiff.h"   // NyxusGrayscaleTiffStripLoader
-#include "../src/nyx/helpers/fsystem.h"
+#include "test_main_nyxus.h"             // nyxus_ut_fixture_path, and the <gtest/gtest.h> and fsystem.h it includes
 
 //
 // A strip-based (non-tiled) TIFF is read by two loaders, and both are tested here over the same
@@ -146,19 +138,11 @@ static inline void nyxus_ut_write_strip_tiff (const std::string& path, size_t w,
     TIFFClose (t);
 }
 
-// The fixture path carries the process id: the test binary is run more than once at a time -- the
-// plain build and the sanitizer build are separate processes over the same temp directory -- and
-// the destructor below removes the file unconditionally, so a name shared between two runs would
-// have each of them truncating or deleting the other's fixture mid-read.
+// The fixture path carries the process id (see nyxus_ut_fixture_path), because the destructor below
+// removes the file unconditionally and two concurrent runs must not share a name.
 static inline std::string nyxus_ut_strip_tiff_path (const char* stem)
 {
-#ifdef _WIN32
-    const long pid = (long) _getpid();
-#else
-    const long pid = (long) getpid();
-#endif
-    return (fs::temp_directory_path() /
-        (std::string("nyxus_ut_") + stem + "_p" + std::to_string(pid) + ".tif")).string();
+    return nyxus_ut_fixture_path (stem, ".tif");
 }
 
 // RAII for the runtime-written fixture: the tests assert mid-flight, so the file is removed by the

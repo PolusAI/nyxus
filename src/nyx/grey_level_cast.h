@@ -62,6 +62,21 @@ namespace Nyxus
 		return (T) y;
 	}
 
+	// A sample as the file stores it, read as an integer label: how the prescan reads a mask. A
+	// real-valued sample (a float, a double, or a half-precision TIFF sample, which widens to double)
+	// may hold any of the values whose conversion to an unsigned integer is undefined, so it takes
+	// grey_level_truncated(). An integer sample keeps the integer conversion. The TIFF, NIfTI and
+	// OME-Zarr raw loaders' get_uint32_pixel() read through this one call, so their prescan reads a
+	// real-valued label the same way; OME-Zarr widens every sample to double, integer ones included.
+	template <class T, class S>
+	inline T grey_level_label (S sample)
+	{
+		if constexpr (std::is_integral<S>::value)
+			return (T) sample;
+		else
+			return grey_level_truncated<T> ((double) sample);
+	}
+
 	// The offset map's narrowing, with the rounding its caller recorded. Every loader's offset map
 	// and SlideProps::to_grey_level() go through this one call, so the forward map cannot narrow
 	// differently from the loaders it mirrors.

@@ -113,6 +113,7 @@
 #include "test_3d_nifti_mechanics.h"
 #include "test_3d_layouta_mechanics.h"	// the layoutA (per-Z slice files) path
 #include "test_io_plumbing_mechanics.h"	// guards shared by both dimensions
+#include "test_io_real_sample_mechanics.h"	// real-valued samples through the TIFF and NIfTI loaders
 #include "test_3d_ooc_guards_mechanics.h"	// guards of the 3D out-of-core paths
 #include "test_2d_wholeslide_mechanics.h"	// refusal points of the 2D whole-slide workflow
 #include "test_omezarr_mechanics.h"
@@ -6755,6 +6756,18 @@ TEST(TEST_NYXUS, TEST_3D_OOC_VOLUME_GUARDS_MECHANICS) {
 }
 TEST(TEST_NYXUS, TEST_TIFF_SAMPLE_UNSUPPORTED_THROWS_MECHANICS) {
 	ASSERT_NO_THROW (test_tiff_sample_unsupported_throws_mechanics());
+}
+TEST(TEST_NYXUS, TEST_IO_TIFF_HALF_SAMPLE_READ_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE (test_io_tiff_half_sample_read_mechanics());
+}
+TEST(TEST_NYXUS, TEST_IO_TIFF_REAL_SAMPLE_LABEL_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE (test_io_tiff_real_sample_label_mechanics());
+}
+TEST(TEST_NYXUS, TEST_IO_TIFF_IEEE8_SAMPLE_REFUSED_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE (test_io_tiff_ieee8_sample_refused_mechanics());
+}
+TEST(TEST_NYXUS, TEST_IO_NIFTI_REAL_SAMPLE_LABEL_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE (test_io_nifti_real_sample_label_mechanics());
 }
 TEST(TEST_NYXUS, TEST_3D_VOXEL_CLOUD_SEEK_BEYOND_2GB_MECHANICS) {
 	ASSERT_NO_THROW (test_3d_voxel_cloud_seek_beyond_2gb_mechanics());

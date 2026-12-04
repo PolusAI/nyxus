@@ -111,11 +111,13 @@ public:
     // NIFTI is not tiled
     void free_tile() override {}
 
+    // A FLOAT32/FLOAT64 voxel may be non-finite, negative or above UINT32_MAX, so it is read as a
+    // label through Nyxus::grey_level_label, as the TIFF and OME-Zarr raw loaders read one
     template<typename FileType>
     static uint32_t get_uint32_pixel_imp (const void* src, size_t idx)
     {
         FileType x = *(((FileType*)src) + idx);
-        return (uint32_t)x;
+        return Nyxus::grey_level_label<uint32_t> (x);
     }
 
     template<typename FileType>

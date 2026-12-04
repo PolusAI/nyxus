@@ -12,6 +12,8 @@
 #include <string>
 #include <type_traits>
 
+#include "grey_level_cast.h"	// grey_level_label
+
 namespace Nyxus
 {
 	/// @brief An IEEE 754 half-precision sample (SampleFormat 3, 16 bits). It is 2 bytes wide, so
@@ -45,7 +47,8 @@ namespace Nyxus
 	template <class T>
 	constexpr bool tiff_sample_is_real = std::is_floating_point_v<T> || std::is_same_v<T, TiffHalf>;
 
-	/// @brief Sample 'idx' of a buffer of T samples, widened to double / narrowed to uint32.
+	/// @brief Sample 'idx' of a buffer of T samples, widened to double / read as an integer label
+	/// (Nyxus::grey_level_label, which a real-valued sample reaches as a double).
 	template <class T>
 	double tiff_sample_as_double (const void* buf, std::size_t idx)
 	{
@@ -54,7 +57,7 @@ namespace Nyxus
 	template <class T>
 	std::uint32_t tiff_sample_as_uint32 (const void* buf, std::size_t idx)
 	{
-		return (std::uint32_t) static_cast<const T*> (buf)[idx];
+		return grey_level_label<std::uint32_t> (static_cast<const T*> (buf)[idx]);
 	}
 
 	/// @brief Call f with a value of the C++ type that stores one sample of the given TIFF

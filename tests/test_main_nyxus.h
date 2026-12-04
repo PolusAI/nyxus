@@ -6,6 +6,11 @@
 #include <iostream>
 #include <vector>
 #include <tiffio.h>
+#ifdef _WIN32
+    #include <process.h>    // _getpid
+#else
+    #include <unistd.h>     // getpid
+#endif
 #include "../src/nyx/helpers/fsystem.h"
 #include "../src/nyx/roi_cache.h"
 #include "../src/nyx/globals.h"
@@ -204,6 +209,23 @@ inline fs::path ometiff_data_path (const char* name)
     fs::path p (__FILE__);
     fs::path rel (std::string("/data/ometiff/") + name);
     return fs::path (p.parent_path().string() + rel.make_preferred().string());
+}
+
+// The temp-directory path of a fixture a test writes at run time, 'nyxus_ut_<stem>_p<pid><ext>'.
+// The name carries the process id: the test binary is run more than once at a time -- the plain
+// build and the sanitizer build are separate processes over the same temp directory -- and a
+// fixture removed by its destructor under a name shared between two runs would have each of them
+// truncating or deleting the other's file mid-read. Lives here rather than in a family header
+// because the TIFF strip-loader tests and the real-sample tests of both dimensions write such
+// files (SPEC 6.3.1).
+inline std::string nyxus_ut_fixture_path (const std::string& stem, const char* ext)
+{
+#ifdef _WIN32
+    const long pid = (long) _getpid();
+#else
+    const long pid = (long) getpid();
+#endif
+    return (fs::temp_directory_path() / ("nyxus_ut_" + stem + "_p" + std::to_string(pid) + ext)).string();
 }
 
 // One tiled 16-bit plane at the given tile size, so a test can build a grid of any shape --
