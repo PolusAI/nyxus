@@ -21,14 +21,14 @@
    "value": 2507.0
   },
   "kernels/erosion/side256": {
-   "instructions": 979443529,
-   "library_instructions": 1973825,
-   "value": 88.0
+   "instructions": 3310921,
+   "library_instructions": 66805,
+   "value": 89.0
   },
   "kernels/erosion/side64": {
-   "instructions": 15497060,
-   "library_instructions": 36662,
-   "value": 24.0
+   "instructions": 223019,
+   "library_instructions": 6792,
+   "value": 25.0
   },
   "kernels/gabor/side256": {
    "instructions": 906538678,
