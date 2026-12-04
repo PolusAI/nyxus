@@ -234,7 +234,7 @@ private:
 	// Replaces the ROI's results with 'w' for every angle and reports the ROI on stderr
 	void refuse_roi (int label, double w, const char* reason);
 
-	// Sizes a square co-occurrence matrix; throws std::length_error when SimpleMatrix cannot index it
+	// Sizes a square co-occurrence matrix; throws std::length_error above the documented limit of 46340 levels
 	static void allocate_cooc (SimpleMatrix<double>& GLCM, size_t n_levels);
 
 	double hx = -1, hy = -1, hxy = -1, hxy1 = -1, hxy2 = -1;	// Entropies for f12/f13_icorr calculation
