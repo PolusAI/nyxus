@@ -1,5 +1,6 @@
 #include "cli_nested_roi_options.h"
 #include <algorithm>
+#include <cmath>
 #include <fstream>
 #include "helpers/helpers.h"
 
@@ -186,6 +187,21 @@ namespace Nyxus
 	{
 		CsvLayout layout;
 		return find_csv_record (csvLine, csvHeader, csvFields, layout, csvFP, label);
+	}
+
+	double weighted_mean (const std::vector<std::vector<double>>& rows, const std::vector<double>& weights, size_t col)
+	{
+		// a child whose value is NaN carries no weight (an undefined feature reads as NaN under
+		// --noval=nan, as the noval value otherwise)
+		double sum_wf = 0.0, sum_w = 0.0;
+		for (size_t i = 0; i < rows.size(); i++)
+		{
+			if (std::isnan (rows[i][col]))
+				continue;
+			sum_wf += weights[i] * rows[i][col];
+			sum_w += weights[i];
+		}
+		return sum_wf / sum_w;
 	}
 
 /// @brief Save results of one set of parents to the results cache
@@ -574,6 +590,7 @@ namespace Nyxus
 			{
 				// Step 1/2: iterate children accumulating their feature values in corresponding buffers, vector 'aggrBuf'
 				std::vector<std::vector<double>> aggrBuf;
+				std::vector<double> weights;	// each read child's pixel count, for WMA
 
 				int iCh = 1;	// counter of actual digested children
 				for (auto lChi : r.children)
@@ -606,6 +623,7 @@ namespace Nyxus
 						childRow.push_back (val);
 					}
 					aggrBuf.push_back (childRow);
+					weights.push_back ((double) r_chi.n_pixels);
 
 					// actual children written
 					iCh++;
@@ -653,10 +671,10 @@ namespace Nyxus
 						for (int child = 0; child < n_chi; child++)
 							aggResult = std::max(aggrBuf[child][f], aggResult);
 						break;
-					default: // aWMA
-						for (int child = 0; child < n_chi; child++)
-							aggResult += aggrBuf[child][f];
-						aggResult /= n_chi;
+					case NestedRoiOptions::Aggregations::aWMA:
+						aggResult = weighted_mean (aggrBuf, weights, f);
+						break;
+					default:
 						break;
 					}
 					feaAggregates.push_back(aggResult);
