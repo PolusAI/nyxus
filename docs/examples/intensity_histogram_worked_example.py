@@ -5,7 +5,6 @@
 import json
 import math
 import os
-import sys
 from pathlib import Path
 
 # example-start
@@ -66,18 +65,16 @@ check(ih([1, 1, 2, 2], 2), {"MEDIAN_IDX": 2, "MEDIAN_VAL": 1.75}, "even median")
 # Mode ties go to the lowest bin
 check(ih([1, 1, 3, 4, 4, 5, 5], 5), {"MODE_IDX": 1, "MODE_VAL": 1.4}, "mode tie")
 
-# No bin's gradient above 0: the maximum gradient keeps its seed
-# pins known defect https://github.com/PolusAI/nyxus/issues/491
-check(ih([1, 2], 2), {"MAX_GRADIENT": sys.float_info.min, "MAX_GRADIENT_IDX": 0, "MIN_GRADIENT": 0,
+# A histogram that never rises: the maximum gradient is 0 or below, here at the first bin
+check(ih([1, 2], 2), {"MAX_GRADIENT": 0, "MAX_GRADIENT_IDX": 1, "MIN_GRADIENT": 0,
                       "MIN_GRADIENT_IDX": 1}, "flat histogram")
-check(ih([1, 1, 2], 2), {"MAX_GRADIENT": sys.float_info.min, "MAX_GRADIENT_IDX": 0}, "falling histogram")
+check(ih([1, 1, 2], 2), {"MAX_GRADIENT": -1, "MAX_GRADIENT_IDX": 1}, "falling histogram")
 
 # A percentile on a bin's upper edge names the next bin, here an empty one
 check(ih([1, 3, 3, 3, 3, 3, 3, 3, 3, 5], 4), {"P10_VAL": 2, "P10_IDX": 2, "ROBUST_MEAN_IDX": 3.111}, "edge percentile")
 
-# A value on an inner bin edge can fall one bin low
-# pins known defect https://github.com/PolusAI/nyxus/issues/492
-check(ih([1, 10, 19], 14), {"MEDIAN_IDX": 7}, "bin edge")
+# A value on an inner bin edge falls in the bin the edge opens
+check(ih([1, 10, 19], 14), {"MEDIAN_IDX": 8}, "bin edge")
 
 # Pixels of intensity 0 inside the mask take part
 zero = img.copy()

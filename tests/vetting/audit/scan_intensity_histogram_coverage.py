@@ -34,6 +34,24 @@ SOURCES = [
 TABLE_OWNER = {
     "intensity_histogram_2d_mirp_ref_vals":
         "test_2d_intensity_histogram_family_mirp",
+    "intensity_histogram_2d_mirp_square12_ref_vals":
+        "test_2d_intensity_histogram_bin_edges_mirp",
+    "intensity_histogram_2d_mirp_gradient_decreasing_ref_vals":
+        "test_2d_intensity_histogram_gradients_mirp",
+    "intensity_histogram_2d_mirp_gradient_increasing_ref_vals":
+        "test_2d_intensity_histogram_gradients_mirp",
+    "intensity_histogram_2d_mirp_gradient_flat_ref_vals":
+        "test_2d_intensity_histogram_gradients_mirp",
+    "intensity_histogram_2d_analytic_bin_edge_ref_vals":
+        "test_2d_intensity_histogram_bin_edge_analytic",
+    "intensity_histogram_2d_analytic_bin_edge_mapped_ref_vals":
+        "test_2d_intensity_histogram_bin_edge_mapped_analytic",
+    "intensity_histogram_2d_analytic_bin_edge_many_bins_ref_vals":
+        "test_2d_intensity_histogram_bin_edge_many_bins_analytic",
+    "intensity_histogram_2d_analytic_edge_percentile_ref_vals":
+        "test_2d_intensity_histogram_edge_percentile_analytic",
+    "intensity_histogram_2d_analytic_edge_percentile_upper_ref_vals":
+        "test_2d_intensity_histogram_edge_percentile_analytic",
     "intensity_histogram_2d_analytic_phantom_ref_vals":
         "test_2d_intensity_histogram_phantom_analytic",
     "intensity_histogram_2d_ibsi_ref_vals":

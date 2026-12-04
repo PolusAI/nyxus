@@ -41,6 +41,59 @@ void test_histogram_uniques_reset_mechanics()
     EXPECT_NE(med2, 545.0) << "the two sets were merged";
 }
 
+// Every field of get_stats() after initialize_uniques() describes that call's set, including the
+// percentiles, the robust MAD, the entropy and the uniformity, not just the median and the mode.
+// What this discriminates: a call that rebuilds only the value counts leaves the fields derived from
+// them as the previous initialize() left them. The first set here is binned and spread differently
+// from the second in every field, so any field carried over shows.
+//
+// The second set {1, 2, 3, 4, 10}: h = 4q, as in test_histogram_short_source_percentiles_mechanics.
+//   p1 1.04, p10 1.4, p25 2, p75 4, p90 7.6, p99 9.76, IQR 2
+//   robust MAD over [p10, p90] = {2, 3, 4}: mean 3, MAD (1 + 0 + 1) / 3 = 2/3
+//   one bin per distinct value: five bins of 1/5, entropy log2(5), uniformity 1/5
+void test_histogram_uniques_stats_describe_the_call_mechanics()
+{
+    std::vector<Pixel2> first;
+    for (int k = 0; k < 40; k++)
+        first.push_back (Pixel2 ((StatsInt) k, (StatsInt) 0, (PixIntens) (100 + k * k % 41)));
+
+    TrivialHistogram h;
+    h.initialize (20, (HistoItem) 100, (HistoItem) 140, first);
+    h.initialize_uniques (std::vector<HistoItem> { 1, 2, 3, 4, 10 });
+    auto [median, mode, p01, p10, p25, p75, p90, p99, iqr, rmad, entropy, uniformity] = h.get_stats();
+
+    EXPECT_DOUBLE_EQ(median, 3.0);
+    EXPECT_EQ(mode, (HistoItem) 1);
+    EXPECT_NEAR(p01, 1.04, 1e-12);
+    EXPECT_NEAR(p10, 1.4, 1e-12);
+    EXPECT_NEAR(p25, 2.0, 1e-12);
+    EXPECT_NEAR(p75, 4.0, 1e-12);
+    EXPECT_NEAR(p90, 7.6, 1e-12);
+    EXPECT_NEAR(p99, 9.76, 1e-12);
+    EXPECT_NEAR(iqr, 2.0, 1e-12);
+    EXPECT_NEAR(rmad, 2.0 / 3.0, 1e-12);
+    EXPECT_NEAR(entropy, std::log2 (5.0), 1e-12);
+    EXPECT_NEAR(uniformity, 0.2, 1e-12);
+    EXPECT_EQ(h.get_population(), (size_t) 5);
+    EXPECT_EQ(h.get_min_value(), (HistoItem) 1);
+    EXPECT_EQ(h.get_max_value(), (HistoItem) 10);
+
+    // the same set through a fresh instance reports the same tuple
+    TrivialHistogram fresh;
+    fresh.initialize_uniques (std::vector<HistoItem> { 1, 2, 3, 4, 10 });
+    EXPECT_TRUE(fresh.get_stats() == h.get_stats());
+
+    // and an empty set after a populated one reports the empty histogram's zeros
+    h.initialize_uniques (std::vector<HistoItem> {});
+    auto [e_median, e_mode, e_p01, e_p10, e_p25, e_p75, e_p90, e_p99, e_iqr, e_rmad, e_entropy, e_uniformity] = h.get_stats();
+    EXPECT_EQ(e_median, 0.0);
+    EXPECT_EQ(e_p99, 0.0);
+    EXPECT_EQ(e_rmad, 0.0);
+    EXPECT_EQ(e_entropy, 0.0);
+    EXPECT_EQ(e_uniformity, 0.0);
+    EXPECT_EQ(h.n_distinct(), (size_t) 0);
+}
+
 // The frequency map holds one entry per distinct grey level, not one per item: that is what lets
 // an out-of-core ROI of a billion voxels be summarized in bounded memory. What this discriminates:
 // a per-item container holds the whole cloud, which the value-parity tests cannot see because the
