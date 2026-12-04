@@ -33,7 +33,7 @@
    * - :ref:`IH_MEDIAN_VAL <feature-ih-median-val>`
      - Median bin-centre intensity
      - —
-     - analytic (rel. 1e-9)
+     - analytic (abs. 1e-9, rel. 1e-9)
      - 3
    * - :ref:`IH_MINIMUM_VAL <feature-ih-minimum-val>`
      - Minimum intensity
@@ -113,7 +113,7 @@
    * - :ref:`IH_MEAN_IDX <feature-ih-mean-idx>`
      - Mean discretised intensity
      - X6K6
-     - MIRP (rel. 1e-9)
+     - analytic (abs. 1e-9), MIRP (rel. 1e-9)
      - 2.8
    * - :ref:`IH_VARIANCE_IDX <feature-ih-variance-idx>`
      - Discretised intensity variance
@@ -133,7 +133,7 @@
    * - :ref:`IH_MEDIAN_IDX <feature-ih-median-idx>`
      - Median discretised intensity
      - WIFQ
-     - MIRP (rel. 1e-9)
+     - analytic (abs. 1e-9), MIRP (rel. 1e-9)
      - 3
    * - :ref:`IH_MINIMUM_IDX <feature-ih-minimum-idx>`
      - Minimum discretised intensity
@@ -143,17 +143,17 @@
    * - :ref:`IH_P10_IDX <feature-ih-p10-idx>`
      - 10th discretised intensity percentile
      - 1PR8
-     - MIRP (rel. 1e-9)
+     - analytic (abs. 1e-9), MIRP (rel. 1e-9)
      - 1
    * - :ref:`IH_P90_IDX <feature-ih-p90-idx>`
      - 90th discretised intensity percentile
      - GPMT
-     - MIRP (rel. 1e-9)
+     - analytic (abs. 1e-9), MIRP (rel. 1e-9)
      - 5
    * - :ref:`IH_MAXIMUM_IDX <feature-ih-maximum-idx>`
      - Maximum discretised intensity
      - 3NCY
-     - MIRP (rel. 1e-9)
+     - analytic (abs. 1e-9), MIRP (rel. 1e-9)
      - 5
    * - :ref:`IH_MODE_IDX <feature-ih-mode-idx>`
      - Intensity histogram mode
@@ -208,22 +208,22 @@
    * - :ref:`IH_MAX_GRADIENT <feature-ih-max-gradient>`
      - Maximum histogram gradient
      - 12CE
-     - MIRP (rel. 1e-9)
+     - MIRP (abs. 1e-12, rel. 1e-9)
      - 2.5
    * - :ref:`IH_MAX_GRADIENT_IDX <feature-ih-max-gradient-idx>`
      - Maximum histogram gradient intensity
      - 8E6O
-     - MIRP (rel. 1e-9)
+     - MIRP (abs. 1e-12, rel. 1e-9)
      - 2
    * - :ref:`IH_MIN_GRADIENT <feature-ih-min-gradient>`
      - Minimum histogram gradient
      - VQB3
-     - MIRP (rel. 1e-9)
+     - MIRP (abs. 1e-12, rel. 1e-9)
      - −3
    * - :ref:`IH_MIN_GRADIENT_IDX <feature-ih-min-gradient-idx>`
      - Minimum histogram gradient intensity
      - RHQZ
-     - MIRP (rel. 1e-9)
+     - MIRP (abs. 1e-12, rel. 1e-9)
      - 4
    * - :ref:`IH_ROBUST_MEAN_IDX <feature-ih-robust-mean-idx>`
      - Robust mean discretised intensity

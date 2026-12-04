@@ -15,6 +15,15 @@ MIRP works entirely in the discretised domain, so its features correspond to the
 family - the statistics over bin indices. The `_VAL` family (the same statistics carried back into
 the intensity domain) has no MIRP counterpart and is vetted analytically instead; see
 gen_intensity_histogram_analytic.py and the audit reports for the conventions involved.
+
+Two more fixtures are pinned beside the phantom:
+
+- bench_square12_graded (square12_graded.py) at 20 bins, where 14 pixels sit exactly on a bin edge.
+  IBSI's fixed bin number puts each in the bin above its edge; a division by the bin width sends the
+  5 at 181 one bin low.
+- three one-row ROIs whose histograms decrease, increase and stay flat (IH_GRADIENT_FIXTURES, the
+  same values as the ih_gradient_* arrays of test_2d_intensity_histogram_common.h). A histogram that
+  never rises has a maximum gradient of 0 or below.
 """
 import json
 import logging
@@ -30,8 +39,22 @@ logging.disable(logging.INFO)
 import mirp   # noqa: E402
 
 from ibsi_phantom import phantom_slices   # noqa: E402
+import square12_graded   # noqa: E402
 
 NBINS = 6   # IH_PHANTOM_NBINS in the C++ tests
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TESTS = os.path.join(HERE, "..", "..")
+COMMON_H = os.path.join(TESTS, "test_2d_intensity_histogram_common.h")
+MIRP_H = os.path.join(TESTS, "test_2d_intensity_histogram_mirp.h")
+
+# one-row ROIs: name -> (C++ array in COMMON_H, intensities, bins)
+IH_GRADIENT_FIXTURES = {
+    "decreasing": ("ih_gradient_decreasing_values", [1, 1, 1, 1, 2, 2, 3], 3),
+    "increasing": ("ih_gradient_increasing_values", [1, 2, 2, 3, 3, 3, 3], 3),
+    "flat":       ("ih_gradient_flat_values", [1, 2], 2),
+}
+GRADIENT_FEATURES = ("IH_MAX_GRADIENT", "IH_MAX_GRADIENT_IDX", "IH_MIN_GRADIENT", "IH_MIN_GRADIENT_IDX")
 
 # MIRP column (before the discretisation suffix) -> the Nyxus feature it covers
 MIRP_TO_NYXUS = {
@@ -76,6 +99,49 @@ def run():
     return {c: float(df.iloc[0][c]) for c in df.columns if c.endswith(SUFFIX)}
 
 
+# Not compared on the square: Nyxus reports the bin of the interpolated 10th percentile (2) where MIRP
+# interpolates over bin indices (2.3), and the robust MAD trims to the window those percentiles give.
+# On the phantom the percentile falls on a whole bin and the two conventions agree.
+SQUARE12_NOT_COMPARED = ("IH_P10_IDX", "IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_IDX")
+
+
+def run_square12():
+    """-> {Nyxus feature: value} of MIRP's intensity histogram on bench_square12_graded, 20 bins."""
+    square12_graded.check_square_in_header()
+    mapping = {nyx: column for column, nyx in MIRP_TO_NYXUS.items() if nyx not in SQUARE12_NOT_COMPARED}
+    return {nyx: v for nyx, (v, _) in square12_graded.mirp_fbn("intensity_histogram", mapping).items()}
+
+
+def check_gradient_fixtures_in_header():
+    """The C++ arrays must hold the intensities MIRP is fed here."""
+    src = open(COMMON_H, encoding="utf-8").read()
+    for array, values, _ in IH_GRADIENT_FIXTURES.values():
+        m = re.search(re.escape(array) + r"\s*\[\]\s*=\s*\{([^}]*)\}", src)
+        if not m:
+            raise RuntimeError("no %s in %s" % (array, COMMON_H))
+        if [int(v) for v in m.group(1).split(",") if v.strip()] != values:
+            raise RuntimeError("%s no longer holds %s" % (array, values))
+
+
+def run_gradient(values, nbins):
+    """-> {Nyxus gradient feature: value} of MIRP on a one-row ROI of `values`."""
+    img = np.array([[values]], dtype=float)
+    res = mirp.extract_features(image=img, mask=np.ones_like(img, dtype=bool), by_slice=False,
+                                base_discretisation_method="fixed_bin_number",
+                                base_discretisation_n_bins=nbins)
+    row = (res[0] if isinstance(res, list) else res).iloc[0]
+    return {MIRP_TO_NYXUS[c]: float(row[c + "_fbn_n%d" % nbins])
+            for c in MIRP_TO_NYXUS if MIRP_TO_NYXUS[c] in GRADIENT_FEATURES}
+
+
+def print_table(name, values):
+    print("static const ref_vals_map<double> %s" % name)
+    print("{")
+    for feature in sorted(values):
+        print('    {"%s", %.17g},' % (feature, values[feature]))
+    print("};")
+
+
 def verify_pins(header, table, computed, tol=1e-9):
     """Compare EVERY golden pinned in `table` against this run.
 
@@ -118,9 +184,21 @@ def main():
     print("\n// raw:", json.dumps(values, sort_keys=True))
 
     print("\n=== re-verify every pinned golden in test_2d_intensity_histogram_mirp.h ===")
-    here = os.path.dirname(os.path.abspath(__file__))
-    ok = verify_pins(os.path.join(here, "..", "..", "test_2d_intensity_histogram_mirp.h"),
-                     "intensity_histogram_2d_mirp_ref_vals", nyxus)
+    ok = verify_pins(MIRP_H, "intensity_histogram_2d_mirp_ref_vals", nyxus)
+
+    print("\n=== bench_square12_graded, fixed bin number, %d bins ===" % square12_graded.NBINS)
+    square = run_square12()
+    print_table("intensity_histogram_2d_mirp_square12_ref_vals", square)
+    ok = verify_pins(MIRP_H, "intensity_histogram_2d_mirp_square12_ref_vals", square) and ok
+
+    check_gradient_fixtures_in_header()
+    for name, (_, values, nbins) in IH_GRADIENT_FIXTURES.items():
+        print("\n=== %s histogram %s, %d bins ===" % (name, values, nbins))
+        table = "intensity_histogram_2d_mirp_gradient_%s_ref_vals" % name
+        grads = run_gradient(values, nbins)
+        print_table(table, grads)
+        ok = verify_pins(MIRP_H, table, grads) and ok
+
     print("\n%s" % ("ALL CHECKS PASSED" if ok else "SOME CHECKS FAILED -- do not paste goldens"))
     return 0 if ok else 1
 

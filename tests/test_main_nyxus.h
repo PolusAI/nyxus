@@ -78,8 +78,9 @@ namespace Nyxus
     /// mod 37), 36 distinct over 100-208. At 20 PyRadiomics-style bins 14 of its 144 pixels sit
     /// exactly on a bin edge (5 at 127, 4 at 154, 5 at 181), and the 5 at 181 are the ones a division
     /// by the bin width sends one bin low, so it separates IBSI's fixed bin number from that formula.
-    /// 2D NGLDM and 2D GLDZM both read it, which is why it lives here rather than in either family's
-    /// header; tests/vetting/oracles/square12_graded.py builds the same array for MIRP.
+    /// 2D NGLDM, 2D GLDZM and the intensity histogram all read it, which is why it lives here rather
+    /// than in any one family's header; tests/vetting/oracles/square12_graded.py builds the same array
+    /// for MIRP.
     static void make_2d_square12_graded_phantom (std::vector<NyxusPixel>& intensity, std::vector<NyxusPixel>& mask)
     {
         const size_t side = 14, lo = 1, hi = 12;

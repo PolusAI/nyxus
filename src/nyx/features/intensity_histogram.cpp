@@ -1,4 +1,5 @@
 #include <cmath>
+#include <cstdint>
 #include <limits>
 #include "../constants.h"
 #include "../environment.h"
@@ -27,24 +28,33 @@ void IntensityHistogramFeatures::fill_invalid (double nan_val)
 }
 
 // IBSI Intensity Histogram core: all 46 features are derived from a single N-bin
-// histogram over [minVal,maxVal].
+// histogram. Pixels are binned over the grey-level range [greyMin, greyMax]; the bin
+// geometry and the _VAL features are reported in the mapped domain [minVal, maxVal].
 template <class Pixelcloud>
-void IntensityHistogramFeatures::compute (const Pixelcloud& pixels, double minVal, double maxVal, size_t count, int nbins,
+void IntensityHistogramFeatures::compute (const Pixelcloud& pixels, double greyMin, double greyMax, size_t count, int nbins,
                                           double nan_val, double pscale, double poffset)
 {
 	const int N = nbins;
-	const double binWidth = (maxVal - minVal) / double(N);
+	const double minVal = poffset + pscale * greyMin,
+		maxVal = poffset + pscale * greyMax;
+	const double range = maxVal - minVal;
+	const double binWidth = range / double(N);
 
-	// --- Build the N-bin frequency histogram (bin index = floor((v-min)/binW)
-	//     clamped to [0,N-1]; v==max folds into the last bin).
+	// --- Build the N-bin frequency histogram. A pixel's bin (0-based) is IBSI's fixed bin number,
+	// floor(N (v - min) / (max - min)), clamped to [0, N-1] so that v == max folds into the last bin.
+	// The map to the slide's domain is increasing and affine, so the bin is the same over the stored
+	// grey level as over the mapped value, and it is taken over the grey level, in 64-bit integers:
+	// N < 2^31 and a 32-bit grey range keep N (v - min) below 2^63, so the quotient is exact at any
+	// bin count. A pixel exactly on a bin edge lands in the bin that edge opens, as in MIRP.
+	const uint64_t greyLo = (uint64_t) greyMin,
+		greySpan = (uint64_t) greyMax - greyLo;
 	std::vector<double> freq ((size_t)N, 0.0);
 	const size_t M = pixels.size();
 	for (size_t j = 0; j < M; j++)
 	{
-		double v = poffset + pscale * (double) pixels[j].inten;
-		int idx = (int) std::floor ((v - minVal) / binWidth);
-		if (idx < 0) idx = 0;
-		if (idx >= N) idx = N - 1;
+		const uint64_t g = (uint64_t) pixels[j].inten;
+		uint64_t idx = g > greyLo ? uint64_t(N) * (g - greyLo) / greySpan : 0;
+		if (idx >= (uint64_t) N) idx = N - 1;
 		freq[(size_t)idx] += 1.0;
 	}
 
@@ -55,17 +65,13 @@ void IntensityHistogramFeatures::compute (const Pixelcloud& pixels, double minVa
 	auto binMax    = [&](int i) { return minVal + double(i + 1) * binWidth; };
 	auto binCenter = [&](int i) { return minVal + (double(i) + 0.5) * binWidth; };
 
-	// Bin index (0-based) of an arbitrary value
-	auto getIndexOf = [&](double value) -> int
-	{
-		int idx = (int) std::floor ((value - minVal) / binWidth);
-		if (idx < 0) idx = 0;
-		if (idx >= N) idx = N - 1;
-		return idx;
-	};
-
-	// Histogram quantile (1D), interpolated within the bin
-	auto quantile = [&](double p) -> double
+	// Histogram quantile (1D), interpolated within the bin, and the bin it names (0-based). The bin
+	// is the one the walk stops in, except that a quantile exactly on that bin's upper edge names the
+	// next bin, as a value on an edge does. It is decided from the walk's own cumulative shares
+	// rather than by binning the interpolated value, which is rebuilt in floating point and can come
+	// out on either side of the edge.
+	struct Quantile { double value; int index; };
+	auto quantile = [&](double p) -> Quantile
 	{
 		double cumulated = 0.0, p_n_prev = 0.0, p_n, f_n = 0.0, binProportion, mn, mx, interval;
 		if (p < 0.5)
@@ -81,7 +87,8 @@ void IntensityHistogramFeatures::compute (const Pixelcloud& pixels, double minVa
 			} while (n < N && p_n < p);
 			binProportion = f_n / totalFrequency;
 			mn = binMin (n - 1); mx = binMax (n - 1); interval = mx - mn;
-			return mn + ((p - p_n_prev) / binProportion) * interval;
+			const int bin = (p_n == p && n < N) ? n : n - 1;
+			return { mn + ((p - p_n_prev) / binProportion) * interval, bin };
 		}
 		else
 		{
@@ -96,13 +103,15 @@ void IntensityHistogramFeatures::compute (const Pixelcloud& pixels, double minVa
 			} while (m < N && p_n > p);
 			binProportion = f_n / totalFrequency;
 			mn = binMin (n + 1); mx = binMax (n + 1); interval = mx - mn;
-			return mx - ((p_n_prev - p) / binProportion) * interval;
+			// the walk stops at the first bin whose lower edge is at or below p, so the quantile is
+			// inside that bin or on its lower edge, which the bin owns
+			return { mx - ((p_n_prev - p) / binProportion) * interval, n + 1 };
 		}
 	};
 
-	// Median -> center of the bin where the running count first exceeds count/2
-	// (bin-center median, NOT an interpolated quantile)
-	auto medianFromBins = [&]() -> double
+	// Median -> the bin where the running count first exceeds count/2; its value is that bin's
+	// center (bin-center median, NOT an interpolated quantile)
+	auto medianFromBins = [&]() -> int
 	{
 		double total = 0.0;
 		double half = double (count / 2);	// integer division
@@ -113,19 +122,19 @@ void IntensityHistogramFeatures::compute (const Pixelcloud& pixels, double minVa
 			++bin;
 		}
 		--bin;
-		return binCenter (bin);
+		return bin;
 	};
 
 	const double Log2 = std::log (2.0);
 
-	// Values + their bin indices
-	double medianValue  = medianFromBins();         int medianIndex  = getIndexOf (medianValue);
-	double minimumValue = minVal;                   int minimumIndex = getIndexOf (minimumValue);
-	double p10Value     = quantile (0.10);          int p10Index     = getIndexOf (p10Value);
-	double p25Value     = quantile (0.25);          int p25Index     = getIndexOf (p25Value);
-	double p75Value     = quantile (0.75);          int p75Index     = getIndexOf (p75Value);
-	double p90Value     = quantile (0.90);          int p90Index     = getIndexOf (p90Value);
-	double maximumValue = maxVal;                   int maximumIndex = getIndexOf (maximumValue);
+	// Values + their bin indices; the extremes are in the first and last bins by construction
+	int medianIndex = medianFromBins();             double medianValue  = binCenter (medianIndex);
+	double minimumValue = minVal;                   int minimumIndex = 0;
+	const auto [p10Value, p10Index] = quantile (0.10);
+	const auto [p25Value, p25Index] = quantile (0.25);
+	const auto [p75Value, p75Index] = quantile (0.75);
+	const auto [p90Value, p90Index] = quantile (0.90);
+	double maximumValue = maxVal;                   int maximumIndex = N - 1;
 
 	// First pass: mean + robust mean (over [p10Index, p90Index])
 	double meanValue = 0.0, meanIndex = 0.0;
@@ -160,8 +169,10 @@ void IntensityHistogramFeatures::compute (const Pixelcloud& pixels, double minVa
 		entropyValue = 0, entropyIndex = 0,
 		uniformityValue = 0, uniformityIndex = 0;
 
-	// Gradient extremes seed from numeric_limits<double>::min()/max()
-	double maximumGradientValue = std::numeric_limits<double>::min();
+	// Gradient extremes seed from the ends of the double range, so the first bin's gradient replaces
+	// both whatever its sign: a histogram that never rises reports its largest (0 or negative)
+	// gradient, one that never falls its smallest (0 or positive)
+	double maximumGradientValue = std::numeric_limits<double>::lowest();
 	double maximumGradientIndex = 0;
 	double minimumGradientValue = std::numeric_limits<double>::max();
 	double minimumGradientIndex = 0;
@@ -321,7 +332,7 @@ void IntensityHistogramFeatures::calculate (LR& r, const Fsettings& s, const Dat
 
 	double pscale, poffset;
 	float_domain_map (r, ds, pscale, poffset);
-	compute (r.raw_pixels, poffset + pscale * mn, poffset + pscale * mx, cnt, nbins, nanv, pscale, poffset);
+	compute (r.raw_pixels, mn, mx, cnt, nbins, nanv, pscale, poffset);
 }
 
 // Undoes the slide's load-time map so the histogram is computed in the slide's own
@@ -358,7 +369,7 @@ void IntensityHistogramFeatures::osized_calculate (LR& r, const Fsettings& s, co
 
 	double pscale, poffset;
 	float_domain_map (r, ds, pscale, poffset);
-	compute (r.raw_pixels_NT, poffset + pscale * mn, poffset + pscale * mx, cnt, nbins, nanv, pscale, poffset);
+	compute (r.raw_pixels_NT, mn, mx, cnt, nbins, nanv, pscale, poffset);
 }
 
 void IntensityHistogramFeatures::save_value (std::vector<std::vector<double>>& fvals)

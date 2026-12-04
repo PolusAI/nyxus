@@ -74,6 +74,65 @@ static void calc_2d_intensity_histogram_phantom (std::vector<std::vector<double>
     fvals = roidata.fvals;
 }
 
+// bench_square12_graded (test_main_nyxus.h) at 20 bins: 14 of its 144 pixels sit exactly on a bin
+// edge, so it separates IBSI's fixed bin number from a division by the bin width.
+static const int IH_SQUARE12_NBINS = 20;
+
+static void calc_2d_intensity_histogram_square12 (std::vector<std::vector<double>>& fvals)
+{
+    std::vector<NyxusPixel> intensity, mask;
+    Nyxus::make_2d_square12_graded_phantom (intensity, mask);
+
+    Dataset ds;
+    ds.dataset_props.push_back (SlideProps ("", ""));
+    LR roidata (1);
+    Nyxus::load_masked_test_roi_data (roidata, intensity.data(), mask.data(), intensity.size());
+    roidata.make_nonanisotropic_aabb();
+
+    Fsettings s = make_2d_intensity_histogram_ibsi_settings (IH_SQUARE12_NBINS);
+    IntensityHistogramFeatures f;
+    f.calculate (roidata, s, ds);
+    roidata.initialize_fvals();
+    f.save_value (roidata.fvals);
+    fvals = roidata.fvals;
+}
+
+// One-row ROIs whose histograms decrease, increase and stay flat. A histogram that never rises has
+// a maximum gradient of 0 or below, and one that never falls a minimum gradient of 0 or above.
+// tests/vetting/oracles/gen_intensity_histogram_mirp.py feeds MIRP these same values and checks
+// that these arrays still hold them.
+static const unsigned int ih_gradient_decreasing_values[] = { 1, 1, 1, 1, 2, 2, 3 };   // 3 bins: 4, 2, 1
+static const unsigned int ih_gradient_increasing_values[] = { 1, 2, 2, 3, 3, 3, 3 };   // 3 bins: 1, 2, 4
+static const unsigned int ih_gradient_flat_values[] = { 1, 2 };                        // 2 bins: 1, 1
+
+// A one-row ROI of 'values', at 'nbins' bins. With 'map_scale' other than 1 the slide records the
+// load-time map value = map_offset + map_scale * stored level, as a quantized float slide or a CT
+// slope does, and the histogram is built in that domain.
+static void calc_2d_intensity_histogram_row (const unsigned int* values, size_t n, int nbins,
+                                             std::vector<std::vector<double>>& fvals,
+                                             double map_scale = 1.0, double map_offset = 0.0)
+{
+    std::vector<NyxusPixel> row;
+    for (size_t x = 0; x < n; x++)
+        row.push_back (NyxusPixel {x, 0, values[x]});
+
+    Dataset ds;
+    ds.dataset_props.push_back (SlideProps ("", ""));
+    ds.dataset_props[0].inten_scale = map_scale;
+    ds.dataset_props[0].inten_offset = map_offset;
+    LR roidata (1);
+    roidata.slide_idx = (map_scale == 1.0 && map_offset == 0.0) ? -1 : 0;
+    Nyxus::load_test_roi_data (roidata, row.data(), row.size());
+    roidata.make_nonanisotropic_aabb();
+
+    Fsettings s = make_2d_intensity_histogram_ibsi_settings (nbins);
+    IntensityHistogramFeatures f;
+    f.calculate (roidata, s, ds);
+    roidata.initialize_fvals();
+    f.save_value (roidata.fvals);
+    fvals = roidata.fvals;
+}
+
 // Reads one feature out of that buffer by name. Returns false if the name is not a 2D feature, so
 // a typo in a golden table fails the test instead of silently checking nothing.
 static bool read_2d_intensity_histogram_feature (const std::vector<std::vector<double>>& fvals,

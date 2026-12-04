@@ -32,11 +32,11 @@ regression: 112  invariant: 0  untested: 0
 
 ## Verdicts
 
-1397 of 1397 assertion rows agree with the tree.
+1428 of 1428 assertion rows agree with the tree.
 
 | verdict | rows | meaning |
 |---|---:|---|
-| `agree` | 1397 | the claim and the tree say the same thing |
+| `agree` | 1428 | the claim and the tree say the same thing |
 
 ### How far each verdict reaches
 
@@ -46,7 +46,7 @@ regression: 112  invariant: 0  untested: 0
 | scope | rows | what was compared |
 |---|---:|---|
 | `feature` | 760 | `test_name` is empty, so the tree was read for the feature and not for this row's own assertion |
-| `row` | 402 | the case named in `test_name` asserts this feature, at this row's kind; its configuration is unchecked, the family declaring no recipe reader |
+| `row` | 433 | the case named in `test_name` asserts this feature, at this row's kind; its configuration is unchecked, the family declaring no recipe reader |
 | `row+config` | 235 | the case named in `test_name` asserts this feature at this `config_recipe` |
 
 ## Every oracle a feature was matched against
@@ -64,7 +64,7 @@ that alone understates every family that corroborates.
 | 2D | gldzm | . | . | . | 14 | . | . | 16 | . | . | . | 2 |
 | 2D | glrlm | 14 | . | . | 32 | . | . | 32 | . | 32 | . | . |
 | 2D | glszm | 2 | . | . | 16 | . | . | 16 | . | . | . | . |
-| 2D | intensity_histogram | 26 | . | . | 16 | . | . | 23 | . | . | . | 4 |
+| 2D | intensity_histogram | 29 | . | . | 16 | . | . | 23 | . | . | . | 4 |
 | 2D | moments | . | . | . | . | . | . | . | . | . | 118 | 62 |
 | 2D | morphology | 9 | 5 | 2 | . | 20 | 33 | . | 1 | . | 8 | 27 |
 | 2D | neighbor | 6 | 3 | . | . | . | . | . | . | . | . | . |
@@ -82,7 +82,7 @@ that alone understates every family that corroborates.
 | 3D | ngldm | . | . | . | . | . | . | 16 | . | . | . | 3 |
 | 3D | ngtdm | . | . | . | . | . | . | 5 | . | 5 | . | . |
 | IMQ | imq | 1 | 2 | . | . | . | . | . | 2 | . | . | 2 |
-| | **all** | **117** | **10** | **2** | **183** | **20** | **95** | **220** | **3** | **277** | **127** | **112** |
+| | **all** | **120** | **10** | **2** | **183** | **20** | **95** | **220** | **3** | **277** | **127** | **112** |
 
 ## By dimensionality
 

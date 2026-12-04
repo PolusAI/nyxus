@@ -2019,6 +2019,36 @@ TEST(TEST_NYXUS, TEST_2D_INTENSITY_HISTOGRAM_FAMILY_MIRP)
 	ASSERT_NO_THROW(test_2d_intensity_histogram_family_mirp());
 }
 
+TEST(TEST_NYXUS, TEST_2D_INTENSITY_HISTOGRAM_BIN_EDGES_MIRP)
+{
+	ASSERT_NO_THROW(test_2d_intensity_histogram_bin_edges_mirp());
+}
+
+TEST(TEST_NYXUS, TEST_2D_INTENSITY_HISTOGRAM_BIN_EDGE_ANALYTIC)
+{
+	ASSERT_NO_THROW(test_2d_intensity_histogram_bin_edge_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_2D_INTENSITY_HISTOGRAM_BIN_EDGE_MAPPED_ANALYTIC)
+{
+	ASSERT_NO_THROW(test_2d_intensity_histogram_bin_edge_mapped_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_2D_INTENSITY_HISTOGRAM_BIN_EDGE_MANY_BINS_ANALYTIC)
+{
+	ASSERT_NO_THROW(test_2d_intensity_histogram_bin_edge_many_bins_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_2D_INTENSITY_HISTOGRAM_EDGE_PERCENTILE_ANALYTIC)
+{
+	ASSERT_NO_THROW(test_2d_intensity_histogram_edge_percentile_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_2D_INTENSITY_HISTOGRAM_GRADIENTS_MIRP)
+{
+	ASSERT_NO_THROW(test_2d_intensity_histogram_gradients_mirp());
+}
+
 TEST(TEST_NYXUS, TEST_2D_INTENSITY_HISTOGRAM_PHANTOM_PERCENTILE_REGRESSION)
 {
 	ASSERT_NO_THROW(test_2d_intensity_histogram_phantom_percentile_regression());
@@ -6359,6 +6389,9 @@ TEST(TEST_NYXUS, TEST_3D_LAYOUTA_ANISOTROPIC_THIN_ROI_IS_FEATURIZED_MECHANICS) {
 // Guards and invariants the value-parity tests cannot reach.
 TEST(TEST_NYXUS, TEST_HISTOGRAM_UNIQUES_RESET_MECHANICS) {
 	ASSERT_NO_THROW (test_histogram_uniques_reset_mechanics());
+}
+TEST(TEST_NYXUS, TEST_HISTOGRAM_UNIQUES_STATS_DESCRIBE_THE_CALL_MECHANICS) {
+	ASSERT_NO_THROW (test_histogram_uniques_stats_describe_the_call_mechanics());
 }
 TEST(TEST_NYXUS, TEST_HISTOGRAM_DEGENERATE_PERCENTILES_MECHANICS) {
 	ASSERT_NO_THROW (test_histogram_degenerate_percentiles_mechanics());
