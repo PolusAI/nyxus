@@ -346,7 +346,7 @@ void test_2d_morphology_chords_rectangle_analytic()
 	for (const Turn& t : { Turn{ 0.0, 5, 3 }, Turn{ 3.14159265358979323846 / 2.0, 3, 5 } })
 	{
 		std::vector<Pixel2> rotated;
-		Rotation::rotate_cloud (cloud, 4.0, 3.0, t.ang, rotated);
+		Rotation::rotate_cloud (Rotation::CloudRaster (cloud), 4.0, 3.0, t.ang, rotated);
 		ImageMatrix im (rotated);
 		ASSERT_EQ(im.width, t.columns);
 		ASSERT_EQ(im.height, t.len);
@@ -398,7 +398,7 @@ void test_2d_morphology_chords_disk_analytic()
 		for (int k = 0; k < 20; k++)
 		{
 			std::vector<Pixel2> rotated;
-			Rotation::rotate_cloud (cloud, c, c, k * 3.14159265358979323846 / 20.0, rotated);
+			Rotation::rotate_cloud (Rotation::CloudRaster (cloud), c, c, k * 3.14159265358979323846 / 20.0, rotated);
 			std::set<std::pair<StatsInt, StatsInt>> raster;
 			for (auto& p : rotated)
 				raster.insert({ p.x, p.y });

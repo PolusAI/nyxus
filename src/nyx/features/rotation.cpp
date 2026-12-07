@@ -3,38 +3,6 @@
 #include <cmath>
 #include "rotation.h"
 
-void Rotation::rotate_around_center(
-	// in 
-	const std::vector<Pixel2>& P,
-	float angle_deg,
-	// out
-	std::vector<Pixel2>& P_rot)
-{
-	P_rot.clear();
-
-	// Find the center
-	double cx = 0, cy = 0;
-	for (auto& p : P)
-	{
-		cx += p.x;
-		cy += p.y;
-	}
-	cx /= double(P.size());
-	cy /= double(P.size());
-
-	// Rotate
-	float theta = angle_deg * float(M_PI) / 180.f;
-	double s = sin(theta), 
-		c = cos(theta);
-	for (auto& p : P)
-	{
-		double x_rot = (p.x - cx) * c - (p.y - cy) * s + cx;
-		double y_rot = (p.y - cy) * c + (p.x - cx) * s + cy;
-		Pixel2 p_rot ((float)x_rot, (float)y_rot, p.inten);
-		P_rot.push_back (p_rot);
-	}
-}
-
 void Rotation::rotate_around_center_fp (
 	// in
 	const std::vector<Pixel2>& P,
@@ -141,16 +109,4 @@ void Rotation::rotate_cloud (
 			if (src.member[i])
 				P_rot.push_back (Pixel2 (xr, yr, src.inten[i]));
 		}
-}
-
-void Rotation::rotate_cloud (
-	// in
-	const std::vector<Pixel2>& P,
-	const double cx,
-	const double cy,
-	double theta_rad,
-	// out
-	std::vector<Pixel2>& P_rot)
-{
-	rotate_cloud (CloudRaster(P), cx, cy, theta_rad, P_rot);
 }
