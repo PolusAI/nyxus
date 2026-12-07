@@ -8,17 +8,9 @@
 class Rotation
 {
 public:
-	static void rotate_around_center(
-		// [in]
-		const std::vector<Pixel2>& P,
-		float angle_deg,
-		// [out]
-		std::vector<Pixel2>& P_rot);
-
-	// Floating-point variant of rotate_around_center for the calipers: rotates P about the whole
-	// pixel nearest below its centroid and returns each vertex, with its fraction, relative to that
-	// pixel, so extents and widths measured on the result do not depend on where the ROI lies in the
-	// image.
+	// For the calipers: rotates P about the whole pixel nearest below its centroid and returns each
+	// vertex, with its fraction, relative to that pixel, so extents and widths measured on the result
+	// do not depend on where the ROI lies in the image.
 	static void rotate_around_center_fp(
 		// [in]
 		const std::vector<Pixel2>& P,
@@ -47,16 +39,6 @@ public:
 	static void rotate_cloud(
 		// [in]
 		const CloudRaster& src,
-		const double cx,
-		const double cy,
-		double theta,
-		// [out]
-		std::vector<Pixel2>& P_rot);
-
-	/// @brief The same, for a cloud rasterized on the spot
-	static void rotate_cloud(
-		// [in]
-		const std::vector<Pixel2>& P,
 		const double cx,
 		const double cy,
 		double theta,

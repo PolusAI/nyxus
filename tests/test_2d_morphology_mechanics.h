@@ -308,7 +308,7 @@ void test_2d_morphology_chords_raster_sampling_mechanics()
 		const double theta = k * PI / 20.0;
 		const double c = std::cos(theta), s = std::sin(theta);
 		std::vector<Pixel2> rotated;
-		Rotation::rotate_cloud (cloud, 3.0, 3.0, theta, rotated);
+		Rotation::rotate_cloud (Rotation::CloudRaster (cloud), 3.0, 3.0, theta, rotated);
 		std::set<std::pair<StatsInt, StatsInt>> raster;
 		for (auto& p : rotated)
 		{
@@ -327,7 +327,7 @@ void test_2d_morphology_chords_raster_sampling_mechanics()
 	}
 
 	std::vector<Pixel2> rotated;
-	Rotation::rotate_cloud ({ Pixel2(2, 2, 1), Pixel2(4, 4, 1) }, 3.0, 3.0, 3 * PI / 20.0, rotated);
+	Rotation::rotate_cloud (Rotation::CloudRaster ({ Pixel2(2, 2, 1), Pixel2(4, 4, 1) }), 3.0, 3.0, 3 * PI / 20.0, rotated);
 	ASSERT_TRUE(rotated.empty());
 
 	std::vector<std::vector<double>> fvals;
