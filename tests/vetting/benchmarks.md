@@ -680,7 +680,7 @@ one radius would not be this benchmark.
 | Why it exists | the only fixture the IMQ family runs on; it is small enough to featurise inline and carries the vertical stripe structure the Laplacian responds to |
 
 Recipes: `imq.laplacian_ksize1_zeropad`, `imq.saturation_observed_extremum`,
-`imq.regression_quality_roi`.
+`imq.power_spectrum_cellprofiler`, `imq.regression_quality_roi`.
 
 Tests reaching it today: `test_imq_{opencv,cellprofiler,regression}.h`.
 
@@ -690,32 +690,33 @@ and stay background 0. That makes 0 the ROI's observed minimum, which is what `M
 counts (18/96), and it puts a hard edge in the middle of the image that both focus scores respond
 to. Fixing the typo would move four goldens, so it is recorded here rather than repaired.
 
-**Its size is what leaves `POWER_SPECTRUM_SLOPE` pinned at its guard.** `rps()` returns early unless
-`floor(min(h,w)/8) >= 3`, i.e. unless the short side is at least 24 px. At 8 wide this fixture never
-reaches the radial-binning code, and the pinned 0 is the guard's return value. The larger ROI that
-feature needs lives in `bench_imq_matrix_cell_rois` below.
+**At 8 wide it has no power-spectrum radius to fit.** The radii fitted are 2 to
+`floor(min(h,w)/8) - 1`, none here, so `POWER_SPECTRUM_SLOPE` is 0 in Nyxus and in CellProfiler
+alike. The ROIs that reach the fit live in `bench_imq_matrix_cell_rois` below.
 
-## `bench_imq_matrix_cell_rois` — three probe ROIs for the cells outside the 8×12 fixture
+## `bench_imq_matrix_cell_rois` — probe ROIs for the cells outside the 8×12 fixture
 
 | | |
 |---|---|
-| Data | built in `tests/test_imq_regression.h` (`imq_constant_roi_intensity`, `imq_narrow_mask_intensity` + `imq_narrow_mask_mask`, `imq_large_roi_intensity`), fed through `calc_imq_feature_on()` |
-| ROIs | three, one per matrix cell — a constant 4×4, a 4×4 whose mask covers 5 of the 16 pixels in its bounding box, and a 24×24 modular ramp `1 + (7x + 13y) mod 64` |
-| Why it exists | `bench_imq_quality_roi` cannot reach these cells at all: its mask fills its bounding box, its extrema differ, and it is 8 px wide. Each ROI here is the smallest input that reaches one VALID-BUT-PRODUCTION-ONLY cell of `matrix/imq.md` |
+| Data | built in `tests/test_imq_regression.h` (`imq_constant_roi_intensity`, `imq_narrow_mask_intensity` + `imq_narrow_mask_mask`) and `tests/test_imq_cellprofiler.h` (`imq_one_radius_24x24_intensity`, `imq_disk_96x80_intensity`, `imq_constant_40x40_intensity`, `imq_zero_mad_40x40_intensity`, `imq_checkerboard_40x40_intensity`, `imq_exact_mean_64x64_intensity`, `imq_ellipse_mask_48x40_mask`, `imq_band_mask_64x64_mask`), and `imq_lcg16_intensity` in `tests/test_imq_common.h` for the pseudo-random ROIs, fed through `calc_imq_feature_on()` |
+| ROIs | twelve, one per matrix cell — for the saturations a constant 4×4 and a 4×4 whose mask covers 5 of the 16 pixels in its bounding box; for the power spectrum a 24×24 modular ramp `1 + (7x + 13y) mod 64`, 70×45 and 64×45 of pseudo-random 16-bit values, a 96×80 disk of 255 on 10, a constant 40×40, a 40×40 whose median absolute deviation is 0, a 40×40 checkerboard, a 48×40 box of pseudo-random values under an inscribed ellipse mask, a 64×64 one under a diagonal band mask, and that band over a ramp whose mean is exact |
+| Why it exists | `bench_imq_quality_roi` cannot reach these cells at all: its mask fills its bounding box, its extrema differ, and it is 8 px wide. Each ROI here reaches one cell of `matrix/imq.md` |
 
-Recipes: `imq.saturation_production_only`, `imq.power_spectrum_past_guard`.
+Recipes: `imq.saturation_production_only`, `imq.power_spectrum_cellprofiler`.
 
-Tests reaching it today: `test_imq_regression.h`.
+Tests reaching it today: `test_imq_regression.h`, `test_imq_cellprofiler.h`.
 
 **They are built rather than added to `test_data.h`.** Each is a closed-form pattern a reader can
-evaluate by hand — the saturation pins are `k/16` for a countable `k`, and the ramp is a one-line
-formula — so a literal pixel table would be less checkable than the loop that generates it, not more.
+evaluate by hand — the saturation pins are `k/16` for a countable `k`, and the power-spectrum ROIs
+are one-line integer formulas — so a literal pixel table would be less checkable than the loop that
+generates it, not more. `oracles/gen_imq_cellprofiler.py` rebuilds the power-spectrum ROIs from the
+same formulas.
 
-**The 24×24 is the smallest ROI past the power-spectrum guard, and it is deliberately textured.**
-`floor(min(h,w)/8) >= 3` first holds at 24. A smooth ramp there leaves fewer than two points
-surviving `magnitude[i] > 0 && isfinite(log(raw_power[i]))`, `power_spectrum_slope()` falls through
-to the same `0` the guard returns, and the pin could no longer tell the two paths apart. The modular
-ramp leaves 3 surviving points and a fitted slope of 1.7837481542489078.
+**The power-spectrum ROIs are sized by the radii they leave.** The fit runs over radii 2 to
+`floor(min(h,w)/8) - 1`: a 24×24 leaves one radius and so no slope, 70×45 and 64×45 leave three
+and 96×80 eight. The 70×45 and the disk have no power-of-2 side, so the transform runs at sizes a
+power-of-2 FFT cannot take without padding; the 64×45 has one, so it takes the radix-2 path on
+that side and Bluestein's on the other.
 
 ---
 

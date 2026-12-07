@@ -1841,31 +1841,45 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
 - Both pins are exact fractions with power-of-two denominators, so the band is an absolute 0: any
   other value is a change of behaviour rather than a float wobble.
 
-## imq.power_spectrum_past_guard
-- A 24x24 ROI, the smallest that clears `floor(min(h,w)/8) >= 3`, with **no oracle** - the one cell
-  in which the power-spectrum algorithm actually runs, pinned as a drift guard in
-  `test_imq_regression.h` at 1.7837481542489078. Benchmark `bench_imq_matrix_cell_rois`; config
-  matrix `matrix/imq.md`.
-- The pin endorses nothing. The radius axis is `floor(sqrt(fft coefficient)) + 1` rather than the
-  frequency radius `sqrt(kx^2 + ky^2)` a log-log power-spectrum fit is defined over, and the loop
-  that reads `raw_radii[i]` is bounded by the padded FFT size (1024 here) instead of by
-  `raw_radii.size()` (24). Measured on this fixture the largest index reached is 3, so the read
-  stays in range and the pinned value is defined; nothing in the code keeps it there. Fixing either
-  moves this golden.
-- The candidate oracle is CellProfiler's `centrosome.radial_power_spectrum.rps`, which this was
-  ported from; vetting against it needs the radial binning rewritten first.
+## imq.power_spectrum_cellprofiler
+- Eleven ROIs, one per cell of the algorithm, each loaded through `load_masked_test_roi_data`; all
+  but three with a full mask, so the ROI image matrix is the whole array. Assertions at an absolute 1e-6 band for a
+  computed slope and SPEC 7's exact tier (absolute 1e-9) where the slope is 0. Benchmarks
+  `bench_imq_quality_roi` and `bench_imq_matrix_cell_rois`; config matrix `matrix/imq.md`.
+  `PowerSpectrumFeature::calculate()` reads no `NyxSetting`. Oracle: `cellprofiler`. Used by:
+  `test_imq_cellprofiler.h`.
+- The cells: the 8x12 `im_quality` fixture (short side under 24 px, no radius to fit); a 24x24
+  modular ramp (one radius, radius 2); 70x45 and 64x45 ROIs of pseudo-random 16-bit grey levels (radii
+  2 to 4, positive slope); a 96x80 disk of 255 on 10 (radii 2 to 9, negative slope); a constant
+  40x40; a 40x40 whose median absolute deviation from the mean is 0, which CellProfiler reads as a
+  16-bit image; a 40x40 checkerboard, with no
+  power on the fitted radii; and two boxes of the same pseudo-random grey levels under a mask that
+  does not fill them, a 48x40 under an inscribed ellipse and a 64x64 under a diagonal band that
+  covers 28% of it, whose outside pixels both tools set to the mean of the pixels inside before the
+  transform; and the band again over `1000 + 50 (x - y)`, whose mean is exact, which CellProfiler
+  reads as a 16-bit image. The transform runs at the
+  ROI's own size: Bluestein's algorithm for a side that is not a power of 2, as on both sides of the
+  70x45 and the disk, and radix-2 for one that is, as on the 64 px side of the 64x45.
+- CellProfiler 4.2.8 reaches it with `MeasureImageQuality.calculate_power_spectrum()` on a single
+  grayscale image, with no mask except on the ellipse and the two band cells, reporting
+  `Image_ImageQuality_PowerLogLogSlope`; that calls
+  centrosome 1.2.3 `radial_power_spectrum.rps`. Generator: `oracles/gen_imq_cellprofiler.py`, which
+  rebuilds the ten arrays outside `test_data.h`, and the two masks, from the same integer
+  formulas.
+- Measured: the four cells that give 0 agree exactly. On the seven fitted ROIs CellProfiler's run
+  differs from Nyxus by 2.0e-7 (70x45), 7.8e-8 (64x45), 7.4e-8 (disk), 3.2e-7 (ellipse), 7.5e-8
+  (band), 4.9e-8 (exact-mean band) and 1.2e-7 (zero median deviation): `cellprofiler_core.image.Image` stores
+  every image as float32, so CellProfiler transforms a single-precision image. centrosome's `rps`
+  and CellProfiler's fit run on the float64 arrays agree with Nyxus to 3e-14, and the generator
+  checks that this double-precision value lies within the 1e-6 band of CellProfiler's own.
+- **Outside this recipe:** whole-image mode, whose image matrix carries a row and a column past the
+  image (#493). They are not pixels of the ROI, so they take the image's mean, which CellProfiler,
+  scoring the image itself, never sees.
 
 ## imq.regression_quality_roi
-- The same 8x12 ROI image matrix, with **no oracle** - `POWER_SPECTRUM_SLOPE` and `SHARPNESS` are
-  pinned Nyxus output as drift guards in `test_imq_regression.h`, at full `%.17g` precision.
-  Benchmark `bench_imq_quality_roi`; config matrix `matrix/imq.md`.
-- `POWER_SPECTRUM_SLOPE` is pinned at exactly 0, and 0 is what the guard returns rather than what
-  the algorithm computes: `rps()` returns early unless `floor(min(h,w)/8) >= 3`, i.e. unless the ROI
-  is at least 24 px on its short side, and this one is 8. The pin therefore covers the early return
-  and nothing downstream of it. Measured on a 32x32 ROI, the path beyond the guard bins radial power
-  by `floor(sqrt(fft value))+1` - the FFT coefficient, not the frequency radius `sqrt(kx^2+ky^2)` -
-  and indexes `raw_radii` by that bin over a loop bounded by the padded FFT size (1024 against
-  `raw_radii`'s 32). See `matrix/imq.md`.
+- The same 8x12 ROI image matrix, with **no oracle** - `SHARPNESS` is pinned Nyxus output as a
+  drift guard in `test_imq_regression.h`, at full `%.17g` precision. Benchmark
+  `bench_imq_quality_roi`; config matrix `matrix/imq.md`.
 - `SHARPNESS` is a DOM (Kumar et al. 2012) port that the published reference implementation does not
   reproduce: 2.1904708385718963 against 0.54592951157710823 on this fixture, a factor of four. The
   divergence is structural, not numerical, and is enumerated in

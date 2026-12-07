@@ -100,8 +100,10 @@ apart from ROI pixels of intensity 0. The texture families are covered under `Ba
        the radius, and a ROI whose other pixels share one intensity is then computed rather than
        given the ``--noval`` substitute
    * - :doc:`Image quality <Math/f_image_quality>`
-     - The whole bounding box, with pixels outside the mask set to 0
-     - The same as a pixel outside the mask
+     - The whole bounding box, with pixels outside the mask set to 0; ``POWER_SPECTRUM_SLOPE`` sets
+       them to the mean of the ROI's pixels
+     - The same as a pixel outside the mask, except for ``POWER_SPECTRUM_SLOPE``, for which it is
+       one of the ROI's pixels
    * - Texture families
      - The bounding box or the ROI's pixels, by family
      - See `Background`_
@@ -517,9 +519,10 @@ A ROI whose pixels all have one intensity is the most common case:
 The table is for a ROI that fills its bounding box. A constant ROI that does not fill it can gain
 the pixels outside the mask as a second grey level, and its features are then computed from both:
 NGTDM in 2D with the default binning, and 3D GLCM with the default binning (see `Background`_).
-Image quality also reads the zeros outside the mask, so its values differ too. Morphology, 3D
-shape, fractal dimension and the shape moments do not depend on intensity, and a constant ROI
-changes nothing for them.
+Image quality also reads the zeros outside the mask, so its values differ too, except
+``POWER_SPECTRUM_SLOPE``, which fills them with the ROI's mean and scores the constant ROI as 0.
+Morphology, 3D shape, fractal dimension and the shape moments do not depend on intensity, and a
+constant ROI changes nothing for them.
 
 
 .. _conventions-entropy:

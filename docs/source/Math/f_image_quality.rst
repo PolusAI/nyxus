@@ -28,8 +28,8 @@ computed on the ROI's bounding box as a rectangular image.
 
 .. tip::
 
-   To detect blur, use ``FOCUS_SCORE`` or ``LOCAL_FOCUS_SCORE``. On an image blurred step by step
-   they fall steadily, while ``POWER_SPECTRUM_SLOPE`` rises and ``SHARPNESS`` goes up and down (see
+   To detect blur, use ``FOCUS_SCORE``, ``LOCAL_FOCUS_SCORE`` or ``POWER_SPECTRUM_SLOPE``. On an
+   image blurred step by step they fall steadily, while ``SHARPNESS`` goes up and down (see
    :ref:`imq-possible-issues`).
 
 
@@ -37,12 +37,15 @@ How the features are computed
 -----------------------------
 
 Every feature reads one rectangular image, the *image matrix* :math:`I`, of :math:`H` rows and
-:math:`W` columns, and nothing else (one exception under anisotropy, see `Settings`_).
+:math:`W` columns, and nothing else, with two exceptions: anisotropy (see `Settings`_), and
+``POWER_SPECTRUM_SLOPE``, which also reads which pixels of :math:`I` belong to the ROI.
 
 - **Which pixels:** with a label image, :math:`I` is the ROI's bounding box. Pixels of the box that
-  lie outside the mask are set to 0 and take part like any other pixel. In whole-image mode, where
+  lie outside the mask are set to 0 and take part like any other pixel; ``POWER_SPECTRUM_SLOPE``
+  alone sets them to the mean of the ROI's pixels instead. In whole-image mode, where
   the intensity directory is also given as the label directory, :math:`I` is the whole image plus
-  one row of 0 below it and one column of 0 to its right, so a 5 × 5 image is scored as 6 × 6.
+  one row of 0 below it and one column of 0 to its right, so a 5 × 5 image is scored as 6 × 6;
+  ``POWER_SPECTRUM_SLOPE`` gives that row and column the image's mean instead.
   ``ImageQuality.featurize`` on in-memory arrays uses the bounding box of the mask, with no added
   row or column.
 - **Values:** grey levels, as Nyxus stores them. Image quality features are not converted back to
@@ -85,7 +88,7 @@ adds a row and a column of 0, so the image matrix and its Laplacian (kernel
 ``LOCAL_FOCUS_SCORE`` cuts :math:`I` into four 3 × 3 tiles, each filtered with 0 outside the tile;
 their scores are 42.32, 32.89, 35.06 and 16.77, and their mean is 31.76. The largest value, 5, holds
 3 of the 36 pixels, so ``MAX_SATURATION`` is 0.08333; the smallest is one of the 11 added zeros, so
-``MIN_SATURATION`` is 0.3056. ``POWER_SPECTRUM_SLOPE`` is 0 because the image is narrower than 24
+``MIN_SATURATION`` is 0.3056. ``POWER_SPECTRUM_SLOPE`` is 0 because the image is narrower than 32
 pixels. ``SHARPNESS`` is 1.903.
 
 The same image as an array, or read with a mask of ones, has no added row and column. It gives
@@ -174,7 +177,7 @@ Settings
        whole-image mode, an image that reaches it is refused with an error; in Python the call
        raises ``RuntimeError``.
 
-The features have no parameters: the Laplacian kernel, the 2 × 2 tile grid, the 24-pixel minimum of
+The features have no parameters: the Laplacian kernel, the 2 × 2 tile grid, the 32-pixel minimum of
 ``POWER_SPECTRUM_SLOPE`` and every constant of ``SHARPNESS`` are fixed. ``--coarseGrayDepth``,
 ``--ibsi`` and ``--pixelDistance`` have no effect. All options are listed in the
 :ref:`cli-reference`.
@@ -313,45 +316,58 @@ Power spectrum slope
 :Code: ``POWER_SPECTRUM_SLOPE``
 :Range: :math:`(-\infty, \infty)`, dimensionless
 
-The slope of a straight line fitted to log power against log bin index, computed from the image's
-2D Fourier transform. It is ported from CellProfiler's power log-log slope, but bins the power
-differently (see *Possible issues*). The steps are:
+The slope of a straight line fitted to log power against log frequency radius, computed from the
+image's 2D Fourier transform. It is CellProfiler's power log-log slope (``MeasureImageQuality``,
+``PowerLogLogSlope``, which calls ``centrosome.radial_power_spectrum.rps``). Blur removes the high
+frequencies, so the slope falls as an image is blurred. The steps are:
 
-1. If :math:`\lfloor \min(H, W)/8 \rfloor < 3`, that is if the shorter side is under 24 pixels, the
-   value is 0.
-2. Read :math:`I` in row-major order. If the last pixel at :math:`I_{\max}` comes after the first
-   pixel at :math:`I_{\min}`, divide every pixel by :math:`m`, the value at position
-   :math:`\lfloor N/2 \rfloor` of the sorted :math:`|I(r,c) - \bar{I}|`. Otherwise keep :math:`I`.
-   Then subtract the mean, giving :math:`x`.
-3. Place :math:`x` in an :math:`n \times n` array, :math:`n` the smallest power of 2 not below
-   :math:`\max(H, W)`. Rows from :math:`H` on are 0. When :math:`W < n`, the columns from
-   :math:`W` on of the first :math:`H` rows hold values of :math:`x` left over from moving the rows
-   in place, not 0.
-4. Take :math:`A(u,v) = |X(u,v)|/n`, where :math:`X` is the 2D discrete Fourier transform of the
-   array.
-5. Put each coefficient in bin :math:`b = \lfloor \sqrt{A(u,v)} \rfloor + 1`, and sum per bin
-   :math:`P_b = \sum A(u,v)^2` and :math:`M_b = \sum A(u,v)`.
-6. Fit :math:`\log P_b = s \log(b + 2) + c` by least squares over the bins with :math:`M_b > 0`.
+1. Set every pixel of :math:`I` that is not a pixel of the ROI to the mean of the ROI's pixels, as
+   CellProfiler does with the pixels outside its mask. These are the pixels of the bounding box
+   outside the mask, and in whole-image mode the added row and column.
+2. Let :math:`L = \lfloor \min(H, W)/8 \rfloor`. The radii fitted are :math:`2, \dots, L - 1`; the
+   radius 1 holds the mean and the coefficients that step 5 folds next to it, and the outer radii
+   are left out to avoid edge effects. If
+   :math:`L < 4`, that is if the shorter side is under 32 pixels, fewer than two radii remain and
+   the value is 0.
+3. If :math:`I` is constant, the value is 0. Otherwise divide every pixel by :math:`m`, the median
+   of :math:`|I(r,c) - \bar{I}|` (the mean of the two middle values when :math:`N` is even). If
+   :math:`m = 0`, skip the division: the slope does not depend on the scale. Then subtract the
+   mean, giving :math:`x`.
+4. Take :math:`X`, the 2D discrete Fourier transform of :math:`x` at its own size
+   :math:`H \times W`, without padding.
+5. Give the coefficient at row :math:`u` and column :math:`v` the radius
+   :math:`\rho(u,v) = \left\lfloor \sqrt{\min(u, H-1-u)^2 + \min(v, W-1-v)^2} \right\rfloor + 1`.
+6. Sum per radius :math:`M_\rho = \sum |X(u,v)|` and :math:`P_\rho = \sum |X(u,v)|^2` over the
+   coefficients of radius :math:`\rho`.
+7. Treat an :math:`M_\rho` of at most :math:`10^{-14}\, n_\rho \lVert x \rVert_2` as 0, with
+   :math:`n_\rho` the number of coefficients of radius :math:`\rho`. :math:`\lVert x \rVert_2` is the
+   root mean square of the coefficients, and such a radius holds only the rounding of the
+   transform, measured at up to :math:`10^{-16}` of it, while one grey level is at least
+   :math:`2 / (\text{range} \cdot \sqrt{HW})` of it, above :math:`10^{-14}` on any 16-bit image and on 32-bit images up to :math:`2 \cdot 10^9`
+   pixels. CellProfiler's transform gives 0 there on a
+   40 × 40 checkerboard, but on a 3000 × 2999 one it fits its own rounding (1.436), where Nyxus
+   gives 0.
+8. If every :math:`M_\rho` is 0 the value is 0. Otherwise fit
+   :math:`\log P_\rho = s \log \rho + c` by least squares over the radii with :math:`M_\rho > 0`.
 
 .. math::
 
    \mathrm{POWER\_SPECTRUM\_SLOPE} = s
 
-The value is 0 when every :math:`M_b` is 0, or when fewer than two bins are occupied.
+The value is 0 when fewer than two radii are left to fit.
 
-This is a known defect (`#514 <https://github.com/PolusAI/nyxus/issues/514>`__): step 6 takes :math:`b + 2` from a table of :math:`\max(H, W)` entries
-but looks up every occupied bin in it, so a bin beyond that table reads memory outside it and
-the slope is undefined. That happens when the image is not normalized in step 2 and its
-coefficients are large, which is common for images of ordinary grey levels.
-
-**Possible issues.** The bin of a coefficient is set by its own magnitude, not by its frequency
-radius :math:`\sqrt{u^2 + v^2}`, so the fit does not describe how power falls with frequency. On
-the blur series under :ref:`imq-possible-issues` the slope is positive and rises with blur, where
-a spectrum binned by frequency radius has a negative slope. The test in step 2 compares the
-positions of the extremes, not their values, so whether the image is normalized depends on where
-its brightest and darkest pixels lie. The Fourier transform steps its twiddle angles in single
-precision: on the blur series this moves the slope by up to 3.3 × 10\ :sup:`-4` relative, from
-2.3245 to 2.3237, against an exact transform.
+**Possible issues.** Step 5 folds the frequency of row :math:`u` as
+:math:`\min(u, H - 1 - u)`, as CellProfiler does, so the rows past the middle sit one radius unit
+lower than their frequency :math:`H - u`; the same holds for columns. Step 1 keeps a mask outline
+from adding power at every frequency, but in whole-image mode it gives the added row and column the
+image's mean, an edge against a dark background (see :ref:`imq-possible-issues`). The power is summed, not averaged, over a ring, and a
+larger ring holds more coefficients, so white noise gives a positive slope: 1.087 on a 70 × 45 ROI
+of pseudo-random grey levels. A checkerboard has all its power at the highest frequency and none on
+the fitted radii, so its slope is 0. Where more than half the pixels sit at the mean, as on a ROI
+that covers less than half its box, the median absolute deviation of step 3 is 0. CellProfiler
+divides by it: reading a 16-bit image it scales it in single precision and usually keeps a
+rounding residue there, so it fits the same slope as Nyxus, but where the residue is 0 by chance,
+or the grey levels come as exact floating-point values, it gives 0.
 
 
 .. _feature-sharpness:
@@ -434,32 +450,35 @@ Blur series
         - 17.04
         - 2.828
       * - ``POWER_SPECTRUM_SLOPE``
-        - 1.178
-        - 1.653
-        - 1.996
-        - 2.324
+        - −2.362
+        - −2.598
+        - −3.257
+        - −4.341
       * - ``SHARPNESS``
         - 4.748
         - 11.23
         - 3.755
         - 1.881
 
-   ``FOCUS_SCORE`` falls with blur. ``POWER_SPECTRUM_SLOPE`` rises, because it bins power by the
-   magnitude of each Fourier coefficient rather than by frequency. ``SHARPNESS`` rises and then
-   falls. Use the focus scores to rank images by blur.
+   ``FOCUS_SCORE`` and ``POWER_SPECTRUM_SLOPE`` fall with blur. ``SHARPNESS`` rises and then
+   falls. Use the focus scores or the power spectrum slope to rank images by blur.
 
 Whole-image mode adds a row and a column of 0
    In whole-image mode the image matrix is one pixel larger than the image in each direction, a
    known defect (`#493 <https://github.com/PolusAI/nyxus/issues/493>`__), and the extra pixels are 0. ``MIN_SATURATION`` then counts them, ``MAX_SATURATION`` divides by the
-   larger count, the focus scores see an extra edge, and ``POWER_SPECTRUM_SLOPE`` changes too:
-   1.178 in whole-image mode against 2.106 with a mask of ones on the unblurred disk of the blur
-   series. On the worked example the six values are 27.86, 31.76, 0, 0.08333, 0.3056 and 1.903;
+   larger count, and the focus scores see an extra edge. ``POWER_SPECTRUM_SLOPE`` gives the extra
+   pixels the mean of the image rather than 0, which is an edge where the image's border is dark:
+   on the blur series it gives −2.362 against −2.394 with a mask of ones on the unblurred disk, and
+   −4.341 against −6.400 at :math:`\sigma = 4`. On the worked example the six values are 27.86, 31.76, 0, 0.08333, 0.3056 and 1.903;
    with a mask of ones they are 30.12, 22.69, 0, 0.12, 0.16 and 1.384.
 
 Pixels outside the mask
    With a label image every feature is computed on the bounding box, with pixels outside the mask
-   set to 0. For ROIs that do not fill their box, the mask outline becomes an edge for the focus
-   scores and ``SHARPNESS``, and a share of minimal pixels for ``MIN_SATURATION``.
+   set to 0, except ``POWER_SPECTRUM_SLOPE``, which sets them to the mean of the ROI's pixels as
+   CellProfiler does. For ROIs that do not fill their box, the mask outline becomes an edge for the
+   focus scores and ``SHARPNESS``, and a share of minimal pixels for ``MIN_SATURATION``. On a
+   48 × 40 box of pseudo-random grey levels under an inscribed ellipse, ``POWER_SPECTRUM_SLOPE`` is
+   1.164, CellProfiler's value; with the pixels outside the ellipse at 0 it would be −2.693.
 
 Out-of-core ROIs
    Out of core, ``POWER_SPECTRUM_SLOPE`` and ``SHARPNESS`` are not computed, and their columns
@@ -470,7 +489,7 @@ Out-of-core ROIs
    these values, or raise ``--ramLimit`` so that the ROIs fit in memory.
 
 Small images
-   ``POWER_SPECTRUM_SLOPE`` is 0 when the shorter side of the image matrix is under 24 pixels, and
+   ``POWER_SPECTRUM_SLOPE`` is 0 when the shorter side of the image matrix is under 32 pixels, and
    ``SHARPNESS`` when it has fewer than 5 rows. ``LOCAL_FOCUS_SCORE`` is the ``--noval`` substitute
    when a side is shorter than 2 pixels.
 
@@ -498,15 +517,25 @@ Validation
   ``MeasureImageQuality`` (``PercentMaximal`` and ``PercentMinimal`` divided by 100) to an absolute
   10\ :sup:`-9`. The constant-ROI case and masks narrower than their bounding box, where
   CellProfiler counts differently, are covered by regression tests only.
-- ``POWER_SPECTRUM_SLOPE`` and ``SHARPNESS`` are regression-only: no independent implementation
-  confirms them, and a reference DOM implementation gives a different value for ``SHARPNESS``.
+- ``POWER_SPECTRUM_SLOPE`` is checked against CellProfiler 4.2.8 ``MeasureImageQuality``
+  (``PowerLogLogSlope``) on 70 × 45 and 64 × 45 ROIs of pseudo-random grey levels and a 96 × 80 disk, to an
+  absolute 10\ :sup:`-6`, on such ROIs under an inscribed ellipse and under a diagonal band that
+  covers 28% of the box, with CellProfiler's own mask (once with a mean that is exact in floating
+  point, read by CellProfiler as a 16-bit image), on a ROI whose median absolute deviation is 0, also
+  read as 16-bit, and exactly where both give 0: a shorter side under 24 pixels, one of 24, a
+  constant ROI and a 40 × 40 checkerboard. CellProfiler stores images in
+  single precision, which accounts for the band; its ``rps`` run in double precision agrees with
+  Nyxus to 3 × 10\ :sup:`-14`.
+- ``SHARPNESS`` is regression-only: no independent implementation confirms it, and a reference DOM
+  implementation gives a different value.
 
 The out-of-core focus scores are checked against the in-memory values of the same build.
 
 Most values quoted on this page are pinned by the worked-example script; the out-of-core value
-:math:`10^{-311}` and the slope of 2.3245 from an exact transform are measured only. Apart from
-that slope, the values are Nyxus' own; the focus scores also equal OpenCV's, and the saturations
-of ROIs that fill their bounding box CellProfiler's.
+:math:`10^{-311}`, the slope of −2.693 with the pixels outside the ellipse at 0 and CellProfiler's
+1.436 on the 3000 × 2999 checkerboard are measured only. The values are Nyxus' own; the focus scores also equal
+OpenCV's, the saturations of ROIs that fill their bounding box CellProfiler's, and the power
+spectrum slopes CellProfiler's to 10\ :sup:`-6`.
 
 
 References
@@ -521,3 +550,6 @@ References
    large-scale high-content screens.* Journal of Biomolecular Screening. 2012;17(2):266–274.
    doi:10.1177/1087057111420292 (CellProfiler ``MeasureImageQuality``: saturation and power
    log-log slope)
+4. Bluestein L. *A linear filtering approach to the computation of discrete Fourier transform.*
+   IEEE Transactions on Audio and Electroacoustics. 1970;18(4):451–455.
+   doi:10.1109/TAU.1970.1162132 (the transform at sizes that are not a power of 2)

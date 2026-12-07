@@ -862,7 +862,7 @@ RADIAL_CV = "Multi-column feature RADIAL_CV_0 to RADIAL_CV_7: for each of the 8 
 [image_quality]
 FOCUS_SCORE = "Variance of the Laplacian (3x3 kernel) of the ROI's bounding box; higher values mean a sharper image."
 LOCAL_FOCUS_SCORE = "Mean of FOCUS_SCORE over a 2x2 grid of equal, non-overlapping tiles of the bounding box."
-POWER_SPECTRUM_SLOPE = "Slope of a straight-line fit of log power against log bin index, computed from the image's Fourier transform with each coefficient binned by its own magnitude rather than by its frequency; 0 when the bounding box's shorter side is under 24 pixels."
+POWER_SPECTRUM_SLOPE = "Slope of a straight-line fit of log power against log frequency radius, computed from the image's Fourier transform as CellProfiler's PowerLogLogSlope; falls with blur; 0 when the bounding box's shorter side is under 32 pixels."
 MAX_SATURATION = "Fraction of bounding-box pixels at the maximum grey level, from 0 to 1."
 MIN_SATURATION = "Fraction of bounding-box pixels at the minimum grey level, from 0 to 1; pixels outside the ROI count as 0."
 SHARPNESS = "Edge sharpness from the difference of medians of a 3x3 median-filtered image, combined over the horizontal and vertical directions."

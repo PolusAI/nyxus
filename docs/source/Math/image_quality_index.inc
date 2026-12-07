@@ -23,7 +23,7 @@
    * - :ref:`POWER_SPECTRUM_SLOPE <feature-power-spectrum-slope>`
      - Power spectrum slope
      - —
-     - regression
+     - CellProfiler (abs. 1e-6)
      - 0
    * - :ref:`MAX_SATURATION <feature-max-saturation>`
      - Maximum saturation

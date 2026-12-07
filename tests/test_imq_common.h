@@ -4,6 +4,7 @@
 // builds one ROI and asserts nothing - the files that include it bring gtest in themselves, and
 // SPEC 6.3.1 keeps every golden table with the assertions that read it.
 
+#include <cstdint>                         // the LCG state of imq_lcg16_intensity
 #include <utility>                         // std::pair, the spike cells
 #include <vector>                          // imq_all_ones_mask, imq_spikes_intensity
 
@@ -58,6 +59,22 @@ static std::vector<NyxusPixel> imq_all_ones_mask (size_t w, size_t h)
 	for (size_t y = 0; y < h; y++)
 		for (size_t x = 0; x < w; x++)
 			px.push_back (NyxusPixel {x, y, 1u});
+	return px;
+}
+
+// A w x h ROI of pseudo-random 16-bit grey levels, row-major, from the 31-bit linear congruential
+// generator s <- (1103515245 s + 12345) mod 2^31 seeded with 12345, each value (s >> 15) mod 65536.
+// tests/vetting/oracles/gen_imq_cellprofiler.py builds the same arrays from the same formula.
+static std::vector<NyxusPixel> imq_lcg16_intensity (size_t w, size_t h)
+{
+	std::vector<NyxusPixel> px;
+	uint64_t s = 12345;
+	for (size_t y = 0; y < h; y++)
+		for (size_t x = 0; x < w; x++)
+		{
+			s = (s * 1103515245u + 12345u) % (uint64_t(1) << 31);
+			px.push_back (NyxusPixel {x, y, (unsigned int)((s >> 15) % 65536)});
+		}
 	return px;
 }
 

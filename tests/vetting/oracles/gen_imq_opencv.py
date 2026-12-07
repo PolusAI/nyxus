@@ -38,8 +38,8 @@ SCOPE OF THE CLAIM -- what these assertions do and do not cover:
   * The out-of-core path is not run here. It shares the in-RAM scoring code and
     test_imq_invariant.h holds it bit-equal to the in-RAM path.
 
-NOT vetted here: MIN_SATURATION / MAX_SATURATION (-> gen_imq_cellprofiler.py),
-POWER_SPECTRUM_SLOPE and SHARPNESS (-> test_imq_regression.h; see tests/vetting/matrix/imq.md).
+NOT vetted here: MIN_SATURATION / MAX_SATURATION and POWER_SPECTRUM_SLOPE (-> gen_imq_cellprofiler.py),
+SHARPNESS (-> test_imq_regression.h; see tests/vetting/matrix/imq.md).
 
 Provenance of the run behind the pins: tool=opencv, version=cv2 4.13.0 (opencv-python), numpy
 2.4.6, python 3.11.15, conda env nyxus_mirp. Every run prints its own installed versions, so

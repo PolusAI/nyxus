@@ -1,7 +1,6 @@
 #pragma once
 
 #include <vector>
-#include <complex>
 #include "../helpers/helpers.h"
 #include "../roi_cache.h"
 #include "image_matrix.h"
@@ -9,7 +8,7 @@
 #include "../feature_settings.h"
 #include "../environment.h"
 
-/// @brief Extract face feature based on gabor filtering
+/// @brief The image quality feature POWER_SPECTRUM_SLOPE
 class PowerSpectrumFeature: public FeatureMethod
 {
 public:
@@ -38,26 +37,15 @@ private:
 
     //=== Trivial ROIs ===
 
-    static void invariant(const std::vector<unsigned int>& image, std::vector<double>& out);
+    // CellProfiler MeasureImageQuality's PowerLogLogSlope of the image matrix, masked by in_roi (one
+    // flag per pixel, row-major): the least-squares slope of log power against log frequency radius
+    static double power_spectrum_slope (const ImageMatrix& Im, const std::vector<bool>& in_roi);
 
-    static void rps(const std::vector<unsigned int>& image, 
-              int rows, int cols, 
-              std::vector<double>& mag_sum, 
-              std::vector<double>& power_sum);
-
-    static double power_spectrum_slope(const ImageMatrix& Im);
-
-    static unsigned int next_power_of_2(unsigned int x) {
-        if (x == 0) return 1;
-        --x;
-        x |= x >> 1;
-        x |= x >> 2;
-        x |= x >> 4;
-        x |= x >> 8;
-        x |= x >> 16;
-        return ++x;
-    }
-
-    static void power_of_2_padding(std::vector<double>& complex_image, int rows, int cols);
+    // centrosome.radial_power_spectrum.rps on a row-major rows x cols image whose pixels outside
+    // in_roi take the mean of those inside, as MeasureImageQuality sets them: the radii it fits over
+    // and the magnitude and power summed over each ring of the 2D Fourier transform. False when there
+    // is nothing to fit.
+    static bool radial_power_spectrum (const std::vector<PixIntens>& img, const std::vector<bool>& in_roi,
+        int rows, int cols, std::vector<int>& radii, std::vector<double>& mag_sum, std::vector<double>& power_sum);
 };
 

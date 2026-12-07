@@ -5,6 +5,7 @@
 #include "test_imq_common.h"                     // fixture: calc_imq_feature_on_spikes, imq_soft_nan, <vector>, <utility>, and FeatureIMQ via featureset.h
 #include "../src/nyx/features/focus_score.h"     // FocusScoreFeature
 #include "../src/nyx/features/image_matrix_nontriv.h"   // WriteImageMatrix_nontriv
+#include "../src/nyx/features/power_spectrum.h"   // PowerSpectrumFeature
 
 // LOCAL_FOCUS_SCORE conventions Nyxus defines for itself (SPEC 2, mechanics): which pixels belong to
 // no tile, and what an ROI with no room for a tile returns. Neither is a closed form or another
@@ -77,4 +78,38 @@ void test_imq_focus_score_ooc_row_read_mechanics()
 	}
 
 	ASSERT_THROW (m.get_row (h, buf), std::runtime_error);
+}
+
+// POWER_SPECTRUM_SLOPE counts a ring whose coefficients average at most 1e-14 of the root mean
+// square coefficient as rounding. One grey level on a full-range 32-bit image stays above that: a
+// 512 x 512 checkerboard of 0 and 4294967295 puts all its power off the fitted rings, so with one of
+// its 0 pixels raised to 1 the fitted rings hold exactly the lone pixel's flat spectrum, at about
+// 9e-13 of the root mean square coefficient. The slope is then the lone pixel's, not the 0 of an
+// empty spectrum.
+static std::vector<NyxusPixel> imq_faint_pixel_intensity (bool on_checkerboard)
+{
+	std::vector<NyxusPixel> px;
+	for (size_t y = 0; y < 512; y++)
+		for (size_t x = 0; x < 512; x++)
+		{
+			unsigned int v = on_checkerboard && (x + y) % 2 ? 4294967295u : 0u;
+			if (x == 100 && y == 200)
+				v = 1;	// (100 + 200) is even, a 0 pixel of the checkerboard
+			px.push_back (NyxusPixel {x, y, v});
+		}
+	return px;
+}
+
+// The two slopes differ by the transform's rounding of the checkerboard, measured 9.7e-14: SPEC 7's
+// exact tier covers it
+static const double imq_faint_pixel_abs_tolerance = 1e-9;
+
+void test_imq_power_spectrum_slope_faint_ring_mechanics()
+{
+	std::vector<NyxusPixel> lone = imq_faint_pixel_intensity (false), both = imq_faint_pixel_intensity (true),
+		mask = imq_all_ones_mask (512, 512);
+	double lone_slope = calc_imq_feature_on<PowerSpectrumFeature> (Nyxus::FeatureIMQ::POWER_SPECTRUM_SLOPE, lone.data(), mask.data(), mask.size());
+	ASSERT_NE (lone_slope, 0.0);
+	ASSERT_NEAR (calc_imq_feature_on<PowerSpectrumFeature> (Nyxus::FeatureIMQ::POWER_SPECTRUM_SLOPE, both.data(), mask.data(), mask.size()),
+		lone_slope, imq_faint_pixel_abs_tolerance);
 }
