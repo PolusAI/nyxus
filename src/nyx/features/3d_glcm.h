@@ -166,7 +166,6 @@ private:
 	void calculatePxpmy();
 	void calculate_marginal_means();
 	void push_noval (double softnan);
-	void push_noval_all_directions (double softnan);
 
 	static inline int cast_to_range(PixIntens orig_I, PixIntens min_orig_I, PixIntens max_orig_I, int min_target_I, int max_target_I)
 	{

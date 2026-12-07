@@ -49,23 +49,6 @@ void D3_GLCM_feature::calculate (LR& r, const Fsettings& s)
 	SimpleCube<PixIntens> D;
 	Nyxus::bin_roi_3d (D, r, greyBinningInfo);
 
-	// A ROI of one grey level after binning has no texture: every direction reports the substitute.
-	// Level 0 pairs with nothing (the background, and under IBSI a ROI voxel of intensity 0 too), so
-	// only the nonzero levels count; 2D compares the binned ROI minimum and maximum instead,
-	// intensity 0 included
-	PixIntens lowest = 0, highest = 0;
-	for (PixIntens lvl : D)
-		if (lvl != 0)
-		{
-			lowest = lowest == 0 ? lvl : (std::min) (lowest, lvl);
-			highest = (std::max) (highest, lvl);
-		}
-	if (lowest == highest)
-	{
-		push_noval_all_directions (STNGS_NAN(s));
-		return;
-	}
-
 	// calculate features for all the 13 directions
 	for (const ShiftToNeighbor & sh : shifts)
 	{
@@ -291,12 +274,6 @@ void D3_GLCM_feature::push_noval (double softnan)
 	fvals_variance.push_back (softnan);
 	direction_has_pairs.push_back (false);
 	noval = softnan;
-}
-
-void D3_GLCM_feature::push_noval_all_directions (double softnan)
-{
-	for (size_t k = 0; k < sizeof(shifts) / sizeof(shifts[0]); k++)
-		push_noval (softnan);
 }
 
 // prerequisite: needs previously grey-binned ROI. No grey binning is done in this method
