@@ -620,13 +620,11 @@ Asymmetric matrix by default
    change when the volume is mirrored. See :ref:`glcm-possible-issues` on the 2D page.
 
 Constant ROI
-   When all voxels of the ROI share one grey level after binning, every 3D GLCM feature, the
-   ``_AVE`` codes included, returns the ``--noval`` substitute (0 by default), as in 2D. Unlike 2D,
-   which bins the ROI's minimum and maximum to ``--coarseGrayDepth`` levels even in IBSI mode (see
-   :ref:`glcm-possible-issues`), the 3D family decides on the levels it builds its matrices from, so
-   in IBSI mode a ROI returns the substitute when its voxels have one nonzero intensity. Voxels of
-   intensity 0 form no pairs there, so a ROI of intensities 0 and 5 returns the substitute in 3D,
-   while in 2D the same ROI's minimum and maximum differ and its features are computed.
+   When all voxels share one grey level the matrix is a single diagonal entry and the features take
+   their limiting values (``3GLCM_ASM`` 1, ``3GLCM_CONTRAST`` 0, ``3GLCM_JAVE`` the level).
+   ``3GLCM_CORRELATION`` and ``3GLCM_INFOMEAS1`` divide by zero; the result is the ``--noval``
+   substitute in CSV files and pandas, and ``-0.0`` in Arrow and Parquet files. This differs from
+   the 2D family, which returns the substitute for every feature (see :ref:`glcm-possible-issues`).
 
 ``get_metaparam("3glcm/...")`` returns the 2D settings
    ``get_metaparam("3glcm/greydepth")`` and ``get_metaparam("3glcm/offset")`` return the 2D GLCM

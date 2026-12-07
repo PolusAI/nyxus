@@ -27,24 +27,38 @@ static void assert_3d_glcm_all_noval (const std::vector<std::vector<double>>& fv
     }
 }
 
-// A ROI of one grey level has no co-occurrence statistics, and every 3D GLCM feature reports the
-// soft-NaN substitute there, as a 2D ROI does, under each of the three binning schemes and on both
-// paths. The substitute is -999 so that it cannot be mistaken for a computed value.
-void test_3d_glcm_constant_roi_reports_noval_mechanics()
+// A ROI of one grey level is computed, not replaced by the substitute: each direction that has voxel
+// pairs holds them all in one matrix cell, so ASM and IDM are 1, contrast is 0 and the joint average is
+// the level. A cube has pairs in all 13 directions and a plane in the 4 in-plane ones, over which the
+// _AVE codes average. Holds under each of the three binning schemes and on both paths. The substitute
+// is -999 so that it cannot be mistaken for a computed value.
+void test_3d_glcm_constant_roi_is_computed_mechanics()
 {
     const double noval = -999.;
-    const std::vector<PixIntens> cube (27, 7);   // 3 x 3 x 3, every voxel 7
 
-    struct Binning { int greydepth; bool ibsi; };
-    for (const Binning& b : { Binning {0, true}, Binning {64, false}, Binning {-20, false} })
-    {
-        SCOPED_TRACE ("grey depth " + std::to_string (b.greydepth) + (b.ibsi ? ", IBSI" : ""));
-        std::vector<std::vector<double>> in_ram, ooc;
-        run_3d_glcm_both_paths (cube, 3, 3, 3, make_3d_glcm_settings (b.greydepth, b.ibsi, noval),
-            "glcm3d_constant_roi", in_ram, ooc);
-        assert_3d_glcm_all_noval (in_ram, noval);
-        assert_3d_glcm_all_noval (ooc, noval);
-    }
+    struct Binning { int greydepth; bool ibsi; double level; };   // 'level' is what intensity 7 bins to
+    struct Shape { int depth; int n_directions; };
+    for (const Binning& b : { Binning {0, true, 7.}, Binning {64, false, 64.}, Binning {-20, false, 1.} })
+        for (const Shape& shape : { Shape {3, 13}, Shape {1, 4} })
+        {
+            SCOPED_TRACE ("grey depth " + std::to_string (b.greydepth) + (b.ibsi ? ", IBSI" : "") + ", planes " + std::to_string (shape.depth));
+            const std::vector<PixIntens> voxels (9 * shape.depth, 7);   // 3 x 3 x depth, every voxel 7
+            std::vector<std::vector<double>> in_ram, ooc;
+            run_3d_glcm_both_paths (voxels, 3, 3, shape.depth, make_3d_glcm_settings (b.greydepth, b.ibsi, noval),
+                "glcm3d_constant_roi", in_ram, ooc);
+
+            const std::vector<std::pair<std::string, double>> expected { {"ASM", 1.}, {"IDM", 1.}, {"CONTRAST", 0.}, {"JAVE", b.level} };
+            for (const auto* fv : { &in_ram, &ooc })
+                for (const auto& [name, value] : expected)
+                {
+                    SCOPED_TRACE (name + (fv == &in_ram ? ", in RAM" : ", out of core"));
+                    const auto& v = (*fv)[(int)Nyxus::UserFacing_3D_featureNames.at ("3GLCM_" + name)];
+                    ASSERT_EQ (v.size(), 13u);
+                    EXPECT_EQ (std::count (v.begin(), v.end(), value), shape.n_directions);
+                    EXPECT_EQ (std::count (v.begin(), v.end(), noval), 13 - shape.n_directions);
+                    EXPECT_DOUBLE_EQ ((*fv)[(int)Nyxus::UserFacing_3D_featureNames.at ("3GLCM_" + name + "_AVE")][0], value);
+                }
+        }
 }
 
 // A ROI of two grey levels whose voxels are two apart has no voxel pair in any direction, so every
