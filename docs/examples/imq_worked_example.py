@@ -113,17 +113,44 @@ disk = np.where((yy - 63.5) ** 2 + (xx - 63.5) ** 2 < 40 ** 2, 255, 0)
 sigmas = (0, 1, 2, 4)
 series = whole_image({f"s{s}": np.round(blur(disk, s)).astype(np.uint16) for s in sigmas})
 quoted = {"FOCUS_SCORE": (3970.0, 124.0, 17.04, 2.828),
-          "POWER_SPECTRUM_SLOPE": (1.178, 1.653, 1.996, 2.324),
+          "POWER_SPECTRUM_SLOPE": (-2.362, -2.598, -3.257, -4.341),
           "SHARPNESS": (4.748, 11.23, 3.755, 1.881)}
 for code, values in quoted.items():
     for s, v in zip(sigmas, values):
         check(series[f"s{s}"], {code: v}, f"disk sigma={s}")
 check(series["s1"], {"LOCAL_FOCUS_SCORE": 1404.0}, "disk sigma=1")
 
-# The unblurred disk with no extra row and column (a mask of ones): the slope is not 1.178
+# The blur series with no extra row and column (a mask of ones): the slope is not -2.362 and -4.341
 ones = np.ones((128, 128), dtype=np.uint32)
 check(ImageQuality(["*ALL_IMQ*"]).featurize(disk.astype(np.uint32), ones),
-      {"POWER_SPECTRUM_SLOPE": 2.106}, "disk mask of ones")
+      {"POWER_SPECTRUM_SLOPE": -2.394}, "disk mask of ones")
+check(ImageQuality(["*ALL_IMQ*"]).featurize(np.round(blur(disk, 4)).astype(np.uint32), ones),
+      {"POWER_SPECTRUM_SLOPE": -6.400}, "sigma=4 mask of ones")
+
+# White noise: 70 x 45 pseudo-random 16-bit grey levels, the ROI of the CellProfiler test
+s, noise = 12345, np.zeros((45, 70), dtype=np.uint32)
+for y in range(45):
+    for x in range(70):
+        s = (s * 1103515245 + 12345) % (1 << 31)
+        noise[y, x] = (s >> 15) % 65536
+check(ImageQuality(["*ALL_IMQ*"]).featurize(noise, np.ones_like(noise)),
+      {"POWER_SPECTRUM_SLOPE": 1.087}, "white noise")
+
+# The same generator on a 48 x 40 box under an inscribed ellipse: the corners take the ROI's mean
+s, box = 12345, np.zeros((40, 48), dtype=np.uint32)
+for y in range(40):
+    for x in range(48):
+        s = (s * 1103515245 + 12345) % (1 << 31)
+        box[y, x] = (s >> 15) % 65536
+yy, xx = np.mgrid[:40, :48]
+ellipse = ((2 * xx - 47) ** 2 * 40 ** 2 + (2 * yy - 39) ** 2 * 48 ** 2 <= 48 ** 2 * 40 ** 2).astype(np.uint32)
+check(ImageQuality(["*ALL_IMQ*"]).featurize(box * ellipse, ellipse),
+      {"POWER_SPECTRUM_SLOPE": 1.164}, "ellipse mask")
+
+# A 40 x 40 checkerboard: all its power is at the highest frequency, none on the fitted radii
+checker = (np.indices((40, 40)).sum(0) % 2 * 100).astype(np.uint32)
+check(ImageQuality(["*ALL_IMQ*"]).featurize(checker, np.ones_like(checker)),
+      {"POWER_SPECTRUM_SLOPE": 0.0}, "checkerboard")
 
 # A constant image (as an array, so without the extra row and column)
 const = np.full((30, 30), 7, dtype=np.uint32)
@@ -131,12 +158,13 @@ check(ImageQuality(["*ALL_IMQ*"]).featurize(const, np.ones_like(const)),
       {"FOCUS_SCORE": 6.098, "LOCAL_FOCUS_SCORE": 11.32, "POWER_SPECTRUM_SLOPE": 0.0,
        "MAX_SATURATION": 1.0, "MIN_SATURATION": 0.0, "SHARPNESS": 0.0}, "constant")
 
-# Too small: LOCAL_FOCUS_SCORE needs both sides >= 2, POWER_SPECTRUM_SLOPE the shorter side >= 24
+# Too small: LOCAL_FOCUS_SCORE needs both sides >= 2, POWER_SPECTRUM_SLOPE the shorter side >= 32
 row = np.array([[3, 7, 1]], dtype=np.uint32)
 check(ImageQuality(["*ALL_IMQ*"]).featurize(row, np.ones_like(row)),
       {"FOCUS_SCORE": 128.2, "LOCAL_FOCUS_SCORE": 0.0}, "1x3")
-g = np.random.default_rng(1).integers(0, 50, (23, 40)).astype(np.uint32)
-check(ImageQuality(["*ALL_IMQ*"]).featurize(g, np.ones_like(g)), {"POWER_SPECTRUM_SLOPE": 0.0}, "23x40")
+g = np.random.default_rng(1).integers(0, 50, (32, 40)).astype(np.uint32)
+assert ImageQuality(["*ALL_IMQ*"]).featurize(g, np.ones_like(g))["POWER_SPECTRUM_SLOPE"][0] != 0, "32x40"
+check(ImageQuality(["*ALL_IMQ*"]).featurize(g[:31], np.ones_like(g[:31])), {"POWER_SPECTRUM_SLOPE": 0.0}, "31x40")
 
 # Whole-image mode names the image by the path it was found under, relative if the directory is
 here = os.getcwd()

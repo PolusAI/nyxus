@@ -3,8 +3,10 @@ Image quality features
 
 Image quality features measure focus, sharpness and saturation, for example to find blurred or
 overexposed fields of view before analysis. They are 2D features, computed per ROI on the ROI's
-bounding box with pixels outside the ROI set to 0. In whole-image mode (the intensity directory
-given as the label directory) the ROI is the whole image plus one row and one column of 0, a known defect (`#493 <https://github.com/PolusAI/nyxus/issues/493>`__; see
+bounding box with pixels outside the ROI set to 0 (``POWER_SPECTRUM_SLOPE`` sets them to the mean of
+the ROI's pixels, as CellProfiler does). In whole-image mode (the intensity directory
+given as the label directory) the ROI is the whole image plus one row and one column of 0
+(``POWER_SPECTRUM_SLOPE`` gives them the image's mean), a known defect (`#493 <https://github.com/PolusAI/nyxus/issues/493>`__; see
 :ref:`imq-possible-issues`).
 
 The group is ``*ALL_IMQ*``. It is not part of ``*ALL*``, and image quality features cannot be
@@ -24,11 +26,9 @@ names, except after ``*ALL_IMQ*``: names that follow it are dropped without a me
      - Mean of ``FOCUS_SCORE`` over a 2×2 grid of equal, non-overlapping tiles. When a side of the
        bounding box is shorter than 2 pixels the value is the ``--noval`` substitute.
    * - ``POWER_SPECTRUM_SLOPE``
-     - Slope of a straight-line fit of log power against log bin index, computed from the image's
-       Fourier transform, with each coefficient binned by its own magnitude rather than by its
-       frequency. 0 when the shorter side of the bounding box is under 24 pixels.
-       The current implementation does not track blur: its value can rise, fall or change sign as
-       an image is blurred. Use ``FOCUS_SCORE`` to detect blur.
+     - Slope of a straight-line fit of log power against log frequency radius, computed from the
+       image's Fourier transform, as CellProfiler's ``PowerLogLogSlope``. It falls as an image is
+       blurred. 0 when the shorter side of the bounding box is under 32 pixels.
    * - ``MAX_SATURATION``
      - Fraction of bounding-box pixels at the maximum grey level, from 0 to 1.
    * - ``MIN_SATURATION``

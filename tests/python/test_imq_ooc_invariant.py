@@ -25,8 +25,8 @@ tifffile = pytest.importorskip("tifffile")
 # refuses a limit above the RAM currently available, which is why it is not sized generously.
 RAM_LIMIT_LARGE_MB = 64
 
-# Only the two features under test are requested. The ROIs here clear POWER_SPECTRUM_SLOPE's
-# 24 px guard, and the algorithm behind that guard indexes past its radius array (matrix/imq.md).
+# Only the two features under test are requested: the out-of-core path does not compute
+# POWER_SPECTRUM_SLOPE or SHARPNESS (#508)
 FOCUS_FEATURES = ["FOCUS_SCORE", "LOCAL_FOCUS_SCORE"]
 
 

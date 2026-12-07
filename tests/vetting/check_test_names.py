@@ -128,6 +128,7 @@ DIM_AGNOSTIC = {
     "test_imq_mechanics.h": "dim=IMQ in the registry",
     "test_imq_invariant.h": "dim=IMQ in the registry",
     "test_imq_ooc_invariant.py": "dim=IMQ in the registry",
+    "test_imq_mechanics.py": "dim=IMQ in the registry",
 }
 
 # Headers that belong to no family, so any file may include them. Everything else named

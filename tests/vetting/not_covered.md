@@ -456,10 +456,11 @@ the same treatment when that family is next touched.
 ### IMQ paths no assertion reaches
 
 Recorded from reading the source, not from measurement - nothing in the tree exercises them, which
-is the point. Full detail in `matrix/imq.md`. The three cells that used to sit here and are now
-pinned - `POWER_SPECTRUM_SLOPE` past the size guard, and `SaturationFeature` on a constant ROI and
-on a narrow mask - moved out of this table and into `test_imq_regression.h`; a
-VALID-BUT-PRODUCTION-ONLY cell belongs in a snapshot, not in a list of things nothing reaches.
+is the point. Full detail in `matrix/imq.md`. The cells that used to sit here moved out of this
+table once an assertion reached them: `POWER_SPECTRUM_SLOPE` past the size guard is vetted against
+CellProfiler in `test_imq_cellprofiler.h`, and `SaturationFeature` on a constant ROI and on a narrow
+mask is pinned in `test_imq_regression.h`; a VALID-BUT-PRODUCTION-ONLY cell belongs in a snapshot,
+not in a list of things nothing reaches.
 
 **The out-of-core rows below stay open on purpose.** Every entry here is a source defect, so they
 are carried together by the follow-up scoped at the end of `matrix/imq.md` rather than half-closed by
@@ -471,7 +472,6 @@ with `calculate()` and is held bit-equal to it by `test_imq_invariant.h` and
 |---|---|---|
 | `SaturationFeature::get_percent_max_pixels_NT()` | the whole out-of-core path | it uses two independent `if`s where the in-RAM `get_percent_max_pixels()` uses `else if`, so the two paths disagree by construction on a constant ROI - and on that ROI `osized_calculate()` returns before either runs, while the base's `osized_scan_whole_image()` calls `save_value()` anyway. Feature methods are singletons nothing resets between ROIs, so what is published is the previous oversized ROI's saturations, or an indeterminate double on the first. One input, three answers |
 | `PowerSpectrumFeature::osized_calculate()`, `SharpnessFeature::osized_calculate()` | the whole out-of-core path | both are empty `{}` bodies overriding the base's pure virtual, and `FeatureMethod::osized_scan_whole_image()` calls the no-op and then `save_value()` regardless. Neither class gives its member a default initializer or assigns one in a constructor, so an oversized ROI publishes `POWER_SPECTRUM_SLOPE` and `SHARPNESS` from indeterminate doubles |
-| `PowerSpectrumFeature::rps()` radial binning | the *correctness* of the axis, not the code path | the path is now pinned on a 24x24 ROI (`test_imq_power_spectrum_slope_large_roi_regression`), so it runs - but the pin is a drift guard, not a vetting claim. It bins by `floor(sqrt(fft coefficient))+1` rather than by the frequency radius `sqrt(kx^2+ky^2)`, and indexes `raw_radii` from a loop bounded by the padded FFT size (1024 against 24); on the pinned fixture the largest index reached is 3, so the read stays in range there and nowhere else is it bounded. Vetting needs the rewrite plus `centrosome.radial_power_spectrum.rps` |
 | `SaturationFeature` on a constant ROI, and on a mask narrower than the bounding box | the *agreement*, not the code path | both cells are now pinned (`test_imq_{min,max}_saturation_{constant_roi,narrow_mask}_regression`), so drift is caught. What stays uncovered is correctness: CellProfiler computes a different quantity on each - 100% for both extrema on a constant ROI, and mask-only counting on a narrow mask - so neither cell can carry an oracle claim |
 
 ## D. Registry rows that contradict themselves

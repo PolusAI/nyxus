@@ -10,9 +10,9 @@ files for `NyxSetting`, `STNGS_` or `theEnvironment`. Every knob these features 
 compile-time default on a private static method, so the cross-product is over defaults rather than
 over configuration, and a recipe here names a fixture
 and a set of defaults instead of a settings bundle. So the cells below are separated by INPUT, not by
-settings: three of the five IMQ recipes describe the same 8×12 ROI, and the other two exist because
-a constant ROI, a narrow mask and a 24 px short side are the only ways to reach the remaining
-branches at all.
+settings: three IMQ recipes describe the same 8×12 ROI, and the others exist because a single spike,
+a constant ROI, a narrow mask and ROIs at least 32 px on their short side are the only ways to reach
+the remaining branches at all.
 
 Every verdict below is one of SPEC §5.1's three dispositions — VALID, VALID-BUT-PRODUCTION-ONLY,
 INVALID — and each carries the test it maps to, because the disposition *is* the claim about which
@@ -39,8 +39,14 @@ here but still unguarded, and the follow-up that closes them is scoped at the en
 | `MIN`/`MAX_SATURATION` | — | in-RAM path | VALID | `imq.saturation_observed_extremum` — cellprofiler, SPEC §7 exact tier |
 | `MIN`/`MAX_SATURATION` | ROI | constant (`min == max`) | VALID-BUT-PRODUCTION-ONLY | CellProfiler computes something else here (below), so no oracle claim — `test_imq_{min,max}_saturation_constant_roi_regression`, pinned 0 and 1 |
 | `MIN`/`MAX_SATURATION` | mask | narrower than the bounding box | VALID-BUT-PRODUCTION-ONLY | Nyxus counts in-box out-of-mask zeros and CellProfiler does not (below) — `test_imq_{min,max}_saturation_narrow_mask_regression`, pinned 11/16 and 1/16 |
-| `POWER_SPECTRUM_SLOPE` | ROI short side | < 24 px | VALID-BUT-PRODUCTION-ONLY | `imq.regression_quality_roi` — the pin is the guard's return value, `test_imq_power_spectrum_slope_regression` |
-| `POWER_SPECTRUM_SLOPE` | ROI short side | ≥ 24 px | VALID-BUT-PRODUCTION-ONLY | the algorithm's only reachable cell, and it is defective (below) — `test_imq_power_spectrum_slope_large_roi_regression`, pinned 1.7837481542489078 on a 24×24 ROI |
+| `POWER_SPECTRUM_SLOPE` | ROI short side | < 24 px, no radius to fit | VALID | `imq.power_spectrum_cellprofiler` — cellprofiler, exact: 0 on the 8×12 fixture, `test_imq_power_spectrum_slope_cellprofiler` |
+| `POWER_SPECTRUM_SLOPE` | ROI short side | 24 to 31 px, one radius | VALID | cellprofiler, exact: 0 on a 24×24 ROI, `test_imq_power_spectrum_slope_one_radius_cellprofiler` |
+| `POWER_SPECTRUM_SLOPE` | ROI short side | ≥ 32 px, the fit | VALID | cellprofiler, absolute 1e-6 (below): 70×45 and 64×45 pseudo-random ROIs and a 96×80 disk, `test_imq_power_spectrum_slope_{random,pow2_side,disk}_cellprofiler` |
+| `POWER_SPECTRUM_SLOPE` | ROI | constant | VALID | cellprofiler, exact: 0, `test_imq_power_spectrum_slope_constant_cellprofiler` |
+| `POWER_SPECTRUM_SLOPE` | ROI | median absolute deviation 0 | VALID | cellprofiler read as 16-bit, absolute 1e-6: both fit the slope (below), `test_imq_power_spectrum_slope_zero_mad_cellprofiler` |
+| `POWER_SPECTRUM_SLOPE` | mask | narrower than the bounding box | VALID | cellprofiler, absolute 1e-6: pseudo-random boxes under an inscribed ellipse (48×40, 79% covered) and a diagonal band (64×64, 28%), and the band again over a ramp whose mean is exact, CellProfiler run with each mask; both set the pixels outside it to the mean inside (below), `test_imq_power_spectrum_slope_{ellipse,band,exact_mean}_mask_cellprofiler` |
+| `POWER_SPECTRUM_SLOPE` | ROI | no power on the fitted radii | VALID | cellprofiler, exact: 0 on a 40×40 checkerboard, whose fitted rings hold only the transform's rounding (below), `test_imq_power_spectrum_slope_checkerboard_cellprofiler` |
+| `POWER_SPECTRUM_SLOPE` | ROI | the docs blur series, `sigma` 0, 1, 2, 4 | VALID | mechanics, `tests/python/test_imq_mechanics.py` — the slope is negative and falls with blur, as an array (128×128) and in whole-image mode (129×129); the values are CellProfiler's (see the fitted cells) |
 | `SHARPNESS` | `width` | 2 | VALID-BUT-PRODUCTION-ONLY | `imq.regression_quality_roi` — the reference DOM measure does not reproduce it (below), `test_imq_sharpness_regression` |
 | `FOCUS_SCORE`, `LOCAL_FOCUS_SCORE` | out-of-core (`osized_calculate`) | — | VALID-BUT-PRODUCTION-ONLY | invariant, `test_imq_focus_score_out_of_core_invariant` in `test_imq_invariant.h` and `tests/python/test_imq_ooc_invariant.py` — bit-equal to the in-RAM scores |
 | `MIN`/`MAX_SATURATION`, `POWER_SPECTRUM_SLOPE`, `SHARPNESS` | out-of-core (`osized_calculate`) | — | VALID-BUT-PRODUCTION-ONLY | reachable and **still unguarded** — the open row; see below and `not_covered.md` |
@@ -79,38 +85,69 @@ each tile in turn on 8×12, 9×12, 8×13 and 9×13 ROIs — all a 2×2 grid of 4
 after the first tile on an even side but still reaches the second on an odd one, so only the
 even-sided ROIs separate the two bounds.
 
-## `POWER_SPECTRUM_SLOPE` is pinned twice: at the guard, and at the algorithm behind it
+## `POWER_SPECTRUM_SLOPE` is CellProfiler's `PowerLogLogSlope`
 
-`rps()` returns `{0.}` unless `floor(min(h, w) / 8) >= 3`. The fixture is 8 px wide, so
-`min(12,8)/8 = 1`, the guard fires, and `power_spectrum_slope()` returns the literal `0` its
-`accumulate(magnitude) > 0` test falls through to. `test_imq_power_spectrum_slope_regression` covers
-that path and nothing beyond it.
+`power_spectrum_slope()` follows `MeasureImageQuality.calculate_power_spectrum()` and
+`centrosome.radial_power_spectrum.rps` step for step: divide by the median absolute deviation from
+the mean, subtract the mean, take the 2D Fourier transform at the ROI's own size, sum magnitude and
+power over rings of radius `floor(sqrt(min(y, h-1-y)² + min(x, w-1-x)²)) + 1`, and fit log power
+against log radius over radii 2 to `floor(min(h, w)/8) - 1` that hold any magnitude. The transform
+is double precision: radix-2 for a power-of-2 side, Bluestein's chirp convolution otherwise; the
+64×45 cell takes one of each.
 
-The cell past the guard is reachable production, so it is snapshotted too rather than described and
-left unpinned: `test_imq_power_spectrum_slope_large_roi_regression` runs a deterministic 24×24
-modular ramp — the smallest ROI that clears `floor(min(h,w)/8) >= 3` — and pins
-**1.7837481542489078**. The pin endorses nothing; it exists so that fixing either defect below moves
-a golden instead of passing unnoticed.
+The algorithm has three cells by ROI size. Under 24 px there is no radius to fit, at 24 to 31 px
+there is one, and a line through one point has no slope, so both are 0 — in CellProfiler by the same
+rule, and both are asserted against it. From 32 px on the fit runs. A constant ROI gives 0 although
+it is wide enough.
 
-What the algorithm does in that cell, measured (`PROBE_PS` instrumentation, not committed):
+On the seven fitted ROIs CellProfiler's own run is 2.0e-7 (70×45), 7.8e-8 (64×45), 7.4e-8 (disk),
+3.2e-7 (ellipse), 7.5e-8 (band), 4.9e-8 (exact-mean band) and 1.2e-7 (zero median deviation) away
+from Nyxus.
+That is CellProfiler's storage, not a difference of method: `cellprofiler_core.image.Image` casts
+every image to float32, so CellProfiler transforms a single-precision image, while centrosome's `rps`
+and CellProfiler's fit run on the float64 arrays agree with Nyxus to 3e-14. The assertions take
+CellProfiler's own digits at an absolute 1e-6, and `gen_imq_cellprofiler.py` checks that the float64
+value lies within that band of them.
 
-- `power_spectrum_slope()` loops `i` over `magnitude.size()` and reads `raw_radii[i]` inside it, with
-  no bound relating the two. On the pinned 24×24 fixture `magnitude.size() = 1024` (the 32×32
-  power-of-2 padded FFT) against `raw_radii.size() = 24`, the largest index reached was **3**, and 3
-  points survived to the fit — so the read stays in range here and the pin is a defined value. On a
-  synthetic 32×32 ROI it was `raw_radii.size() = 32`, 4 surviving bins, largest index 5. Nothing in
-  the code keeps the index below `raw_radii.size()`; both inputs happen to stay under it.
-- The radius axis is `std::floor(std::sqrt(image_invariant[i])) + 1`, i.e. a function of the FFT
-  **coefficient at bin i**, not of the frequency radius `sqrt(kx² + ky²)` the log-log power-spectrum
-  fit is defined over. `sqrt` of a negative coefficient is NaN, and a NaN `label_index` fails both
-  bounds tests and is dropped.
-- Earlier synthetic runs returned 1.3518845575419998 (32×32) and −0.1408723598022707 (24×24) on
-  fixtures that were not committed; the pinned figure above is the one this tree reproduces.
+**A narrow mask is filled as CellProfiler fills it.** Unlike the other IMQ features, which score the
+bounding box with 0 outside the mask, `calculate()` sets every box pixel that is not one of the
+ROI's `raw_pixels` to the mean of those that are, as `calculate_power_spectrum()` does with the
+pixels outside its mask. Left at 0 the mask outline is an edge with power at every frequency: on a
+48×40 box of pseudo-random grey levels under an inscribed ellipse the slope is 1.1635714 filled
+(CellProfiler with that mask 1.1635717) and −2.6930197 unfilled. The ROI's own pixels are told
+from the box by `raw_pixels`, not by value, so an in-ROI pixel of intensity 0 stays 0. In
+whole-image mode the row and column of 0 the image matrix carries past the image (#493) are not
+pixels of the ROI either, so they take the image's mean: −4.341 at σ = 4 on the docs blur series,
+against −6.400 on the 128×128 image itself.
 
-So the cell is reachable, produces a number, and that number is not a radial power-spectrum slope.
-Vetting it needs the radial binning rewritten and the index bounded; the candidate oracle is
-CellProfiler's `centrosome.radial_power_spectrum.rps`, which is the implementation this was ported
-from.
+**A median absolute deviation of 0 is skipped, not divided by.** It is 0 when more than half the
+pixels sit at the mean: a ROI mostly at one grey level, or one that covers less than half its box,
+whose filled pixels then hold the median. CellProfiler divides by it. Reading a 16-bit image, scaled
+by 1/65535 in float32, it usually keeps a rounding residue and fits; where the residue is 0 by
+chance, or the image comes as exact floats, its spectrum is NaN and it gives 0. Measured on a 40×40
+of one grey level with ten pixels above and ten below it by the same step, read as 16-bit: 2.4450147
+at levels 1000 ± 3, 1000 ± 7, 777 ± 5 and 40000 ± 1234, but 0 at 12345 ± 11, and 0 for all of them
+as floats. The slope does not depend on the scale, so Nyxus skips the division and fits, which is
+CellProfiler's 16-bit result wherever it keeps a residue: 2.4450148 on the 1000 ± 3 cell, and on the
+64×64 band (28% covered) 1.5155944 against CellProfiler's 1.5155943, and on the band over
+`1000 + 50 (x - y)`, whose mean is exact, −2.6131108 against −2.6131108.
+
+**A ring that holds only rounding counts as empty.** Bluestein's transform leaves rounding of up
+to 1.1e-16 of the root mean square coefficient, measured on checkerboards from 40×41 to
+4096×4094, in coefficients that are 0 in exact arithmetic;
+FFTPACK, on the small sizes tested, gives exact zeros there. On a 40×40 checkerboard, whose power is all at the folded
+frequency 19, the fitted rings 2 to 4 hold nothing else, and fitting them gave −0.698 where
+CellProfiler gives 0 (alternating columns: −0.869). A ring whose coefficients average at most
+1e-14 of the root mean square coefficient is therefore treated as 0. That root mean square equals
+the 2-norm of the mean-subtracted image the transform reads (Parseval), and one grey level is at least 2 / (range × √n) of it,
+range being the image's grey-level range: above 1e-14 on any 16-bit image and on 32-bit images up
+to 2e9 pixels. `test_imq_mechanics.h` pins the
+case: one pixel raised by 1 on a 512×512 checkerboard of 0 and 4294967295, about 9e-13 of the root
+mean square, keeps the slope of the lone pixel. Where CellProfiler's own transform leaves rounding on such rings it fits
+that rounding: on a 3000×2999 checkerboard, whose 3000-row axis is periodic and puts nothing on the
+fitted rings, it gives 1.465 from a float64 image and 1.436 from its float32 run, and Nyxus 0. Where
+the pattern is not periodic, as along an odd side, the rings hold real power and the two agree:
+1.0427314 on a 999×1001 checkerboard.
 
 ## `SHARPNESS` is not the reference DOM measure
 
@@ -183,7 +220,7 @@ Equality with the in-RAM path is the whole claim: it establishes no vetting of i
 
 Read off the source, not measured:
 
-- **`PowerSpectrumFeature::osized_calculate()` is empty** — `{}` at `power_spectrum.h:28`, overriding
+- **`PowerSpectrumFeature::osized_calculate()` is empty** — `{}` at `power_spectrum.h:27`, overriding
   the base's pure virtual. `FeatureMethod::osized_scan_whole_image()` (`feature_method.cpp:49`) calls
   it and then `save_value()` unconditionally, so `POWER_SPECTRUM_SLOPE` is published from `slope_`
   without anything having computed it.
@@ -202,9 +239,11 @@ Read off the source, not measured:
   lines 125-126) where the in-RAM `get_percent_max_pixels()` uses `else if` (lines 87-89), so on a
   constant ROI the two paths disagree by construction — and on that ROI the early return above means
   neither of them runs. One input, three answers.
-- **`PowerSpectrumFeature::featureset` names the wrong feature** (`power_spectrum.h:17`):
-  `{ FeatureIMQ::FOCUS_SCORE }` where the constructor provides `POWER_SPECTRUM_SLOPE`. Latent today —
-  nothing reads it, and `required()` tests the enum directly — but `SaturationFeature::required()` is
+- **`PowerSpectrumFeature::featureset` names the wrong feature** (`power_spectrum.h:16`):
+  `{ FeatureIMQ::FOCUS_SCORE }` where the constructor provides `POWER_SPECTRUM_SLOPE`. `required()`
+  tests the enum directly, but `split_2d_selection()` (`phase2_2d.cpp`) reads the featuresets to
+  keep the image-quality features off the resampled pass, so under anisotropy
+  `POWER_SPECTRUM_SLOPE` stays on it: the known defect #519. And `SaturationFeature::required()` is
   written as `anyEnabled(featureset)`, so aligning this class with that pattern would gate
   `POWER_SPECTRUM_SLOPE` on whether `FOCUS_SCORE` was requested.
 
@@ -221,12 +260,10 @@ One PR for the three features above:
 It changes what these features publish on the out-of-core path, so it is a source change and lands
 on its own branch under the standing rule.
 
-Not in it: the `POWER_SPECTRUM_SLOPE` radial-binning defect described earlier. That one is an
-**in-RAM** defect the out-of-core path merely inherits, it is already pinned by
-`test_imq_power_spectrum_slope_large_roi_regression`, and closing it needs an oracle
-(`centrosome.radial_power_spectrum.rps`) rather than a harness — so the two stay separable.
+The in-RAM `POWER_SPECTRUM_SLOPE` the out-of-core path is to match is vetted against CellProfiler
+in `test_imq_cellprofiler.h`, so the follow-up needs a harness, not an oracle.
 
-## Measured agreement at the two VALID points
+## Measured agreement at the VALID points
 
 | feature | oracle | oracle value | Nyxus | abs | rel |
 |---|---|---|---:|---:|---:|
@@ -234,12 +271,21 @@ Not in it: the `POWER_SPECTRUM_SLOPE` radial-binning defect described earlier. T
 | `LOCAL_FOCUS_SCORE` | opencv 4.13.0 | 28.341145833333336 | 28.341145833333343 | 7.1e-15 | 2.5e-16 |
 | `MIN_SATURATION` | cellprofiler 4.2.8 | 0.1875 | 0.1875 | 0 | 0 |
 | `MAX_SATURATION` | cellprofiler 4.2.8 | 0.16666666666666669 | 0.16666666666666666 | 2.8e-17 | 1.7e-16 |
+| `POWER_SPECTRUM_SLOPE`, 70×45 random | cellprofiler 4.2.8 | 1.0866060272907354 | 1.0866058307091377 | 2.0e-7 | 1.8e-7 |
+| `POWER_SPECTRUM_SLOPE`, 64×45 random | cellprofiler 4.2.8 | 1.3103907800297123 | 1.3103908582730144 | 7.8e-8 | 6.0e-8 |
+| `POWER_SPECTRUM_SLOPE`, 48×40 ellipse mask | cellprofiler 4.2.8 | 1.1635716864254535 | 1.163571365025466 | 3.2e-7 | 2.8e-7 |
+| `POWER_SPECTRUM_SLOPE`, 64×64 band mask | cellprofiler 4.2.8 | 1.5155943401938861 | 1.5155944151253604 | 7.5e-8 | 4.9e-8 |
+| `POWER_SPECTRUM_SLOPE`, 64×64 band, exact mean | cellprofiler 4.2.8 | −2.6131108346477512 | −2.6131107852284696 | 4.9e-8 | 1.9e-8 |
+| `POWER_SPECTRUM_SLOPE`, 40×40 median deviation 0 | cellprofiler 4.2.8 | 2.4450146894826243 | 2.445014809924591 | 1.2e-7 | 4.9e-8 |
+| `POWER_SPECTRUM_SLOPE`, 96×80 disk | cellprofiler 4.2.8 | −2.6419873400551723 | −2.6419872664827722 | 7.4e-8 | 2.8e-8 |
 
 Both files assert at SPEC §7's exact tier, an **absolute** 1e-9 band. On the focus scores the tier
 applies because the two sides filter the image identically — `gen_imq_opencv.py` asserts the
 filtered images are equal cell for cell — and differ only in the order the variance is summed. On the
 saturations both tools count the same 18 and 16 of 96 pixels; the one-ulp gap on `MAX_SATURATION` is
-CellProfiler reporting a percentage that the generator divides by 100.
+CellProfiler reporting a percentage that the generator divides by 100. The power-spectrum slopes are
+asserted at an absolute 1e-6 instead, because CellProfiler computes them from a float32 image (see
+above); the four cells where both tools give 0 are asserted at the exact tier.
 
 Before this pass all four asserted at `rel=1e-3`, which was not a measurement: no call site passed a
 tolerance and `assert_feature`'s signature ends `double frac_tolerance = 1000`. The registry read

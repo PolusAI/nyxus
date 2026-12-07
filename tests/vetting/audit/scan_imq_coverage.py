@@ -73,10 +73,11 @@ NOTE = {
     "LOCAL_FOCUS_SCORE": "opencv covers each tile's Laplacian variance and their mean; the tile "
                          "grid is Nyxus' own definition, reproduced in the generator and pinned "
                          "tile by tile by the analytic row. See not_covered.md section E",
-    "POWER_SPECTRUM_SLOPE": "two cells, both regression: the 8 px fixture pins the GUARD's return "
-                            "value (rps() returns early below a 24 px short side, so the 0 is the "
-                            "early return), and a 24x24 ROI pins the algorithm past it at "
-                            "1.7837481542489078. Neither is vetted. See matrix/imq.md",
+    "POWER_SPECTRUM_SLOPE": "cellprofiler covers eleven cells: 0 below a 32 px short side, on a "
+                            "constant ROI and on a checkerboard, and the fit on "
+                            "a 70x45, a 64x45, a 96x80 and a zero-median-deviation ROI at abs 1e-6 (CellProfiler stores images as "
+                            "float32), and on an ellipse and two band masks both tools fill with the mean inside. "
+                            "See matrix/imq.md",
     "SHARPNESS": "candidate oracle measured and refuted: the reference DOM implementation returns "
                  "0.5459 against Nyxus' 2.1905 on this fixture. See "
                  "audit/imq_pydom_sharpness_vetting_report.md",

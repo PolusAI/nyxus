@@ -5100,9 +5100,64 @@ TEST(TEST_NYXUS, TEST_IMQ_LOCAL_FOCUS_SCORE_OPENCV)
 	ASSERT_NO_THROW(test_imq_local_focus_score_opencv());
 }
 
-TEST(TEST_NYXUS, TEST_IMQ_POWER_SPECTRUM_SLOPE_REGRESSION)
+TEST(TEST_NYXUS, TEST_IMQ_POWER_SPECTRUM_SLOPE_FAINT_RING_MECHANICS)
 {
-	ASSERT_NO_THROW(test_imq_power_spectrum_slope_regression());
+	ASSERT_NO_THROW(test_imq_power_spectrum_slope_faint_ring_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_IMQ_POWER_SPECTRUM_SLOPE_CELLPROFILER)
+{
+	ASSERT_NO_THROW(test_imq_power_spectrum_slope_cellprofiler());
+}
+
+TEST(TEST_NYXUS, TEST_IMQ_POWER_SPECTRUM_SLOPE_ONE_RADIUS_CELLPROFILER)
+{
+	ASSERT_NO_THROW(test_imq_power_spectrum_slope_one_radius_cellprofiler());
+}
+
+TEST(TEST_NYXUS, TEST_IMQ_POWER_SPECTRUM_SLOPE_RANDOM_CELLPROFILER)
+{
+	ASSERT_NO_THROW(test_imq_power_spectrum_slope_random_cellprofiler());
+}
+
+TEST(TEST_NYXUS, TEST_IMQ_POWER_SPECTRUM_SLOPE_POW2_SIDE_CELLPROFILER)
+{
+	ASSERT_NO_THROW(test_imq_power_spectrum_slope_pow2_side_cellprofiler());
+}
+
+TEST(TEST_NYXUS, TEST_IMQ_POWER_SPECTRUM_SLOPE_DISK_CELLPROFILER)
+{
+	ASSERT_NO_THROW(test_imq_power_spectrum_slope_disk_cellprofiler());
+}
+
+TEST(TEST_NYXUS, TEST_IMQ_POWER_SPECTRUM_SLOPE_ELLIPSE_MASK_CELLPROFILER)
+{
+	ASSERT_NO_THROW(test_imq_power_spectrum_slope_ellipse_mask_cellprofiler());
+}
+
+TEST(TEST_NYXUS, TEST_IMQ_POWER_SPECTRUM_SLOPE_BAND_MASK_CELLPROFILER)
+{
+	ASSERT_NO_THROW(test_imq_power_spectrum_slope_band_mask_cellprofiler());
+}
+
+TEST(TEST_NYXUS, TEST_IMQ_POWER_SPECTRUM_SLOPE_EXACT_MEAN_MASK_CELLPROFILER)
+{
+	ASSERT_NO_THROW(test_imq_power_spectrum_slope_exact_mean_mask_cellprofiler());
+}
+
+TEST(TEST_NYXUS, TEST_IMQ_POWER_SPECTRUM_SLOPE_CHECKERBOARD_CELLPROFILER)
+{
+	ASSERT_NO_THROW(test_imq_power_spectrum_slope_checkerboard_cellprofiler());
+}
+
+TEST(TEST_NYXUS, TEST_IMQ_POWER_SPECTRUM_SLOPE_CONSTANT_CELLPROFILER)
+{
+	ASSERT_NO_THROW(test_imq_power_spectrum_slope_constant_cellprofiler());
+}
+
+TEST(TEST_NYXUS, TEST_IMQ_POWER_SPECTRUM_SLOPE_ZERO_MAD_CELLPROFILER)
+{
+	ASSERT_NO_THROW(test_imq_power_spectrum_slope_zero_mad_cellprofiler());
 }
 
 TEST(TEST_NYXUS, TEST_IMQ_MIN_SATURATION_CELLPROFILER)
@@ -5138,11 +5193,6 @@ TEST(TEST_NYXUS, TEST_IMQ_MIN_SATURATION_NARROW_MASK_REGRESSION)
 TEST(TEST_NYXUS, TEST_IMQ_MAX_SATURATION_NARROW_MASK_REGRESSION)
 {
 	ASSERT_NO_THROW(test_imq_max_saturation_narrow_mask_regression());
-}
-
-TEST(TEST_NYXUS, TEST_IMQ_POWER_SPECTRUM_SLOPE_LARGE_ROI_REGRESSION)
-{
-	ASSERT_NO_THROW(test_imq_power_spectrum_slope_large_roi_regression());
 }
 
 TEST(TEST_NYXUS, TEST_IMQ_LOCAL_FOCUS_SCORE_EACH_TILE_ANALYTIC)

@@ -2938,8 +2938,8 @@ Definitions, formulas and settings: :doc:`/Math/f_image_quality`.
      - Mean of FOCUS_SCORE over a 2x2 grid of equal, non-overlapping tiles of the bounding box.
      - vetted: analytic, OpenCV
    * - ``POWER_SPECTRUM_SLOPE``
-     - Slope of a straight-line fit of log power against log bin index, computed from the image's Fourier transform with each coefficient binned by its own magnitude rather than by its frequency; 0 when the bounding box's shorter side is under 24 pixels.
-     - regression
+     - Slope of a straight-line fit of log power against log frequency radius, computed from the image's Fourier transform as CellProfiler's PowerLogLogSlope; falls with blur; 0 when the bounding box's shorter side is under 32 pixels.
+     - vetted: CellProfiler
    * - ``MAX_SATURATION``
      - Fraction of bounding-box pixels at the maximum grey level, from 0 to 1.
      - vetted: CellProfiler

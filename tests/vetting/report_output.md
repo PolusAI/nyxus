@@ -8,8 +8,8 @@ what [`oracle_coverage.csv`](oracle_coverage.csv) CLAIMS to what the test tree A
 
 ## Coverage
 
-Features vetted by >=1 oracle: 655/760 (86%)
-regression: 105  invariant: 0  untested: 0
+Features vetted by >=1 oracle: 656/760 (86%)
+regression: 104  invariant: 0  untested: 0
 
 | family | total | vetted | regression | invariant | untested |
 |---|---|---|---|---|---|
@@ -20,7 +20,7 @@ regression: 105  invariant: 0  untested: 0
 | gldzm | 36 | 32 | 4 | 0 | 0 |
 | glrlm | 64 | 64 | 0 | 0 | 0 |
 | glszm | 32 | 32 | 0 | 0 | 0 |
-| imq | 6 | 4 | 2 | 0 | 0 |
+| imq | 6 | 5 | 1 | 0 | 0 |
 | intensity_histogram | 47 | 43 | 4 | 0 | 0 |
 | moments | 180 | 118 | 62 | 0 | 0 |
 | morphology | 113 | 92 | 21 | 0 | 0 |
@@ -32,11 +32,11 @@ regression: 105  invariant: 0  untested: 0
 
 ## Verdicts
 
-1602 of 1602 assertion rows agree with the tree.
+1601 of 1601 assertion rows agree with the tree.
 
 | verdict | rows | meaning |
 |---|---:|---|
-| `agree` | 1602 | the claim and the tree say the same thing |
+| `agree` | 1601 | the claim and the tree say the same thing |
 
 ### How far each verdict reaches
 
@@ -46,7 +46,7 @@ regression: 105  invariant: 0  untested: 0
 | scope | rows | what was compared |
 |---|---:|---|
 | `feature` | 784 | `test_name` is empty, so the tree was read for the feature and not for this row's own assertion |
-| `row` | 573 | the case named in `test_name` asserts this feature, at this row's kind; its configuration is unchecked, the family declaring no recipe reader |
+| `row` | 572 | the case named in `test_name` asserts this feature, at this row's kind; its configuration is unchecked, the family declaring no recipe reader |
 | `row+config` | 245 | the case named in `test_name` asserts this feature at this `config_recipe` |
 
 ## Every oracle a feature was matched against
@@ -81,8 +81,8 @@ that alone understates every family that corroborates.
 | 3D | morphology | 14 | . | . | . | . | 2 | 14 | . | 9 | . | . |
 | 3D | ngldm | . | . | . | . | . | . | 16 | . | . | . | 3 |
 | 3D | ngtdm | . | . | . | . | . | . | 5 | . | 5 | . | . |
-| IMQ | imq | 1 | 2 | . | . | . | . | . | 2 | . | . | 2 |
-| | **all** | **152** | **10** | **2** | **183** | **20** | **95** | **250** | **3** | **282** | **129** | **105** |
+| IMQ | imq | 1 | 3 | . | . | . | . | . | 2 | . | . | 1 |
+| | **all** | **152** | **11** | **2** | **183** | **20** | **95** | **250** | **3** | **282** | **129** | **104** |
 
 ## By dimensionality
 
@@ -90,7 +90,7 @@ that alone understates every family that corroborates.
 |---|---:|---:|---:|---:|---:|
 | 2D | 540 | 444 | 540 | 96 | 0 |
 | 3D | 214 | 207 | 214 | 7 | 0 |
-| IMQ | 6 | 4 | 6 | 2 | 0 |
+| IMQ | 6 | 5 | 6 | 1 | 0 |
 
 ## Reading a row
 

@@ -1,7 +1,9 @@
-# Audit: IMQ saturation vs a fresh CellProfiler run
+# Audit: IMQ saturation and power spectrum slope vs a fresh CellProfiler run
 
-**Verdict: both quantities reproduce.** `MIN_SATURATION` bit for bit; `MAX_SATURATION` to one ulp,
-and the ulp is a unit conversion rather than a disagreement about the statistic.
+**Verdict: all three features reproduce.** `MIN_SATURATION` bit for bit; `MAX_SATURATION` to one
+ulp, and the ulp is a unit conversion rather than a disagreement about the statistic;
+`POWER_SPECTRUM_SLOPE` exactly where both tools give 0 and to 3.2e-7 or better where they fit, the
+gap being CellProfiler's single-precision image.
 
 Covers `tests/test_imq_cellprofiler.h` (goldens + assertions), `tests/test_imq_common.h` (fixture)
 and `tests/vetting/oracles/gen_imq_cellprofiler.py` (generator).
@@ -10,9 +12,11 @@ and `tests/vetting/oracles/gen_imq_cellprofiler.py` (generator).
 
 - **Tool**: CellProfiler **4.2.8** (module package) on cellprofiler-core 4.2.8.1, centrosome 1.2.3,
   numpy 1.26.4, Python 3.9, in the `nyxus_cellprofiler` conda env (`TOOLS.md`).
-  `cellprofiler.modules.measureimagequality.MeasureImageQuality.calculate_saturation()`, run
-  in-process and headless on a single grayscale image with no mask.
-- **Config**: recipe `imq.saturation_observed_extremum`. Neither side has a setting to match —
+  `cellprofiler.modules.measureimagequality.MeasureImageQuality.calculate_saturation()` and
+  `calculate_power_spectrum()`, run in-process and headless on a single grayscale image: with no
+  mask for the saturations and for most slope cells, with CellProfiler's own mask on the ellipse
+  and the two band cells.
+- **Config**: recipes `imq.saturation_observed_extremum` and `imq.power_spectrum_cellprofiler`. Neither side has a setting to match —
   `SaturationFeature` reads no `NyxSetting`, and the CP module's only relevant switch is
   `check_saturation`.
 - **Fixture**: `im_quality_intensity` / `im_quality_mask` exactly as `tests/test_data.h` stores
@@ -105,6 +109,43 @@ implements the Pech-Pacheco variance-of-*Laplacian* instead, vetted against Open
 `imq_opencv_vetting_report.md`. The generator fails if either name appears in the CellProfiler
 table, so the two cannot be wired up by a later edit.
 
+## `POWER_SPECTRUM_SLOPE`
+
+Eleven cells, all in `test_imq_cellprofiler.h`, run through `calculate_power_spectrum()`, which
+calls centrosome's `radial_power_spectrum.rps`:
+
+| cell | ROI | pinned (CellProfiler) | Nyxus | abs |
+|---|---|---|---|---:|
+| guard | the 8×12 fixture, no radius to fit | 0 | 0 | 0 |
+| one radius | 24×24 ramp | 0 | 0 | 0 |
+| constant | 40×40 | 0 | 0 | 0 |
+| checkerboard | 40×40, no power on the fitted rings | 0 | 0 | 0 |
+| random | 70×45 LCG | 1.0866060272907354 | 1.0866058307091377 | 2.0e-7 |
+| pow2 side | 64×45 LCG | 1.3103907800297123 | 1.3103908582730144 | 7.8e-8 |
+| disk | 96×80 | −2.6419873400551723 | −2.6419872664827722 | 7.4e-8 |
+| zero median deviation | 40×40, read as 16-bit | 2.4450146894826243 | 2.445014809924591 | 1.2e-7 |
+| ellipse mask | 48×40 LCG, CP's mask | 1.1635716864254535 | 1.163571365025466 | 3.2e-7 |
+| band mask | 64×64 LCG, 28% covered, CP's mask | 1.5155943401938861 | 1.5155944151253604 | 7.5e-8 |
+| exact-mean band | 64×64, read as 16-bit, CP's mask | −2.6131108346477512 | −2.6131107852284696 | 4.9e-8 |
+
+**The band is absolute 1e-6 for a fitted slope, and the exact tier for the 0 cells.**
+`cellprofiler_core.image.Image.set_image` casts every image to float32, so CellProfiler transforms a
+single-precision image with FFTPACK in single precision, while Nyxus works in double. The generator
+also runs centrosome's `rps` and CellProfiler's fit on the float64 arrays, with the two rules Nyxus
+adds (below), and requires that value within 1e-6 of CellProfiler's; Nyxus reproduces it to 4e-14.
+
+**Where the two can differ, by design.** A median absolute deviation of 0 is a scale of 0;
+CellProfiler divides by it, and gets a fitted slope where float32 leaves a residue and 0 where it
+does not. Nyxus skips the division and fits, which is CellProfiler's 16-bit result in every case
+measured except where its residue is 0 by chance. A ring whose coefficients average at most 1e-14
+of the root mean square coefficient holds only rounding, and Nyxus treats it as empty; CellProfiler
+fits its own rounding there on large periodic patterns (1.436 on a 3000×2999 checkerboard against
+Nyxus' 0). Details, with the measurements, in `matrix/imq.md`.
+
+**Not covered:** whole-image mode, whose image matrix carries a row and a column past the image
+(#493). Nyxus gives them the image's mean, as pixels outside the ROI; CellProfiler, scoring the
+image itself, never sees them.
+
 ## Reproduction
 
 ```
@@ -115,5 +156,6 @@ python <repo>/tests/vetting/oracles/gen_imq_cellprofiler.py
 ```
 
 The generator parses the fixture out of `test_data.h` and the pins out of
-`test_imq_cellprofiler.h`, re-verifies every pin against the fresh CP run, and exits non-zero on a
+`test_imq_cellprofiler.h`, rebuilds the power-spectrum ROIs from their integer formulas,
+re-verifies every pin against the fresh CP run, and exits non-zero on a
 mismatch, on a pin it cannot produce, or on a value it produces that the header pins nothing for.
