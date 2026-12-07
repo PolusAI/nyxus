@@ -261,12 +261,11 @@ namespace Nyxus
 	bool scan_slide_props (SlideProps & p, int dim, const AnisotropyOptions & aniso, bool use_physical_spacing, const FpImageOptions & fpo, bool need_annotations);
 
 	// Writes the intensity ranges a scan measured onto 'p': the masked pixels' (slide_I_*) and every
-	// pixel's (allpix_I_*). A scan that met no finite sample -- an all-NaN real-valued slide, or the
-	// montage prescan, which reads no pixels (processMontage measures each array's range itself
-	// and records it through here) -- leaves its extrema at the sentinels it started from, which is
-	// the one way max can end up below min. Such a slide holds no intensity to describe, so a flat
-	// zero range is recorded rather than the sentinels: they would otherwise reach the recorded
-	// map (whose offset the intensity families add back, reporting DBL_MAX as MIN, MAX and MEAN --
+	// pixel's (allpix_I_*). A scan that met no finite sample -- an all-NaN real-valued slide --
+	// leaves its extrema at the sentinels it started from, which is the one way max can end up
+	// below min. Such a slide holds no intensity to describe, so a flat zero range is recorded
+	// rather than the sentinels: they would otherwise reach the recorded map (whose offset the
+	// intensity families add back, reporting DBL_MAX as MIN, MAX and MEAN --
 	// finite, so the output sanitizer passes it through), the whole-slide vROI's grey-level range
 	// via to_grey_level(), and COVERED_IMAGE_INTENSITY_RANGE's divisor.
 	void record_scanned_intensity_range (SlideProps & p, double slide_I_min, double slide_I_max, double allpix_I_min, double allpix_I_max);

@@ -53,11 +53,6 @@ namespace Nyxus
 
 		bool wholeslide = false;
 
-		double slide_I_max = (std::numeric_limits<double>::lowest)(),
-			slide_I_min = (std::numeric_limits<double>::max)(),
-			allpix_I_min = (std::numeric_limits<double>::max)(),
-			allpix_I_max = (std::numeric_limits<double>::lowest)();
-
 		std::unordered_set<int> U;	// unique ROI mask labels
 		std::unordered_map <int, LR> R;	// ROI data
 
@@ -98,10 +93,6 @@ namespace Nyxus
 
 		p.slide_w = 2;
 		p.slide_h = 2;
-
-		// a montage never went through a tile loader, so this scan measured no sample; processMontage
-		// measures each array and records its masked and all-pixel ranges over these sentinels
-		record_scanned_intensity_range (p, slide_I_min, slide_I_max, allpix_I_min, allpix_I_max);
 
 		p.max_roi_area = maxArea;
 		p.n_rois = R.size();
