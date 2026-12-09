@@ -27,7 +27,6 @@ public:
 		W(_w), H(_h), D(_d)
 	{
 		this->resize (cube_cells(W, H, D));
-		std::fill (this->begin(), this->end(), 0);
 	}
 
 	SimpleCube (const std::vector<T> & volume_data, int _w, int _h, int _d) : 
