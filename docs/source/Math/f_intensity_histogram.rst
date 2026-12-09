@@ -211,7 +211,7 @@ There are no per-bin columns and no ``_AVE`` columns. The bin counts themselves 
 ``HISTOGRAM``, on the :doc:`pixel intensity page <f_pixel_intensity>`, writes the counts of a
 histogram with the same bins. It computes a value's bin as :math:`(x - X_{\min}) / (X_{\max} -
 X_{\min})` times :math:`N`, so a value on an inner bin edge can fall one bin lower there than in the
-``IH_*`` features. A fix is coming.
+``IH_*`` features.
 
 
 .. _intensity-histogram-index:
