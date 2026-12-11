@@ -1,5 +1,83 @@
 # Changelog
 
+## [0.13.0](https://github.com/PolusAI/nyxus/compare/v0.12.1...v0.13.0) (2026-12-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* **image quality:** compute POWER_SPECTRUM_SLOPE as CellProfiler's power log-log slope
+* **nested:** Nested.find_relations returns Image, Child_Image, Parent_Label, Child_Label and Child_Pixels. Nested.featurize takes the featurize_directory/featurize_files table unmodified (do not rename ROI_label to label), requires the relations' Child_Image and Child_Pixels columns, and returns one row per parent indexed by (Image, Parent_Label) instead of one per child label.
+* **erosion:** EROSIONS_2_VANISH changes for most ROIs: a ROI that fills its bounding box no longer reports 1000, small boxes no longer report 0, a ROI of a single intensity no longer reports 0, and the value no longer depends on the ROI's orientation. EROSIONS_2_VANISH_COMPLEMENT is no longer always 0.
+* **morphology:** exact enclosing circle and calipers, Feret over 0-170 degrees, hole-free chords
+* **3d-shape:** 3VOXEL_VOLUME of a segmented ROI is the exact voxel count times the voxel volume, 2.34e-6 relative above the previous value. In whole-volume mode, and with single_roi=True, the three axis lengths, 3ELONGATION and 3FLATNESS report the box's values instead of 0.
+* **ngtdm:** NGTDM_* and 3NGTDM_* values change for ROIs that reach these edges. With default settings only NGTDM_COARSENESS of a ROI whose neighbourhood differences are all 0 changes (from the --noval substitute to 10^6). With no binning: NGTDM_BUSYNESS for a ROI whose lowest non-zero intensity is above 1, 3NGTDM_BUSYNESS for one whose lowest intensity is above 1, or in IBSI mode is not 0; NGTDM_CONTRAST for a ROI holding a level whose pixels have no neighbour. In every mode, every NGTDM_* and 3NGTDM_* feature of a ROI of one grey level or with no grey-tone difference, and NGTDM_BUSYNESS / 3NGTDM_BUSYNESS of a ROI whose i p_i are equal but round apart in double (from about 10^16 to 0).
+* **intensity:** divide the covered range by the whole image and sum squares in double
+* **glcm:** average the _AVE codes over the directions that have pairs
+* **glcm:** with the default binning GLCM_CLUPROM, GLCM_CLUSHADE, GLCM_CLUTEND, GLCM_SUMVARIANCE, GLCM_JVAR and GLCM_INFOMEAS1, their _AVE columns and their 3GLCM_ twins take new values; a constant 2D ROI reports --noval in its GLCM columns; and the output gains GLCM_HOM2_AVE and 3GLCM_HOM2_AVE.
+* **contour:** every contour-based feature, in RAM and out of core, changes value on ROIs with holes, several fragments or one-pixel-wide parts, and the following change on every ROI: ROI_RADIUS_*, the inscribing and circumscribing circle diameters, the radial distribution (FRAC_AT_D, MEAN_FRAC, RADIAL_CV, whole-slide mode included), and all 62 weighted moments. With the contour on the ROI's edge pixels the weighted mass of a disk is negative up to a radius of about 11, so for such ROIs the odd-order weighted normalized central moments and weighted Hu invariants 3 to 7, shape and intensity, return 0, and near the sign change they are very large (on a disk of radius 12 WT_NORM_CTR_MOM_30 is -33355).
+
+### Bug Fixes
+
+* **2d features:** keep one-pixel and long thin ROIs from crashing or reading stale values ([2411943](https://github.com/PolusAI/nyxus/commit/24119436bf572b416bbbc1c1c3101c2410eeca0c))
+* **3d-shape:** count voxels for 3VOXEL_VOLUME and give a whole-volume box its principal axes ([d55899c](https://github.com/PolusAI/nyxus/commit/d55899c5f4fdf99eee6b0a93894b14f7b9169ca5))
+* **arrow:** raise when the Arrow or Parquet output file cannot be opened ([4221b80](https://github.com/PolusAI/nyxus/commit/4221b80bec4a831e0d826f627f66229e7289c085))
+* **build:** default MSVC Ninja builds to Release and publish an sdist ([c041284](https://github.com/PolusAI/nyxus/commit/c04128464db8b9813d313c8c83211d0e01cc546d))
+* **ci:** leave the build type as on main and drop the CI-code tests ([8560243](https://github.com/PolusAI/nyxus/commit/85602436bd142943e5dc2e4689833bb3feb9f44a))
+* **ci:** publish the sdist only beside a full wheel grid ([e578bc4](https://github.com/PolusAI/nyxus/commit/e578bc48a7076525d7c95e74413d831ca4e6c507))
+* **ci:** report missing release wheels instead of publishing an sdist ([28a113c](https://github.com/PolusAI/nyxus/commit/28a113c5e975901709515deb7f6e45ef52fe8fb3))
+* **contour:** trace every ROI border in order, in absolute coordinates ([6552ee5](https://github.com/PolusAI/nyxus/commit/6552ee551c2c8715d172d232ae2b21a23ce7a8cc))
+* **erosion:** count erosions of the whole mask and compute the complement ([6507b40](https://github.com/PolusAI/nyxus/commit/6507b404cacf294ab31d6074dbae60c257f06170))
+* **features:** size and address matrix and cube buffers in size_t ([068e2df](https://github.com/PolusAI/nyxus/commit/068e2df0e79a2f602896a279b59f2b9688d1afdd))
+* **fractal:** walk each border separately for FRACT_DIM_PERIMETER ([bdb006b](https://github.com/PolusAI/nyxus/commit/bdb006b4dde32d4abbb6d3a45e0640d71e1cf2a3))
+* **glcm:** average the _AVE codes over the directions that have pairs ([8b84384](https://github.com/PolusAI/nyxus/commit/8b843842cb03fa5e55cbbf50c1877cf3f28fc31e))
+* **glcm:** follow the IBSI definitions on the default one-order matrix ([310417c](https://github.com/PolusAI/nyxus/commit/310417c0bec98aa864a151d575a70bd76461af99))
+* **glcm:** keep computing a 3D ROI of one grey level ([6f2e336](https://github.com/PolusAI/nyxus/commit/6f2e33645e8efee95e5920754013244dc65b23bf))
+* **glcm:** refuse a ROI whose 2D co-occurrence matrix cannot be held on its own ([fe93a90](https://github.com/PolusAI/nyxus/commit/fe93a90530e3c1ddb0b52739ec98bd17dc4e1105))
+* **glcm:** use grey levels, not matrix rows, when PyRadiomics binning leaves bins empty ([405982c](https://github.com/PolusAI/nyxus/commit/405982c41a0e8ba66102be9972241dfb28b9722a)), closes [#510](https://github.com/PolusAI/nyxus/issues/510)
+* **glszm:** grow 2D zones through all eight neighbours ([777760c](https://github.com/PolusAI/nyxus/commit/777760cbc7a2486d0e3a7bcfa4c277e7ba7b0645))
+* **image quality:** compute POWER_SPECTRUM_SLOPE as CellProfiler's power log-log slope ([1463d02](https://github.com/PolusAI/nyxus/commit/1463d02fb0fedc131ece3d42c49df4211e1191e1)), closes [#514](https://github.com/PolusAI/nyxus/issues/514)
+* **intensity:** divide the covered range by the whole image and sum squares in double ([9e639aa](https://github.com/PolusAI/nyxus/commit/9e639aa21b09e1bb3bddef8d500e6c1223529fd0))
+* **io:** detect whole-slide mode by comparing the directories, not their spellings ([61318a5](https://github.com/PolusAI/nyxus/commit/61318a5e0d02b15047c30ae24c903d001135d9ea))
+* **io:** read a real-valued label sample without an undefined conversion ([dfc062c](https://github.com/PolusAI/nyxus/commit/dfc062c5a3b268574d06e861e20f8a7dd6afbb0b))
+* **morphology:** exact enclosing circle and calipers, Feret over 0-170 degrees, hole-free chords ([9e57529](https://github.com/PolusAI/nyxus/commit/9e57529f054bfe1102c55b2ac01198c80b795d45))
+* **nested:** relate each child to its own parent, weight WMA by pixel count, aggregate per parent ([38b8b3d](https://github.com/PolusAI/nyxus/commit/38b8b3ddb6807292e360aaf8a0a058f3615dc200))
+* **ngtdm:** follow the IBSI definitions at the NGTDM edges, number levels from 1 ([49198f0](https://github.com/PolusAI/nyxus/commit/49198f0c6b16b9773cc0eb05ccd9232d14643251))
+* **nifti:** quantize float NIfTI volumes with fractional values instead of truncating them ([da58722](https://github.com/PolusAI/nyxus/commit/da58722cbfeb05989dbfd2a4d8809f4f87670dee))
+* **omezarr:** place each sample by the declared order of Z, Y and X ([7d40a32](https://github.com/PolusAI/nyxus/commit/7d40a3283e69ea59d79fc43bf7aa0891308f9fd2)), closes [#522](https://github.com/PolusAI/nyxus/issues/522)
+* **omezarr:** zero the tile past a partial chunk ([509acfa](https://github.com/PolusAI/nyxus/commit/509acfa484fa6d155c71ba86ee9003d58ee76f57))
+* **ooc:** make every contour-based feature out of core equal its in-memory value ([e3474e5](https://github.com/PolusAI/nyxus/commit/e3474e5bb719b5d10d0e59f77869f0887a21740d))
+* **ooc:** skip the part of a partial edge tile past the image in the 2D out-of-core scan ([a8bd953](https://github.com/PolusAI/nyxus/commit/a8bd9537648cfa90e8b67b0dbcb3de995ee24268))
+* **python:** leave the caller's array unchanged in featurize and raise the Arrow error text ([a0d1bce](https://github.com/PolusAI/nyxus/commit/a0d1bceb77a2352571d4647a2db877d535d12d8b))
+* **tiff:** zero-fill partial strip tiles and walk only a tile's in-image pixels ([a2be144](https://github.com/PolusAI/nyxus/commit/a2be14466bd95f5367e290d32c486bd62f80a684))
+
+
+### Performance Improvements
+
+* **features:** zero a new SimpleCube once ([3f90da6](https://github.com/PolusAI/nyxus/commit/3f90da68b6ef1e16c50133f32d1abbb02d4bf5c2))
+
+
+### Documentation
+
+* **formats:** state the floating-point label rule without a forecast ([d26691e](https://github.com/PolusAI/nyxus/commit/d26691e4a625e00afb824fbbd82f3d2ea0e96374))
+* **glcm:** regenerate the feature reference for the PyRadiomics GLCM tests ([5925fb0](https://github.com/PolusAI/nyxus/commit/5925fb0ed01b8da927cf004f2c36b446b2be2b04))
+* **glrlm:** describe directions that cross a thin ROI in the _AVE columns ([05f1883](https://github.com/PolusAI/nyxus/commit/05f188377a62b5a7372ad1bd588250fd029dbe42))
+* **installation:** reduce the installation page to plain install instructions ([1c850f8](https://github.com/PolusAI/nyxus/commit/1c850f870e982942254d269be8dabb6d03648f3a))
+* **intensity histogram:** state HISTOGRAM's bin-edge difference without a forecast ([c86d741](https://github.com/PolusAI/nyxus/commit/c86d741d6770232b325c52458bfc74d2d6c5941f))
+* name 0.12.1 among the Debug-built conda-forge Windows packages ([17bf68f](https://github.com/PolusAI/nyxus/commit/17bf68f184e191506767d9628664b8cb17644d49))
+* say which releases carry an sdist and which wheels require all extras ([7a173a1](https://github.com/PolusAI/nyxus/commit/7a173a1a40e31b64470b1e4cb7dd40f0f5013d31))
+* state on the index page which Nyxus version the pages describe ([7d0d7ba](https://github.com/PolusAI/nyxus/commit/7d0d7ba9345a7d8803ed297afdb31b8d8517d95e))
+* state the Windows package facts of 0.12.0 and 0.12.1 ([e85a0ff](https://github.com/PolusAI/nyxus/commit/e85a0ffb163b952572d35ef6d065af80be9a3d38))
+* **vetting:** count the Arrow open-failure tests in not_covered.md ([d679b7f](https://github.com/PolusAI/nyxus/commit/d679b7f6fe0a543d53b8b85a6c96cd553ced437f))
+
+
+### Code Refactoring
+
+* **glcm:** drop the identity k-value vectors and record the gap-levels recipe ([fc296fc](https://github.com/PolusAI/nyxus/commit/fc296fca7ad246644012b73b3754fc45f41bc332))
+* **helpers:** remove fft.h, which nothing includes ([781e664](https://github.com/PolusAI/nyxus/commit/781e664116f70fa9df0b77ec95cb12e4ee805704))
+* **intensity:** record a montage's intensity range once ([9dbc5e5](https://github.com/PolusAI/nyxus/commit/9dbc5e55e83d5a5ae2fdb4bf67f26dc233da4a9b))
+* **morphology:** remove the rotations no feature calls ([73e6443](https://github.com/PolusAI/nyxus/commit/73e644345a86c53f99a9a9c6b3193f01d04a0e1d))
+* **nested:** remove the module's unreachable CSV output ([2ef0943](https://github.com/PolusAI/nyxus/commit/2ef0943d2928a27257229cd3ac0c3459d36b7e21))
+
 ## [0.12.1](https://github.com/PolusAI/nyxus/compare/v0.12.0...v0.12.1) (2026-11-10)
 
 
