@@ -22,7 +22,6 @@
 
 class FeatureMethod;	// forward decl for is_3d_ooc_supported()
 #include "arrow_output_stream.h"
-#include "nested_feature_aggregation.h" // Nested ROI
 #include "cli_nested_roi_options.h"
 
 #ifdef WITH_PYTHON_H
