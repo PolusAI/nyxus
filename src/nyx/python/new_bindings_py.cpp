@@ -11,7 +11,6 @@
 #include "../environment.h"
 #include "../feature_mgr.h"
 #include "../globals.h"
-#include "../nested_feature_aggregation.h"
 #include "../features/gabor.h"
 #include "../output_writers.h" 
 #include "../arrow_output_stream.h"
@@ -52,12 +51,9 @@ using ParameterTypes = std::variant<int, float, double, unsigned int, std::vecto
 // Defined in nested.cpp
 bool mine_segment_relations (
     ResultsCache & res_cache,
-	bool output2python, 
 	const std::string& label_dir,
 	const std::string& parent_file_pattern,
 	const std::string& child_file_pattern,
-	const std::string& outdir, 
-	const ChildFeatureAggregation& aggr, 
 	int verbosity_level);
 
 template <typename Sequence>
@@ -880,8 +876,7 @@ py::tuple findrelations_imp(
     env.theResultsCache.clear();
 
     // Result -> headerBuf, stringColBuf, calcResultBuf
-    ChildFeatureAggregation aggr;
-    bool mineOK = mine_segment_relations (env.theResultsCache, true, label_dir, parent_file_pattern, child_file_pattern, ".", aggr, env.get_verbosity_level());  // the 'outdir' parameter is not used if 'output2python' is true
+    bool mineOK = mine_segment_relations (env.theResultsCache, label_dir, parent_file_pattern, child_file_pattern, env.get_verbosity_level());
 
     if (! mineOK)
         throw std::runtime_error("Error occurred during dataset processing: mine_segment_relations() returned false");

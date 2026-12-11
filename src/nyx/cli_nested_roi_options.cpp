@@ -183,12 +183,6 @@ namespace Nyxus
 		return false;
 	}
 
-	bool find_csv_record(std::string& csvLine, std::vector<std::string>& csvHeader, std::vector<std::string>& csvFields, const std::string& csvFP, int label)
-	{
-		CsvLayout layout;
-		return find_csv_record (csvLine, csvHeader, csvFields, layout, csvFP, label);
-	}
-
 	double weighted_mean (const std::vector<std::vector<double>>& rows, const std::vector<double>& weights, size_t col)
 	{
 		// a child whose value is NaN carries no weight (an undefined feature reads as NaN under

@@ -3,12 +3,6 @@
 #include "globals.h"
 #include "nested_roi.h"
 
-std::string HieLR::get_output_csv_fname()
-{
-	std::string fullPath = "_INT_" + Nyxus::getPureFname(segFname) + "_SEG_" + Nyxus::getPureFname(segFname) + ".csv";
-	return fullPath;
-}
-
 namespace Nyxus
 {
 	/// @brief Tables referring ROI labels to their cache per each parent-child image pair 
