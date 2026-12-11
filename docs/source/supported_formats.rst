@@ -56,7 +56,7 @@ per page; consecutive pages of the same size form the volume.
 * An OME-TIFF whose planes are stored in companion files (multi-file OME-TIFF) is refused. Combine
   the planes into one file first.
 * A floating-point label image is read when striped, its values narrowed as described under
-  :ref:`label-values`, and refused when tiled. A fix that makes the two layouts agree is coming.
+  :ref:`label-values`, and refused when tiled.
 
 OME-Zarr
 --------
