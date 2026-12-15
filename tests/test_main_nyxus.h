@@ -228,6 +228,31 @@ inline std::string nyxus_ut_fixture_path (const std::string& stem, const char* e
     return (fs::temp_directory_path() / ("nyxus_ut_" + stem + "_p" + std::to_string(pid) + ext)).string();
 }
 
+// Expect `attempt` to throw a std::runtime_error whose message contains `reason`. Every loader
+// refusal throws that type, so the message is what says which check refused the file. Lives here
+// rather than in a family header because the 2D tiled-TIFF tests and the loader-error tests of both
+// dimensions assert refusals (SPEC 6.3.1).
+template <typename F>
+static inline void nyxus_ut_expect_refusal (F&& attempt, const char* who, const char* reason)
+{
+    try
+    {
+        attempt();
+    }
+    catch (const std::runtime_error& e)
+    {
+        EXPECT_NE (std::string (e.what()).find (reason), std::string::npos)
+            << who << " refused the file for another reason than '" << reason << "': " << e.what();
+        return;
+    }
+    catch (...)
+    {
+        ADD_FAILURE() << who << " refused the file with something other than std::runtime_error";
+        return;
+    }
+    ADD_FAILURE() << who << " accepted the file";
+}
+
 // One tiled 16-bit plane at the given tile size, so a test can build a grid of any shape --
 // including one that is not square, which is where a row/column mix-up shows. Lives here rather
 // than in a family header because tests of both dimensions build such a plane (SPEC 6.3.1).

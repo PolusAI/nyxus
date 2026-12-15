@@ -118,6 +118,34 @@ def test_cli_exits_nonzero_on_a_failed_volume_run_mechanics(tmp_path):
     assert rows == 0, "and write no row for what it could not measure"
 
 
+@needs_cli
+def test_cli_loader_exception_is_reported_with_exit_one_mechanics(tmp_path):
+    """An exception a loader throws mid-run is printed and ends the run with exit code 1.
+
+    The pair is a tiled uint16 volume and a tiled float32 mask: the prescan reads the mask without
+    complaint, and the feature pass refuses it as a real-valued mask, a std::runtime_error from the
+    tile loader that the 3D workflow does not catch. What this discriminates: main() calling the
+    workflows with no try, which hands the exception to std::terminate -- an abort with no message
+    on Windows, SIGABRT on Linux.
+    """
+    intdir, segdir = tmp_path / "int", tmp_path / "seg"
+    intdir.mkdir()
+    segdir.mkdir()
+    Z, Y, X = 4, 32, 32
+    inten = (1 + np.arange(Z * Y * X) % 4000).astype(np.uint16).reshape(Z, Y, X)
+    mask = np.zeros((Z, Y, X), np.float32)
+    mask[:, 8:24, 8:24] = 1.0
+    tifffile.imwrite(str(intdir / "v.ome.tif"), inten, tile=(16, 16), photometric="minisblack", metadata={"axes": "ZYX"})
+    tifffile.imwrite(str(segdir / "v.ome.tif"), mask, tile=(16, 16), photometric="minisblack", metadata={"axes": "ZYX"})
+    outdir = tmp_path / "out"
+    outdir.mkdir()
+
+    r = _run(intdir, segdir, outdir)
+    assert r.returncode == 1, "exit %s, not 1:\n%s\n%s" % (r.returncode, r.stdout[-2000:], r.stderr[-2000:])
+    assert "not permitted to have TIFF sample format (3)" in r.stderr, (
+        "the loader's message must reach stderr:\n%s" % r.stderr[-2000:])
+
+
 def _slide_only(tmp_path):
     """A 2D whole-slide dataset: nyxus reads it single-ROI when the two dirs are the same."""
     d = tmp_path / "slide"

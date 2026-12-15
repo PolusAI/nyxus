@@ -86,6 +86,10 @@ DIM_AGNOSTIC = {
         "readers and accumulators shared by both dims - a TIFF sample type and a value histogram",
     "test_io_real_sample_mechanics.h":
         "real-valued samples read through the 2D TIFF loaders and the 3D NIfTI loader, side by side",
+    "test_io_loader_errors_mechanics.h":
+        "header extents and refusals of the TIFF and NIfTI loaders, which both dims read through",
+    "test_io_loader_errors_mechanics.py":
+        "the same loader errors as they reach the Python API and the CLI, on 2D and 3D runs",
     "test_wholeslide_dirs_mechanics.h":
         "whole-slide detection from the directory arguments, which 2D and 3D share",
     "test_wholeslide_dirs_mechanics.py":

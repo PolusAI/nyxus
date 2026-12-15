@@ -114,6 +114,7 @@
 #include "test_3d_layouta_mechanics.h"	// the layoutA (per-Z slice files) path
 #include "test_io_plumbing_mechanics.h"	// guards shared by both dimensions
 #include "test_io_real_sample_mechanics.h"	// real-valued samples through the TIFF and NIfTI loaders
+#include "test_io_loader_errors_mechanics.h"	// unused NIfTI extents, loader refusals and the handles they close
 #include "test_3d_ooc_guards_mechanics.h"	// guards of the 3D out-of-core paths
 #include "test_2d_wholeslide_mechanics.h"	// refusal points of the 2D whole-slide workflow
 #include "test_omezarr_mechanics.h"
@@ -6818,6 +6819,27 @@ TEST(TEST_NYXUS, TEST_IO_TIFF_IEEE8_SAMPLE_REFUSED_MECHANICS) {
 }
 TEST(TEST_NYXUS, TEST_IO_NIFTI_REAL_SAMPLE_LABEL_MECHANICS) {
 	ASSERT_NO_FATAL_FAILURE (test_io_nifti_real_sample_label_mechanics());
+}
+TEST(TEST_NYXUS, TEST_IO_NIFTI_UNUSED_DIMS_READ_AS_ONE_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE (test_io_nifti_unused_dims_read_as_one_mechanics());
+}
+TEST(TEST_NYXUS, TEST_IO_NIFTI_AXES_PAST_T_REFUSED_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE (test_io_nifti_axes_past_t_refused_mechanics());
+}
+TEST(TEST_NYXUS, TEST_IO_NIFTI_VOXEL_COUNT_NOT_EXTENTS_REFUSED_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE (test_io_nifti_voxel_count_not_extents_refused_mechanics());
+}
+TEST(TEST_NYXUS, TEST_IO_NIFTI_EXTENTS_PAST_A_64_BIT_COUNT_REFUSED_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE (test_io_nifti_extents_past_a_64_bit_count_refused_mechanics());
+}
+TEST(TEST_NYXUS, TEST_IO_NIFTI_UNREADABLE_FILE_REFUSED_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE (test_io_nifti_unreadable_file_refused_mechanics());
+}
+TEST(TEST_NYXUS, TEST_IO_TILED_FLOAT_MASK_REFUSED_AS_RUNTIME_ERROR_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE (test_io_tiled_float_mask_refused_as_runtime_error_mechanics());
+}
+TEST(TEST_NYXUS, TEST_IO_STRIP_REFUSAL_CLOSES_THE_FILE_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE (test_io_strip_refusal_closes_the_file_mechanics());
 }
 TEST(TEST_NYXUS, TEST_3D_VOXEL_CLOUD_SEEK_BEYOND_2GB_MECHANICS) {
 	ASSERT_NO_THROW (test_3d_voxel_cloud_seek_beyond_2gb_mechanics());

@@ -2,6 +2,7 @@
 #include <sstream>
 #include <iostream>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 #include <unordered_set>
@@ -89,8 +90,8 @@ bool gatherRoisMetrics_H(const std::string& fpath, std::unordered_set <int>& uni
 		std::stringstream ss;
 		ss << "Error opening file " << fpath;
 #ifdef WITH_PYTHON_H
-		throw ss.str();
-#endif	
+		throw std::runtime_error (ss.str());
+#endif
 		std::cerr << ss.str() << "\n";
 		return false;
 	}
@@ -114,7 +115,7 @@ bool gatherRoisMetrics_H(const std::string& fpath, std::unordered_set <int>& uni
 				std::stringstream ss;
 				ss << "Error fetching tile row=" << row << " col=" << col;
 #ifdef WITH_PYTHON_H
-				throw ss.str();
+				throw std::runtime_error (ss.str());
 #endif	
 				std::cerr << ss.str() << "\n";
 				return false;

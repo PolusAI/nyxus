@@ -1,5 +1,6 @@
 #include <fstream>
 #include <limits>
+#include <stdexcept>
 #include <string>
 #include <sstream>
 #include <vector>
@@ -139,7 +140,7 @@ namespace Nyxus
 					std::stringstream ss;
 					ss << "Error fetching tile row=" << row << " col=" << col;
 					#ifdef WITH_PYTHON_H
-						throw ss.str();
+						throw std::runtime_error (ss.str());
 					#endif	
 					std::cerr << ss.str() << "\n";
 					return false;
@@ -248,7 +249,7 @@ namespace Nyxus
 					{
 						std::string s = "Error fetching tile row=" + std::to_string(tidx_y) + " col=" + std::to_string(tidx_x);
 #ifdef WITH_PYTHON_H
-						throw s;
+						throw std::runtime_error (s);
 #endif	
 						std::cerr << s << "\n";
 						return false;
@@ -325,7 +326,7 @@ namespace Nyxus
 					std::stringstream ss;
 					ss << "Error fetching tile row=" << row << " col=" << col;
 #ifdef WITH_PYTHON_H
-					throw ss.str();
+					throw std::runtime_error (ss.str());
 #endif	
 					std::cerr << ss.str() << "\n";
 					return false;
@@ -400,7 +401,7 @@ namespace Nyxus
 					{
 						std::string s = "Error fetching tile row=" + std::to_string(tidx_y) + " col=" + std::to_string(tidx_x);
 #ifdef WITH_PYTHON_H
-						throw s;
+						throw std::runtime_error (s);
 #endif	
 						std::cerr << s << "\n";
 						return false;

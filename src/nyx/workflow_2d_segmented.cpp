@@ -395,26 +395,6 @@ namespace Nyxus
 				return 1;
 #endif
 			}
-			catch (const std::string& s)
-			{
-				// the trivial path also throws strings and string literals; under Python they go on as
-				// std::runtime_error, which pybind11 carries with its text
-				std::cerr << "Error featurizing segmented slide " << ifp << ": " << s << "\n";
-#ifdef WITH_PYTHON_H
-				throw std::runtime_error (s);
-#else
-				return 1;
-#endif
-			}
-			catch (const char* s)
-			{
-				std::cerr << "Error featurizing segmented slide " << ifp << ": " << s << "\n";
-#ifdef WITH_PYTHON_H
-				throw std::runtime_error (s);
-#else
-				return 1;
-#endif
-			}
 			catch (...)
 			{
 				std::cerr << "Error featurizing segmented slide " << ifp << "\n";

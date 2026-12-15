@@ -136,8 +136,6 @@ public:
         size_t indexTimeframe,                // T plane (OME); 0 for plain TIFF
         size_t level) override
     {
-        std::string err;
-
         Nyxus::select_tiff_plane (tiff_, is_ome_ ? &ome_ : nullptr, fullDepth_,
             indexLayerGlobalTile, indexChannel, indexTimeframe, "NyxusGrayscaleTiffTileLoader");
 
@@ -156,18 +154,12 @@ public:
             if (errcode == -1) // the TIFF file is not tiled, don't break for each image like that
                 memset (tiffTile, 0, t_szb);    
             else // something else
-            {
-                err = "Tile Loader ERROR: error reading tile data returning code " + std::to_string (errcode);
-                throw (err);
-            }
+                throw std::runtime_error ("Tile Loader ERROR: error reading tile data returning code " + std::to_string (errcode));
         }
 
         // check if FP pixels are permitted
         if (permit_floatpt_pixels == false && sampleFormat_ >= 3)
-        {
-            err = "This file is not permitted to have TIFF sample format (" + std::to_string(sampleFormat_) + ")";
-            throw (err);
-        }
+            throw std::runtime_error ("This file is not permitted to have TIFF sample format (" + std::to_string(sampleFormat_) + ")");
 
         // copy at the file's own sample type
         Nyxus::with_tiff_sample_type (sampleFormat_, bitsPerSample_, "NyxusGrayscaleTiffTileLoader", [&] (auto sample)

@@ -1,5 +1,7 @@
 #include <algorithm>
+#include <exception>
 #include <iomanip>
+#include <iostream>
 #include "globals.h"
 #include "environment.h"
 #include "version.h"
@@ -9,7 +11,8 @@
 
 using namespace Nyxus;
 
-int main (int argc, char** argv)
+// The whole CLI run; its result is the process's exit code
+static int run_cli (int argc, char** argv)
 {
 	Environment env;
 	VERBOSLVL1 (env.get_verbosity_level(), std::cout << PROJECT_NAME << " /// " << PROJECT_VER << " /// (c) 2021-2025 Axle Research" << " Build of " << __TIMESTAMP__ << "\n");
@@ -236,6 +239,25 @@ int main (int argc, char** argv)
 #endif
 
 	return 0;
+}
+
+int main (int argc, char** argv)
+{
+	// An exception no workflow catches -- a loader's refusal or read failure among them -- ends the
+	// run here: its message goes to stderr and the process exits 1
+	try
+	{
+		return run_cli (argc, argv);
+	}
+	catch (const std::exception& e)
+	{
+		std::cerr << "Error: " << e.what() << "\n";
+	}
+	catch (...)
+	{
+		std::cerr << "Error: an exception of unknown type ended the run\n";
+	}
+	return 1;
 }
 
 void showCmdlineHelp()

@@ -1,5 +1,6 @@
 #include <cmath>
 #include <limits>
+#include <stdexcept>
 #include <string>
 #include <vector>
 #include "dirs_and_files.h"
@@ -163,7 +164,7 @@ namespace Nyxus
 				if (!ilo.load_tile(row, col))
 				{
 #ifdef WITH_PYTHON_H
-					throw "Error fetching tile";
+					throw std::runtime_error ("Error fetching tile");
 #endif	
 					std::cerr << "Error fetching tile\n";
 					return false;

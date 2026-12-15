@@ -1,3 +1,4 @@
+#include <stdexcept>
 #include <string>
 #include <vector>
 #include <map>
@@ -47,7 +48,7 @@ namespace Nyxus
 				{
 					std::string erm = "Error fetching tile row:" + std::to_string(row) + " col:" + std::to_string(col) + " from I:" + intens_fpath + " M:" + label_fpath;
 					#ifdef WITH_PYTHON_H
-						throw erm;
+						throw std::runtime_error (erm);
 					#endif	
 					std::cerr << erm << "\n";
 					return false;
@@ -153,7 +154,7 @@ namespace Nyxus
 						std::string erm = "Error fetching tile row:" + std::to_string(row) + " col:" + std::to_string(col) + " from I:" + ifpath + " M:" + mfpath;
 						env.theImLoader.close();	// released before the throw below, which leaves under Python
 						#ifdef WITH_PYTHON_H
-							throw erm;
+							throw std::runtime_error (erm);
 						#endif	
 						std::cerr << erm << "\n";
 						return false;
