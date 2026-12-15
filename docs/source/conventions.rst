@@ -370,8 +370,9 @@ Nyxus stores pixels as unsigned integer grey levels. When it reads an image from
 stored values to grey levels and records the map: an integer image without negative values is used
 as it is, an image with negative values is shifted up by its minimum, and a floating-point image is
 rescaled to ``0 .. --fpimgdr`` grey levels. :ref:`intensity-units` gives the full rules. Arrays
-passed to ``Nyxus.featurize`` are converted to unsigned integers, shifted up by their minimum when
-they hold negative values and truncated, and no map is recorded for them.
+passed to ``Nyxus.featurize`` or ``ImageQuality.featurize`` are converted to unsigned integers,
+each image shifted up by its own minimum when it holds negative values, and truncated; no map is
+recorded for them.
 
 Only the intensity families convert their values back through the map:
 

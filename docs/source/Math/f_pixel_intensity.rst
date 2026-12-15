@@ -55,8 +55,8 @@ mask.
   Skewness, the kurtoses, the 5th and 6th moments, entropy, uniformity, the histogram and
   ``COVERED_IMAGE_INTENSITY_RANGE`` do not change under the map.
 - **In-memory arrays:** ``Nyxus.featurize`` records no map. The features are in the grey levels
-  Nyxus stores, which equal the input when it holds non-negative integers. An array with negative
-  values is shifted up by its minimum, and fractions are truncated.
+  Nyxus stores, which equal the input when it holds non-negative integers. Each image with negative
+  values is shifted up by its own minimum, and fractions are truncated.
 - **IBSI mode:** ``--ibsi=true`` does not change any intensity feature.
 
 
@@ -851,7 +851,7 @@ Covered range and the image's background
    only within one image, or across images whose backgrounds span the same range.
 
 In-memory arrays are not in the input's units
-   ``Nyxus.featurize`` shifts an array with negative values up by its minimum and truncates
+   ``Nyxus.featurize`` shifts an image with negative values up by its minimum and truncates
    fractions, and does not map the features back. For the worked example minus 10, ``MIN`` is 0
    and ``MEAN`` 1.8, not −9 and −7.2. To get features in the original units, read the image from a
    file.

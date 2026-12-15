@@ -9,6 +9,15 @@ of ones (128 x 128, a power of 2) and from files in whole-image mode, where the 
 
 Kind: *mechanics* per tests/vetting/SPEC.md 2. The values themselves are vetted against CellProfiler
 in tests/test_imq_cellprofiler.h; this checks the direction blur moves them.
+
+ImageQuality.featurize converts an array to uint32 as Nyxus.featurize does: each image whose
+minimum is negative is shifted so its own minimum becomes 0, an integer image in int64 so an int8
+or int16 image keeps its whole range, and the other images of a stack keep their values. The
+image quality features are computed on the shifted grey levels and are not converted back, as for
+an image read from a file. So an integer array with negative values gives the same features as the
+same image shifted to start at 0, and as the same image written to a TIFF file (a floating-point
+file is rescaled to 0 .. --fpimgdr instead, so that last equality holds for integer images only);
+and the caller's array is left as it was.
 """
 import os
 
@@ -63,3 +72,111 @@ def test_imq_power_spectrum_slope_falls_with_blur_whole_image_mechanics(tmp_path
                 for p, v in zip(t["intensity_image"], t["POWER_SPECTRUM_SLOPE"])}
     assert sorted(by_sigma) == list(SIGMAS), by_sigma
     _assert_falls([by_sigma[s] for s in SIGMAS], "whole-image mode, 129 x 129")
+
+
+IMQ_FEATURES = ["FOCUS_SCORE", "LOCAL_FOCUS_SCORE", "POWER_SPECTRUM_SLOPE", "MAX_SATURATION",
+                "MIN_SATURATION", "SHARPNESS"]
+
+
+def _textured_image(dtype, low, high):
+    """-> a 32 x 32 image of `dtype` with values spread over low .. high, both reached."""
+    rng = np.random.default_rng(7)
+    img = rng.integers(low, high + 1, (32, 32))
+    img[0, 0], img[-1, -1] = low, high
+    return img.astype(dtype)
+
+
+def _negative_stack():
+    """-> a 2 x 16 x 16 int16 stack holding negative values, with one square ROI per image."""
+    stack = (np.arange(2 * 16 * 16).reshape(2, 16, 16) % 23 - 7).astype(np.int16)
+    labels = np.zeros(stack.shape, dtype=np.uint32)
+    labels[..., 2:12, 3:13] = 1
+    return stack, labels
+
+
+@pytest.mark.parametrize("dtype, low, high", [
+    (np.int8, -100, 100),
+    (np.int16, -1024, 3071),
+    (np.int16, -32768, 32767),
+])
+def test_imq_featurize_array_negative_same_as_shifted_mechanics(dtype, low, high):
+    intens = _textured_image(dtype, low, high)
+    shifted = (intens.astype(np.int64) - low).astype(np.uint32)
+
+    df = nyxus.ImageQuality(IMQ_FEATURES).featurize(intens)
+    reference = nyxus.ImageQuality(IMQ_FEATURES).featurize(shifted)
+
+    assert df[IMQ_FEATURES].values.tolist() == reference[IMQ_FEATURES].values.tolist()
+
+
+def test_imq_featurize_array_negative_pixel_is_the_minimum_mechanics():
+    # An int16 image of 10s with one pixel at -5: that pixel is the image's single minimum, so
+    # 35 of the 36 pixels are at the maximum.
+    intens = np.full((6, 6), 10, dtype=np.int16)
+    intens[2, 3] = -5
+
+    df = nyxus.ImageQuality(["MAX_SATURATION", "MIN_SATURATION"]).featurize(intens)
+
+    assert df["MAX_SATURATION"].iloc[0] == pytest.approx(35 / 36)
+    assert df["MIN_SATURATION"].iloc[0] == pytest.approx(1 / 36)
+
+
+def test_imq_featurize_array_negative_stack_left_unchanged_mechanics():
+    intens, labels = _negative_stack()
+    before = intens.copy()
+
+    nyxus.ImageQuality(IMQ_FEATURES).featurize(intens, labels)
+
+    assert intens.dtype == before.dtype
+    assert intens.tobytes() == before.tobytes()
+
+
+def test_imq_featurize_array_same_as_file_mechanics(tmp_path):
+    # The same int16 image with negative values, as an array and as a TIFF file read with a
+    # label image covering it: the file loader shifts by the image's minimum too.
+    tifffile = pytest.importorskip("tifffile")
+    intens = _textured_image(np.int16, -1024, 3071)
+    labels = np.ones(intens.shape, dtype=np.uint16)
+    tifffile.imwrite(tmp_path / "i.tif", intens)
+    tifffile.imwrite(tmp_path / "m.tif", labels)
+
+    df = nyxus.ImageQuality(IMQ_FEATURES).featurize(intens, labels)
+    from_file = nyxus.ImageQuality(IMQ_FEATURES).featurize_files(
+        [str(tmp_path / "i.tif")], [str(tmp_path / "m.tif")], False)
+
+    assert df[IMQ_FEATURES].values[0].tolist() == pytest.approx(from_file[IMQ_FEATURES].values[0].tolist())
+
+
+def test_imq_featurize_array_stack_same_as_files_mechanics(tmp_path):
+    # A stack of an image without negative values and one with them gives, per image, the
+    # features of that image read from its own file: each image is shifted by its own minimum,
+    # so the first is not moved by the second's negatives.
+    tifffile = pytest.importorskip("tifffile")
+    stack = np.stack([_textured_image(np.int16, 0, 100), _textured_image(np.int16, -1000, 500)])
+    labels = np.ones(stack.shape, dtype=np.uint16)
+    files = []
+    for i in range(2):
+        tifffile.imwrite(tmp_path / ("i%d.tif" % i), stack[i])
+        tifffile.imwrite(tmp_path / ("m%d.tif" % i), labels[i])
+        files.append((str(tmp_path / ("i%d.tif" % i)), str(tmp_path / ("m%d.tif" % i))))
+
+    df = nyxus.ImageQuality(IMQ_FEATURES).featurize(stack, labels)
+    for i, (image_file, mask_file) in enumerate(files):
+        from_file = nyxus.ImageQuality(IMQ_FEATURES).featurize_files([image_file], [mask_file], False)
+        assert df[IMQ_FEATURES].values[i].tolist() == pytest.approx(from_file[IMQ_FEATURES].values[0].tolist())
+
+
+@pytest.mark.parametrize("bad", [np.nan, -np.inf, np.inf])
+def test_imq_featurize_array_nonfinite_pixel_costs_one_pixel_mechanics(bad):
+    # A float image spanning -40 .. 53 with one non-finite pixel gives the features of the same
+    # image shifted by its finite minimum with that pixel at grey level 0, as a file loader reads
+    # it: the non-finite pixel neither blocks the shift nor takes the other pixels with it.
+    intens = np.tile(np.arange(32, dtype=np.float64) * 3 - 40, (32, 1))
+    intens[5, 7] = bad
+    reference = intens + 40
+    reference[5, 7] = 0
+
+    df = nyxus.ImageQuality(IMQ_FEATURES).featurize(intens)
+    expected = nyxus.ImageQuality(IMQ_FEATURES).featurize(reference.astype(np.uint32))
+
+    assert df[IMQ_FEATURES].values.tolist() == expected[IMQ_FEATURES].values.tolist()

@@ -64,8 +64,8 @@ the pixels' positions, not their neighbours, not the pixels of the bounding box 
   ratios, skewness, kurtosis, entropy and uniformity are dimensionless. The ``_IDX`` features are
   in bins.
 - **In-memory arrays:** ``Nyxus.featurize`` records no map. The ``_VAL`` features are in the grey
-  levels Nyxus stores, which equal the input when it holds non-negative integers. An array with
-  negative values is shifted up by its minimum, and fractions are truncated.
+  levels Nyxus stores, which equal the input when it holds non-negative integers. Each image with
+  negative values is shifted up by its own minimum, and fractions are truncated.
 - **No histogram:** a constant ROI has no range to bin, and fewer than 2 bins make no histogram.
   Every ``IH_*`` feature then returns the ``--noval`` substitute, 0 by default.
 
@@ -731,7 +731,7 @@ Pixels of intensity 0 inside the mask
    0 lowers ``IH_MINIMUM_VAL`` to 0 and widens the 5 bins to 1.
 
 In-memory arrays are not in the input's units
-   ``Nyxus.featurize`` shifts an array with negative values up by its minimum and does not map the
+   ``Nyxus.featurize`` shifts an image with negative values up by its minimum and does not map the
    features back. For the worked example minus 10, ``IH_MINIMUM_VAL`` is 0 and ``IH_MEAN_VAL``
    1.84. Read from a file, the same image gives :math:`-9` and :math:`-7.16`. The ``_IDX`` features
    do not change.

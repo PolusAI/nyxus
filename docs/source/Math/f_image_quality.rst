@@ -51,9 +51,9 @@ Every feature reads one rectangular image, the *image matrix* :math:`I`, of :mat
 - **Values:** grey levels, as Nyxus stores them. Image quality features are not converted back to
   the image's units (see :ref:`intensity-units`). An integer image without negative values is used
   as it is; an image with negative values is shifted up by its minimum; a floating-point image is
-  rescaled to ``0 .. --fpimgdr`` grey levels. ``ImageQuality.featurize`` on in-memory arrays does
-  not do this: it casts the array to unsigned 32-bit integers, so fractions are truncated and
-  negative values wrap around.
+  rescaled to ``0 .. --fpimgdr`` grey levels. ``ImageQuality.featurize`` on in-memory arrays
+  converts the array to unsigned 32-bit integers as ``Nyxus.featurize`` does: each image with
+  negative values is shifted up by its own minimum, and fractions are truncated.
 - **Binning:** none. ``--coarseGrayDepth`` and ``--ibsi`` have no effect.
 - **Borders:** each feature has its own rule. The Laplacian and the first and second differences
   treat pixels outside :math:`I` as 0. The median filter of ``SHARPNESS`` repeats the edge pixels.

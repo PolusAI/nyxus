@@ -442,7 +442,7 @@ Small ROIs
    pixel in ring 0 and the other, at :math:`R`, in ring 7.
 
 Intensity domain
-   ``MEAN_FRAC`` is reported in grey levels, not in the image's units. An array with negative
+   ``MEAN_FRAC`` is reported in grey levels, not in the image's units. An image with negative
    values given to ``Nyxus.featurize`` is shifted up by its minimum first, which shifts
    ``MEAN_FRAC`` and changes ``RADIAL_CV`` (see :ref:`intensity-units`).
 
