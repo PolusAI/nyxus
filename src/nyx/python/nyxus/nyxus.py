@@ -64,6 +64,44 @@ def _without_coarse_gray_depth(nyx, params):
     return {k: v for k, v in params.items() if k != 'coarse_gray_depth'}
 
 
+def _intensities_as_uint32(images):
+    """Returns the stack of intensity images 'images' (first axis = image) as the uint32 array the
+    backend reads.
+
+    Each image whose minimum is negative is shifted so that its own minimum becomes 0; the other
+    images of the stack keep their values. An integer image is shifted in int64, which holds the
+    range of every integer type up to 32 bits, so an int8 or int16 image spanning more than half
+    its type keeps its whole range, and gets the grey levels a file loader gives the same image.
+    A floating-point image is shifted by its exact minimum in its own type (a file loader rescales
+    one instead). As in a file loader, a floating-point image's minimum is taken over its finite
+    pixels, and a NaN or infinite pixel becomes grey level 0, so one such pixel costs that pixel
+    and not the image. Fractions are then truncated. A uint32 array is returned as it is; any
+    other array is converted into a new one, so the caller's array is never modified. An empty
+    array is refused: the backend needs at least one pixel. Nyxus.featurize and
+    ImageQuality.featurize both convert through here.
+    """
+    if images.size == 0:
+        raise ValueError("intensity_images holds no pixels")
+    if images.dtype == np.uint32:
+        return images
+    axes = tuple(range(1, images.ndim))
+    finite = np.isfinite(images) if np.issubdtype(images.dtype, np.floating) else None
+    if finite is None:
+        lowest = np.min(images, axis=axes, keepdims=True)
+    else:
+        lowest = np.min(images, axis=axes, keepdims=True, where=finite, initial=np.inf)
+    negative = lowest < 0
+    if not negative.any() and (finite is None or finite.all()):
+        return images.astype(np.uint32)
+    # the scalar type, not the dtype: a ufunc's dtype= refuses a byte order, and an array loaded
+    # from a .npy written on a machine of the other byte order carries a non-native one
+    shift_type = np.int64 if finite is None else images.dtype.type
+    shifted = np.zeros(images.shape, dtype=np.uint32)
+    np.subtract(images, np.where(negative, lowest, 0), out=shifted, dtype=shift_type,
+                casting='unsafe', where=True if finite is None else finite)
+    return shifted
+
+
 class Nyxus:
     r"""Extract 2D features from images and their ROI masks.
 
@@ -687,18 +725,22 @@ class Nyxus:
         ------
         ValueError
             If an argument is not a numpy array, the arrays are not both 2D or
-            both 3D, their shapes differ, the number of names does not match the
-            number of images, or `output_type` is not recognized.
+            both 3D, their shapes differ, the intensity array is empty, the
+            number of names does not match the number of images, or
+            `output_type` is not recognized.
         RuntimeError
             If a ROI's estimated footprint reaches `ram_limit`: arrays are not
             processed out of core.
 
         Notes
         -----
-        Intensities are converted to ``uint32`` before featurization: an array
-        whose minimum is negative is first shifted so the minimum becomes 0, and
-        fractional values are truncated (1.7 becomes 1). The caller's arrays are
-        not modified. Labels are converted to ``uint32``.
+        Intensities are converted to ``uint32`` before featurization: each image
+        whose minimum is negative is first shifted so its own minimum becomes 0
+        (the other images of a stack keep their values), and fractional values
+        are truncated (1.7 becomes 1). In a floating-point image the minimum is
+        taken over the finite pixels, and a NaN or infinite pixel becomes 0.
+        The caller's arrays are not modified. Labels are converted to
+        ``uint32``.
         The file-loader options (`dynamic_range`, `min_intensity`,
         `max_intensity`, `preserve_hu`) do not apply to arrays, and the ROI
         blacklist is not applied.
@@ -767,16 +809,7 @@ class Nyxus:
         if (label_images.shape[0] != len(label_names)):
             raise ValueError("Number of segmentation names must be the same as the number of images.")
         
-        # (1) check if the intensities are represented in Hounsfeld type scale, and (2) adjust them into the unsigned integer scale.
-        # The shift is computed in the input's dtype and written straight into a new uint32 array,
-        # so the caller's array is left as it is and only one copy is made.
-        I = intensity_images
-        min_raw_I = np.min (intensity_images)
-        if (min_raw_I < 0):
-            I = np.empty (intensity_images.shape, dtype=np.uint32)
-            np.subtract (intensity_images, min_raw_I, out=I, casting='unsafe')
-        if I.dtype != np.uint32:
-            I = I.astype(np.uint32)
+        I = _intensities_as_uint32 (intensity_images)
 
         # cast mask data to unsigned integer, too
         M = label_images.astype (np.uint32)
@@ -2617,17 +2650,21 @@ class ImageQuality:
         ------
         ValueError
             If the arrays are not both 2D or both 3D, their shapes differ, the
-            number of names does not match the number of images, or
-            `output_type` is not recognized.
+            intensity array is empty, the number of names does not match the
+            number of images, or `output_type` is not recognized.
         RuntimeError
             If a ROI's estimated footprint reaches `ram_limit`.
 
         Notes
         -----
-        The arrays are cast to ``uint32`` by the backend: fractional values
-        are truncated, and unlike :meth:`Nyxus.featurize` negative values are
-        not shifted first, so they wrap around to large positive values.
-        Shift negative images to a non-negative range before calling.
+        Intensities are converted to ``uint32`` as :meth:`Nyxus.featurize`
+        converts them: each image whose minimum is negative is first shifted
+        so its own minimum becomes 0 (the other images of a stack keep their
+        values), and fractional values are truncated (1.7 becomes 1). In a
+        floating-point image the minimum is taken over the finite pixels, and a
+        NaN or infinite pixel becomes 0. The features are computed on these
+        values and are not converted back. The caller's arrays are not
+        modified.
 
         Examples
         --------
@@ -2696,9 +2733,11 @@ class ImageQuality:
         if (label_images.shape[0] != len(label_names)):
             raise ValueError("Number of segmentation names must be the same as the number of images.")
         
+        I = _intensities_as_uint32 (intensity_images)
+
         if (output_type == 'pandas'):
-                
-            header, string_data, numeric_data, error_message = featurize_montage_imp (id(self), intensity_images, label_images, intensity_names, label_names, output_type, "")
+
+            header, string_data, numeric_data, error_message = featurize_montage_imp (id(self), I, label_images, intensity_names, label_names, output_type, "")
             
             self.error_message = error_message
             if(error_message != ''):
@@ -2720,7 +2759,7 @@ class ImageQuality:
             
         else:
             
-            ret = featurize_montage_imp (id(self), intensity_images, label_images, intensity_names, label_names, output_type, output_path)
+            ret = featurize_montage_imp (id(self), I, label_images, intensity_names, label_names, output_type, output_path)
             
             self.error_message = ret[0]
             

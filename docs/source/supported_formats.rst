@@ -189,8 +189,11 @@ intensity features and image quality features, are computed on grey levels.
 Python arrays
 -------------
 
-``Nyxus.featurize`` takes numpy arrays instead of files. Their values are converted to unsigned
-32-bit integers: an array with negative values is first shifted up by its minimum, and fractional
-values are truncated. No map is recorded for in-memory images, so their intensity features are
-reported in these shifted grey levels, not in the array's original units. To get features in the
-original units, write the image to a file and use ``featurize_files`` or ``featurize_directory``.
+``Nyxus.featurize`` and ``ImageQuality.featurize`` take numpy arrays instead of files. Their values
+are converted to unsigned 32-bit integers: each image with negative values is first shifted up by
+its own minimum, as an integer image read from a file is, and fractional values are truncated. In
+a floating-point image the minimum is taken over the finite pixels and a NaN or infinite pixel
+becomes grey level 0, which is also the value reported for it. No map is recorded for in-memory
+images, so their intensity features are reported in these shifted grey levels, not in the array's
+original units. To get features in the original units, write the image to a file and use
+``featurize_files`` or ``featurize_directory``.
