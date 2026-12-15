@@ -94,7 +94,8 @@ if "%BUILD_Z5_DEP%" == "1" (
 if "%BUILD_ARROW%" == "1" (
 
     curl -L https://github.com/apache/arrow/archive/refs/tags/apache-arrow-20.0.0.zip -o  arrow-apache-arrow-20.0.0.zip
-    unzip arrow-apache-arrow-20.0.0.zip
+    REM tar ships with Windows; the GitHub runner images have no unzip on the PATH
+    tar -xf arrow-apache-arrow-20.0.0.zip
     pushd arrow-apache-arrow-20.0.0
     pushd cpp
     mkdir build
