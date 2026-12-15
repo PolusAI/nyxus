@@ -1,3 +1,5 @@
+#include <stdexcept>
+
 namespace Nyxus
 {
 
@@ -17,7 +19,7 @@ namespace Nyxus
         if (sysctl(mib, namelen, &size, &len, NULL, 0) < 0)
         {
             #ifdef WITH_PYTHON_H
-                throw "Error calling sysctl()";
+                throw std::runtime_error ("Error calling sysctl()");
             #endif
             std::cerr << "Error calling sysctl() \n";
         }

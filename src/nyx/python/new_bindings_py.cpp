@@ -577,22 +577,24 @@ py::tuple featurize_montage_imp (
 {  
     Environment& theEnvironment = Nyxus::findenv (instid);
 
-    // Set the whole-slide/multi-ROI flag
-    theEnvironment.singleROI = false;
-    theEnvironment.refresh_feature_settings_singleroi();
-
     auto intens_buffer = intensity_images.request();
     auto label_buffer = label_images.request();
 
-    auto width = intens_buffer.shape[1];
-    auto height = intens_buffer.shape[2];
+    // processMontage reads both stacks with the intensity stack's extents, so the label stack is
+    // checked against them here, before anything reads it or the environment is set for the run
+    if (intens_buffer.ndim != 3 || label_buffer.ndim != 3)
+        throw std::invalid_argument ("The intensity and label images must be 3D stacks (frame, height, width), not of "
+            + std::to_string(intens_buffer.ndim) + " and " + std::to_string(label_buffer.ndim) + " dimensions");
+
+    auto height = intens_buffer.shape[1];
+    auto width = intens_buffer.shape[2];
 
     auto nf = intens_buffer.shape[0];
 
-    auto label_width = intens_buffer.shape[1];
-    auto label_height = intens_buffer.shape[2];
+    auto label_height = label_buffer.shape[1];
+    auto label_width = label_buffer.shape[2];
 
-    auto label_nf = intens_buffer.shape[0];
+    auto label_nf = label_buffer.shape[0];
 
 
     if(nf != label_nf) {
@@ -602,6 +604,10 @@ py::tuple featurize_montage_imp (
     if(width != label_width || height != label_height) {
         throw std::invalid_argument("Intensity (width " + std::to_string(width) + ", height " + std::to_string(height) + ") and label (width " + std::to_string(label_width) + ", height " + std::to_string(label_height) + ") image size mismatch");
     }
+
+    // Set the whole-slide/multi-ROI flag
+    theEnvironment.singleROI = false;
+    theEnvironment.refresh_feature_settings_singleroi();
 
     theEnvironment.intensity_dir = "__NONE__";
     theEnvironment.labels_dir = "__NONE__";

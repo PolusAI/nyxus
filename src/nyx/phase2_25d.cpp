@@ -1,4 +1,5 @@
 #include <fstream>
+#include <stdexcept>
 #include <string>
 #include <sstream>
 #include <vector>
@@ -73,7 +74,7 @@ namespace Nyxus
 						ss << "Error fetching tile row=" << row << " col=" << col;
 						env.theImLoader.close();	// released before the throw below, which leaves under Python
 #ifdef WITH_PYTHON_H
-						throw ss.str();
+						throw std::runtime_error (ss.str());
 #endif	
 						std::cerr << ss.str() << "\n";
 						return false;

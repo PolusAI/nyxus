@@ -1,13 +1,68 @@
 #pragma once
 
 #include <cmath>
+#include <cstdint>
+#include <limits>
 #include <stdexcept>
+#include <string>
 #include <tuple>
 #include <vector>
 #include "abs_tile_loader.h"
 #include "grey_level_cast.h"
 #include "raw_format.h"
 #include "io/nifti/nifti2_io.h"
+
+namespace Nyxus
+{
+    /// @brief The x, y, z and t extents of a NIfTI image, the axes both NIfTI loaders address
+    struct NiftiExtents
+    {
+        size_t x = 1, y = 1, z = 1, t = 1;
+    };
+
+    /// @brief Refuse `nim` unless it holds `n` voxels, the x*y*z*t of the extents it is read with
+    inline void nifti_require_voxels (const nifti_image* nim, size_t n, const std::string& path)
+    {
+        if (nim->nvox < 0 || (size_t) nim->nvox != n)
+            throw std::runtime_error ("NIfTI image " + path + " holds " + std::to_string(nim->nvox) + " voxels, not the "
+                + std::to_string(n) + " of its x, y, z and t extents");
+    }
+
+    /// @brief Read the extents of `nim`'s x, y, z and t axes.
+    ///
+    /// The standard leaves dim[k] for k > dim[0] unused, and writers differ in what they store
+    /// there (nibabel 1, nifti_clib's own writer 0), which nifti_image_read passes on as it finds
+    /// it. So an axis past dim[0] has extent 1, as does one stored below 1. A volume with an axis
+    /// past t longer than 1, or whose voxel count is not x*y*z*t, holds voxels neither loader
+    /// addresses, and is refused. So is one whose x*y*z*t exceeds what the library's int64 voxel
+    /// count holds: the library's own product wraps there, and a wrapped count can equal a wrapped
+    /// product.
+    inline NiftiExtents nifti_extents (const nifti_image* nim, const std::string& path)
+    {
+        auto extent = [nim] (int k) -> size_t
+        {
+            return (k <= nim->dim[0] && nim->dim[k] >= 1) ? (size_t) nim->dim[k] : 1;
+        };
+
+        if (extent(5) != 1 || extent(6) != 1 || extent(7) != 1)
+            throw std::runtime_error ("NIfTI image " + path + " has dim[5..7] = " + std::to_string(extent(5)) + ", "
+                + std::to_string(extent(6)) + ", " + std::to_string(extent(7)) + ": only the x, y, z and t axes are read");
+
+        NiftiExtents e { extent(1), extent(2), extent(3), extent(4) };
+        const size_t most = (size_t) (std::numeric_limits<int64_t>::max)();
+        size_t n = 1;
+        for (size_t a : { e.x, e.y, e.z, e.t })
+        {
+            if (n > most / a)
+                throw std::runtime_error ("NIfTI image " + path + " has extents " + std::to_string(e.x) + " x "
+                    + std::to_string(e.y) + " x " + std::to_string(e.z) + " x " + std::to_string(e.t)
+                    + ", more voxels than the NIfTI library's signed 64-bit voxel count holds");
+            n *= a;
+        }
+        nifti_require_voxels (nim, n, path);
+        return e;
+    }
+}
 
 class RawNiftiLoader : public RawFormatLoader
 {
@@ -83,11 +138,22 @@ public:
                 break;
         }
 
-        tileHeight_ = fullHeight_ = nii_->ny;
-        tileWidth_ = fullWidth_ = nii_->nx;
-        tileDepth_ = fullDepth_ = nii_->nz;
-        numTimeFrames_ = nii_->nt;
-
+        // a constructor that throws never runs its destructor, so a refused volume is freed here
+        Nyxus::NiftiExtents ext;
+        try
+        {
+            ext = Nyxus::nifti_extents (nii_, slide_path_);
+        }
+        catch (...)
+        {
+            nifti_image_free (nii_);
+            nii_ = nullptr;
+            throw;
+        }
+        tileHeight_ = fullHeight_ = ext.y;
+        tileWidth_ = fullWidth_ = ext.x;
+        tileDepth_ = fullDepth_ = ext.z;
+        numTimeFrames_ = ext.t;
     }
 
     ~RawNiftiLoader() override
@@ -237,21 +303,27 @@ public:
         slide_path_ = slide_path;
 
         // Read input dataset, excluding data
-        nifti_image* niiData = nifti_image_read (slide_path_.c_str(), 0);    
+        nifti_image* niiData = nifti_image_read (slide_path_.c_str(), 0);
         if (!niiData)
+            throw std::runtime_error ("NiftiLoader: failed to read an image from " + slide_path_);
+
+        // a constructor that throws never runs its destructor, so a refused header is freed here
+        Nyxus::NiftiExtents ext;
+        try
         {
-            std::cerr << "** failed to read an image from " + slide_path_ + "\n";
-            #ifdef WITH_PYTHON_H
-                throw (std::runtime_error("** failed to read an image from " + slide_path_ + "\n"));
-            #endif
+            ext = Nyxus::nifti_extents (niiData, slide_path_);
         }
-
-        tile_height_ = full_height_ = niiData->ny;
-        tile_width_ = full_width_ = niiData->nx;
-        tile_depth_ = full_depth_ = niiData->nz;
-        numTimeFrames_ = niiData->nt;
-
+        catch (...)
+        {
+            nifti_image_free (niiData);
+            throw;
+        }
         nifti_image_free (niiData);
+
+        tile_height_ = full_height_ = ext.y;
+        tile_width_ = full_width_ = ext.x;
+        tile_depth_ = full_depth_ = ext.z;
+        numTimeFrames_ = ext.t;
     }
 
     ~NiftiLoader() override
@@ -275,11 +347,17 @@ public:
         // read the data blob
         nifti_image* nii = nifti_image_read (slide_path_.c_str(), 1);
         if (!nii)
+            throw std::runtime_error ("NiftiLoader: failed to read an image from " + slide_path_);
+
+        // The tile holds the x*y*z*t extents the constructor read, and every voxel is copied into it
+        try
         {
-            std::cerr << "** failed to read an image from " + slide_path_ + "\n";
-#ifdef WITH_PYTHON_H
-            throw (std::runtime_error("** failed to read an image from " + slide_path_ + "\n"));
-#endif
+            Nyxus::nifti_require_voxels (nii, tile->size(), slide_path_);
+        }
+        catch (...)
+        {
+            nifti_image_free (nii);
+            throw;
         }
 
         // Header rescale for this read; scl_slope==0 means "no scaling" per the NIfTI spec.

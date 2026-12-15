@@ -1,13 +1,11 @@
 #pragma once
 
-#include <gtest/gtest.h>
-
 #include <algorithm>
 #include <stdexcept>
 
 #include "../src/nyx/grayscale_tiff.h"     // NyxusGrayscaleTiff{Tile,Strip}Loader
 #include "../src/nyx/raw_tiff.h"           // RawTiff{Tile,Strip}Loader; also <tiffio.h>, <cstdint>, <memory>, <string>, <vector>
-#include "../src/nyx/helpers/fsystem.h"
+#include "test_main_nyxus.h"               // nyxus_ut_expect_refusal, and the <gtest/gtest.h> and fsystem.h it includes
 
 //
 // SampleFormat (TIFF tag 339) is optional: TIFF 6.0 says an absent tag means 1, unsigned integer,
@@ -195,29 +193,6 @@ struct NyxusUtSampleFormatStripTiff
     }
 };
 
-// Expect `attempt` to throw a std::runtime_error whose message contains `reason`. Every loader
-// constructor check throws that type, so the message is what says which check refused the file.
-template <typename F>
-static inline void nyxus_ut_expect_refusal (F&& attempt, const char* who, const char* reason)
-{
-    try
-    {
-        attempt();
-    }
-    catch (const std::runtime_error& e)
-    {
-        EXPECT_NE (std::string (e.what()).find (reason), std::string::npos)
-            << who << " refused the file for another reason than '" << reason << "': " << e.what();
-        return;
-    }
-    catch (...)
-    {
-        ADD_FAILURE() << who << " refused the file with something other than std::runtime_error";
-        return;
-    }
-    ADD_FAILURE() << who << " accepted the file";
-}
-
 // Read every tile of a tagless-encoded fixture through the feature-side tile loader and compare it,
 // pixel for pixel, against nyxus_ut_tagless_enc. `permit_fp` is false in the mask configuration.
 static inline void nyxus_ut_expect_grid_unsigned (const std::string& path, bool permit_fp, size_t W, size_t H)
@@ -308,9 +283,10 @@ void test_2d_tagless_tiled_tiff_declared_float_still_refused_mechanics()
         th = ldr.tileHeight(0);
     auto tile = std::make_shared<std::vector<uint32_t>>(tw * th);
 
-    // the mask gate throws a std::string; the format dispatch throws a std::runtime_error, so the
-    // type says which of the two refused the file
-    EXPECT_THROW (ldr.loadTileFromFile (tile, 0, 0, 0, 0/*channel*/, 0/*timeframe*/, 0), std::string);
+    // the mask gate and the format dispatch both throw a std::runtime_error; the message says which
+    // of the two refused the file
+    nyxus_ut_expect_refusal ([&] { ldr.loadTileFromFile (tile, 0, 0, 0, 0/*channel*/, 0/*timeframe*/, 0); },
+        "NyxusGrayscaleTiffTileLoader (mask)", "not permitted to have TIFF sample format (3)");
 }
 
 // Negative: the default supplies a sample format, not blanket acceptance. A tagless tiled fixture
@@ -409,8 +385,8 @@ void test_2d_declared_void_format_tiled_mask_read_as_unsigned_mechanics()
 // real-valued pixels refuses them there, and with real-valued pixels permitted the value reaches
 // the format dispatch, which has no typed reader for it. On the prescan side the dispatch runs in the
 // constructor, alongside the other header checks, so the refusal message is asserted to name the
-// declared format. On the feature side the throw type separates the two: the mask gate throws a
-// std::string, the dispatch a std::runtime_error.
+// declared format. On the feature side both throw a std::runtime_error, and the message separates
+// the two: the mask gate says the format is not permitted, the dispatch that it is unsupported.
 static inline void nyxus_ut_complex_format_refused (const char* stem, int sf, int bps)
 {
     const size_t W = 32, H = 32, TD = 16;
@@ -429,14 +405,17 @@ static inline void nyxus_ut_complex_format_refused (const char* stem, int sf, in
         th = mldr.tileHeight(0);
     auto tile = std::make_shared<std::vector<uint32_t>>(tw * th);
 
-    EXPECT_THROW (mldr.loadTileFromFile (tile, 0, 0, 0, 0/*channel*/, 0/*timeframe*/, 0), std::string);
+    const std::string notPermitted = "not permitted to have TIFF sample format (" + std::to_string (sf) + ")";
+    nyxus_ut_expect_refusal ([&] { mldr.loadTileFromFile (tile, 0, 0, 0, 0/*channel*/, 0/*timeframe*/, 0); },
+        "NyxusGrayscaleTiffTileLoader (mask)", notPermitted.c_str());
 
     // and the intensity scenario, where the same format has no typed reader
     NyxusGrayscaleTiffTileLoader<uint32_t> ildr (1 /*n_threads*/, fixture.path,
         true /*permit_fp*/, 0.0, 0.0, 0.0);
     auto tile2 = std::make_shared<std::vector<uint32_t>>(tw * th);
 
-    EXPECT_THROW (ildr.loadTileFromFile (tile2, 0, 0, 0, 0/*channel*/, 0/*timeframe*/, 0), std::runtime_error);
+    nyxus_ut_expect_refusal ([&] { ildr.loadTileFromFile (tile2, 0, 0, 0, 0/*channel*/, 0/*timeframe*/, 0); },
+        "NyxusGrayscaleTiffTileLoader (intensity)", declared.c_str());
 }
 
 void test_2d_tagless_tiled_tiff_declared_complex_format_refused_mechanics()

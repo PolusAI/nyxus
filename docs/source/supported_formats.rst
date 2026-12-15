@@ -81,9 +81,13 @@ NIfTI
 -----
 
 Nyxus reads single-file NIfTI-1 and NIfTI-2 volumes (``.nii``, or ``.nii.gz`` compressed) with up
-to four dimensions: X, Y, Z and time. The ``scl_slope`` and ``scl_inter`` rescale is applied to the
-reported intensities (see :ref:`intensity-units`). The voxel spacing in the header is not read, so
-NIfTI volumes are treated as having unit spacing.
+to four dimensions: X, Y, Z and time. A dimension past the count in the header's ``dim[0]`` is read
+as 1, whatever the header stores there, so a 3D volume has one timepoint. A volume whose fifth,
+sixth or seventh dimension is longer than 1 is refused with an error, as is one whose voxel count
+is not the product of its X, Y, Z and time extents, or whose extents multiply to more than
+2\ :sup:`63` − 1 voxels, the most the NIfTI library's signed voxel count holds. The ``scl_slope``
+and ``scl_inter`` rescale is applied to the reported intensities (see :ref:`intensity-units`). The
+voxel spacing in the header is not read, so NIfTI volumes are treated as having unit spacing.
 
 DICOM
 -----

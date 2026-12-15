@@ -358,8 +358,8 @@ static inline void nyxus_ut_rs_write_nifti (const std::string& path, int datatyp
     if (nim == nullptr)
         throw std::runtime_error ("nifti_make_new_nim failed for " + path);
 
-    // dims past dim[0] are written as stored, and the loaders take dim[4] as the frame count: a 3D
-    // volume carries 1 there, as nibabel writes one
+    // dims past dim[0] are written as stored: this 3D volume carries 1 in dim[4], as nibabel writes
+    // one (test_io_nifti_unused_dims_read_as_one_mechanics reads one that carries 0)
     nim->nt = nim->dim[4] = 1;
     for (size_t i = 0; i < values.size(); i++)
         if (datatype == DT_FLOAT32)
