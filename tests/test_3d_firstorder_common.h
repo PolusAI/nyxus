@@ -51,9 +51,10 @@ static void calculate_3d_firstorder_values(std::vector<std::vector<double>>& val
 
 // A one-row ROI carrying 'values', featurized by both paths: calculate() on its voxel list and
 // osized_calculate() on the disk-backed cloud an oversized ROI streams. 'slide_idx' names the slide of
-// 'ds' it came from, or none when negative. -> { in RAM, out of core }
+// 'ds' it came from, or none when negative; 'greydepth' is the coarse grey depth, the histogram's bin count.
+// -> { in RAM, out of core }
 static std::pair<std::vector<std::vector<double>>, std::vector<std::vector<double>>> firstorder_3d_both_paths(
-    const std::vector<PixIntens>& values, const Dataset& ds, int slide_idx)
+    const std::vector<PixIntens>& values, const Dataset& ds, int slide_idx, int greydepth = 20)
 {
     LR r(100);
     r.slide_idx = slide_idx;
@@ -73,7 +74,7 @@ static std::pair<std::vector<std::vector<double>>, std::vector<std::vector<doubl
     // The out-of-core histogram reads the grey depth unconditionally, so the settings carry one.
     Fsettings s;
     s.resize((int)NyxSetting::__COUNT__);
-    s[(int)NyxSetting::GREYDEPTH].ival = 20;
+    s[(int)NyxSetting::GREYDEPTH].ival = greydepth;
 
     std::vector<std::vector<double>> in_ram, ooc;
     {

@@ -146,3 +146,37 @@ def test_2d_firstorder_energy_wide_analytic(tmp_path, top):
     for side, df in runs:
         assert float(df["ENERGY"].iloc[0]) == energy, side
         assert float(df["ROOT_MEAN_SQUARED"].iloc[0]) == pytest.approx(rms, rel=1e-15), side
+
+# {10, 38, 39, 110} at coarse_gray_depth=100 spans 100 units, one per bin: 39 lies exactly on the edge
+# that opens bin 29 (0-based) and 38 is alone in bin 28. Four samples in four bins give ENTROPY = 2 and
+# UNIFORMITY = 1/4. The negative case spans 103 units, where no level but the ends lies on an edge: 38
+# and 39 fall in bins 27 and 28. The bins themselves are HISTOGRAM's, asserted in
+# test_2d_intensity_histogram_analytic.py.
+BIN_EDGE_CASES = [(10, 38, 39, 110), (10, 38, 39, 113)]
+
+
+def _four_pixel_roi(levels):
+    inten = np.zeros((H, W), np.uint32)
+    mask = np.zeros((H, W), np.uint32)
+    for k, v in enumerate(levels):
+        inten[5, 5 + k] = v
+        mask[5, 5 + k] = 1
+    return inten, mask
+
+
+@pytest.mark.parametrize("levels", BIN_EDGE_CASES)
+def test_2d_firstorder_histogram_bin_edge_analytic(tmp_path, levels):
+    inten, mask = _four_pixel_roi(levels)
+    feats = ["ENTROPY", "UNIFORMITY"]
+    runs = [("in memory", nyxus.Nyxus(feats, coarse_gray_depth=100).featurize(inten, mask))]
+    ip, mp = _write_pair(tmp_path, inten, mask)
+    for side, limit in SIDES:
+        nyx = nyxus.Nyxus(feats, coarse_gray_depth=100)
+        _set_ram_limit_mb(nyx, limit)
+        runs.append((side, nyx.featurize_files([ip], [mp], False)))
+
+    for side, df in runs:
+        row = df.iloc[0]
+        assert float(row["ENTROPY"]) == pytest.approx(2.0, abs=1e-12), side
+        assert float(row["UNIFORMITY"]) == pytest.approx(0.25, abs=1e-12), side
+

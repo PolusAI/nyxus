@@ -104,6 +104,8 @@ DIM_AGNOSTIC = {
     "test_matrix_index_mechanics.h":
         "the cell count and offset of the 2D matrix, the pixel plane and the 3D cube, asserted side by side",
     "test_texture_binning_mechanics.h": "the grey-binning helpers every 2D and 3D texture family shares",
+    "test_grey_bin_index_mechanics.h":
+        "the bin index of a grey level, which the 2D and 3D first-order histograms, IH_* and NGLDM share",
     "test_vetting_mechanics.py": "self-test of check_coverage.py / check_test_names.py",
     "test_environment_lifecycle_mechanics.py":
         "instance -> Environment binding in the bindings; no image dimensionality involved",

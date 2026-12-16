@@ -154,7 +154,7 @@ Notation
 Sums over :math:`k` run over the ROI pixels, and sums over :math:`j` over the :math:`N_b` bins.
 A pixel of intensity :math:`x` falls in bin
 :math:`j = \lfloor N_b (x - X_{\min}) / (X_{\max} - X_{\min}) \rfloor`, and :math:`x = X_{\max}`
-falls in bin :math:`N_b - 1`.
+falls in bin :math:`N_b - 1`. A pixel exactly on an inner bin edge falls in the bin that edge opens.
 
 
 Settings
@@ -896,9 +896,12 @@ The test suite checks the intensity features against three references and a clos
   ``COVERED_IMAGE_INTENSITY_RANGE``, on fractional images whose range is set by pixels outside the
   ROI, read with and without ``--preserve-hu`` and as in-memory arrays, to an absolute
   10\ :sup:`-12`, and of ``ENERGY`` (exactly) and ``ROOT_MEAN_SQUARED`` on grey levels above
-  65535, in memory and out of core.
+  65535, in memory and out of core; and of ``ENTROPY`` (2) and ``UNIFORMITY`` (1/4) on four
+  levels in four of 100 bins, one of them exactly on an inner bin edge, in memory and out of core,
+  to an absolute 10\ :sup:`-12`.
 
-``HISTOGRAM`` is checked against hand-computed bin counts to a relative 10\ :sup:`-4`.
+``HISTOGRAM`` is checked against hand-computed bin counts to a relative 10\ :sup:`-4`, and exactly
+on a level on an inner bin edge, in memory and out of core.
 ``MEDIAN_ABSOLUTE_DEVIATION`` and ``ROBUST_MEAN`` are regression-only: MATLAB's ``mad`` and
 trimmed mean use different definitions. Out-of-core results are checked against in-memory results
 of the same build. The worked-example values quoted on this page, the comparisons with the IBSI

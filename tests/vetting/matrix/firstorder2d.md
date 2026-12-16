@@ -13,17 +13,20 @@ which the remaining statistics operate too. Slide range is part of the MATLAB re
 | `firstorder2d.percentiles_analytic` | `bench_percentile_hand_samples`, defaults | closed form of numpy's linear percentile rule, worked by hand | **VALID** for 9 percentile-derived features at `abs=1e-12` |
 | `firstorder2d.covered_range_analytic` | `bench_covered_range_slides`, defaults, with and without `preserve_hu`, in RAM, out of core and in memory | closed form: ROI range over the whole slide's, both on the slide's load-time map | **VALID** for `COVERED_IMAGE_INTENSITY_RANGE` at `abs=1e-12` |
 | `firstorder2d.wide_levels_analytic` | `bench_wide_grey_levels`, defaults, in RAM, out of core and in memory | closed form: sum of squares in double | **VALID** for `ENERGY` exactly and `ROOT_MEAN_SQUARED` at `rel=1e-12` |
+| `firstorder2d.bin_edge_analytic` | `bench_bin_edge_levels`, `GREYDEPTH=100`, in RAM, out of core and in memory | closed form: four levels in four bins, one of them exactly on an inner edge | **VALID** for `ENTROPY` and `UNIFORMITY` at `abs=1e-12` |
 | `firstorder2d.regression_default` | `bench_irregular13x18_intensity`, defaults | native MATLAB definitions differ | **VALID-PRODUCTION-ONLY** for `MEDIAN_ABSOLUTE_DEVIATION` and `ROBUST_MEAN` |
 | `firstorder2d.regression_greydepth20` | `bench_irregular13x18_intensity`, `GREYDEPTH=20`, `IBSI=false` | no oracle at this production histogram point | **VALID-PRODUCTION-ONLY** for `ENTROPY`; its 64-bin point is vetted by PyRadiomics |
 
 ## Feature disposition
 
 - MATLAB: 31 features in `test_2d_firstorder_matlab.h`.
-- PyRadiomics: 18 features, including the only oracle assertion for `UNIFORMITY`.
+- PyRadiomics: 18 features.
 - IBSI: 13 live assertions on the published digital phantom.
 - Analytic: `P01`, `P10`, `P25`, `P75`, `P90`, `P99`, `INTERQUARTILE_RANGE`, `QCOD` and
-  `ROBUST_MEAN_ABSOLUTE_DEVIATION` in `test_2d_firstorder_analytic.h`.
+  `ROBUST_MEAN_ABSOLUTE_DEVIATION` in `test_2d_firstorder_analytic.h`; `COVERED_IMAGE_INTENSITY_RANGE`,
+  `ENERGY` and `ROOT_MEAN_SQUARED`, and `ENTROPY` and `UNIFORMITY` on a level on a bin edge, in
+  `test_2d_firstorder_analytic.{h,py}`.
 - Regression-only: `MEDIAN_ABSOLUTE_DEVIATION` and `ROBUST_MEAN`.
 
-There are no invalid production settings in this six-point matrix. The two regression recipes
+There are no invalid production settings in this nine-point matrix. The two regression recipes
 record genuine semantic or configuration gaps and establish no oracle vetting.

@@ -77,9 +77,10 @@ static SlideProps covered_range_quantized_slide()
 
 // A one-row ROI carrying 'values', featurized by both paths: calculate() on its pixel list and
 // osized_calculate() on the disk-backed cloud an oversized ROI streams. 'slide_idx' names the slide of
-// 'ds' it came from, or none when negative. -> { in RAM, out of core }
+// 'ds' it came from, or none when negative; 'greydepth' is the coarse grey depth, the histogram's bin count.
+// -> { in RAM, out of core }
 static std::pair<std::vector<std::vector<double>>, std::vector<std::vector<double>>> firstorder_2d_both_paths(
-    const std::vector<unsigned int>& values, const Dataset& ds, int slide_idx)
+    const std::vector<unsigned int>& values, const Dataset& ds, int slide_idx, int greydepth = 20)
 {
     std::vector<NyxusPixel> pixels;
     for (size_t k = 0; k < values.size(); k++)
@@ -93,7 +94,7 @@ static std::pair<std::vector<std::vector<double>>, std::vector<std::vector<doubl
     // The out-of-core histogram reads the grey depth unconditionally, so the settings carry one.
     Fsettings s;
     s.resize((int)NyxSetting::__COUNT__);
-    s[(int)NyxSetting::GREYDEPTH].ival = 20;
+    s[(int)NyxSetting::GREYDEPTH].ival = greydepth;
 
     std::vector<std::vector<double>> in_ram, ooc;
     {

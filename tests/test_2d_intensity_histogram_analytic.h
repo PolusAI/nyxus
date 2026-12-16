@@ -67,11 +67,11 @@ void test_2d_intensity_histogram_dispersion_robust_analytic() {
 // get_cust_frequencies) and src/nyx/helpers/helpers.h (Nyxus::to_grayscale):
 //   - N = n_cust_bins equal-width bins spanning [minVal_, maxVal_] of the ROI (bin width =
 //     range / N).
-//   - Bin index of intensity i = floor((i - min) / range * N)  [Nyxus::to_grayscale with
-//     disable_binning=false: pi = (i-min)/range*N ; new_pi = (unsigned int)pi, i.e. truncation
-//     toward 0 == floor for non-negative pi].
+//   - Bin index of intensity i = floor(N (i - min) / range)  [Nyxus::to_grayscale, through
+//     Nyxus::fixed_bin_index: the product is taken first, in 64-bit integers, so a value exactly on
+//     an inner bin edge lands in the bin that edge opens].
 //   - The internal accumulator has N+1 slots; a value whose floored index lands exactly on N
-//     (i.e. i == max, since (max-min)/range*N == N) falls into that extra slot, which is then
+//     (i.e. i == max, since N (max-min)/range == N) falls into that extra slot, which is then
 //     folded into bin N-1 ("Fix the special last bin": bins_cust_[N-1] += bins_cust_[N]).
 //     So the histogram is top-inclusive: bin N-1 covers [min + (N-1)*range/N, max].
 //   - get_cust_frequencies(N) returns the raw integer bin COUNTS (not normalized frequencies /
@@ -120,6 +120,64 @@ void test_2d_intensity_histogram_bin_counts_analytic()
     static const double expected[N] = { 2.0, 1.0, 2.0 };
     for (int k = 0; k < N; k++)
         ASSERT_TRUE(agrees_gt(hist[k], expected[k], 1e4)) << "bin " << k;
+}
+// HISTOGRAM of a one-row ROI of 'values' at 100 bins, in RAM and out of core. -> { in RAM, out of core }
+static std::pair<std::vector<double>, std::vector<double>> histogram_100_both_paths (const std::vector<unsigned int>& values)
+{
+    std::vector<NyxusPixel> pixels;
+    for (size_t k = 0; k < values.size(); k++)
+        pixels.push_back ({ k, 0, values[k] });
+
+    Dataset ds;
+    LR r (100);
+    load_test_roi_data (r, pixels.data(), pixels.size());
+    r.make_nonanisotropic_aabb();
+    Fsettings s = ih_make_settings (100, /*ibsi*/ false);
+
+    std::vector<double> in_ram, ooc;
+    {
+        PixelIntensityFeatures f;
+        EXPECT_NO_THROW (f.calculate (r, s, ds));
+        r.initialize_fvals();
+        f.save_value (r.fvals);
+        in_ram = r.fvals[(int)Nyxus::Feature2D::HISTOGRAM];
+    }
+    {
+        r.raw_pixels_NT.init (r.label, "nyxus_ut_histogram_ooc");
+        for (const Pixel2& p : r.raw_pixels)
+            r.raw_pixels_NT.add_pixel (p);
+        PixelIntensityFeatures f;
+        ImageLoader dummy;	// osized_calculate reads its pixels from the cloud, not the loader
+        EXPECT_NO_THROW (f.osized_calculate (r, s, ds, dummy));
+        r.initialize_fvals();
+        f.save_value (r.fvals);
+        ooc = r.fvals[(int)Nyxus::Feature2D::HISTOGRAM];
+        r.raw_pixels_NT.clear();	// closes the cloud and removes its backing file
+    }
+    return { in_ram, ooc };
+}
+
+// A value exactly on an inner bin edge lands in the bin that edge opens. {10, 38, 39, 110} at 100 bins
+// spans 100 units, one per bin, so 39 lies on the edge that opens bin 29 (0-based) and 38 is alone in
+// bin 28; 110 folds into bin 99. The negative case {10, 38, 39, 113} spans 103 units, where no level but
+// the ends lies on an edge: 38 and 39 fall in bins floor(2800 / 103) = 27 and floor(2900 / 103) = 28.
+// Each ROI fills four bins with one pixel each, in RAM and out of core.
+void test_2d_intensity_histogram_bin_counts_edge_analytic()
+{
+    for (const auto& [values, bins] : {
+            std::pair (std::vector<unsigned int> { 10, 38, 39, 110 }, std::vector<int> { 0, 28, 29, 99 }),
+            std::pair (std::vector<unsigned int> { 10, 38, 39, 113 }, std::vector<int> { 0, 27, 28, 99 }) })
+    {
+        auto [in_ram, ooc] = histogram_100_both_paths (values);
+        for (const auto& [path, h] : { std::pair ("in RAM", &in_ram), std::pair ("out of core", &ooc) })
+        {
+            ASSERT_EQ (h->size(), 100u) << path;
+            std::vector<double> expected (100, 0.0);
+            for (int k : bins)
+                expected[k] = 1.0;
+            EXPECT_EQ (*h, expected) << path << ", top level " << values.back();
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------------------------

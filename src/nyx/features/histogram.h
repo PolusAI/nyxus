@@ -54,11 +54,9 @@ public:
 
 		for (const auto& vc : freq_)
 		{
-			// the "uint8" histogram. A constant ROI has no range to bin over: to_grayscale()
-			// would divide by it and cast the resulting NaN to a bin index, which is undefined
-			// and only happens to land on 0 on the toolchains in use. Every sample of a constant
-			// ROI belongs to the first bin.
-			HistoItem h = valRange ? Nyxus::to_grayscale (vc.first, minVal_, valRange, n_custBins) : 0;
+			// the "uint8" histogram. A value exactly on an inner bin edge lands in the bin that edge
+			// opens, and every sample of a constant ROI, which has no range to bin over, in the first.
+			HistoItem h = Nyxus::to_grayscale (vc.first, minVal_, valRange, n_custBins);
 			bins_cust_[h] += (HistoItem) vc.second;
 		}
 
@@ -164,8 +162,8 @@ public:
 
 	// --- Histogram bin exposure (per-ROI intensity histogram) -----------------
 	// The "custom-resolution" histogram has 'n_cust_bins' bins spanning
-	// [minVal_, maxVal_]. Bin index of intensity i is floor((i-min)/range*n)
-	// (see Nyxus::to_grayscale), so bin k covers [min + k*range/n, min + (k+1)*range/n)
+	// [minVal_, maxVal_]. Bin index of intensity i is floor(n*(i-min)/range), exact in integers
+	// (see Nyxus::fixed_bin_index), so bin k covers [min + k*range/n, min + (k+1)*range/n)
 	// and its center is min + (k+0.5)*range/n. We expose the raw per-bin
 	// frequencies plus the cached min/max so a caller can reconstruct the bin
 	// edges knowing only the bin count. After initialize_uniques() the bins are the distinct values

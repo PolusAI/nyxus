@@ -118,3 +118,31 @@ void test_2d_firstorder_covered_range_analytic()
 	EXPECT_DOUBLE_EQ (ram_half[(int)Feature2D::COVERED_IMAGE_INTENSITY_RANGE][0], 0.5);
 	EXPECT_DOUBLE_EQ (ooc_half[(int)Feature2D::COVERED_IMAGE_INTENSITY_RANGE][0], 0.5);
 }
+
+// ENTROPY and UNIFORMITY read the histogram of coarse-grey-depth bins over the ROI's range. {10, 38,
+// 39, 110} at 100 bins spans 100 units, one per bin, so 39 lies exactly on the edge that opens bin 29
+// (0-based), floor(100 * 29 / 100), and 38 is alone in bin 28; 110 is the maximum and folds into the
+// last bin. Four samples in four bins: ENTROPY = log2 4 = 2, UNIFORMITY = 4 (1/4)^2 = 1/4. In RAM and
+// out of core alike. The bins themselves are HISTOGRAM's, asserted in test_2d_intensity_histogram_analytic.h.
+static void assert_2d_firstorder_four_bins (const std::vector<unsigned int>& values)
+{
+	Dataset ds;
+	auto [in_ram, ooc] = firstorder_2d_both_paths (values, ds, -1, 100);
+	for (const auto& [path, v] : { std::pair ("in RAM", &in_ram), std::pair ("out of core", &ooc) })
+	{
+		EXPECT_NEAR ((*v)[(int)Feature2D::ENTROPY][0], 2.0, 1e-12) << path;
+		EXPECT_NEAR ((*v)[(int)Feature2D::UNIFORMITY][0], 0.25, 1e-12) << path;
+	}
+}
+
+void test_2d_firstorder_histogram_bin_edge_analytic()
+{
+	assert_2d_firstorder_four_bins ({ 10, 38, 39, 110 });
+}
+
+// Negative case: over 103 units no level but the ends lies on an edge of 100 bins, so nothing hinges on
+// the rounding at an edge. 38 and 39 fall in bins floor(2800 / 103) = 27 and floor(2900 / 103) = 28.
+void test_2d_firstorder_histogram_between_edges_analytic()
+{
+	assert_2d_firstorder_four_bins ({ 10, 38, 39, 113 });
+}

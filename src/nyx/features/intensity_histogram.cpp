@@ -3,6 +3,7 @@
 #include <limits>
 #include "../constants.h"
 #include "../environment.h"
+#include "../helpers/helpers.h"
 #include "../slideprops.h"
 #include "intensity_histogram.h"
 #include "pixel.h"
@@ -43,17 +44,16 @@ void IntensityHistogramFeatures::compute (const Pixelcloud& pixels, double greyM
 	// --- Build the N-bin frequency histogram. A pixel's bin (0-based) is IBSI's fixed bin number,
 	// floor(N (v - min) / (max - min)), clamped to [0, N-1] so that v == max folds into the last bin.
 	// The map to the slide's domain is increasing and affine, so the bin is the same over the stored
-	// grey level as over the mapped value, and it is taken over the grey level, in 64-bit integers:
-	// N < 2^31 and a 32-bit grey range keep N (v - min) below 2^63, so the quotient is exact at any
-	// bin count. A pixel exactly on a bin edge lands in the bin that edge opens, as in MIRP.
-	const uint64_t greyLo = (uint64_t) greyMin,
-		greySpan = (uint64_t) greyMax - greyLo;
+	// grey level as over the mapped value, and it is taken over the grey level by fixed_bin_index(),
+	// exact in 64-bit integers at any bin count. A pixel exactly on a bin edge lands in the bin that
+	// edge opens, as in MIRP.
+	const uint32_t greyLo = (uint32_t) greyMin,
+		greySpan = (uint32_t) greyMax - greyLo;
 	std::vector<double> freq ((size_t)N, 0.0);
 	const size_t M = pixels.size();
 	for (size_t j = 0; j < M; j++)
 	{
-		const uint64_t g = (uint64_t) pixels[j].inten;
-		uint64_t idx = g > greyLo ? uint64_t(N) * (g - greyLo) / greySpan : 0;
+		uint64_t idx = Nyxus::fixed_bin_index ((uint32_t) pixels[j].inten, greyLo, greySpan, (uint32_t) N);
 		if (idx >= (uint64_t) N) idx = N - 1;
 		freq[(size_t)idx] += 1.0;
 	}

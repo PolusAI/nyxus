@@ -28,7 +28,7 @@
    * - :ref:`3ENTROPY <feature-3entropy>`
      - Entropy
      - —
-     - PyRadiomics (rel. 1e-9)
+     - analytic (abs. 1e-12), PyRadiomics (rel. 1e-9)
      - 2.158
    * - :ref:`3EXCESS_KURTOSIS <feature-3excess-kurtosis>`
      - Excess kurtosis
@@ -183,7 +183,7 @@
    * - :ref:`3UNIFORMITY <feature-3uniformity>`
      - Uniformity
      - —
-     - PyRadiomics (rel. 1e-9)
+     - analytic (abs. 1e-12), PyRadiomics (rel. 1e-9)
      - 0.2355
    * - :ref:`3UNIFORMITY_PIU <feature-3uniformity-piu>`
      - Percent image uniformity

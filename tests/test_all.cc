@@ -157,6 +157,7 @@
 #include "test_3d_glrlm_analytic.h"
 #include "test_3d_glrlm_invariant.h"
 #include "test_texture_binning_mechanics.h"
+#include "test_grey_bin_index_mechanics.h"
 #include "test_3d_glszm_pyradiomics.h"
 #include "test_3d_glszm_regression.h"
 #include "test_3d_glszm_mechanics.h"
@@ -358,6 +359,14 @@ TEST(TEST_NYXUS, TEST_3D_FIRSTORDER_ENERGY_16BIT_ANALYTIC) {
 
 TEST(TEST_NYXUS, TEST_3D_FIRSTORDER_COVERED_RANGE_ANALYTIC) {
 	ASSERT_NO_THROW(test_3d_firstorder_covered_range_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_3D_FIRSTORDER_HISTOGRAM_BIN_EDGE_ANALYTIC) {
+	ASSERT_NO_FATAL_FAILURE(test_3d_firstorder_histogram_bin_edge_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_3D_FIRSTORDER_HISTOGRAM_BETWEEN_EDGES_ANALYTIC) {
+	ASSERT_NO_FATAL_FAILURE(test_3d_firstorder_histogram_between_edges_analytic());
 }
 
 TEST(TEST_NYXUS, TEST_3D_FIRSTORDER_COVERED_RANGE_NO_SLIDE_MECHANICS) {
@@ -2121,6 +2130,11 @@ TEST(TEST_NYXUS, TEST_2D_INTENSITY_HISTOGRAM_DISPERSION_ROBUST_ANALYTIC)
 TEST(TEST_NYXUS, TEST_2D_INTENSITY_HISTOGRAM_BIN_COUNTS_ANALYTIC)
 {
 	ASSERT_NO_THROW(test_2d_intensity_histogram_bin_counts_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_2D_INTENSITY_HISTOGRAM_BIN_COUNTS_EDGE_ANALYTIC)
+{
+	ASSERT_NO_FATAL_FAILURE(test_2d_intensity_histogram_bin_counts_edge_analytic());
 }
 
 TEST(TEST_NYXUS, TEST_2D_INTENSITY_HISTOGRAM_PHANTOM_ANALYTIC)
@@ -4549,6 +4563,16 @@ TEST(TEST_NYXUS, TEST_2D_FIRSTORDER_ENERGY_16BIT_ANALYTIC)
 TEST(TEST_NYXUS, TEST_2D_FIRSTORDER_COVERED_RANGE_ANALYTIC)
 {
 	ASSERT_NO_THROW(test_2d_firstorder_covered_range_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_2D_FIRSTORDER_HISTOGRAM_BIN_EDGE_ANALYTIC)
+{
+	ASSERT_NO_FATAL_FAILURE(test_2d_firstorder_histogram_bin_edge_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_2D_FIRSTORDER_HISTOGRAM_BETWEEN_EDGES_ANALYTIC)
+{
+	ASSERT_NO_FATAL_FAILURE(test_2d_firstorder_histogram_between_edges_analytic());
 }
 
 //***** 2D first-order mechanics *****
@@ -7412,6 +7436,12 @@ TEST(TEST_NYXUS, TEST_TEXTURE_BINNING_ZERO_WIDTH_RANGE_MECHANICS) { ASSERT_NO_TH
 TEST(TEST_NYXUS, TEST_TEXTURE_BINNING_NONZERO_RANGE_UNCHANGED_MECHANICS) { ASSERT_NO_THROW(test_texture_binning_nonzero_range_unchanged_mechanics()); }
 TEST(TEST_NYXUS, TEST_TEXTURE_BINNING_ROI_CUBE_PLACES_VOXELS_MECHANICS) { ASSERT_NO_THROW(test_texture_binning_roi_cube_places_voxels_mechanics()); }
 TEST(TEST_NYXUS, TEST_TEXTURE_BINNING_ROI_CUBE_REFUSES_VOXEL_OUTSIDE_BOX_MECHANICS) { ASSERT_NO_THROW(test_texture_binning_roi_cube_refuses_voxel_outside_box_mechanics()); }
+TEST(TEST_NYXUS, TEST_TEXTURE_BINNING_NGLDM_LEVEL_ON_EDGE_MECHANICS) { ASSERT_NO_FATAL_FAILURE(test_texture_binning_ngldm_level_on_edge_mechanics()); }
+TEST(TEST_NYXUS, TEST_GREY_BIN_INDEX_LOW_EDGES_MECHANICS) { ASSERT_NO_FATAL_FAILURE(test_grey_bin_index_low_edges_mechanics()); }
+TEST(TEST_NYXUS, TEST_GREY_BIN_INDEX_ALL_EDGES_MECHANICS) { ASSERT_NO_FATAL_FAILURE(test_grey_bin_index_all_edges_mechanics()); }
+TEST(TEST_NYXUS, TEST_GREY_BIN_INDEX_BETWEEN_EDGES_MECHANICS) { ASSERT_NO_FATAL_FAILURE(test_grey_bin_index_between_edges_mechanics()); }
+TEST(TEST_NYXUS, TEST_GREY_BIN_INDEX_WIDE_MECHANICS) { ASSERT_NO_FATAL_FAILURE(test_grey_bin_index_wide_mechanics()); }
+TEST(TEST_NYXUS, TEST_GREY_BIN_INDEX_ZERO_SPAN_MECHANICS) { ASSERT_NO_FATAL_FAILURE(test_grey_bin_index_zero_span_mechanics()); }
 
 TEST(TEST_NYXUS, TEST_3D_NGLDM_DUMP_REGRESSION) { ASSERT_NO_THROW(test_3d_ngldm_dump_regression()); }
 TEST(TEST_NYXUS, TEST_3D_NGLDM_DUMP_IBSI_MIRP) { ASSERT_NO_THROW(test_3d_ngldm_dump_ibsi_mirp()); }

@@ -47,7 +47,7 @@ Definitions, formulas and settings: :doc:`/Math/f_pixel_intensity`.
      - vetted: analytic, IBSI, MATLAB, PyRadiomics
    * - ``ENTROPY``
      - Shannon entropy (base 2) of the ROI's intensity histogram, binned into \|``--coarseGrayDepth``\| equal-width bins (default 64) spanning the ROI's minimum to maximum intensity.
-     - vetted: PyRadiomics
+     - vetted: analytic, PyRadiomics
    * - ``EXCESS_KURTOSIS``
      - Excess kurtosis of the ROI's pixel intensities: the population fourth standardized moment minus 3; 0 for ROIs with fewer than 5 pixels or a single intensity.
      - vetted: IBSI, MATLAB
@@ -140,7 +140,7 @@ Definitions, formulas and settings: :doc:`/Math/f_pixel_intensity`.
      - vetted: MATLAB, PyRadiomics
    * - ``UNIFORMITY``
      - Sum of the squared bin probabilities of the ROI's intensity histogram, binned into \|``--coarseGrayDepth``\| equal-width bins (default 64) spanning the ROI's minimum to maximum intensity.
-     - vetted: PyRadiomics
+     - vetted: analytic, PyRadiomics
    * - ``UNIFORMITY_PIU``
      - Percent image uniformity: (1 minus (MAX minus MIN) divided by (MAX plus MIN)) times 100; 0 when MAX plus MIN is 0.
      - vetted: MATLAB
@@ -2146,7 +2146,7 @@ Definitions, formulas and settings: :doc:`/Math/f_intensity_3d`.
      - vetted: analytic, PyRadiomics
    * - ``3ENTROPY``
      - Shannon entropy (base 2) of the ROI's intensity histogram, binned into \|``--coarseGrayDepth``\| equal-width bins (default 64) spanning the ROI's minimum to maximum intensity.
-     - vetted: PyRadiomics
+     - vetted: analytic, PyRadiomics
    * - ``3EXCESS_KURTOSIS``
      - Excess kurtosis of the ROI's voxel intensities: the population fourth standardized moment minus 3; 0 for ROIs with fewer than 5 voxels or a single intensity.
      - vetted: MATLAB
@@ -2239,7 +2239,7 @@ Definitions, formulas and settings: :doc:`/Math/f_intensity_3d`.
      - vetted: MATLAB
    * - ``3UNIFORMITY``
      - Sum of the squared bin probabilities of the ROI's intensity histogram, binned into \|``--coarseGrayDepth``\| equal-width bins (default 64) spanning the ROI's minimum to maximum intensity.
-     - vetted: PyRadiomics
+     - vetted: analytic, PyRadiomics
    * - ``3UNIFORMITY_PIU``
      - Percent image uniformity: (1 minus (3MAX minus 3MIN) divided by (3MAX plus 3MIN)) times 100; 0 when 3MAX plus 3MIN is 0.
      - vetted: MATLAB

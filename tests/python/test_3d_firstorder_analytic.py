@@ -159,3 +159,22 @@ def test_3d_firstorder_energy_wide_analytic(tmp_path, top):
         df = nyxus.Nyxus3D(feats, ram_limit=limit).featurize_files([str(ip)], [str(mp)], False)
         assert float(df["3ENERGY"].iloc[0]) == energy, side
         assert float(df["3ROOT_MEAN_SQUARED"].iloc[0]) == pytest.approx(rms, rel=1e-15), side
+
+@pytest.mark.parametrize("levels", [(10, 38, 39, 110), (10, 38, 39, 113)])
+def test_3d_firstorder_histogram_bin_edge_analytic(tmp_path, levels):
+    """{10, 38, 39, 110} at coarse_gray_depth=100 spans 100 units, one per bin: 39 lies exactly on the
+    edge that opens bin 29 and 38 is alone in bin 28, so four voxels in four bins give 3ENTROPY = 2 and
+    3UNIFORMITY = 1/4. The negative case spans 103 units, where no level but the ends lies on an edge."""
+    vol = np.zeros((Z, Y, X), np.uint32)
+    mask = np.zeros((Z, Y, X), np.uint32)
+    for k, v in enumerate(levels):
+        vol[1 + k, 5, 5] = v
+        mask[1 + k, 5, 5] = 1
+    ip, mp = tmp_path / "i.ome.tif", tmp_path / "m.ome.tif"
+    tifffile.imwrite(str(ip), vol, metadata={"axes": "ZYX"})
+    tifffile.imwrite(str(mp), mask, metadata={"axes": "ZYX"})
+    feats = ["3ENTROPY", "3UNIFORMITY"]
+    for side, limit in SIDES:
+        df = nyxus.Nyxus3D(feats, coarse_gray_depth=100, ram_limit=limit).featurize_files([str(ip)], [str(mp)], False)
+        assert float(df["3ENTROPY"].iloc[0]) == pytest.approx(2.0, abs=1e-12), side
+        assert float(df["3UNIFORMITY"].iloc[0]) == pytest.approx(0.25, abs=1e-12), side
