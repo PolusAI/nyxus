@@ -101,16 +101,12 @@ Getting the dependencies
 
       .. code-block:: bat
 
-         set PATH=%PATH%;C:\Program Files\Git\usr\bin
          ci-utils\install_prereq_win.bat
          set NYXUS_DEP_DIR=%cd%\local_install
          set PATH=%NYXUS_DEP_DIR%\bin;%PATH%
 
-      ``--min_build yes`` skips OME-Zarr and DICOM. The first line adds Git for Windows'
-      ``usr\bin``, for the ``unzip`` the script needs, at the end of ``PATH``. Placed earlier, its
-      ``link.exe`` and ``tar.exe`` hide the MSVC linker and the Windows ``tar`` that the script
-      uses for ``.zip`` files. The script does not stop when a step fails, so check its output for
-      errors before building.
+      ``--min_build yes`` skips OME-Zarr and DICOM. The script does not stop when a step fails, so
+      check its output for errors before building.
 
       The dependency DLLs in ``local_install\bin`` must be on ``PATH`` when you run the
       command-line program. Python does not search ``PATH`` for an extension module's DLLs, so in
