@@ -13,6 +13,7 @@ checked against an exact ground truth (the same case as the C++ unit test):
 """
 import math
 import numpy as np
+import pytest
 import nyxus
 
 # One 2-D image (axis 0 = image index): a single 1x5 ROI, all label 1.
@@ -97,3 +98,19 @@ class TestMergeRois:
         assert df.shape[0] == 1
         # the two background pixels (value 9) are excluded -> mean over the 6 fg pixels = 5
         assert math.isclose(df.iloc[0]["MEAN"], 5.0, rel_tol=1e-6)
+
+# HISTOGRAM puts a value exactly on an inner bin edge into the bin that edge opens. {10, 38, 39, 110} at
+# coarse_gray_depth=100 spans 100 units, so 39 opens bin 29 and 38 is alone in bin 28; the negative case
+# spans 103 units, where no level but the ends lies on an edge, and fills bins 27 and 28 instead.
+@pytest.mark.parametrize("levels,bins", [((10, 38, 39, 110), (0, 28, 29, 99)),
+                                         ((10, 38, 39, 113), (0, 27, 28, 99))])
+def test_2d_intensity_histogram_bin_counts_edge_analytic(levels, bins):
+    inten = np.array([[list(levels)]], dtype=np.uint32)
+    seg = np.ones_like(inten)
+    # with *ALL_INTENSITY*, as the docs request it: on its own HISTOGRAM is not computed (PN-165)
+    df = nyxus.Nyxus(["*ALL_INTENSITY*", "HISTOGRAM"], coarse_gray_depth=100).featurize(inten, seg)
+    row = df.iloc[0]
+    hist = [float(row[c]) for c in df.columns if c.startswith("HISTOGRAM")]
+    assert len(hist) == 100
+    assert [k for k, f in enumerate(hist) if f] == list(bins), "occupied HISTOGRAM bins"
+    assert all(hist[k] == 1.0 for k in bins)

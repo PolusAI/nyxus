@@ -52,9 +52,8 @@ exactly the same grey level, and adds 1 for the pixel itself: that is the pixel'
   intensity below :math:`x_{\max}/N`, including 0, gets level 0. In IBSI mode and with
   ``--coarseGrayDepth=0`` the intensities are not converted: each integer intensity is a grey level.
   A negative value gives :math:`|N|` PyRadiomics-style bins over the ROI's range, the shared rule
-  (see :ref:`conventions-grey-levels`). Nyxus computes :math:`(x / x_{\max})\,N` in
-  floating point, so when :math:`N` is not a power of two an intensity whose :math:`N x / x_{\max}`
-  is a whole number can get the level below.
+  (see :ref:`conventions-grey-levels`). The level is computed exactly in integers, so an intensity
+  whose :math:`N x / x_{\max}` is a whole number gets that level.
 - **Rows:** :math:`\textbf{S}` has one row per grey level present in the ROI, in increasing order, in
   both modes. Levels with no pixel have no row.
 - **Background:** pixels outside the mask are neither centres nor neighbours, in every mode. ROI

@@ -32,11 +32,11 @@ regression: 104  invariant: 0  untested: 0
 
 ## Verdicts
 
-1601 of 1601 assertion rows agree with the tree.
+1605 of 1605 assertion rows agree with the tree.
 
 | verdict | rows | meaning |
 |---|---:|---|
-| `agree` | 1601 | the claim and the tree say the same thing |
+| `agree` | 1605 | the claim and the tree say the same thing |
 
 ### How far each verdict reaches
 
@@ -46,7 +46,7 @@ regression: 104  invariant: 0  untested: 0
 | scope | rows | what was compared |
 |---|---:|---|
 | `feature` | 784 | `test_name` is empty, so the tree was read for the feature and not for this row's own assertion |
-| `row` | 572 | the case named in `test_name` asserts this feature, at this row's kind; its configuration is unchecked, the family declaring no recipe reader |
+| `row` | 576 | the case named in `test_name` asserts this feature, at this row's kind; its configuration is unchecked, the family declaring no recipe reader |
 | `row+config` | 245 | the case named in `test_name` asserts this feature at this `config_recipe` |
 
 ## Every oracle a feature was matched against
@@ -57,7 +57,7 @@ that alone understates every family that corroborates.
 
 | dim | family | analytic | cellprofiler | fraclac | ibsi | imea | matlab | mirp | opencv | pyradiomics | skimage | none |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 2D | firstorder | 12 | . | . | 13 | . | 31 | . | . | 18 | . | 2 |
+| 2D | firstorder | 14 | . | . | 13 | . | 31 | . | . | 18 | . | 2 |
 | 2D | gabor | . | . | . | . | . | . | . | . | . | 1 | . |
 | 2D | glcm | 7 | . | . | 56 | . | . | 60 | . | 60 | . | . |
 | 2D | gldm | . | . | . | 14 | . | . | . | . | 14 | . | . |
@@ -72,7 +72,7 @@ that alone understates every family that corroborates.
 | 2D | ngtdm | . | . | . | 5 | . | . | 5 | . | 5 | . | . |
 | 2D | radial | . | . | . | . | . | . | . | . | . | . | 3 |
 | 2D | zernike | 1 | . | . | . | . | . | . | . | . | . | . |
-| 3D | firstorder | 12 | . | . | . | . | 29 | . | . | 17 | . | 2 |
+| 3D | firstorder | 14 | . | . | . | . | 29 | . | . | 17 | . | 2 |
 | 3D | glcm | 9 | . | . | . | . | . | 30 | . | 60 | . | . |
 | 3D | gldm | . | . | . | . | . | . | . | . | 14 | . | . |
 | 3D | gldzm | . | . | . | . | . | . | 16 | . | . | . | 2 |
@@ -82,7 +82,7 @@ that alone understates every family that corroborates.
 | 3D | ngldm | . | . | . | . | . | . | 16 | . | . | . | 3 |
 | 3D | ngtdm | . | . | . | . | . | . | 5 | . | 5 | . | . |
 | IMQ | imq | 1 | 3 | . | . | . | . | . | 2 | . | . | 1 |
-| | **all** | **152** | **11** | **2** | **183** | **20** | **95** | **250** | **3** | **282** | **129** | **104** |
+| | **all** | **156** | **11** | **2** | **183** | **20** | **95** | **250** | **3** | **282** | **129** | **104** |
 
 ## By dimensionality
 

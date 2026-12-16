@@ -120,3 +120,30 @@ void test_3d_firstorder_covered_range_analytic()
 	EXPECT_DOUBLE_EQ (ram_half[(int)Feature3D::COVERED_IMAGE_INTENSITY_RANGE][0], 0.5);
 	EXPECT_DOUBLE_EQ (ooc_half[(int)Feature3D::COVERED_IMAGE_INTENSITY_RANGE][0], 0.5);
 }
+
+// 3ENTROPY and 3UNIFORMITY read the histogram of coarse-grey-depth bins over the ROI's range.
+// {10, 38, 39, 110} at 100 bins spans 100 units, one per bin, so 39 lies exactly on the edge that opens
+// bin 29 (0-based) and 38 is alone in bin 28: four samples in four bins, 3ENTROPY = 2 and
+// 3UNIFORMITY = 1/4. In RAM and out of core alike.
+static void assert_3d_firstorder_four_bins (const std::vector<PixIntens>& values)
+{
+	Dataset ds;
+	auto [in_ram, ooc] = firstorder_3d_both_paths (values, ds, -1, 100);
+	for (const auto& [path, v] : { std::pair ("in RAM", &in_ram), std::pair ("out of core", &ooc) })
+	{
+		EXPECT_NEAR ((*v)[(int)Feature3D::ENTROPY][0], 2.0, 1e-12) << path;
+		EXPECT_NEAR ((*v)[(int)Feature3D::UNIFORMITY][0], 0.25, 1e-12) << path;
+	}
+}
+
+void test_3d_firstorder_histogram_bin_edge_analytic()
+{
+	assert_3d_firstorder_four_bins ({ 10, 38, 39, 110 });
+}
+
+// Negative case: over 103 units no level but the ends lies on an edge of 100 bins; 38 and 39 fall in
+// bins 27 and 28.
+void test_3d_firstorder_histogram_between_edges_analytic()
+{
+	assert_3d_firstorder_four_bins ({ 10, 38, 39, 113 });
+}

@@ -31,7 +31,7 @@ do not land on the same grey levels, and that gap is not the family's to close.
 
 MIRP's `fixed_bin_number` n=64 spreads the ROI over levels 1-64. Nyxus reaches its levels in two
 steps, both outside `3d_ngldm.cpp`: the loader shifts every voxel by the volume minimum, which for
-this CT phantom is -1024, and `to_grayscale(i, 0, ROI max, 64)` then truncates `i / (ROI max) * 64`.
+this CT phantom is -1024, and `to_grayscale(i, 0, ROI max, 64)` then takes `floor(64 i / ROI max)`.
 The ROI occupies the upper two thirds of the shifted range, so it lands on levels **21-64, 44
 distinct** — a 44-level ladder starting at 21 against MIRP's 64-level ladder starting at 1.
 

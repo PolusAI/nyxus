@@ -104,6 +104,14 @@ chosen reference tool (SPEC 5). Oracle tests reference a recipe by id; this file
   ROOT_MEAN_SQUARED at `rel=1e-12`.
 - Used by: `test_2d_firstorder_analytic.h`, `python/test_2d_firstorder_analytic.py`.
 
+## firstorder2d.bin_edge_analytic
+- `bench_bin_edge_levels` at a coarse grey depth of 100, in RAM and out of core, and through the
+  Python API in memory and from files in RAM and out of core.
+- Oracle: `analytic`. Four levels in four bins give ENTROPY = log2 4 = 2 and UNIFORMITY =
+  4 (1/4)^2 = 1/4, asserted at `abs=1e-12`. HISTOGRAM's bins on the same ROIs are asserted by the
+  intensity-histogram family's analytic tests.
+- Used by: `test_2d_firstorder_analytic.h`, `python/test_2d_firstorder_analytic.py`.
+
 ## firstorder2d.ibsi_digital_phantom
 - The four-slice IBSI digital phantom is treated as one ROI under default 2D first-order settings.
   The assertions compare with the published three-significant-figure IBSI reference values at
@@ -169,6 +177,12 @@ chosen reference tool (SPEC 5). Oracle tests reference a recipe by id; this file
 ## firstorder3d.wide_levels_analytic
 - `bench_wide_grey_levels` laid out as volumes: 3ENERGY and 3ROOT_MEAN_SQUARED, with the closed form
   and bands of `firstorder2d.wide_levels_analytic`, in RAM and out of core.
+- Used by: `test_3d_firstorder_analytic.h`, `python/test_3d_firstorder_analytic.py`.
+
+## firstorder3d.bin_edge_analytic
+- `bench_bin_edge_levels` laid out as volumes: 3ENTROPY and 3UNIFORMITY, with the closed form and
+  band of `firstorder2d.bin_edge_analytic`, in RAM and out of core, and through the Python API from
+  OME-TIFF files in RAM and out of core.
 - Used by: `test_3d_firstorder_analytic.h`, `python/test_3d_firstorder_analytic.py`.
 
 ## firstorder3d.regression_ut_phantom

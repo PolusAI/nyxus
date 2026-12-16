@@ -118,3 +118,15 @@ void test_texture_binning_nonzero_range_unchanged_mechanics()
 	EXPECT_EQ (TextureFeature::to_grayscale_radiomix (4, 1, 8, 8), 4u);	// floor(8 * 3 / 7) + 1
 	EXPECT_EQ (TextureFeature::to_grayscale_radiomix (8, 1, 8, 8), 8u);
 }
+
+// NGLDM's positive grey depth n puts intensity x of a ROI whose maximum is 'max' on level
+// floor(n x / max), 0..n. At n = 100 over a maximum of 100 every level is on an edge, and 29, 57 and 58
+// keep their own level; the maximum takes level n. The negative case is a maximum of 103, where no
+// level but 0 and the maximum lies on an edge: 29 and 58 take floor(2900 / 103) = 28 and 56.
+void test_texture_binning_ngldm_level_on_edge_mechanics()
+{
+	for (PixIntens x : { 29u, 57u, 58u, 100u })
+		EXPECT_EQ (TextureFeature::ngldm_grey_level (x, 1, 100, 100, false), x) << x;
+	EXPECT_EQ (TextureFeature::ngldm_grey_level (29, 1, 103, 100, false), 28u);
+	EXPECT_EQ (TextureFeature::ngldm_grey_level (58, 1, 103, 100, false), 56u);
+}

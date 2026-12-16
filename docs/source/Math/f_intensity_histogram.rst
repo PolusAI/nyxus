@@ -209,9 +209,7 @@ Output columns
 Each feature produces one column, named with its code: ``IH_MEAN_VAL``, ``IH_MEAN_IDX`` and so on.
 There are no per-bin columns and no ``_AVE`` columns. The bin counts themselves are not written;
 ``HISTOGRAM``, on the :doc:`pixel intensity page <f_pixel_intensity>`, writes the counts of a
-histogram with the same bins. It computes a value's bin as :math:`(x - X_{\min}) / (X_{\max} -
-X_{\min})` times :math:`N`, so a value on an inner bin edge can fall one bin lower there than in the
-``IH_*`` features.
+histogram with the same bins.
 
 
 .. _intensity-histogram-index:

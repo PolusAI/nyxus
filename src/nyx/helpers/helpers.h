@@ -3,6 +3,7 @@
 #include <cfloat>	// FLT_EPSILON
 #include <climits>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <ctime>
 #include <iostream>
@@ -352,19 +353,32 @@ namespace Nyxus
 		return lg2 * 0.30102999566;	// log2 to log10
 	}
 
-	/// @brief Converts intensity to uint8
+	/// @brief The bin, 0-based, of grey level 'v' among 'n' equal bins over [lo, lo + span]: IBSI's fixed
+	/// bin number, floor(n (v - lo) / span). The product is taken before the division, in 64-bit unsigned
+	/// integers, so the quotient is exact while n (v - lo) stays below 2^64: a level exactly on a bin edge
+	/// lands in the bin that edge opens, at any bin count. Every argument is 32-bit, which keeps the
+	/// product at or below (2^32 - 1)^2, so no argument reaches the 2^64 at which the product would wrap.
+	/// The top of the range, v = lo + span, gives n, one past the last bin, which a caller folds into the
+	/// last bin or keeps as a level of its own. A level at or below 'lo' gives 0, and so does a span of
+	/// zero: a range of one level is one bin.
+	inline std::uint64_t fixed_bin_index (std::uint32_t v, std::uint32_t lo, std::uint32_t span, std::uint32_t n)
+	{
+		if (v <= lo || span == 0)
+			return 0;
+		return std::uint64_t(n) * std::uint64_t(v - lo) / std::uint64_t(span);
+	}
+
+	/// @brief The bin, 0-based, of intensity 'i' among 'n_levels' equal bins over [min_i, min_i + i_range],
+	/// as fixed_bin_index() gives it: the maximum takes bin n_levels.
 	/// @param i Source pixel intensity
 	/// @param min_i Minimum ROI's intensity
 	/// @param i_range Precalculated ROI's intensity range (= max-min)
-	/// @return Squeezed intensity within range [0,255]
+	/// @param disable_binning Return 'i' itself
 	inline unsigned int to_grayscale (unsigned int i, unsigned int min_i, unsigned int i_range, unsigned int n_levels, bool disable_binning=false)
 	{
-		if (disable_binning) 
+		if (disable_binning)
 			return i;
-		
-		double pi = ((double(i-min_i) / double(i_range) * double(n_levels)));
-		unsigned int new_pi = (unsigned int)pi;
-		return new_pi;
+		return (unsigned int) fixed_bin_index (i, min_i, i_range, n_levels);
 	}
 
 	bool parse_as_float(const std::string& raw, float& result);

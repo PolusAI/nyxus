@@ -47,7 +47,8 @@ bounding box outside the mask.
 - **Values:** the intensities themselves. Nothing is binned except for ``3ENTROPY`` and
   ``3UNIFORMITY``, which use a histogram of ``--coarseGrayDepth`` bins. The histogram has
   equal-width bins over the ROI's own range, from :math:`X_{\min}` to :math:`X_{\max}`; the
-  maximum goes into the last bin, and a constant ROI puts every voxel into the first bin. The
+  maximum goes into the last bin, and a constant ROI puts every voxel into the first bin. A voxel
+  exactly on an inner bin edge falls in the bin that edge opens. The
   median and the percentiles are taken from the sorted intensities.
 - **Units:** the features are reported in the volume's own units; see :ref:`intensity-units`.
   Location features (minimum, maximum, mean, median, mode, percentiles, robust mean, integrated
@@ -705,7 +706,9 @@ The test suite checks the 3D intensity features against two references and a clo
   ``3COVERED_IMAGE_INTENSITY_RANGE``, on fractional volumes whose range is set by voxels outside
   the ROI, read from NIfTI with and without ``--preserve-hu`` and from OME-TIFF in memory and out
   of core, to an absolute 10\ :sup:`-12`, and of ``3ENERGY`` (exactly) and
-  ``3ROOT_MEAN_SQUARED`` on grey levels above 65535, in memory and out of core.
+  ``3ROOT_MEAN_SQUARED`` on grey levels above 65535, in memory and out of core; and of
+  ``3ENTROPY`` (2) and ``3UNIFORMITY`` (1/4) on four levels in four of 100 bins, one of them
+  exactly on an inner bin edge, in memory and out of core, to an absolute 10\ :sup:`-12`.
 
 ``3MEDIAN_ABSOLUTE_DEVIATION`` and ``3ROBUST_MEAN`` are regression-only: no reference tool
 computes the same quantity (MATLAB's ``mad`` takes a median of the deviations and ``trimmean`` trims

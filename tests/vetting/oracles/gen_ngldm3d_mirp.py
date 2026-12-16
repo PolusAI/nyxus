@@ -212,12 +212,12 @@ def nyxus_grey_levels(inten, mask):
     """-> the volume of grey levels Nyxus' GREYDEPTH=64 binning produces, off-ROI voxels at 0.
 
     Two steps, both Nyxus-side and both visible in its output: the loader shifts every voxel by the
-    volume minimum, and `to_grayscale(i, 0, ROI max, 64)` truncates i / (ROI max) * 64. Handing the
+    volume minimum, and `to_grayscale(i, 0, ROI max, 64)` takes floor(64 i / ROI max) in integers. Handing the
     result to MIRP with the discretisation switched off is what makes the samelevels run comparable.
     """
     shifted = nyxus_raw_levels(inten)
-    roi_max = float(shifted[mask].max())
-    levels = (shifted.astype(np.float64) / roi_max * NBINS).astype(np.uint32)
+    roi_max = int(shifted[mask].max())
+    levels = (NBINS * shifted.astype(np.int64)) // roi_max
     return np.where(mask, levels, 0).astype(np.float64)
 
 

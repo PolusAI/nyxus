@@ -428,6 +428,23 @@ Tests reaching it today: `test_2d_firstorder_analytic.h`, `test_3d_firstorder_an
 
 ---
 
+## `bench_bin_edge_levels` — a ROI level exactly on an inner bin edge
+
+| | |
+|---|---|
+| Data | built inline by `assert_2d_firstorder_four_bins()`, `assert_3d_firstorder_four_bins()` and `test_2d_intensity_histogram_bin_counts_edge_analytic()` (`tests/test_2d_firstorder_analytic.h`, `tests/test_3d_firstorder_analytic.h`, `tests/test_2d_intensity_histogram_analytic.h`), and at test time by the two `test_*_firstorder_analytic.py` files and `test_2d_intensity_histogram_analytic.py` |
+| ROI | four levels {10, 38, 39, 110}; the negative case {10, 38, 39, 113} |
+| Shape | at 100 bins the first ROI spans 100 units, one per bin, so 39 lies exactly on the edge that opens bin 29 and 38 is alone in bin 28; over 103 units no level but the ends lies on an edge |
+| Why it exists | ENTROPY, UNIFORMITY and HISTOGRAM, 2D and 3D, in RAM and out of core, on a level that a division before the multiplication sends one bin low |
+
+Recipes: `firstorder2d.bin_edge_analytic`, `firstorder3d.bin_edge_analytic`.
+
+Tests reaching it today: `test_2d_firstorder_analytic.h`, `test_3d_firstorder_analytic.h`,
+`test_2d_intensity_histogram_analytic.h`, `python/test_2d_firstorder_analytic.py`,
+`python/test_3d_firstorder_analytic.py`, `python/test_2d_intensity_histogram_analytic.py`.
+
+---
+
 ## `bench_glrlm_3d_two_long_runs` — two 3D runs of 65,536 voxels
 
 | | |
