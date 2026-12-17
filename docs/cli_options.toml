@@ -287,8 +287,8 @@ default_at = "cli_glcm_options.h:glcmAngles"
 values = "comma-separated integers from {0, 45, 90, 135}"
 build = ""
 summary = "Directions, in degrees, at which 2D GLCM co-occurrence matrices are computed. GLCM output has one column per angle."
-notes = "2D GLCM only: 3D GLCM always uses its own fixed directions. Other integers pass parsing, but the calculation reports 'unsupported angle' for them and their columns hold 0. A non-integer list stops the run with an error."
-evidence = "cli_glcm_options.h:20-21; cli_glcm_options.cpp:7-24; features/glcm.cpp:9, 229-256; features/3d_glcm.cpp:11; output_2_csv.cpp:116"
+notes = "2D GLCM only: 3D GLCM always uses its own fixed directions. Columns follow the order of the list. Any other angle, or an angle listed twice, stops the run with an error that names the angle, and a list that is not integers, an entry past the int range included, stops it with an error that names the list; either way the exit code is non-zero."
+evidence = "cli_glcm_options.h:20-21; cli_glcm_options.cpp:10-65; features/glcm.cpp:17-45, 240-263; features/3d_glcm.cpp:11; output_2_csv.cpp:116"
 
 [[option]]
 name = "--glcmOff"
@@ -300,7 +300,7 @@ values = "integer >= 1"
 build = ""
 summary = "GLCM co-occurrence distance in pixels."
 notes = "The value is validated but does not reach the GLCM calculation, which always uses an offset of 1."
-evidence = "cli_glcm_options.cpp:26-38 (stores offset_, never read); env_features.cpp:735 (GLCM_OFFSET fixed to 1); features/glcm.cpp:24"
+evidence = "cli_glcm_options.cpp:43-56 (stores offset_, never read); env_features.cpp:735 (GLCM_OFFSET fixed to 1); features/glcm.cpp:60"
 
 [[option]]
 name = "--gaborfreqs"

@@ -1,7 +1,12 @@
 """IBSI-mode 2D GLCM sizes its matrix by the ROI's maximum grey level. A ROI whose matrix cannot be
 held gets the noval substitute for itself and a message naming it; the other ROIs of the image are
 computed as if it were not there, in RAM and out of core alike.
+
+The CLI's --glcmAngles takes 0, 45, 90 and 135, each at most once; any other list stops the run,
+and every GLCM column holds the value of the angle it is named by.
 """
+import subprocess
+
 import numpy as np
 import pytest
 import nyxus
@@ -112,3 +117,107 @@ def test_2d_glcm_ibsi_8bit_rois_not_refused_mechanics(capfd):
     for label in (1, 2):
         values = _glcm_values(df[df["ROI_label"] == label].iloc[0])
         assert (values != NOVAL).any()
+
+
+def _glcm_pair(tmp_path):
+    """A 2D intensity/mask pair whose texture differs along each GLCM direction."""
+    tifffile = pytest.importorskip("tifffile")
+    intdir, segdir = tmp_path / "gint", tmp_path / "gseg"
+    intdir.mkdir()
+    segdir.mkdir()
+    yy, xx = np.mgrid[0:24, 0:24]
+    img = (100 + 40 * (xx % 2) + 25 * (yy % 3) + 10 * ((xx + yy) % 4)).astype(np.uint16)
+    mask = np.zeros((24, 24), np.uint16)
+    mask[2:22, 2:22] = 1
+    tifffile.imwrite(str(intdir / "a.tif"), img)
+    tifffile.imwrite(str(segdir / "a.tif"), mask)
+    return intdir, segdir
+
+
+def _cli():
+    """The nyxus CLI; the calling test is skipped where it is not built (set NYXUS_CLI).
+
+    Imported here rather than at module scope, so that what the CLI tests need does not decide
+    whether the featurize tests above run.
+    """
+    from test_cli_mechanics import CLI
+    if CLI is None:
+        pytest.skip("the nyxus CLI is not built here; set NYXUS_CLI")
+    return CLI
+
+
+def _run_glcm(tmp_path, intdir, segdir, angles):
+    outdir = tmp_path / ("out_" + angles.replace(",", "_").replace("-", "m"))
+    outdir.mkdir()
+    r = subprocess.run([
+        _cli(),
+        "--intDir=" + str(intdir),
+        "--segDir=" + str(segdir),
+        "--outDir=" + str(outdir),
+        "--features=*ALL_GLCM*",
+        "--filePattern=.*",
+        "--outputType=singlecsv",
+        "--glcmAngles=" + angles,
+    ], capture_output=True, text=True, timeout=600)
+    rows = []
+    for p in outdir.glob("*.csv"):
+        lines = [ln for ln in p.read_text().splitlines() if ln.strip()]
+        header = [c.strip('"') for c in lines[0].split(",")]
+        rows += [dict(zip(header, ln.split(","))) for ln in lines[1:]]
+    return r, rows
+
+
+@pytest.mark.parametrize("angles, refused", [("0,30,90", "30"), ("30", "30"), ("0,45,90,180", "180")])
+def test_2d_glcm_cli_unsupported_angle_refused_mechanics(tmp_path, angles, refused):
+    """--glcmAngles with an angle outside {0, 45, 90, 135} stops the run, naming the angle.
+
+    Every GLCM column is named by an entry of the list and has to hold that angle's value. The
+    matrix has no value at any other angle, so such a list is refused with a non-zero exit code and
+    no row, rather than written with columns that do not hold the angle they are named by.
+    """
+    intdir, segdir = _glcm_pair(tmp_path)
+    r, rows = _run_glcm(tmp_path, intdir, segdir, angles)
+    out = r.stdout + r.stderr
+    assert r.returncode != 0, "exit 0 for --glcmAngles=%s:\n%s" % (angles, out[-2000:])
+    assert "unsupported GLCM angle %s:" % refused in out, out[-2000:]
+    assert "{0, 45, 90, 135}" in out, out[-2000:]
+    assert rows == [], "a refused run writes no row"
+
+
+def test_2d_glcm_cli_duplicate_angle_refused_mechanics(tmp_path):
+    """A repeated angle stops the run: it would name two columns the same and count twice in _AVE."""
+    intdir, segdir = _glcm_pair(tmp_path)
+    r, rows = _run_glcm(tmp_path, intdir, segdir, "0,0,90")
+    out = r.stdout + r.stderr
+    assert r.returncode != 0, out[-2000:]
+    assert "GLCM angle 0 is listed more than once" in out, out[-2000:]
+    assert rows == []
+
+
+def test_2d_glcm_cli_angle_columns_hold_their_own_angle_mechanics(tmp_path):
+    """Any order of the four angles gives each GLCM column the value of the angle it is named by.
+
+    Each column is compared with a run of its angle alone. The texture differs along each direction,
+    so a value placed under another angle's name cannot pass.
+    """
+    intdir, segdir = _glcm_pair(tmp_path)
+    single = {}
+    for a in ("0", "45", "90", "135"):
+        r, rows = _run_glcm(tmp_path, intdir, segdir, a)
+        assert r.returncode == 0, (r.stdout + r.stderr)[-2000:]
+        assert len(rows) == 1
+        single[a] = rows[0]
+    assert len({single[a]["GLCM_CONTRAST_" + a] for a in single}) == 4, "the fixture must tell the angles apart"
+
+    for order in ("0,45,90,135", "135,90,45,0", "90,0,135,45"):
+        r, rows = _run_glcm(tmp_path, intdir, segdir, order)
+        assert r.returncode == 0, (r.stdout + r.stderr)[-2000:]
+        assert len(rows) == 1
+        checked = 0
+        for col, val in rows[0].items():
+            if not col.startswith("GLCM_") or col.endswith("_AVE"):
+                continue
+            angle = col.rsplit("_", 1)[1]
+            assert val == single[angle][col], "%s under --glcmAngles=%s" % (col, order)
+            checked += 1
+        assert checked == 4 * 30, "every angled GLCM column is compared"

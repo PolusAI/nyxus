@@ -2,7 +2,10 @@
 
 #include <gtest/gtest.h>
 #include <algorithm>
+#include <map>
+#include <set>
 #include <typeinfo>
+#include <utility>
 
 #include "../src/nyx/environment.h"
 #include "../src/nyx/feature_settings.h"
@@ -219,10 +222,10 @@ inline void test_2d_glcm_ave_skips_angles_without_pairs_mechanics()
     ASSERT_EQ (n_checked, (int) GLCMFeature::nonAngledFeatures.size());
 }
 
-// An angle list of only unsupported angles computes no angle at all, so every _AVE feature is the
-// mean over no angle and reports the substitute, as it does when no angle has pairs. The ROI has two
-// grey levels and pairs at 0 degrees, so only the angle list keeps it from being computed. The
-// substitute is -999 so that it cannot be mistaken for a computed value or a default of 0.
+// An empty angle list computes no angle at all, so every _AVE feature is the mean over no angle and
+// reports the substitute, as it does when no angle has pairs. The ROI has two grey levels and pairs at
+// 0 degrees, so only the angle list keeps it from being computed. The substitute is -999 so that it
+// cannot be mistaken for a computed value or a default of 0.
 inline void test_2d_glcm_ave_no_angles_reports_noval_mechanics()
 {
     const double noval = -999.;
@@ -239,7 +242,7 @@ inline void test_2d_glcm_ave_no_angles_reports_noval_mechanics()
 
     // the angle set is a static; restore it however this test exits
     struct Restore { std::vector<int> a; ~Restore() { GLCMFeature::angles = a; } } restore { GLCMFeature::angles };
-    GLCMFeature::angles = {30};
+    GLCMFeature::angles = {};
     LR roidata;
     Nyxus::load_masked_test_roi_data (roidata, intensity.data(), mask.data(), intensity.size());
     roidata.initialize_fvals();
@@ -258,6 +261,234 @@ inline void test_2d_glcm_ave_no_angles_reports_noval_mechanics()
         }
         else
             ASSERT_TRUE (v.empty());
+    }
+}
+
+// Parses a command line whose optional arguments are --glcmAngles=<raw> and any of 'more'; the
+// directories are the temp directory, which exists, so those are the only things that can refuse it
+static bool parse_glcm_angles_cmdline (Environment& e, const std::string& raw, std::string* err = nullptr,
+    const std::vector<std::string>& more = {})
+{
+    const std::string tmp = fs::temp_directory_path().generic_string() + "/";
+    std::vector<std::string> args = { "nyxus", "--intDir=" + tmp, "--segDir=" + tmp, "--outDir=" + tmp,
+        "--features=*ALL_GLCM*", "--filePattern=.*\\.tif", "--outputType=singlecsv", "--glcmAngles=" + raw };
+    args.insert (args.end(), more.begin(), more.end());
+    std::vector<char*> argv;
+    for (auto& a : args)
+        argv.push_back (a.data());
+    testing::internal::CaptureStderr();
+    bool ok = e.parse_cmdline ((int) argv.size(), argv.data());
+    std::string captured = testing::internal::GetCapturedStderr();
+    if (err)
+        *err = captured;
+    return ok;
+}
+
+// Every column of a GLCM feature is named by an entry of the angle list and holds that angle's value,
+// so an angle the matrix does not support stops the command line, naming the angle and the angles
+// allowed, and leaves the angle list as it was
+inline void test_2d_glcm_cli_unsupported_angle_refused_mechanics()
+{
+    struct Restore { std::vector<int> a; ~Restore() { GLCMFeature::angles = a; } } restore { GLCMFeature::angles };
+    const std::vector<int> all4 = {0, 45, 90, 135};
+
+    for (const auto& [raw, angle] : std::vector<std::pair<std::string, std::string>> {
+        {"0,30,90", "30"}, {"30", "30"}, {"0,45,90,180", "180"}, {"-45", "-45"}, {"360", "360"} })
+    {
+        SCOPED_TRACE ("--glcmAngles=" + raw);
+        GLCMFeature::angles = all4;
+        Environment e;
+        std::string err;
+        ASSERT_FALSE (parse_glcm_angles_cmdline (e, raw, &err));
+        EXPECT_NE (err.find ("unsupported GLCM angle " + angle + ":"), std::string::npos) << err;
+        EXPECT_NE (err.find ("{0, 45, 90, 135}"), std::string::npos) << err;
+        EXPECT_EQ (GLCMFeature::angles, all4);
+        EXPECT_EQ (e.glcmOptions.glcmAngles, all4);
+    }
+}
+
+// A repeated angle would name two columns the same and count that angle twice in every _AVE feature,
+// so it stops the command line too, naming the angle
+inline void test_2d_glcm_cli_duplicate_angle_refused_mechanics()
+{
+    struct Restore { std::vector<int> a; ~Restore() { GLCMFeature::angles = a; } } restore { GLCMFeature::angles };
+    const std::vector<int> all4 = {0, 45, 90, 135};
+
+    for (const auto& [raw, angle] : std::vector<std::pair<std::string, std::string>> {
+        {"0,0,90", "0"}, {"90,45,90", "90"}, {"135,135", "135"} })
+    {
+        SCOPED_TRACE ("--glcmAngles=" + raw);
+        GLCMFeature::angles = all4;
+        Environment e;
+        std::string err;
+        ASSERT_FALSE (parse_glcm_angles_cmdline (e, raw, &err));
+        EXPECT_NE (err.find ("GLCM angle " + angle + " is listed more than once"), std::string::npos) << err;
+        EXPECT_EQ (GLCMFeature::angles, all4);
+    }
+}
+
+// A list that is not integers, or holds one past the int range, stops the command line with a message
+// naming the option and the list: an out-of-range entry is never wrapped into an angle such as 0 or 45.
+// A valid list on a line refused for another GLCM option is not applied either.
+inline void test_2d_glcm_cli_angles_refused_line_leaves_list_mechanics()
+{
+    struct Restore { std::vector<int> a; ~Restore() { GLCMFeature::angles = a; } } restore { GLCMFeature::angles };
+    const std::vector<int> all4 = {0, 45, 90, 135};
+
+    for (const std::string raw : { "0,abc", "45.0", "0,,90", "4294967296", "0,4294967341", "-2147483649", "99999999999999999999" })
+    {
+        SCOPED_TRACE ("--glcmAngles=" + raw);
+        GLCMFeature::angles = all4;
+        Environment e;
+        std::string err;
+        ASSERT_FALSE (parse_glcm_angles_cmdline (e, raw, &err));
+        EXPECT_NE (err.find ("Error in --glcmAngles=" + raw + ": expecting comma-separated integers"), std::string::npos) << err;
+        EXPECT_EQ (GLCMFeature::angles, all4);
+    }
+
+    GLCMFeature::angles = all4;
+    Environment e;
+    std::string err;
+    ASSERT_FALSE (parse_glcm_angles_cmdline (e, "90", &err, { "--glcmOff=0" }));
+    EXPECT_NE (err.find ("expecting a positive integer value"), std::string::npos) << err;
+    EXPECT_EQ (GLCMFeature::angles, all4);
+    EXPECT_EQ (e.glcmOptions.glcmAngles, all4);
+}
+
+// Any subset of the four angles, in any order, is accepted and becomes the angle list in that order
+inline void test_2d_glcm_cli_angles_accepted_mechanics()
+{
+    struct Restore { std::vector<int> a; ~Restore() { GLCMFeature::angles = a; } } restore { GLCMFeature::angles };
+
+    for (const auto& [raw, expected] : std::vector<std::pair<std::string, std::vector<int>>> {
+        {"0", {0}}, {"135", {135}}, {"45,135", {45, 135}}, {"0,45,90,135", {0, 45, 90, 135}},
+        {"135,90,45,0", {135, 90, 45, 0}}, {"90,0,135,45", {90, 0, 135, 45}} })
+    {
+        SCOPED_TRACE ("--glcmAngles=" + raw);
+        GLCMFeature::angles = {0, 45, 90, 135};
+        Environment e;
+        std::string err;
+        ASSERT_TRUE (parse_glcm_angles_cmdline (e, raw, &err)) << err;
+        EXPECT_EQ (GLCMFeature::angles, expected);
+        EXPECT_EQ (e.glcmOptions.glcmAngles, expected);
+    }
+}
+
+// The angle list in any order gives each position the value of its own angle: every angled feature at
+// position i of a reordered list equals the run of angle i alone. The dense phantom has a different
+// contrast at each angle, so a value landing at the wrong position cannot pass.
+static std::vector<std::vector<double>> run_2d_glcm_dense_angles (const std::vector<int>& angles)
+{
+    std::vector<NyxusPixel> intensity, mask;
+    make_2d_glcm_dense_phantom (intensity, mask);
+
+    Fsettings s = make_2d_glcm_dense_settings();
+    s[(int)NyxSetting::IBSI].bval = false;
+    s[(int)NyxSetting::GREYDEPTH].ival = 64;
+    s[(int)NyxSetting::GLCM_GREYDEPTH].ival = 64;
+
+    LR roidata;
+    GLCMFeature::angles = angles;
+    Nyxus::load_masked_test_roi_data (roidata, intensity.data(), mask.data(), intensity.size());
+    roidata.initialize_fvals();
+    GLCMFeature::extract (roidata, s);
+    return roidata.fvals;
+}
+
+inline void test_2d_glcm_angle_order_keeps_values_with_their_angle_mechanics()
+{
+    struct Restore { std::vector<int> a; ~Restore() { GLCMFeature::angles = a; } } restore { GLCMFeature::angles };
+
+    std::map<int, std::vector<std::vector<double>>> single;
+    for (int a : {0, 45, 90, 135})
+        single[a] = run_2d_glcm_dense_angles ({a});
+
+    // the fixture discriminates: the four single-angle contrasts differ from one another
+    std::set<double> contrasts;
+    for (const auto& [a, fv] : single)
+        contrasts.insert (fv[(int)Nyxus::Feature2D::GLCM_CONTRAST].at(0));
+    ASSERT_EQ (contrasts.size(), 4u);
+
+    const std::vector<Nyxus::Feature2D> non_angled (GLCMFeature::nonAngledFeatures);
+    for (const std::vector<int>& order : std::vector<std::vector<int>> {
+        {0, 45, 90, 135}, {135, 90, 45, 0}, {90, 0, 135, 45}, {45, 135} })
+    {
+        const auto fv = run_2d_glcm_dense_angles (order);
+        for (auto fc : GLCMFeature::featureset)
+        {
+            if (std::find (non_angled.begin(), non_angled.end(), fc) != non_angled.end())
+                continue;
+            SCOPED_TRACE ("2D feature code " + std::to_string ((int)fc));
+            ASSERT_EQ (fv[(int)fc].size(), order.size());
+            for (size_t i = 0; i < order.size(); i++)
+                EXPECT_EQ (fv[(int)fc][i], single[order[i]][(int)fc].at(0)) << "position " << i << ", angle " << order[i];
+        }
+    }
+}
+
+// check_angles() and the co-occurrence shift agree on the angles: every entry of supported_angles is
+// accepted and computed, not refused at the matrix, and every other angle from -360 to 360 is refused
+inline void test_2d_glcm_supported_angles_compute_mechanics()
+{
+    struct Restore { std::vector<int> a; ~Restore() { GLCMFeature::angles = a; } } restore { GLCMFeature::angles };
+
+    for (int a : GLCMFeature::supported_angles)
+    {
+        SCOPED_TRACE ("angle " + std::to_string (a));
+        ASSERT_FALSE (GLCMFeature::check_angles ({a}).has_value());
+        testing::internal::CaptureStderr();
+        const auto fv = run_2d_glcm_dense_angles ({a});
+        const std::string err = testing::internal::GetCapturedStderr();
+        EXPECT_EQ (err.find ("not calculated"), std::string::npos) << err;
+        const std::vector<Nyxus::Feature2D> non_angled (GLCMFeature::nonAngledFeatures);
+        for (auto fc : GLCMFeature::featureset)
+            if (std::find (non_angled.begin(), non_angled.end(), fc) == non_angled.end())
+                EXPECT_EQ (fv[(int)fc].size(), 1u) << "2D feature code " << (int)fc;
+    }
+
+    const std::vector<int> supported (std::begin (GLCMFeature::supported_angles), std::end (GLCMFeature::supported_angles));
+    for (int a = -360; a <= 360; a++)
+        if (std::find (supported.begin(), supported.end(), a) == supported.end())
+            ASSERT_TRUE (GLCMFeature::check_angles ({a}).has_value()) << "angle " << a;
+}
+
+// The matrix is defined at 0, 45, 90 and 135 degrees only. check_angles() keeps any other angle out of
+// GLCMFeature::angles wherever the list is set, so a list that holds one anyway is an internal error:
+// the ROI is refused, and every angle, the supported ones too, reports the substitute. Each angled
+// feature keeps one value per entry of the list, so no value sits under another angle's column.
+inline void test_2d_glcm_unsupported_angle_refuses_roi_mechanics()
+{
+    EXPECT_FALSE (GLCMFeature::check_angles ({0, 45, 90, 135}).has_value());
+    EXPECT_FALSE (GLCMFeature::check_angles ({}).has_value());
+    ASSERT_TRUE (GLCMFeature::check_angles ({0, 30}).has_value());
+
+    const double noval = -999.;
+    std::vector<NyxusPixel> intensity, mask;
+    make_2d_glcm_dense_phantom (intensity, mask);
+    Fsettings s = make_2d_glcm_dense_settings();
+    s[(int)NyxSetting::SOFTNAN].rval = noval;
+
+    struct Restore { std::vector<int> a; ~Restore() { GLCMFeature::angles = a; } } restore { GLCMFeature::angles };
+    GLCMFeature::angles = {0, 30, 90};
+    LR roidata;
+    Nyxus::load_masked_test_roi_data (roidata, intensity.data(), mask.data(), intensity.size());
+    roidata.initialize_fvals();
+    testing::internal::CaptureStderr();
+    ASSERT_NO_THROW (GLCMFeature::extract (roidata, s));
+    const std::string err = testing::internal::GetCapturedStderr();
+    EXPECT_NE (err.find ("unsupported angle 30"), std::string::npos) << err;
+
+    const std::vector<Nyxus::Feature2D> non_angled (GLCMFeature::nonAngledFeatures);
+    for (auto fc : GLCMFeature::featureset)
+    {
+        SCOPED_TRACE ("2D feature code " + std::to_string ((int)fc));
+        const auto& v = roidata.fvals[(int)fc];
+        if (std::find (non_angled.begin(), non_angled.end(), fc) == non_angled.end())
+            ASSERT_EQ (v.size(), GLCMFeature::angles.size());
+        else
+            ASSERT_FALSE (v.empty());
+        for (double x : v)
+            ASSERT_EQ (x, noval);
     }
 }
 
