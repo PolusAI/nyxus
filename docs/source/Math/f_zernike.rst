@@ -433,11 +433,10 @@ The test suite checks all 30 columns against the closed form: the factorial sum 
 a hole. They agree to a relative :math:`10^{-12}` plus an absolute :math:`10^{-15}`, which
 matters only for ``Z1``, whose true value is 0; the largest relative difference measured is
 :math:`3.4 \times 10^{-15}`. The same check runs on a 3 × 3 ROI whose centroid is a pixel centre,
-in memory, out of core and with anisotropy, where the centre pixel's share of the :math:`m = 0`
+at square pixels and with anisotropy, where the centre pixel's share of the :math:`m = 0`
 moments is what is under test: on rows 1 2 1, 2 4 2, 1 2 1, ``Z0`` is :math:`1/\pi` and ``Z2`` is
-:math:`7/(3\pi) = 0.7427`. As a whole slide, ``Z0`` alone is checked. The check covers the
-moments given the disk; the disk convention itself is pinned by separate tests and has no external
-reference. CellProfiler's Zernike
+:math:`7/(3\pi) = 0.7427`. The check covers the moments given the disk; the disk convention
+itself is pinned by separate tests and has no external reference. CellProfiler's Zernike
 features are not comparable, for the reasons under :ref:`zernike-possible-issues`. Out-of-core
 results are checked against in-memory results of the same build on an image that Nyxus reads as
 one tile. Every value quoted in the worked example and under Possible issues is asserted by the

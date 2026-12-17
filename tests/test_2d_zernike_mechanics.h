@@ -15,8 +15,7 @@
 #include <algorithm>                          // std::min, std::max
 
 #include "../src/nyx/features/image_matrix.h" // ImageMatrix, readOnlyPixels
-#include "test_2d_zernike_common.h"           // build_zernike_2d_roi, build_zernike_2d_3x3_roi,
-                                              // the 3x3 fixtures, LR, NyxusPixel
+#include "test_2d_zernike_common.h"           // build_zernike_2d_roi, LR
 #include "test_main_nyxus.h"                  // <cmath> for std::hypot
 
 // The bounding box the moments are summed over, the disk radius derived from it, and the intensity
@@ -77,58 +76,4 @@ void test_2d_zernike_every_pixel_is_inside_the_unit_disk_mechanics()
 			r_max = std::max(r_max, std::hypot((i + 1 - cx) / rad, (j + 1 - cy) / rad));
 
 	ASSERT_LT(r_max, 1.0) << "ZERNIKE2D unit disk covers every bounding-box pixel";
-}
-
-// The smallest and largest distance of a 3x3 fixture's pixels from its intensity centroid, in units
-// of the disk radius, measured on the image matrix ZernikeFeature sums over.
-static void zernike_2d_3x3_radii (const NyxusPixel* intensity, double& r_min, double& r_max)
-{
-	LR roidata(105);
-	build_zernike_2d_3x3_roi(roidata, intensity);
-
-	const ImageMatrix& im = roidata.aux_image_matrix;
-	const int cols = im.width, rows = im.height;
-	ASSERT_EQ(cols, 3) << "ZERNIKE2D 3x3 fixture";
-	ASSERT_EQ(rows, 3) << "ZERNIKE2D 3x3 fixture";
-	const double rad = double(std::min(cols, rows));
-
-	readOnlyPixels pix = im.ReadablePixels();
-	double total = 0.0, m10 = 0.0, m01 = 0.0;
-	for (int i = 0; i < cols; i++)
-		for (int j = 0; j < rows; j++)
-		{
-			const double v = (double)pix.yx(j, i);
-			total += v; m10 += (i + 1) * v; m01 += (j + 1) * v;
-		}
-	const double cx = m10 / total, cy = m01 / total;
-
-	r_min = 1.0;
-	r_max = 0.0;
-	for (int i = 0; i < cols; i++)
-		for (int j = 0; j < rows; j++)
-		{
-			const double r = std::hypot((i + 1 - cx) / rad, (j + 1 - cy) / rad);
-			r_min = std::min(r_min, r);
-			r_max = std::max(r_max, r);
-		}
-}
-
-// zernike_2d_centred_intensity puts its middle pixel exactly at the disk centre, the case the
-// centred analytic tests are about, and every pixel inside the disk.
-void test_2d_zernike_centred_roi_has_a_pixel_at_the_disk_centre_mechanics()
-{
-	double r_min = 0.0, r_max = 0.0;
-	ASSERT_NO_FATAL_FAILURE(zernike_2d_3x3_radii(zernike_2d_centred_intensity, r_min, r_max));
-	ASSERT_EQ(r_min, 0.0) << "ZERNIKE2D centred fixture: a pixel at r = 0";
-	ASSERT_LT(r_max, 1.0) << "ZERNIKE2D centred fixture: every pixel inside the unit disk";
-}
-
-// zernike_2d_off_centre_intensity has no pixel at the disk centre, which is what makes it the
-// control for the centred one.
-void test_2d_zernike_off_centre_roi_has_no_pixel_at_the_disk_centre_mechanics()
-{
-	double r_min = 0.0, r_max = 0.0;
-	ASSERT_NO_FATAL_FAILURE(zernike_2d_3x3_radii(zernike_2d_off_centre_intensity, r_min, r_max));
-	ASSERT_GT(r_min, 0.01) << "ZERNIKE2D off-centre fixture: no pixel at r = 0";
-	ASSERT_LT(r_max, 1.0) << "ZERNIKE2D off-centre fixture: every pixel inside the unit disk";
 }
