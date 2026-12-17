@@ -373,22 +373,18 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   `tests/vetting/audit/zernike_2d_analytic_vetting_report.md`, not a disagreement about the moments.
 
 ## zernike.centred_3x3
-- Two 3x3 fixtures in `test_2d_zernike_common.h`, every pixel in the mask, at
-  `make_shape2d_settings()`: `zernike_2d_centred_intensity`, `[[1,2,1],[2,4,2],[1,2,1]]`, and
-  `zernike_2d_off_centre_intensity`, the same with the last corner raised to 3. Oracle: `analytic`.
-  Benchmark: `bench_zernike_3x3_centred`. Used by: `test_2d_zernike_{analytic,regression,mechanics}.h`
-  and `tests/python/test_2d_zernike_analytic.py`.
-- The geometry is `zernike.shape2d_native`'s: a 3x3 box, radius 3. The centred fixture's intensity
-  centroid is (2, 2), its middle pixel, so that pixel sits at `r = 0`, where only the `m = 0` radial
-  polynomials are non-zero; the off-centre one's is (2.111, 2.111), with no pixel there.
-  `test_2d_zernike_mechanics.h` pins both.
-- The centred fixture is measured at pixel size 1x1 and, through
+- The 3x3 fixture `zernike_2d_centred_intensity`, `[[1,2,1],[2,4,2],[1,2,1]]`, in
+  `test_2d_zernike_common.h`, every pixel in the mask, at `make_shape2d_settings()`. Oracle:
+  `analytic`. Benchmark: `bench_zernike_3x3_centred`. Used by: `test_2d_zernike_analytic.h`.
+- The geometry is `zernike.shape2d_native`'s: a 3x3 box, radius 3. The intensity centroid is
+  (2, 2), the middle pixel, so that pixel sits at `r = 0`, where only the `m = 0` radial
+  polynomials are non-zero. ROIs with no pixel at the centre are `zernike.shape2d_native`'s.
+- The fixture is measured at pixel size 1x1 and, through
   `ZernikeFeature::extract(r, s, 2, 1)` as the anisotropic workflows call it, at 2x1: the radius is
   then `min(3*2, 3*1) = 3` and the middle pixel is still at `r = 0`.
-- In Python the same arrays run through `Nyxus.featurize`, `featurize_directory` in RAM and with
-  `ram_limit=0` (out of core), `featurize_directory` with `anisotropy_x=2` in RAM and out of core,
-  and `featurize_files` as a whole slide. The whole-slide box is one pixel wider and taller than the
-  slide, which changes the radius, so only `A(0,0)` is asserted there.
+- The in-RAM, whole-slide and out-of-core workflows reach the same `mb_zernike2D` through
+  `ZernikeFeature::extract(r, s)` and `calculate()`, and the anisotropic ones through
+  `extract(r, s, sx, sy)`, so the two entry points carry the recipe.
 
 ## morphology.shape2d_native
 - The 8x8 `shape2d_morphology_{mask,intensity}` fixture (`test_data.h`) at

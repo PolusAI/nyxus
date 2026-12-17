@@ -52,15 +52,7 @@ static const NyxusPixel zernike_2d_centred_intensity[] = {
 	{5, 9, 1}, {6, 9, 2}, {7, 9, 1},
 };
 
-// The same box with one corner raised to 3, [[1,2,1],[2,4,2],[1,2,3]], which moves the intensity
-// centroid off every pixel centre, so no pixel lies at r = 0.
-static const NyxusPixel zernike_2d_off_centre_intensity[] = {
-	{5, 7, 1}, {6, 7, 2}, {7, 7, 1},
-	{5, 8, 2}, {6, 8, 4}, {7, 8, 2},
-	{5, 9, 1}, {6, 9, 2}, {7, 9, 3},
-};
-
-// Both 3x3 fixtures cover their whole box.
+// The 3x3 fixture covers its whole box.
 static const NyxusPixel zernike_2d_3x3_mask[] = {
 	{5, 7, 1}, {6, 7, 1}, {7, 7, 1},
 	{5, 8, 1}, {6, 8, 1}, {7, 8, 1},

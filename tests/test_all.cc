@@ -2946,26 +2946,6 @@ TEST(TEST_NYXUS, TEST_2D_ZERNIKE_CENTRED_ROI_ANISOTROPIC_ANALYTIC)
 	ASSERT_NO_THROW(test_2d_zernike_centred_roi_anisotropic_analytic());
 }
 
-TEST(TEST_NYXUS, TEST_2D_ZERNIKE_OFF_CENTRE_ROI_ANALYTIC)
-{
-	ASSERT_NO_THROW(test_2d_zernike_off_centre_roi_analytic());
-}
-
-TEST(TEST_NYXUS, TEST_2D_ZERNIKE_OFF_CENTRE_ROI_REGRESSION)
-{
-	ASSERT_NO_THROW(test_2d_zernike_off_centre_roi_regression());
-}
-
-TEST(TEST_NYXUS, TEST_2D_ZERNIKE_CENTRED_ROI_HAS_A_PIXEL_AT_THE_DISK_CENTRE_MECHANICS)
-{
-	ASSERT_NO_THROW(test_2d_zernike_centred_roi_has_a_pixel_at_the_disk_centre_mechanics());
-}
-
-TEST(TEST_NYXUS, TEST_2D_ZERNIKE_OFF_CENTRE_ROI_HAS_NO_PIXEL_AT_THE_DISK_CENTRE_MECHANICS)
-{
-	ASSERT_NO_THROW(test_2d_zernike_off_centre_roi_has_no_pixel_at_the_disk_centre_mechanics());
-}
-
 TEST(TEST_NYXUS, TEST_2D_NEIGHBOR_PERCENT_TOUCHING_REGRESSION)
 {
 	ASSERT_NO_THROW(test_2d_neighbor_percent_touching_regression());

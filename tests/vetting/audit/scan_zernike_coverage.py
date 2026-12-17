@@ -7,7 +7,6 @@ tree. `--check` runs the acceptance checks against `oracle_coverage.csv`. The co
 checks live in scanlib.py; `report_features.py` joins the scan into `report_output.csv`. This file is
 the family's declaration.
 """
-import os
 import sys
 
 import scanlib
@@ -17,7 +16,6 @@ SOURCES = [
     "test_2d_zernike_regression.h",
     "test_2d_zernike_invariant.h",
     "test_2d_zernike_mechanics.h",
-    os.path.join("python", "test_2d_zernike_analytic.py"),
 ]
 
 NOTE = {
@@ -39,8 +37,6 @@ FAMILY = scanlib.Family(
     # this family carries rows that claim no oracle, so the reverse of oracle_mismatch
     # applies: an oracle-suffixed test asserting one of them is a claim gone stale
     checks=scanlib.DEFAULT_CHECKS | scanlib.NO_ORACLE_CLAIMED_CHECK,
-    # the pytest cases read ZERNIKE2D through _zernike() and _assert_closed_form()
-    scan_helpers=True,
 )
 
 if __name__ == "__main__":

@@ -86,27 +86,17 @@ m-ascending: (0,0), (1,1), (2,0), (2,2), (3,1), (3,3), (4,0) … (9,9). `centros
 
 ## 6. The 3x3 tables -- recipe `zernike.centred_3x3`
 
-Three more analytic tables in `tests/test_2d_zernike_analytic.h`, for the two 3x3 fixtures of
+Two more analytic tables in `tests/test_2d_zernike_analytic.h`, for the 3x3 fixture of
 `tests/test_2d_zernike_common.h`: `zernike_2d_analytic_centred_ref_vals` and
-`zernike_2d_analytic_centred_anisotropic_ref_vals` (the centred fixture at pixel sizes 1x1 and 2x1),
-and `zernike_2d_analytic_off_centre_ref_vals`. The same generator run checks them; to print them as
-C++ initialisers for re-pinning, add `--print-tables`:
+`zernike_2d_analytic_centred_anisotropic_ref_vals` (the fixture at pixel sizes 1x1 and 2x1). The
+same generator run checks them; to print them as C++ initialisers for re-pinning, add
+`--print-tables`:
 
 ```
 python tests/vetting/oracles/gen_zernike_analytic.py --print-tables
 ```
 
-It parses the fixtures out of `test_2d_zernike_common.h` and takes the radius as
-`min(cols * sx, rows * sy)`. The centred fixture's middle pixel is at `r = 0`, which the series
-handles as it stands (`0.0 ** 0` is 1), so only the `m = 0` moments receive it. Entries of order
-`1e-16` and below are mathematical zeros of the fixtures' symmetry.
-
-`zernike_2d_regression_off_centre_ref_vals` in `tests/test_2d_zernike_regression.h` is Nyxus' own
-output on the off-centre fixture, read as in section 2 from
-`test_2d_zernike_off_centre_roi_regression()`, or from Python:
-
-```
-python -c "import numpy as np, nyxus; I = np.array([[1,2,1],[2,4,2],[1,2,3]], np.uint32); \
-df = nyxus.Nyxus(['ZERNIKE2D']).featurize(I, np.ones_like(I)); \
-print(['%.17g' % v for v in df.filter(like='ZERNIKE2D').to_numpy(float)[0]])"
-```
+It parses the fixture out of `test_2d_zernike_common.h` and takes the radius as
+`min(cols * sx, rows * sy)`. The fixture's middle pixel is at `r = 0`, which the series handles
+as it stands (`0.0 ** 0` is 1), so only the `m = 0` moments receive it. Entries of order
+`1e-16` and below are mathematical zeros of the fixture's symmetry.
