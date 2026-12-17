@@ -180,3 +180,34 @@ def test_imq_featurize_array_nonfinite_pixel_costs_one_pixel_mechanics(bad):
     expected = nyxus.ImageQuality(IMQ_FEATURES).featurize(reference.astype(np.uint32))
 
     assert df[IMQ_FEATURES].values.tolist() == expected[IMQ_FEATURES].values.tolist()
+
+
+@pytest.mark.parametrize("bad", [-1, -2.5, float("inf"), float("nan"), True, "2", 1e-310, 1e101,
+                                 pytest.param(10**400, id="10**400")])
+def test_imq_resolution_refused_mechanics(bad):
+    """ImageQuality takes pixels_per_micron for parity with Nyxus, and no image quality feature reads
+    it. It is validated as there: anything but None, 0 or a number from 1e-100 to 1e100 is
+    refused, at construction and after it, and a resolution once given is not removed."""
+    with pytest.raises(ValueError, match="pixels_per_micron"):
+        nyxus.ImageQuality(["*ALL_IMQ*"], pixels_per_micron=bad)
+
+    imq = nyxus.ImageQuality(["*ALL_IMQ*"], pixels_per_micron=2.0)
+    with pytest.raises(ValueError, match="pixels_per_micron"):
+        imq.set_params(neighbor_distance=9, pixels_per_micron=bad)
+    with pytest.raises(ValueError, match="pixels_per_micron"):
+        imq.set_environment_params(pixels_per_micron=bad)
+    with pytest.raises(ValueError, match="cannot remove"):
+        imq.set_params(pixels_per_micron=None)
+    assert imq.get_params("pixels_per_micron", "neighbor_distance") == \
+        {"pixels_per_micron": 2.0, "neighbor_distance": 5}
+
+
+def test_imq_no_resolution_round_trip_mechanics():
+    """With no resolution get_params() reports 0, and 0 and None go back through set_params()
+    as no change."""
+    imq = nyxus.ImageQuality(["*ALL_IMQ*"])
+    assert imq.get_params("pixels_per_micron")["pixels_per_micron"] == 0.0
+    imq.set_params(pixels_per_micron=0.0)
+    imq.set_params(pixels_per_micron=None)
+    imq.set_environment_params(pixels_per_micron=0)
+    assert imq.get_params("pixels_per_micron")["pixels_per_micron"] == 0.0

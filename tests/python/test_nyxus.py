@@ -253,7 +253,7 @@ class TestNyxus():
                 'ibsi': 0,
                 'n_feature_calc_threads': 4,
                 'neighbor_distance': 5, 
-                'pixels_per_micron': 1.0,
+                'pixels_per_micron': 0.0,
                 'dynamic_range': 10000,
                 'min_intensity': 0.0,
                 'max_intensity': 1.0
@@ -392,7 +392,7 @@ class TestNyxus():
                       'ibsi': 0, 
                       'n_feature_calc_threads': 4, 
                       'neighbor_distance': 5, 
-                      'pixels_per_micron': 1.0,
+                      'pixels_per_micron': 0.0,
                       'dynamic_range': 10000,
                       'min_intensity': 0.0,
                       'max_intensity': 1.0}

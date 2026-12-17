@@ -1,3 +1,6 @@
+#include <cctype>
+#include <cmath>
+#include <cstdlib>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -93,10 +96,10 @@ Environment::Environment() : BasicEnvironment()
 	rawOutpType = ""; // Valid values: "separatecsv", "singlecsv", "arrow", "parquet"
 	separateCsv = true;
 
-	// x- and y- resolution in pixels per centimeter
+	// no resolution: AREA_UM2 is not available
 	rawXYRes = "";
-	xyRes = 0.0;
 	pixelSizeUm = 0.0;
+	rawPixelsPerMicron = 0.0;
 
 	rawTempDirPath = "";
 
@@ -181,7 +184,7 @@ void Environment::show_cmdline_help()
 		<< "\t\t\tExample 3: " << clo_FEATURES << "=" << theFeatureSet.findGroupNameByCode(Nyxus::Fgroup2D::FG2_INTENSITY) << " \n"
 		<< "\t\t\tExample 4: " << clo_FEATURES << "=" << theFeatureSet.findGroupNameByCode(Nyxus::Fgroup2D::FG2_BASIC_MORPHOLOGY) << " \n"
 		<< "\t\t\tExample 5: " << clo_FEATURES << "=" << theFeatureSet.findGroupNameByCode(Nyxus::Fgroup2D::FG2_ALL) << " \n"
-		<< "\t\t" << OPT << clo_XYRESOLUTION << "=<number of pixels per centimeter, an integer or floating point number> \n"
+		<< "\t\t" << OPT << clo_XYRESOLUTION << "=<number of pixels per centimeter, from 1e-96 to 1e104; AREA_UM2 needs it> \n"
 		<< "\t\t" << OPT << clo_EMBPIXSZ << "=<number> \n"
 		<< "\t\t\tDefault: 0 \n"
 		<< "\t\t" << OPT << clo_REDUCETHREADS << "=<number of feature reduction threads> \n"
@@ -294,8 +297,8 @@ void Environment::show_summary ()
 	std::cout << "\n";
 
 	// Resolution
-	if (xyRes > 0.0)
-		std::cout << "\tXY-resolution " << xyRes << "\n";
+	if (pixelSizeUm > 0.0)
+		std::cout << "\tPixel size " << pixelSizeUm << " um\n";
 
 	// GLCM angles
 	std::cout << "\tGLCM angles\t";
@@ -909,14 +912,23 @@ bool Environment::parse_cmdline(int argc, char** argv)
 	//==== Parse resolution
 	if (rawXYRes.length() > 0)
 	{
-		// string -> number
-		if (sscanf(rawXYRes.c_str(), "%f", &xyRes) != 1 || xyRes <= 0)
+		// the whole string must be one unsigned decimal number, such as 20000, 2.5e4 or .5 (trailing
+		// spaces allowed): "10,000" or "20000px" are refused rather than read as their leading digits,
+		// and so are a sign, leading spaces, a hex float, inf and nan. 1 cm is 1e4 micrometers.
+		const char* s = rawXYRes.c_str();
+		const bool decimal = (std::isdigit ((unsigned char)s[0]) || s[0] == '.')
+			&& rawXYRes.find_first_of ("xX") == std::string::npos;
+		char* end = const_cast<char*>(s);
+		double pixelsPerCm = decimal ? std::strtod (s, &end) : 0.0;
+		while (end != s && std::isspace ((unsigned char)*end))
+			end++;
+		double um = end != s && *end == '\0' && pixelsPerCm > 0 ? 1e4 / pixelsPerCm : 0.0;
+		if (!(um >= minPixelSizeUm && um <= maxPixelSizeUm) || !std::isfinite(pixelsPerCm))
 		{
-			std::cerr << "Error: " << clo_XYRESOLUTION << "=" << xyRes << ": expecting a positive numeric constant\n";
+			std::cerr << "Error: " << clo_XYRESOLUTION << "=" << rawXYRes << ": expecting one positive number of pixels per centimeter, from 1e-96 to 1e104\n";
 			return false;
 		}
-		// pixel size
-		pixelSizeUm = 1e-2f / xyRes / 1e-6f; // 1 cm in meters / pixels per cm / micrometers
+		pixelSizeUm = um;
 	}
 
 	//==== IBSI compliance mode is resolved earlier (before expand_featuregroups), see above.

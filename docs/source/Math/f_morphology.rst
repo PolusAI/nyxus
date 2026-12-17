@@ -66,8 +66,9 @@ The values are:
   not the image's own units (see :ref:`intensity-units`). The chords treat a ROI pixel of grey
   level 0 as a gap.
 - **Binning:** none. ``--coarseGrayDepth`` and ``--ibsi`` do not change any morphology feature.
-- **Pixel size:** none is applied. ``AREA_UM2`` is meant to convert the area to square micrometres
-  and is always 0, a known defect (`#496 <https://github.com/PolusAI/nyxus/issues/496>`__).
+- **Pixel size:** only ``AREA_UM2`` uses it, to convert the area to square micrometres. Without a
+  resolution ``AREA_UM2`` cannot be computed and is the ``--noval`` substitute, 0 by default
+  (see :ref:`conventions-missing`). Every other feature on this page is in pixels.
 
 
 Worked example
@@ -193,9 +194,13 @@ Settings
        ``ANG_BW_NEIGHBORS_*`` features, and through ``NUM_NEIGHBORS`` the polygonality and
        hexagonality scores. ``PERCENT_TOUCHING`` does not depend on it.
    * - Pixel size
-     - ``--pixelsPerCentimeter``
-     - ``Nyxus(..., pixels_per_micron=1.0)``
-     - No effect: ``AREA_UM2`` is 0 with any value, a known defect (`#496 <https://github.com/PolusAI/nyxus/issues/496>`__).
+     - ``--pixelsPerCentimeter=p``
+     - ``Nyxus(..., pixels_per_micron=p)``
+     - The pixel size :math:`s`, in micrometres: :math:`10^4 / p` from the command line and
+       :math:`1 / p` from Python. ``AREA_UM2`` is :math:`N s^2`. Not set by default, and then
+       ``AREA_UM2`` is the ``--noval`` substitute, 0 by default and always 0 in Python. No
+       other feature depends on it. With anisotropy, :math:`s` is the size of a resampled pixel
+       (see :ref:`conventions-units`).
    * - Anisotropy
      - ``--anisox``, ``--anisoy``
      - ``Nyxus(..., anisotropy_x=1.0, anisotropy_y=1.0)``
@@ -346,12 +351,16 @@ Area in square micrometres
 """"""""""""""""""""""""""
 
 :Code: ``AREA_UM2``
-:Range: always 0
+:Range: :math:`(0, \infty)`, square micrometres; the ``--noval`` substitute without a resolution
 
-Meant as :math:`N` times the squared pixel size. This is a known defect (`#496 <https://github.com/PolusAI/nyxus/issues/496>`__): the
-computation runs
-only when the image resolution setting is positive, and nothing sets it, so the value is 0 for
-every ROI whatever pixel size is given on the command line or in Python.
+.. math::
+
+   \mathrm{AREA\_UM2} = N s^2
+
+where :math:`s` is the pixel size in micrometres: :math:`s = 10^4 / p` for
+``--pixelsPerCentimeter=p`` and :math:`s = 1 / p` for ``pixels_per_micron=p``. Without a
+resolution the area in micrometres cannot be computed, and the value is the ``--noval``
+substitute: 0 by default, and always 0 in Python.
 
 
 .. _feature-centroid-x:
@@ -1270,8 +1279,10 @@ Neighbour statistics
    ``*_DIST`` codes report.
 
 ``AREA_UM2`` and ``COMPACTNESS``
-   ``AREA_UM2`` is always 0, a known defect (`#496 <https://github.com/PolusAI/nyxus/issues/496>`__). ``COMPACTNESS`` is a sample standard deviation of distances divided by
-   the pixel count, which falls with the ROI's size.
+   ``AREA_UM2`` is the ``--noval`` substitute, 0 by default, when the run is given no resolution;
+   a ROI has at least one pixel, so a 0 there means the area in micrometres is not available.
+   ``COMPACTNESS`` is a sample standard deviation of distances divided by the pixel count,
+   which falls with the ROI's size.
 
 ``CIRCULARITY`` above 1
    Pixel-count areas and centre-to-centre perimeters put small or blocky ROIs above 1: 1.144 for a
@@ -1345,8 +1356,8 @@ The test suite checks the morphology features against six references:
   ``WEIGHTED_CENTROID_X``, ``WEIGHTED_CENTROID_Y``, the four ``BBOX_*`` codes, ``EXTENT``,
   ``ASPECT_RATIO``, ``MAJOR_AXIS_LENGTH``, ``MINOR_AXIS_LENGTH``, ``ELONGATION``, ``ECCENTRICITY``,
   ``EULER_NUMBER`` and the sixteen ``EXTREMA_*`` codes. The ``AREA_UM2`` check sets the pixel size
-  and resolution itself, so it covers the formula but not the program, where the value is 0 (a known defect,
-  `#496 <https://github.com/PolusAI/nyxus/issues/496>`__).
+  itself; separate tests check that ``--pixelsPerCentimeter`` and ``pixels_per_micron`` each give
+  :math:`N s^2` for the pixel size they describe.
 - **CellProfiler** 4.2.8: ``MASS_DISPLACEMENT`` and ``EDGE_MEAN_INTENSITY``, ``EDGE_MAX_INTENSITY``,
   ``EDGE_MIN_INTENSITY`` and ``EDGE_INTEGRATED_INTENSITY`` to a relative 10\ :sup:`-6`;
   ``NUM_NEIGHBORS`` and ``CLOSEST_NEIGHBOR1_DIST`` to an absolute 10\ :sup:`-9`;

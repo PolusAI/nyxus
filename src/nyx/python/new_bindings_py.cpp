@@ -2,6 +2,7 @@
 #include <exception>
 #include <variant>
 #include <map>
+#include <sstream>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 #include <pybind11/numpy.h>
@@ -68,12 +69,26 @@ inline py::array_t<typename Sequence::value_type> as_pyarray(Sequence &&seq)
     return py::array(size, data, capsule);
 }
 
+// The pixel size in micrometers of a Python resolution in pixels per micrometer. The pixel-size range
+// is symmetric under 1/x, so the resolution is checked against the same bounds directly, as nyxus.py
+// checks it, and one value is never accepted by one and refused by the other.
+static double pixel_size_um_of (double pixels_per_micron)
+{
+    if (!(pixels_per_micron >= Environment::minPixelSizeUm && pixels_per_micron <= Environment::maxPixelSizeUm))
+    {
+        std::ostringstream ss;
+        ss << "pixels_per_micron must be from 1e-100 to 1e100, got " << pixels_per_micron;
+        throw std::invalid_argument (ss.str());
+    }
+    return 1.0 / pixels_per_micron;
+}
+
 void initialize_environment(
     uint64_t instid,
     int n_dim,
     const std::vector<std::string> &features,
     int neighbor_distance,
-    float pixels_per_micron,
+    double pixels_per_micron,		// 0: no resolution given
     int32_t coarse_gray_depth,		// the sign selects the binning: > 0 MATLAB levels, 0 none, < 0 PyRadiomics bins
     uint32_t n_reduce_threads,
     int using_gpu,
@@ -93,12 +108,16 @@ void initialize_environment(
 {
     Environment & theEnvironment = Nyxus::findenv (instid);
 
+    // 0 is no resolution; anything else must be in range
+    const double pixelSizeUm = pixels_per_micron != 0 ? pixel_size_um_of (pixels_per_micron) : 0.0;
+
     theEnvironment.set_imq(is_imq);
     theEnvironment.set_dim(n_dim);
     theEnvironment.recognizedFeatureNames = features;
     theEnvironment.set_pixel_distance(neighbor_distance);
     theEnvironment.set_verbosity_level (verb_lvl);
-    theEnvironment.xyRes = theEnvironment.pixelSizeUm = pixels_per_micron;
+    theEnvironment.rawPixelsPerMicron = pixels_per_micron > 0 ? pixels_per_micron : 0.0;
+    theEnvironment.pixelSizeUm = pixelSizeUm;
     theEnvironment.set_coarse_gray_depth(coarse_gray_depth);
     theEnvironment.n_reduce_threads = n_reduce_threads;
     theEnvironment.ibsi_compliance = ibsi;
@@ -161,7 +180,7 @@ void set_environment_params_imp (
     uint64_t instid,
     const std::vector<std::string> &features = {},
     int neighbor_distance = -1,
-    float pixels_per_micron = -1,
+    double pixels_per_micron = -1,		// -1: keep the current resolution
     uint32_t n_reduce_threads = 0,
     int using_gpu = -2,
     float dynamic_range = -1,
@@ -172,16 +191,24 @@ void set_environment_params_imp (
 {
     Environment & theEnvironment = Nyxus::findenv (instid);
 
+    // -1 keeps the current resolution; anything else must be in range, and is checked before
+    // anything is set, so a refused resolution changes nothing
+    const bool newResolution = pixels_per_micron != -1;
+    const double pixelSizeUm = newResolution ? pixel_size_um_of (pixels_per_micron) : 0.0;
+
     if (features.size() > 0) {
         theEnvironment.recognizedFeatureNames = features;
     }
-     
+
     if (neighbor_distance > -1) {
         theEnvironment.set_pixel_distance(neighbor_distance);
     }
 
-    if (pixels_per_micron > -1) {
-        theEnvironment.xyRes = theEnvironment.pixelSizeUm = pixels_per_micron;
+    // the resolution slots of the feature settings follow at once
+    if (newResolution) {
+        theEnvironment.rawPixelsPerMicron = pixels_per_micron;
+        theEnvironment.pixelSizeUm = pixelSizeUm;
+        theEnvironment.refresh_feature_settings_resolution();
     }
 
     if (n_reduce_threads != 0) {
@@ -1001,7 +1028,7 @@ std::map<std::string, ParameterTypes> get_params_imp (uint64_t instid, const std
 
     params["features"] = theEnvironment.recognizedFeatureNames;
     params["neighbor_distance"] = theEnvironment.n_pixel_distance;
-    params["pixels_per_micron"] = theEnvironment.xyRes;
+    params["pixels_per_micron"] = theEnvironment.rawPixelsPerMicron;
     params["coarse_gray_depth"] = theEnvironment.get_coarse_gray_depth();
     params["n_feature_calc_threads"] = theEnvironment.n_reduce_threads;
     params["ibsi"] = theEnvironment.ibsi_compliance;

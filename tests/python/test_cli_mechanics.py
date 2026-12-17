@@ -1,4 +1,4 @@
-"""The CLI's exit status.
+"""The CLI's exit status, and the command-line options only the CLI can carry to a feature.
 
 A featurization that could not be done must tell the shell so. The 3D branches report their error
 and return it; a caller that reads only stdout cannot distinguish "no rows because nothing matched"
@@ -8,7 +8,12 @@ This drives the nyxus binary as a subprocess because that is the only place the 
 main() is not reachable from the gtest suite, and the Python binding raises instead of returning a
 status. The binary is not built by the PyTest CI job, so these skip unless it is present -- set
 NYXUS_CLI to point at it, or build it into one of the usual locations.
+
+--pixelsPerCentimeter is checked here too, through AREA_UM2. The gtest suite drives its parsing and
+the settings it reaches; what only a run of the binary shows is the value in the written CSV, and the
+exit status and message of a refused value.
 """
+import csv
 import os
 import pathlib
 import shutil
@@ -23,18 +28,20 @@ REPO = pathlib.Path(__file__).resolve().parent.parent.parent
 
 
 def _find_cli():
+    """NYXUS_CLI, else the newest binary this checkout built where CMake puts it (the checkout root,
+    a build directory, or its Release/Debug/... subdirectory with a multi-config generator; not a
+    sanitizer build, whose leak report fails the run), else one on PATH: a build of the code under
+    test comes before an installed one."""
     env = os.environ.get("NYXUS_CLI")
     if env and pathlib.Path(env).exists():
         return env
-    found = shutil.which("nyxus")
-    if found:
-        return found
-    for pat in ("nyxus", "nyxus.exe"):
-        for d in (REPO, REPO / "build", REPO / "build-asan", REPO / "src/nyx"):
-            for hit in d.glob("**/" + pat):
-                if hit.is_file():
-                    return str(hit)
-    return None
+    hits = [p for pat in ("nyxus", "nyxus.exe", "build*/nyxus", "build*/nyxus.exe",
+                          "build*/*/nyxus", "build*/*/nyxus.exe")
+            for p in REPO.glob(pat)
+            if p.is_file() and not any("asan" in d.lower() for d in p.relative_to(REPO).parts[:-1])]
+    if hits:
+        return str(max(hits, key=lambda p: p.stat().st_mtime))
+    return shutil.which("nyxus")
 
 
 CLI = _find_cli()
@@ -221,3 +228,52 @@ def test_cli_wholeslide_exits_nonzero_when_the_slide_cannot_be_featurized_mechan
         for p in outdir2.glob("*.csv")
     )
     assert rows == 0, "and write no row for what it did not measure"
+
+
+@needs_cli
+def test_cli_area_um2_from_pixels_per_centimeter_mechanics(tmp_path):
+    """--pixelsPerCentimeter=p gives a pixel size of 1e4 / p micrometres, and AREA_UM2 is the pixel
+    count times its square; without the option AREA_UM2 cannot be computed and is the --noval
+    substitute, and a malformed value fails the run.
+
+    What this discriminates: the resolution is parsed into the environment, and the value checked
+    here is the one the morphology features compute from the settings it reaches. The Python API
+    gets its own check, and its agreement with this one, in test_2d_morphology_area_um2_mechanics.py;
+    this file is the one the CLI build job runs.
+    """
+    intdir, segdir = tmp_path / "int", tmp_path / "seg"
+    intdir.mkdir()
+    segdir.mkdir()
+    mask = np.zeros((40, 40), np.uint16)
+    mask[3:13, 4:14] = 1
+    mask[20:26, 15:24] = 2
+    tifffile.imwrite(str(intdir / "a.tif"), np.where(mask > 0, 50 + mask * 7, 0).astype(np.uint16))
+    tifffile.imwrite(str(segdir / "a.tif"), mask)
+
+    def areas(extra):
+        outdir = tmp_path / ("out%d" % len(list(tmp_path.glob("out*"))))
+        outdir.mkdir()
+        cmd = [CLI, "--intDir=" + str(intdir), "--segDir=" + str(segdir), "--outDir=" + str(outdir),
+               "--features=AREA_PIXELS_COUNT,AREA_UM2", "--filePattern=.*", "--outputType=singlecsv",
+               *extra]
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+        if r.returncode != 0:
+            return r.stderr
+        (csv_path,) = outdir.glob("*.csv")
+        with open(csv_path, newline="") as f:
+            rows = sorted(csv.DictReader(f), key=lambda row: int(float(row["ROI_label"])))
+        return [(float(row["AREA_PIXELS_COUNT"]), float(row["AREA_UM2"])) for row in rows]
+
+    for ppcm, um in ((20000, 0.5), (5000, 2.0)):
+        got = areas(["--pixelsPerCentimeter=%d" % ppcm])
+        assert isinstance(got, list), (ppcm, got)
+        assert [n for n, _ in got] == [100.0, 54.0]
+        for n, um2 in got:
+            assert abs(um2 - n * um * um) <= 1e-9 * n * um * um, (ppcm, n, um2)
+
+    assert areas([]) == [(100.0, 0.0), (54.0, 0.0)]
+    assert areas(["--noval=-999"]) == [(100.0, -999.0), (54.0, -999.0)]
+    # refused at parsing, for this option: the run fails and says which value it would not take
+    for bad in ("0", "-5000", "10,000", "20000px", "inf", "0x2710", " 20000", "+20000"):
+        stderr = areas(["--pixelsPerCentimeter=" + bad])
+        assert isinstance(stderr, str) and "--pixelsPerCentimeter=" + bad + ":" in stderr, (bad, stderr)

@@ -529,3 +529,120 @@ void test_2d_morphology_chords_raster_sampling_mechanics()
 	ASSERT_NO_THROW(calculate_drawn_roi_shape_values ({ "X..", "...", "..X" }, 2, 2, fvals));
 	ASSERT_GE(fvals[static_cast<int>(Nyxus::Feature2D::MAXCHORDS_MIN)][0], 1.0);
 }
+
+// A command line through parse_cmdline() and the feature preparation main() runs after it, ending in
+// compile_feature_settings(). The directories exist and are empty: nothing is featurized, the run
+// only has to reach the settings. They are named for this process and removed again. Returns
+// parse_cmdline()'s verdict.
+static bool prepare_2d_area_um2_cmdline (Environment& env, const std::vector<std::string>& extra)
+{
+	namespace fs = std::filesystem;
+	const fs::path root = nyxus_ut_fixture_path ("area_um2", "");
+	for (const char* d : { "int", "seg", "out" })
+		fs::create_directories (root / d);
+	struct RemoveRoot { fs::path p; ~RemoveRoot() { std::error_code ec; fs::remove_all (p, ec); } } cleanup { root };
+
+	std::vector<std::string> args = { "nyxus",
+		"--intDir=" + (root / "int").generic_string() + "/", "--segDir=" + (root / "seg").generic_string() + "/",
+		"--outDir=" + (root / "out").generic_string() + "/", "--features=*ALL_MORPHOLOGY*",
+		"--filePattern=.*\\.tif", "--outputType=separatecsv" };
+	args.insert (args.end(), extra.begin(), extra.end());
+	std::vector<char*> argv;
+	for (auto& a : args)
+		argv.push_back (a.data());
+
+	if (! env.parse_cmdline ((int) argv.size(), argv.data()))
+		return false;
+	EXPECT_TRUE(env.theFeatureMgr.compile());
+	env.theFeatureMgr.apply_user_selection (env.theFeatureSet);
+	env.compile_feature_settings();
+	return true;
+}
+
+// AREA_PIXELS_COUNT and AREA_UM2 of a 7x5 rectangle less one corner (34 pixels), computed in memory
+// and out of core with the settings the environment gives BasicMorphologyFeatures.
+static void calculate_2d_area_um2_values (const Environment& env, double& n_pixels, double& um2, double& um2_ooc)
+{
+	const Fsettings& s = env.get_feature_settings (typeid(BasicMorphologyFeatures));
+
+	std::vector<std::string> rows (5, std::string(7, 'X'));
+	rows[0][0] = '.';
+
+	LR roi(5);
+	bool first = true;
+	for (int r = 0; r < (int)rows.size(); r++)
+		for (int c = 0; c < (int)rows[r].size(); c++)
+			if (rows[r][c] == 'X')
+			{
+				if (first) { init_label_record_3(roi, 3 + c, 4 + r, 1); first = false; }
+				else update_label_record_3(roi, 3 + c, 4 + r, 1);
+				roi.raw_pixels.push_back (Pixel2(3 + c, 4 + r, 1));
+			}
+	roi.make_nonanisotropic_aabb();
+	roi.initialize_fvals();
+
+	BasicMorphologyFeatures basic;
+	basic.calculate (roi, s);
+	basic.save_value (roi.fvals);
+	n_pixels = roi.fvals[static_cast<int>(Nyxus::Feature2D::AREA_PIXELS_COUNT)][0];
+	um2 = roi.fvals[static_cast<int>(Nyxus::Feature2D::AREA_UM2)][0];
+
+	// the out-of-core pass reads the pixels from the ROI's out-of-RAM store
+	roi.raw_pixels_NT.init (roi.label, std::filesystem::path(nyxus_ut_fixture_path ("area_um2_ooc", "")).filename().string());
+	for (auto& px : roi.raw_pixels)
+		roi.raw_pixels_NT.add_pixel (px);
+	ImageLoader unused;
+	BasicMorphologyFeatures basic_ooc;
+	basic_ooc.osized_calculate (roi, s, unused);
+	roi.initialize_fvals();
+	basic_ooc.save_value (roi.fvals);
+	um2_ooc = roi.fvals[static_cast<int>(Nyxus::Feature2D::AREA_UM2)][0];
+}
+
+// --pixelsPerCentimeter=p sets the pixel size to 1e4 / p micrometres, and AREA_UM2 is the pixel count
+// times its square, in memory and out of core alike.
+inline void test_2d_morphology_area_um2_cmdline_mechanics()
+{
+	for (auto [ppcm, um_per_px] : { std::pair<const char*, double>{ "10000", 1.0 }, { "5000", 2.0 }, { "40000", 0.25 },
+		{ "2.5e3", 4.0 }, { "1e4 ", 1.0 } })
+	{
+		SCOPED_TRACE(std::string("--pixelsPerCentimeter=") + ppcm);
+		Environment env;
+		ASSERT_TRUE(prepare_2d_area_um2_cmdline (env, { std::string("--pixelsPerCentimeter=") + ppcm }));
+
+		double n = 0, um2 = 0, um2_ooc = 0;
+		ASSERT_NO_FATAL_FAILURE(calculate_2d_area_um2_values (env, n, um2, um2_ooc));
+		ASSERT_EQ(34.0, n);
+		ASSERT_NEAR(34.0 * um_per_px * um_per_px, um2, 1e-9 * 34.0 * um_per_px * um_per_px);
+		ASSERT_EQ(um2, um2_ooc);
+	}
+}
+
+// With no resolution on the command line AREA_UM2 cannot be computed and is the --noval substitute,
+// 0 by default; a resolution that is not one number giving a pixel size from 1e-100 to 1e100
+// micrometers stops the run at parsing, including a number followed by other characters.
+inline void test_2d_morphology_area_um2_cmdline_no_resolution_mechanics()
+{
+	for (auto [noval, expected] : { std::pair<const char*, double>{ nullptr, 0.0 }, { "-999", -999.0 } })
+	{
+		SCOPED_TRACE(noval ? std::string("--noval=") + noval : std::string("default --noval"));
+		Environment env;
+		std::vector<std::string> extra;
+		if (noval)
+			extra.push_back (std::string("--noval=") + noval);
+		ASSERT_TRUE(prepare_2d_area_um2_cmdline (env, extra));
+		double n = 0, um2 = 1, um2_ooc = 1;
+		ASSERT_NO_FATAL_FAILURE(calculate_2d_area_um2_values (env, n, um2, um2_ooc));
+		ASSERT_EQ(34.0, n);
+		ASSERT_EQ(expected, um2);
+		ASSERT_EQ(expected, um2_ooc);
+	}
+
+	for (const char* bad : { "0", "-5000", "abc", "inf", "nan", "10,000", "20000px", "1e-310", "1e-97", "1e105",
+		"0x2710", " 20000", "+20000" })
+	{
+		SCOPED_TRACE(std::string("--pixelsPerCentimeter=") + bad);
+		Environment env;
+		ASSERT_FALSE(prepare_2d_area_um2_cmdline (env, { std::string("--pixelsPerCentimeter=") + bad }));
+	}
+}

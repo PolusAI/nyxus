@@ -96,10 +96,16 @@ public:
 
 	Nyxus::SaveOption saveOption;
 
-	// x- and y- resolution in pixels per centimeter
+	// the image resolution as the command line gives it, in pixels per centimeter
 	std::string rawXYRes; //= "";
-	float xyRes; //= 0.0,
-	float pixelSizeUm; //= 0.0;
+	// pixel size in micrometers, the one resolution the features read (PIXELSIZEUM, XYRES); 0 when
+	// no resolution is given. The command line and the Python API convert their input to it.
+	double pixelSizeUm; //= 0.0;
+	// the Python resolution as given, in pixels per micrometer (0: none), for get_params to report
+	double rawPixelsPerMicron; //= 0.0;
+	// the pixel sizes a resolution may give, in micrometers: any physical pixel, and AREA_UM2 = n * s^2
+	// stays finite and non-zero for any ROI size n
+	static constexpr double minPixelSizeUm = 1e-100, maxPixelSizeUm = 1e100;
 
 	// opt-in physical-voxel-spacing calibration. When set, the volumetric pipelines (3D and 2.5D)
 	// use each slide's OME PhysicalSize* (ratio-normalized) as voxel spacing (anisotropy).
@@ -227,6 +233,7 @@ public:
 	std::map<std::type_index, int> feature2settings_;
 	void compile_feature_settings();
 	void refresh_feature_settings_singleroi();
+	void refresh_feature_settings_resolution();
 	const Fsettings & get_feature_settings (const std::type_info& ftype) const;
 
 	// Meta-parameters

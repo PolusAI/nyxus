@@ -321,7 +321,7 @@ Definitions, formulas and settings: :doc:`/Math/f_morphology`.
      - ROI area as the number of pixels in the ROI.
      - vetted: MATLAB
    * - ``AREA_UM2``
-     - ROI area in square micrometers, meant as the pixel count times the squared pixel size; currently reported as 0, because the image resolution does not reach this feature (known defect, https://github.com/PolusAI/nyxus/issues/496).
+     - ROI area in square micrometers: the pixel count times the squared pixel size, from ``--pixelsPerCentimeter`` or ``pixels_per_micron``; the ``--noval`` substitute (0 by default) when no resolution is given.
      - vetted: MATLAB
    * - ``CENTROID_X``
      - X coordinate of the ROI's centroid: the mean x coordinate of its pixels, in pixels.

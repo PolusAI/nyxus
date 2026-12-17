@@ -123,7 +123,7 @@ Features
    * - ``--pixelsPerCentimeter``
      - no
      - —
-     - Image resolution, for reporting area in square micrometres (AREA_UM2). Values: real number > 0. The value is accepted and validated but does not reach the results: AREA_UM2 is reported as 0 whatever the resolution (known defect, https://github.com/PolusAI/nyxus/issues/496).
+     - Image resolution in pixels per centimetre, for reporting area in square micrometres (AREA_UM2). Values: real number from 1e-96 to 1e104. The pixel size is 1e4 / value micrometres, and AREA_UM2 is AREA_PIXELS_COUNT times its square. Without this option AREA_UM2 cannot be computed and is the ``--noval`` substitute. No other feature uses it.
    * - ``--embeddedpixelsize``
      - no
      - —
