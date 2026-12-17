@@ -22,7 +22,6 @@ enum class NyxSetting : int
 	GREYDEPTH,
 	PIXELSIZEUM,
 	PIXELDISTANCE,
-	XYRES,
 	USEGPU,
 	VERBOSLVL,
 	IBSI,

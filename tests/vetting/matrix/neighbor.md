@@ -4,8 +4,8 @@ Axes = the settings `NeighborsFeature` actually reads; verdicts are measured on
 `bench_scene7_5roi_enclosed` unless a cell says otherwise (SPEC §5.1).
 
 The family has **one** knob. `NeighborsFeature::manual_reduce()` reads `PIXELDISTANCE` and nothing
-else — no angle set, no binning, no `IBSI` branch, no grey depth. `PIXELSIZEUM` and `XYRES` are set
-by the shared fixture because `BasicMorphologyFeatures` and `ContourFeature` want them, but the
+else — no angle set, no binning, no `IBSI` branch, no grey depth. `PIXELSIZEUM` is set
+by the shared fixture because `BasicMorphologyFeatures` and `ContourFeature` want it, but the
 neighbour quantities are computed from raw pixel coordinates: centroids are the plain mean of
 `px.x` / `px.y`, and adjacency is a squared distance between contour pixels. So the cross-product
 is one axis wide, and the matrix is short for a real reason rather than for want of looking.

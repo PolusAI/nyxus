@@ -28,7 +28,6 @@ static Fsettings make_2d_geomoment_settings()
 	s[static_cast<int>(NyxSetting::SINGLEROI)].bval = false;
 	s[static_cast<int>(NyxSetting::GREYDEPTH)].ival = 256;
 	s[static_cast<int>(NyxSetting::PIXELSIZEUM)].rval = 1.0;
-	s[static_cast<int>(NyxSetting::XYRES)].rval = 1.0;
 	s[static_cast<int>(NyxSetting::PIXELDISTANCE)].ival = 1;
 	s[static_cast<int>(NyxSetting::USEGPU)].bval = false;
 	s[static_cast<int>(NyxSetting::VERBOSLVL)].ival = 0;

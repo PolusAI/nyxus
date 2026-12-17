@@ -12,7 +12,7 @@ feature, with a maximum relative change of `3.40e-16` from the former Octave-gen
 | Generator | `tests/vetting/oracles/gen_morphology_matlab.m` |
 | Fixture | `shape2d_morphology_{mask,intensity}` from `tests/test_data.h` on `PolusAI/nyxus` main |
 | Recipe | `morphology.shape2d_native` |
-| Nyxus config | `make_shape2d_settings()` — `PIXELSIZEUM=2.0`, `XYRES=1.0`, `GREYDEPTH=128`, `IBSI=false`, single ROI |
+| Nyxus config | `make_shape2d_settings()` — `PIXELSIZEUM=2.0`, `GREYDEPTH=128`, `IBSI=false`, single ROI |
 | Test | `test_2d_morphology_matlab.h` |
 | Tolerance | `rel=1e-3` (SPEC §7 same-definition oracle tier) |
 

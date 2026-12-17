@@ -13,7 +13,7 @@ what it claimed to check.
 | Generator | `tests/vetting/oracles/gen_neighbor_analytic.py` |
 | Recipe | `neighbor.scene2d_radius1` |
 | Fixture | `neighborhood2d_scene_labels` (`tests/test_data.h`), five ROIs |
-| Nyxus config | `PIXELDISTANCE=1`, `PIXELSIZEUM=1`, `XYRES=1`, `IBSI=false` |
+| Nyxus config | `PIXELDISTANCE=1`, `PIXELSIZEUM=1`, `IBSI=false` |
 | Test | `test_2d_neighbor_analytic.h` |
 | Tolerance | `abs=1e-9` (SPEC §7 exact tier, which is an absolute band) |
 | Benchmark | `bench_scene7_5roi_enclosed` |
