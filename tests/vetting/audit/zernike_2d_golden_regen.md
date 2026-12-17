@@ -83,3 +83,20 @@ and it is not one — it is a scale convention that cancels out of nothing but i
 30 magnitudes, one per `(n, m)` with `n <= 9`, `m >= 0` and `n - m` even, emitted n-ascending then
 m-ascending: (0,0), (1,1), (2,0), (2,2), (3,1), (3,3), (4,0) … (9,9). `centrosome`'s
 `get_zernike_indexes(10)` produces the same order, which the generator asserts rather than assumes.
+
+## 6. The 3x3 tables -- recipe `zernike.centred_3x3`
+
+Two more analytic tables in `tests/test_2d_zernike_analytic.h`, for the 3x3 fixture of
+`tests/test_2d_zernike_common.h`: `zernike_2d_analytic_centred_ref_vals` and
+`zernike_2d_analytic_centred_anisotropic_ref_vals` (the fixture at pixel sizes 1x1 and 2x1). The
+same generator run checks them; to print them as C++ initialisers for re-pinning, add
+`--print-tables`:
+
+```
+python tests/vetting/oracles/gen_zernike_analytic.py --print-tables
+```
+
+It parses the fixture out of `test_2d_zernike_common.h` and takes the radius as
+`min(cols * sx, rows * sy)`. The fixture's middle pixel is at `r = 0`, which the series handles
+as it stands (`0.0 ** 0` is 1), so only the `m = 0` moments receive it. Entries of order
+`1e-16` and below are mathematical zeros of the fixture's symmetry.

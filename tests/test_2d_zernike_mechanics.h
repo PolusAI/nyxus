@@ -4,9 +4,10 @@
 // oracle (SPEC 2) - these are drift guards on the three quantities that fix every one of the 30
 // magnitudes, and that nothing else in the tree looks at.
 //
-// mb_zernike2D builds its unit disk from the ROI's bounding box: the radius is min(width, height) in
-// pixels and the centre is the ROI's intensity centroid. Both are read off the same aux image matrix
-// the moments are summed over, so pinning them is what tells a reader which of the three inputs
+// mb_zernike2D builds its unit disk from the ROI's bounding box: the radius is
+// min(width * sx, height * sy) in length units (pixels at the default 1 x 1 pixel size) and the
+// centre is the ROI's intensity centroid. Both are read off the same aux image matrix the moments
+// are summed over, so pinning them is what tells a reader which of the three inputs
 // moved when all 30 values move together.
 
 #include <gtest/gtest.h>

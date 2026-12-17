@@ -852,3 +852,18 @@ Recipes: `ngtdm3d.mirp_edges` (all four), `ngtdm3d.pyradiomics_edges` (`shape`, 
 
 Tests reaching it today: `test_3d_ngtdm_mirp.h`, `test_3d_ngtdm_pyradiomics.h`, `test_3d_ngtdm_mechanics.h`.
 `oracles/ngtdm_edge_rois.py` reads the arrays out of the header for the generators.
+
+---
+
+## `bench_zernike_3x3_centred` — a 3x3 ROI whose intensity centroid is its middle pixel
+
+| | |
+|---|---|
+| Data | `zernike_2d_centred_intensity` and `zernike_2d_3x3_mask` in `tests/test_2d_zernike_common.h`, loaded by `load_masked_test_roi_data()` at `make_shape2d_settings()` through `build_zernike_2d_3x3_roi()` and `build_zernike_2d_3x3_roi_anisotropic()` |
+| ROI | a full 3x3 box: `[[1,2,1],[2,4,2],[1,2,1]]` (total 16) |
+| Shape | intensity centroid (2, 2), the middle pixel |
+| Why it exists | the middle pixel lies at `r = 0` on the unit disk, where only the `m = 0` radial polynomials are non-zero, and holds a quarter of the intensity: leaving it out gives `A(0,0)` = `0.75/pi` instead of `1/pi` and `A(2,0)` = 0.5040 instead of `7/(3 pi)` = 0.7427 |
+
+Recipes: `zernike.centred_3x3`.
+
+Tests reaching it today: `test_2d_zernike_analytic.h` (through `test_2d_zernike_common.h`).

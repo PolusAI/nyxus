@@ -372,6 +372,20 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   intensity. Both were run; the divergence is a convention gap, recorded in
   `tests/vetting/audit/zernike_2d_analytic_vetting_report.md`, not a disagreement about the moments.
 
+## zernike.centred_3x3
+- The 3x3 fixture `zernike_2d_centred_intensity`, `[[1,2,1],[2,4,2],[1,2,1]]`, in
+  `test_2d_zernike_common.h`, every pixel in the mask, at `make_shape2d_settings()`. Oracle:
+  `analytic`. Benchmark: `bench_zernike_3x3_centred`. Used by: `test_2d_zernike_analytic.h`.
+- The geometry is `zernike.shape2d_native`'s: a 3x3 box, radius 3. The intensity centroid is
+  (2, 2), the middle pixel, so that pixel sits at `r = 0`, where only the `m = 0` radial
+  polynomials are non-zero. ROIs with no pixel at the centre are `zernike.shape2d_native`'s.
+- The fixture is measured at pixel size 1x1 and, through
+  `ZernikeFeature::extract(r, s, 2, 1)` as the anisotropic workflows call it, at 2x1: the radius is
+  then `min(3*2, 3*1) = 3` and the middle pixel is still at `r = 0`.
+- The in-RAM, whole-slide and out-of-core workflows reach the same `mb_zernike2D` through
+  `ZernikeFeature::extract(r, s)` and `calculate()`, and the anisotropic ones through
+  `extract(r, s, sx, sy)`, so the two entry points carry the recipe.
+
 ## morphology.shape2d_native
 - The 8x8 `shape2d_morphology_{mask,intensity}` fixture (`test_data.h`) at
   `make_shape2d_settings()`: `PIXELSIZEUM=2.0`, `XYRES=1.0`, `GREYDEPTH=128`, `IBSI=false`, single

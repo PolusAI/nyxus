@@ -2936,6 +2936,16 @@ TEST(TEST_NYXUS, TEST_2D_ZERNIKE_EVERY_PIXEL_IS_INSIDE_THE_UNIT_DISK_MECHANICS)
 	ASSERT_NO_THROW(test_2d_zernike_every_pixel_is_inside_the_unit_disk_mechanics());
 }
 
+TEST(TEST_NYXUS, TEST_2D_ZERNIKE_CENTRED_ROI_ANALYTIC)
+{
+	ASSERT_NO_THROW(test_2d_zernike_centred_roi_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_2D_ZERNIKE_CENTRED_ROI_ANISOTROPIC_ANALYTIC)
+{
+	ASSERT_NO_THROW(test_2d_zernike_centred_roi_anisotropic_analytic());
+}
+
 TEST(TEST_NYXUS, TEST_2D_NEIGHBOR_PERCENT_TOUCHING_REGRESSION)
 {
 	ASSERT_NO_THROW(test_2d_neighbor_percent_touching_regression());
