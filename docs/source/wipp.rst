@@ -43,8 +43,9 @@ Inputs
      - Distance in pixels within which two ROIs count as neighbours; 5 by default.
    * - ``pixelsPerCentimeter``
      - no
-     - Pixel size, in pixels per centimetre. Accepted, but no feature uses it (see
-       :ref:`conventions-units`).
+     - Image resolution, in pixels per centimetre. ``AREA_UM2`` is computed from it, and is 0
+       without it (see :ref:`conventions-units`). The WIPP form shows this field only when
+       ``embeddedpixelsize`` is turned off, and that is on by default.
    * - ``embeddedpixelsize``
      - no
      - Accepted for compatibility; the program reads it but no feature uses it.

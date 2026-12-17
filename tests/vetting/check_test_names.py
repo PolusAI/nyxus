@@ -95,7 +95,8 @@ DIM_AGNOSTIC = {
     "test_wholeslide_dirs_mechanics.py":
         "whole-slide detection from the directory arguments, asserted on a 2D run and a 3D one",
     "test_cli_mechanics.py":
-        "the CLI's exit-status contract, asserted on a 2D whole-slide run and a 3D one",
+        "the CLI's exit-status contract, asserted on a 2D whole-slide run and a 3D one, and the "
+        "command-line options only the CLI build job can check (--pixelsPerCentimeter)",
     "test_coarse_gray_depth_mechanics.py":
         "the coarse grey depth every 2D and 3D texture family starts from, asserted in both dims",
     "test_feature_calculation_common.h": "the assert_feature template, used from both dims",

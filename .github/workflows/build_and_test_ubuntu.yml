@@ -50,12 +50,13 @@ jobs:
       working-directory: ${{github.workspace}}
       run: ./tests/runAllTests -C ${{env.BUILD_TYPE}}
 
-    - name: Run the CLI's exit-status tests
+    - name: Run the CLI's exit-status and option tests
       working-directory: ${{github.workspace}}
       # This is the job that builds the CLI, so it is the job that can assert what the CLI returns
       # to the shell. main()'s exit status is not reachable from the gtest suite, and the Python
       # binding raises instead of returning one, so without this step the contract has no test that
-      # runs anywhere.
+      # runs anywhere. It also checks what a command-line option such as --pixelsPerCentimeter puts
+      # in the written output, and how a refused value fails the run.
       env:
         NYXUS_CLI: ${{github.workspace}}/nyxus
       # the tests skip when the binary is absent, which would make a layout change look green:

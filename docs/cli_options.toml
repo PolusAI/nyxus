@@ -238,11 +238,11 @@ name = "--pixelsPerCentimeter"
 group = "Features"
 required = false
 default = ""
-values = "real number > 0"
+values = "real number from 1e-96 to 1e104"
 build = ""
-summary = "Image resolution, for reporting area in square micrometres (AREA_UM2)."
-notes = "The value is accepted and validated but does not reach the results: AREA_UM2 is reported as 0 whatever the resolution (known defect, https://github.com/PolusAI/nyxus/issues/496)."
-evidence = "environment.cpp:910-920; env_features.cpp:719-755 (sets PIXELSIZEUM, never XYRES); features/basic_morphology.cpp:24-28, 101-105"
+summary = "Image resolution in pixels per centimetre, for reporting area in square micrometres (AREA_UM2)."
+notes = "The pixel size is 1e4 / value micrometres, and AREA_UM2 is AREA_PIXELS_COUNT times its square. Without this option AREA_UM2 cannot be computed and is the --noval substitute. No other feature uses it."
+evidence = "environment.cpp:912-932; env_features.cpp:771-783; features/basic_morphology.cpp:25-29, 101-105"
 
 [[option]]
 name = "--embeddedpixelsize"

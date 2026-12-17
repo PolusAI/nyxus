@@ -724,7 +724,6 @@ void Environment::compile_feature_settings()
 			s[(int)NyxSetting::TINY].rval = resultOptions.tiny();
 			s[(int)NyxSetting::SINGLEROI].bval = singleROI;
 			s[(int)NyxSetting::GREYDEPTH].ival = get_coarse_gray_depth();
-			s[(int)NyxSetting::PIXELSIZEUM].rval = pixelSizeUm;
 			s[(int)NyxSetting::PIXELDISTANCE].ival = get_pixel_distance();
 			s[(int)NyxSetting::USEGPU].bval = using_gpu();
 			s[(int)NyxSetting::VERBOSLVL].ival = get_verbosity_level();
@@ -753,6 +752,8 @@ void Environment::compile_feature_settings()
 			s[(int)NyxSetting::FPIMG_MAX].rval = fpimageOptions.max_intensity();
 			s[(int)NyxSetting::FPIMG_ACTIVE].bval = ! fpimageOptions.empty();
 		}
+
+	refresh_feature_settings_resolution();
 }
 
 void Environment::refresh_feature_settings_singleroi()
@@ -762,6 +763,21 @@ void Environment::refresh_feature_settings_singleroi()
 		auto& s = wrapd_s.get();
 		if (!s.empty())
 			s[(int)NyxSetting::SINGLEROI].bval = singleROI;
+	}
+}
+
+// The resolution slots, both from pixelSizeUm: PIXELSIZEUM is the pixel size in micrometers and
+// XYRES the resolution in pixels per micrometer, 0 in both when no resolution is given.
+void Environment::refresh_feature_settings_resolution()
+{
+	for (auto& wrapd_s : f_settings_)
+	{
+		auto& s = wrapd_s.get();
+		if (s.empty())
+			continue;
+		const bool given = pixelSizeUm > 0.0;
+		s[(int)NyxSetting::PIXELSIZEUM].rval = given ? pixelSizeUm : 0.0;
+		s[(int)NyxSetting::XYRES].rval = given ? 1.0 / pixelSizeUm : 0.0;
 	}
 }
 

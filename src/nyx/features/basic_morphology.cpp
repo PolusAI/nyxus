@@ -22,12 +22,11 @@ void BasicMorphologyFeatures::calculate (LR& r, const Fsettings& sett)
 {
 	double n = r.aux_area;
 
-	// --AREA
+	// --AREA; AREA_UM2 cannot be computed without a resolution and takes the --noval substitute
 	double xyres = sett[(int)NyxSetting::XYRES].rval,
 		pxsize = sett[(int)NyxSetting::PIXELSIZEUM].rval;
 	val_AREA_PIXELS_COUNT = n;
-	if (xyres > 0.0)	// former theEnvironment.xyRes
-			val_AREA_UM2  = n * std::pow(pxsize, 2);	// former theEnvironment.pixelSizeUm
+	val_AREA_UM2 = xyres > 0.0 ? n * pxsize * pxsize : STNGS_NAN(sett);
 
 	// --DIAMETER_EQUAL_AREA
 	val_DIAMETER_EQUAL_AREA = 2.0 * std::sqrt(static_cast<double>(val_AREA_PIXELS_COUNT) / M_PI);
@@ -99,12 +98,11 @@ void BasicMorphologyFeatures::osized_calculate (LR& r, const Fsettings& s, Image
 {
 	double n = r.aux_area;
 
-	// --AREA
+	// --AREA; AREA_UM2 cannot be computed without a resolution and takes the --noval substitute
 	double xyres = s[(int)NyxSetting::XYRES].rval,
 		pxsize = s[(int)NyxSetting::PIXELSIZEUM].rval;
 	val_AREA_PIXELS_COUNT = n;
-	if (xyres > 0.0)
-		val_AREA_UM2 = n * std::pow(pxsize, 2);
+	val_AREA_UM2 = xyres > 0.0 ? n * pxsize * pxsize : STNGS_NAN(s);
 
 	// --DIAMETER_EQUAL_AREA
 	val_DIAMETER_EQUAL_AREA = 2.0 * std::sqrt(static_cast<double>(val_AREA_PIXELS_COUNT) / M_PI);

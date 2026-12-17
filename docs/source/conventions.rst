@@ -410,15 +410,21 @@ features that depend on ``--fpimgdr``, ``--fpimgmin`` and ``--fpimgmax``.
 Units, pixel size and anisotropy
 --------------------------------
 
-Nyxus measures in pixels and voxels. It applies no physical pixel size to any feature.
+Nyxus measures in pixels and voxels. It applies a physical pixel size to one feature only,
+``AREA_UM2``.
 
 - **Lengths** are in pixels (2D) or voxels (3D), **areas** in pixels, and **volumes** in cubic
   voxels. ``3AREA`` is a mesh area in squared voxels. Angles are in degrees, except the chord
   angles, which are in radians. Run lengths, zone sizes and zone distances count pixels or voxels,
   whatever the spacing.
-- **Pixel size.** ``AREA_UM2`` is always 0, a known defect (`#496 <https://github.com/PolusAI/nyxus/issues/496>`__). ``--pixelsPerCentimeter`` and the Python
-  ``pixels_per_micron`` are accepted but change no feature. The ``phys_x``, ``phys_y`` and
-  ``phys_z`` output columns report the file's pixel size (see :ref:`output`).
+- **Pixel size.** ``--pixelsPerCentimeter=p`` gives a pixel size of :math:`10^4 / p` micrometres
+  and the Python ``pixels_per_micron=p`` one of :math:`1 / p`. ``AREA_UM2`` is the pixel count
+  times the squared pixel size. When neither is given it cannot be computed and is the
+  ``--noval`` substitute (see :ref:`conventions-missing`). No other feature uses the pixel size.
+  With anisotropy factors on an image read from a file, the pixel count is of the resampled ROI,
+  so give the size of a resampled pixel: the acquired size along an axis divided by its factor.
+  The ``phys_x``, ``phys_y`` and ``phys_z`` output columns report the file's own pixel size (see
+  :ref:`output`).
 - **Anisotropy.** A scale factor per axis gives the size of a pixel or voxel along that axis,
   relative to the other axes. Geometric features use it: intensity and texture features are
   computed on the pixels or voxels as acquired and report the same values with or without it. A

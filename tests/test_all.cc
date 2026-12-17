@@ -2530,6 +2530,16 @@ TEST(TEST_NYXUS, TEST_2D_MORPHOLOGY_CHORDS_RASTER_SAMPLING_MECHANICS)
 	ASSERT_NO_THROW(test_2d_morphology_chords_raster_sampling_mechanics());
 }
 
+TEST(TEST_NYXUS, TEST_2D_MORPHOLOGY_AREA_UM2_CMDLINE_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_morphology_area_um2_cmdline_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_MORPHOLOGY_AREA_UM2_CMDLINE_NO_RESOLUTION_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_morphology_area_um2_cmdline_no_resolution_mechanics());
+}
+
 TEST(TEST_NYXUS, TEST_2D_MORPHOLOGY_ROI_RADIUS_DISKS_SKIMAGE)
 {
 	ASSERT_NO_THROW(test_2d_morphology_roi_radius_disks_skimage());

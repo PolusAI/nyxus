@@ -22,6 +22,8 @@ from .backend import (
     set_metaparam_imp,
     get_metaparam_imp)
 
+import decimal
+import numbers
 import os
 import numpy as np
 import pandas as pd
@@ -102,6 +104,52 @@ def _intensities_as_uint32(images):
     return shifted
 
 
+def _constructor_pixels_per_micron(pixels_per_micron):
+    """The resolution for the backend: 0.0 for None or 0 (no resolution, AREA_UM2 is then 0), else
+    a number from 1e-100 to 1e100. The pixel size, 1 / pixels_per_micron micrometres, then lies in
+    the range the command line accepts too, where AREA_UM2 is finite and non-zero for any ROI.
+
+    0 is what get_params() reports with no resolution, so it is accepted back as the same thing.
+    """
+    if pixels_per_micron is None:
+        return 0.0
+    x = pixels_per_micron
+    if isinstance(x, np.ndarray) and x.ndim == 0:
+        x = x.item()
+    value = None
+    if not isinstance(x, (bool, np.bool_)) and isinstance(x, (numbers.Real, decimal.Decimal)):
+        try:
+            value = float(x)
+        except (OverflowError, ValueError):     # too large, or a signaling Decimal NaN
+            value = None
+        # a non-zero value that rounds to 0 is out of range, not "no resolution"
+        if value == 0 and x != 0:
+            value = None
+    if value is None or not (value == 0 or 1e-100 <= value <= 1e100):
+        raise ValueError(
+            "pixels_per_micron must be a number of pixels per micrometre from 1e-100 to 1e100, or "
+            f"0 or None for no resolution; got {pixels_per_micron!r}")
+    return value
+
+
+def _set_params_pixels_per_micron(nyx, params):
+    """The resolution set_params()/set_environment_params() pass to the backend, -1 for no change.
+
+    The object's current value is let through unchanged, so set_params(**get_params()) works. A
+    resolution, once given, can be replaced but not removed.
+    """
+    if 'pixels_per_micron' not in params:
+        return -1
+    value = _constructor_pixels_per_micron(params['pixels_per_micron'])
+    if value == nyx.get_params('pixels_per_micron')['pixels_per_micron']:
+        return -1
+    if value == 0:
+        raise ValueError(
+            "pixels_per_micron cannot remove a resolution already given; construct a new object "
+            "without one")
+    return value
+
+
 class Nyxus:
     r"""Extract 2D features from images and their ROI masks.
 
@@ -132,11 +180,12 @@ class Nyxus:
         Default 5. Two ROIs farther apart than this Euclidean distance, in
         pixels, are not neighbors. Used by every neighbor-based feature.
         Must be positive.
-    pixels_per_micron : float, optional
-        Default 1.0. Must be positive. Stored and reported by
-        :meth:`get_params`; no feature currently depends on it
-        (``AREA_UM2`` is reported as 0, a known defect,
-        `#496 <https://github.com/PolusAI/nyxus/issues/496>`__).
+    pixels_per_micron : float or None, optional
+        Image resolution in pixels per micrometre; the pixel size is
+        1 / `pixels_per_micron` micrometres. ``AREA_UM2`` is
+        ``AREA_PIXELS_COUNT`` times the squared pixel size. Default None, or
+        0: no resolution, ``AREA_UM2`` is 0 and :meth:`get_params` reports 0.
+        Any other value must be from 1e-100 to 1e100.
     coarse_gray_depth : int, optional
         Default 64. Grey binning of the texture features, selected by the
         sign: a positive value bins into that many MATLAB-style grey levels,
@@ -313,7 +362,7 @@ class Nyxus:
     >>> nyx = Nyxus(
     ...     ["*ALL_INTENSITY*", "*ALL_GLCM*"],
     ...     neighbor_distance=5,
-    ...     pixels_per_micron=1.0,
+    ...     pixels_per_micron=None,
     ...     coarse_gray_depth=64,
     ...     n_feature_calc_threads=4,
     ...     use_gpu_device=-1,
@@ -380,7 +429,7 @@ class Nyxus:
         # parse kwargs
         features = features
         neighbor_distance = kwargs.get('neighbor_distance', 5)
-        pixels_per_micron = kwargs.get('pixels_per_micron', 1.0)
+        pixels_per_micron = _constructor_pixels_per_micron(kwargs.get('pixels_per_micron'))
         coarse_gray_depth = kwargs.get('coarse_gray_depth', 64)
         n_feature_calc_threads = kwargs.get('n_feature_calc_threads', 4)
         use_gpu_device = kwargs.get('use_gpu_device', -1)
@@ -404,9 +453,6 @@ class Nyxus:
         
         if neighbor_distance <= 0:
             raise ValueError("Neighbor distance must be greater than zero.")
-
-        if pixels_per_micron <= 0:
-            raise ValueError("Pixels per micron must be greater than zero.")
 
         _check_coarse_gray_depth(coarse_gray_depth)
 
@@ -1163,9 +1209,11 @@ class Nyxus:
             set does not change (see Notes).
         neighbor_distance : int, optional
             Neighbor cutoff distance, in pixels.
-        pixels_per_micron : float, optional
-            Stored and reported by :meth:`get_params`; no feature currently
-            depends on it.
+        pixels_per_micron : float or None, optional
+            Image resolution in pixels per micrometre, from 1e-100 to 1e100;
+            ``AREA_UM2`` is computed from it from the next featurization on.
+            The current value (0 when none was given) is accepted and changes
+            nothing; a resolution cannot be removed.
         coarse_gray_depth : int, optional
             Only the current value is accepted, and changes nothing (see
             Notes); a different depth goes to the constructor.
@@ -1191,8 +1239,9 @@ class Nyxus:
         Raises
         ------
         ValueError
-            If a keyword is not one of the above, or `coarse_gray_depth`
-            differs from the current value.
+            If a keyword is not one of the above, `coarse_gray_depth`
+            differs from the current value, or `pixels_per_micron` is neither a
+            number from 1e-100 to 1e100 nor the current value.
 
         Notes
         -----
@@ -1234,7 +1283,7 @@ class Nyxus:
         
         features = params.get('features', [])
         neighbor_distance = params.get ('neighbor_distance', -1)
-        pixels_per_micron = params.get ('pixels_per_micron', -1)
+        pixels_per_micron = _set_params_pixels_per_micron(self, params)
         n_reduce_threads = params.get ('n_feature_calc_threads', 0)
         use_gpu_device = params.get ('use_gpu_device', -1)
         verb_lvl = params.get ('verbose', 0)
@@ -1275,8 +1324,10 @@ class Nyxus:
         Raises
         ------
         ValueError
-            If a keyword is not recognized, a Gabor value is invalid, or
-            `coarse_gray_depth` differs from the current value.
+            If a keyword is not recognized, a Gabor value is invalid,
+            `coarse_gray_depth` differs from the current value, or
+            `pixels_per_micron` is neither a number from 1e-100 to 1e100 nor the
+            current value.
 
         Notes
         -----
@@ -1321,6 +1372,7 @@ class Nyxus:
         
         # before anything is applied, so a refused call changes nothing
         params = _without_coarse_gray_depth(self, params)
+        _set_params_pixels_per_micron(self, params)
 
         environment_params = {}
         
@@ -1484,9 +1536,11 @@ class Nyxus3D:
     neighbor_distance : int, optional
         Default 5. Must be positive. There are no 3D neighbor features; the
         value is stored and reported by :meth:`get_params` only.
-    pixels_per_micron : float, optional
-        Default 1.0. Must be positive. Stored and reported by
-        :meth:`get_params`; no 3D feature depends on it.
+    pixels_per_micron : float or None, optional
+        Default None, or 0: no resolution. Any other value must be from
+        1e-100 to 1e100.
+        Stored and reported by :meth:`get_params` (0 when not given); no 3D
+        feature depends on it.
     coarse_gray_depth : int, optional
         Default 64. Grey binning of the 3D texture features, selected by the
         sign: a positive value bins into that many MATLAB-style grey levels,
@@ -1658,7 +1712,7 @@ class Nyxus3D:
         # parse kwargs
         features = features
         neighbor_distance = kwargs.get('neighbor_distance', 5)
-        pixels_per_micron = kwargs.get('pixels_per_micron', 1.0)
+        pixels_per_micron = _constructor_pixels_per_micron(kwargs.get('pixels_per_micron'))
         coarse_gray_depth = kwargs.get('coarse_gray_depth', 64)
         n_feature_calc_threads = kwargs.get('n_feature_calc_threads', 4)
         use_gpu_device = kwargs.get('use_gpu_device', -1)
@@ -1675,9 +1729,6 @@ class Nyxus3D:
         
         if neighbor_distance <= 0:
             raise ValueError("Neighbor distance must be greater than zero.")
-
-        if pixels_per_micron <= 0:
-            raise ValueError("Pixels per micron must be greater than zero.")
 
         _check_coarse_gray_depth(coarse_gray_depth)
 
@@ -2030,9 +2081,10 @@ class Nyxus3D:
         neighbor_distance : int, optional
             Stored and reported by :meth:`get_params`; no feature currently
             depends on it.
-        pixels_per_micron : float, optional
-            Stored and reported by :meth:`get_params`; no feature currently
-            depends on it.
+        pixels_per_micron : float or None, optional
+            A number from 1e-100 to 1e100, or the current value (0 when none was given),
+            which changes nothing. Stored and reported by :meth:`get_params`;
+            no 3D feature depends on it.
         coarse_gray_depth : int, optional
             Only the current value is accepted, and changes nothing (see
             Notes); a different depth goes to the constructor.
@@ -2053,8 +2105,9 @@ class Nyxus3D:
         Raises
         ------
         ValueError
-            If a keyword is not one of the above, or `coarse_gray_depth`
-            differs from the current value.
+            If a keyword is not one of the above, `coarse_gray_depth`
+            differs from the current value, or `pixels_per_micron` is neither a
+            number from 1e-100 to 1e100 nor the current value.
 
         Notes
         -----
@@ -2095,7 +2148,7 @@ class Nyxus3D:
         
         features = params.get('features', [])
         neighbor_distance = params.get ('neighbor_distance', -1)
-        pixels_per_micron = params.get ('pixels_per_micron', -1)
+        pixels_per_micron = _set_params_pixels_per_micron(self, params)
         n_reduce_threads = params.get ('n_feature_calc_threads', 0)
         use_gpu_device = params.get ('use_gpu_device', -1)
         verb_lvl = params.get ('verbose', 0)
@@ -2132,9 +2185,10 @@ class Nyxus3D:
         Raises
         ------
         ValueError
-            If a keyword is not recognized or `coarse_gray_depth` differs from
-            the current value. ``using_gpu`` passes the first check but is
-            rejected by :meth:`set_environment_params`.
+            If a keyword is not recognized, `coarse_gray_depth` differs from
+            the current value, or `pixels_per_micron` is neither a number from
+            1e-100 to 1e100 nor the current value. ``using_gpu`` passes the first
+            check but is rejected by :meth:`set_environment_params`.
 
         Notes
         -----
@@ -2167,6 +2221,7 @@ class Nyxus3D:
         
         # before anything is applied, so a refused call changes nothing
         params = _without_coarse_gray_depth(self, params)
+        _set_params_pixels_per_micron(self, params)
 
         environment_params = {}
         
@@ -2318,7 +2373,7 @@ class ImageQuality:
         groups of :class:`Nyxus` (``*ALL*`` and others) are not accepted.
         Names are case-sensitive and must be upper case.
     neighbor_distance, pixels_per_micron, coarse_gray_depth, ibsi : optional
-        Accepted for parity with :class:`Nyxus` (defaults 5, 1.0, 256,
+        Accepted for parity with :class:`Nyxus` (defaults 5, None, 256,
         False), validated as there, and reported by :meth:`get_params`. No
         image quality feature depends on them.
     n_feature_calc_threads : int, optional
@@ -2427,7 +2482,7 @@ class ImageQuality:
         # parse kwargs
         features = features
         neighbor_distance = kwargs.get('neighbor_distance', 5)
-        pixels_per_micron = kwargs.get('pixels_per_micron', 1.0)
+        pixels_per_micron = _constructor_pixels_per_micron(kwargs.get('pixels_per_micron'))
         coarse_gray_depth = kwargs.get('coarse_gray_depth', 256)
         n_feature_calc_threads = kwargs.get('n_feature_calc_threads', 4)
         using_gpu = kwargs.get('using_gpu', -1)
@@ -2444,9 +2499,6 @@ class ImageQuality:
         
         if neighbor_distance <= 0:
             raise ValueError("Neighbor distance must be greater than zero.")
-
-        if pixels_per_micron <= 0:
-            raise ValueError("Pixels per micron must be greater than zero.")
 
         _check_coarse_gray_depth(coarse_gray_depth)
 
@@ -3056,9 +3108,10 @@ class ImageQuality:
         neighbor_distance : int, optional
             Stored and reported by :meth:`get_params`; no feature currently
             depends on it.
-        pixels_per_micron : float, optional
-            Stored and reported by :meth:`get_params`; no feature currently
-            depends on it.
+        pixels_per_micron : float or None, optional
+            A number from 1e-100 to 1e100, or the current value (0 when none was given),
+            which changes nothing. Stored and reported by :meth:`get_params`;
+            no image quality feature depends on it.
         coarse_gray_depth : int, optional
             Only the current value is accepted, and changes nothing (see
             Notes); a different depth goes to the constructor.
@@ -3079,8 +3132,9 @@ class ImageQuality:
         Raises
         ------
         ValueError
-            If a keyword is not one of the above, or `coarse_gray_depth`
-            differs from the current value.
+            If a keyword is not one of the above, `coarse_gray_depth`
+            differs from the current value, or `pixels_per_micron` is neither a
+            number from 1e-100 to 1e100 nor the current value.
 
         Notes
         -----
@@ -3121,7 +3175,7 @@ class ImageQuality:
         
         features = params.get('features', [])
         neighbor_distance = params.get ('neighbor_distance', -1)
-        pixels_per_micron = params.get ('pixels_per_micron', -1)
+        pixels_per_micron = _set_params_pixels_per_micron(self, params)
         n_reduce_threads = params.get ('n_feature_calc_threads', 0)
         use_gpu_device = params.get ('use_gpu_device', -1)
         verb_lvl = params.get ('verbose', 0)
@@ -3161,9 +3215,10 @@ class ImageQuality:
         Raises
         ------
         ValueError
-            If a keyword is not recognized or `coarse_gray_depth` differs from
-            the current value. ``using_gpu`` passes the first check but is
-            rejected by :meth:`set_environment_params`.
+            If a keyword is not recognized, `coarse_gray_depth` differs from
+            the current value, or `pixels_per_micron` is neither a number from
+            1e-100 to 1e100 nor the current value. ``using_gpu`` passes the first
+            check but is rejected by :meth:`set_environment_params`.
 
         Notes
         -----
@@ -3197,6 +3252,7 @@ class ImageQuality:
         
         # before anything is applied, so a refused call changes nothing
         params = _without_coarse_gray_depth(self, params)
+        _set_params_pixels_per_micron(self, params)
 
         environment_params = {}
         

@@ -83,9 +83,10 @@ for kwargs in ({"ibsi": True}, {"coarse_gray_depth": 8}, {"anisotropy_x": 2.0}):
     for code in codes:
         assert np.allclose(other[code], features.sort_values("ROI_label")[code]), (kwargs, code)
 
-# AREA_UM2 is 0 whatever the resolution
-# pins known defect https://github.com/PolusAI/nyxus/issues/496
-assert run(img, mask, pixels_per_micron=2.0)["AREA_UM2"].tolist() == [0, 0]
+# AREA_UM2: the pixel count times the squared pixel size, 1 / 2 micrometres at 2 pixels per micrometre;
+# 0 without a resolution
+assert run(img, mask, pixels_per_micron=2.0)["AREA_UM2"].tolist() == [116 / 4, 15 / 4]
+assert features.sort_values("ROI_label")["AREA_UM2"].tolist() == [0, 0]
 
 # ORIENTATION: a bar running down and to the right in the image is at about +45 degrees
 bar = np.zeros((20, 20), dtype=np.uint32)
