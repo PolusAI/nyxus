@@ -111,13 +111,13 @@
    "value": 2341.0
   },
   "kernels/zernike/side256": {
-   "instructions": 67682129,
-   "library_instructions": 2163,
+   "instructions": 68383964,
+   "library_instructions": 2194,
    "value": 0.3183098861837839
   },
   "kernels/zernike/side64": {
-   "instructions": 3940449,
-   "library_instructions": 2165,
+   "instructions": 3983762,
+   "library_instructions": 2196,
    "value": 0.31830988618379114
   }
  },
