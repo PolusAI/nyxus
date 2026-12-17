@@ -18,8 +18,7 @@ img = np.array([[5, 2, 5, 4, 4],
                 [3, 5, 3, 3, 2]], dtype=np.uint32)
 mask = np.ones_like(img)
 
-# HISTOGRAM is not part of *ALL_INTENSITY*; name it next to the group to get its columns
-nyx = Nyxus(["*ALL_INTENSITY*", "HISTOGRAM"])
+nyx = Nyxus(["*ALL_INTENSITY*"])
 features = nyx.featurize(img, mask)
 print(features[["MEAN", "STANDARD_DEVIATION", "P25", "P75", "ENTROPY", "HISTOGRAM_BIN_0"]])
 # example-end
@@ -49,13 +48,12 @@ hist = bins(features)
 assert len(hist) == 64 and sum(hist) == 25, hist
 assert {k: v for k, v in enumerate(hist) if v} == {0: 4, 16: 6, 32: 9, 48: 3, 63: 3}, hist
 
-# HISTOGRAM requested on its own: 64 columns, all 0
+# HISTOGRAM requested on its own gives the same bins
 alone = bins(Nyxus(["HISTOGRAM"]).featurize(img, mask))
-# pins known defect https://github.com/PolusAI/nyxus/issues/489
-assert len(alone) == 64 and not any(alone), alone
+assert alone == hist, alone
 
 # Four bins instead of 64: entropy, uniformity and the histogram change; nothing else does
-four = Nyxus(["*ALL_INTENSITY*", "HISTOGRAM"], coarse_gray_depth=4).featurize(img, mask)
+four = Nyxus(["*ALL_INTENSITY*"], coarse_gray_depth=4).featurize(img, mask)
 check(four, {"ENTROPY": 1.942, "UNIFORMITY": 0.2704, "P25": 2.0, "MEAN": 2.8}, "4 bins")
 assert bins(four) == [4, 6, 9, 6], bins(four)
 
@@ -90,7 +88,7 @@ check(Nyxus(["*ALL_INTENSITY*"]).featurize(three, np.ones_like(three)),
 
 # A constant ROI
 const = np.full((4, 4), 7, dtype=np.uint32)
-flat = Nyxus(["*ALL_INTENSITY*", "HISTOGRAM"]).featurize(const, np.ones_like(const))
+flat = Nyxus(["*ALL_INTENSITY*"]).featurize(const, np.ones_like(const))
 check(flat, {"MEAN": 7, "MODE": 7, "P01": 7, "P99": 7, "ROBUST_MEAN": 7, "UNIFORMITY": 1.0,
              "UNIFORMITY_PIU": 100.0, "STANDARD_DEVIATION": 0.0, "COV": 0.0, "SKEWNESS": 0.0,
              "KURTOSIS": 0.0, "HYPERSKEWNESS": 0.0, "QCOD": 0.0, "HISTOGRAM_BIN_0": 16}, "constant")

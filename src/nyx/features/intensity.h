@@ -37,7 +37,8 @@ public:
 		Nyxus::Feature2D::VARIANCE,
 		Nyxus::Feature2D::VARIANCE_BIASED,
 		Nyxus::Feature2D::UNIFORMITY,
-		Nyxus::Feature2D::UNIFORMITY_PIU
+		Nyxus::Feature2D::UNIFORMITY_PIU,
+		Nyxus::Feature2D::HISTOGRAM		// multi-valued: one column per bin
 	};
 
 	PixelIntensityFeatures();

@@ -239,13 +239,6 @@ Read off the source, not measured:
   lines 125-126) where the in-RAM `get_percent_max_pixels()` uses `else if` (lines 87-89), so on a
   constant ROI the two paths disagree by construction — and on that ROI the early return above means
   neither of them runs. One input, three answers.
-- **`PowerSpectrumFeature::featureset` names the wrong feature** (`power_spectrum.h:16`):
-  `{ FeatureIMQ::FOCUS_SCORE }` where the constructor provides `POWER_SPECTRUM_SLOPE`. `required()`
-  tests the enum directly, but `split_2d_selection()` (`phase2_2d.cpp`) reads the featuresets to
-  keep the image-quality features off the resampled pass, so under anisotropy
-  `POWER_SPECTRUM_SLOPE` stays on it: the known defect #519. And `SaturationFeature::required()` is
-  written as `anyEnabled(featureset)`, so aligning this class with that pattern would gate
-  `POWER_SPECTRUM_SLOPE` on whether `FOCUS_SCORE` was requested.
 
 ### What the follow-up carries
 

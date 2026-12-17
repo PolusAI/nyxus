@@ -79,16 +79,18 @@ class Nyxus:
         ``*ALL*``, ``*WHOLESLIDE*``, ``*ALL_INTENSITY*``, ``*ALL_MORPHOLOGY*``,
         ``*BASIC_MORPHOLOGY*``, ``*ALL_GLCM*``, ``*ALL_GLRLM*``, ``*ALL_GLDZM*``,
         ``*ALL_GLSZM*``, ``*ALL_GLDM*``, ``*ALL_NGLDM*``, ``*ALL_NGTDM*``,
-        ``*ALL_NEIGHBOR*``, ``*ALL_IH*``, ``*GEOMOMS*``, ``*IGEOMOMS*`` and
-        ``*SGEOMOMS*``.
+        ``*ALL_NEIGHBOR*``, ``*ALL_IH*``, ``*GEOMOMS*``, ``*IGEOMOMS*``,
+        ``*SGEOMOMS*``, and ``*ALL_BUT_GABOR*`` and ``*ALL_BUT_GLCM*``, which
+        request what ``*ALL*`` requests except the Gabor or the GLCM features.
         ``*ALL_IH*`` (the Intensity Histogram family) is computed only when
         `ibsi` is True; without it the IH features are dropped silently.
         Names are case-sensitive and must be upper case: ``"MEAN"`` is accepted,
         ``"mean"`` raises ValueError. (The command-line tool upper-cases its
         ``--features`` list; the Python API does not.) Entries are applied left to
         right; a leading ``-`` removes a feature or group enabled by an earlier
-        entry (except ``-COV`` and ``-*ALL*``, which add) and a leading ``+``
-        adds it, e.g. ``["*ALL_INTENSITY*", "-MEAN"]``. An empty list computes
+        entry and a leading ``+`` adds it, e.g. ``["*ALL_INTENSITY*", "-MEAN"]``.
+        A name that is not valid raises ValueError wherever it is in the list.
+        An empty list computes
         no features (the command line instead falls back to ``*ALL*``).
     neighbor_distance : int, optional
         Default 5. Two ROIs farther apart than this Euclidean distance, in
@@ -586,10 +588,10 @@ class Nyxus:
         >>> nyx = Nyxus(["*ALL_INTENSITY*"])
         >>> df = nyx.featurize_directory("int", "seg")
         >>> df.shape
-        (139, 45)
+        (139, 109)
         >>> df = nyx.featurize_directory("int", "seg", file_pattern=r".*_c0\.ome\.tif")
         >>> df.shape
-        (66, 45)
+        (66, 109)
         >>> nyx.featurize_directory("int", "seg", output_type="arrowipc",
         ...                         output_path="out/features.arrow")
         'out/features.arrow'
@@ -903,9 +905,9 @@ class Nyxus:
         >>> df = nyx.featurize_files(["int/p0_y1_r1_c0.ome.tif"],
         ...                          ["seg/p0_y1_r1_c0.ome.tif"], False)
         >>> df.shape
-        (66, 45)
+        (66, 109)
         >>> nyx.featurize_files(["int/p0_y1_r1_c0.ome.tif"], None, True).shape
-        (1, 45)
+        (1, 109)
         """
 
         if intensity_files is None:
@@ -2282,8 +2284,10 @@ class ImageQuality:
     ----------
     features : list of str
         Image quality feature names, or the group ``*ALL_IMQ*``. The 2D
-        groups of :class:`Nyxus` (``*ALL*`` and others) are not accepted.
-        Names are case-sensitive and must be upper case.
+        features and groups of :class:`Nyxus` (``*ALL*`` and others) are not
+        accepted, wherever they are in the list. Names are case-sensitive and
+        must be upper case. Entries are applied left to right; a leading ``-``
+        removes a feature or the group, e.g. ``["*ALL_IMQ*", "-SHARPNESS"]``.
     neighbor_distance, pixels_per_micron, coarse_gray_depth, ibsi : optional
         Accepted for parity with :class:`Nyxus` (defaults 5, 1.0, 256,
         False), validated as there, and reported by :meth:`get_params`. No
@@ -2309,11 +2313,8 @@ class ImageQuality:
         Default 0 (silent). Level of diagnostic output. Must be non-negative.
     anisotropy_x : float, optional
         Default 1.0. Size of a pixel along X relative to Y. Must be positive.
-        With files, ``POWER_SPECTRUM_SLOPE`` is computed on the ROI resampled
-        by the factors, a known defect
-        (`#519 <https://github.com/PolusAI/nyxus/issues/519>`__). The other five features are computed
-        on the pixels as acquired and do not change, and in-memory arrays are
-        not affected.
+        Image quality features are computed on the pixels as acquired, so it
+        does not change them.
     anisotropy_y : float, optional
         Default 1.0. Y-dimension counterpart of `anisotropy_x`. Must be
         positive.

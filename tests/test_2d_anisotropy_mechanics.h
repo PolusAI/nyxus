@@ -506,12 +506,11 @@ void test_2d_anisotropy_wholeslide_sized_as_acquired_mechanics()
 
 namespace
 {
-	// first-order with its HISTOGRAM, and basic morphology: the out-of-core pass of both is the
+	// first-order, HISTOGRAM included, and basic morphology: the out-of-core pass of both is the
 	// in-RAM one
 	void select_aniso2_ooc_default (FeatureSet& fs)
 	{
 		fs.enableFeatures (PixelIntensityFeatures::featureset);
-		fs.enableFeatures ({ Nyxus::Feature2D::HISTOGRAM });
 		fs.enableFeatures (BasicMorphologyFeatures::featureset);
 	}
 
@@ -553,8 +552,8 @@ namespace
 
 // An oversized anisotropic 2D ROI is featurized out-of-core as an in-RAM one is: the grid families
 // over the pixels as acquired, the geometric families over the ROI resampled by the factors. The
-// slide fits one 32-px tile. HISTOGRAM is requested too: it belongs to the first-order method but not
-// to its featureset. What this discriminates: an out-of-core pass that streams only the pixels as
+// slide fits one 32-px tile. HISTOGRAM is requested too, as part of the first-order featureset. What
+// this discriminates: an out-of-core pass that streams only the pixels as
 // acquired reports the ROI's shape in pixel units while the same ROI under the RAM limit reports it
 // resampled; one that files HISTOGRAM as geometric reruns the whole first-order method on the
 // resampled pixels and overwrites MEAN and the rest.

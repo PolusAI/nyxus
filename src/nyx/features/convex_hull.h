@@ -13,10 +13,7 @@ public:
 	{
 			Nyxus::Feature2D::CONVEX_HULL_AREA,
 			Nyxus::Feature2D::SOLIDITY,
-			Nyxus::Feature2D::CIRCULARITY,
-			Nyxus::Feature2D::POLYGONALITY_AVE,
-			Nyxus::Feature2D::HEXAGONALITY_AVE,
-			Nyxus::Feature2D::HEXAGONALITY_STDDEV
+			Nyxus::Feature2D::CIRCULARITY
 	};
 
 	ConvexHullFeature();

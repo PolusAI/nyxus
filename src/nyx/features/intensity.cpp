@@ -8,50 +8,12 @@ using namespace Nyxus;
 
 bool PixelIntensityFeatures::required(const FeatureSet& fs)
 {
-	return fs.anyEnabled(
-		{
-			Feature2D::COV,
-			Feature2D::COVERED_IMAGE_INTENSITY_RANGE,
-			Feature2D::ENERGY,
-			Feature2D::ENTROPY,
-			Feature2D::EXCESS_KURTOSIS,
-			Feature2D::HYPERFLATNESS,
-			Feature2D::HYPERSKEWNESS,
-			Feature2D::INTEGRATED_INTENSITY,
-			Feature2D::INTERQUARTILE_RANGE,
-			Feature2D::KURTOSIS,
-			Feature2D::MAX,
-			Feature2D::MEAN,
-			Feature2D::MEAN_ABSOLUTE_DEVIATION,
-			Feature2D::MEDIAN,
-			Feature2D::MEDIAN_ABSOLUTE_DEVIATION,
-			Feature2D::MIN,
-			Feature2D::MODE,
-			Feature2D::P01,
-			Feature2D::P10, Feature2D::P25, Feature2D::P75, Feature2D::P90, Feature2D::P99,
-			Feature2D::QCOD,
-			Feature2D::RANGE,
-			Feature2D::ROBUST_MEAN,
-			Feature2D::ROBUST_MEAN_ABSOLUTE_DEVIATION,
-			Feature2D::ROOT_MEAN_SQUARED,
-			Feature2D::SKEWNESS,
-			Feature2D::STANDARD_DEVIATION,
-			Feature2D::STANDARD_DEVIATION_BIASED,
-			Feature2D::STANDARD_ERROR,
-			Feature2D::VARIANCE,
-			Feature2D::VARIANCE_BIASED,
-			Feature2D::UNIFORMITY,
-			Feature2D::UNIFORMITY_PIU
-		});
+	return fs.anyEnabled (PixelIntensityFeatures::featureset);
 }
 
 PixelIntensityFeatures::PixelIntensityFeatures() : FeatureMethod("PixelIntensityFeatures")
 {
 	provide_features (PixelIntensityFeatures::featureset);
-	// Also produce the multi-valued per-ROI histogram. Kept out of the
-	// PixelIntensityFeatures::featureset list (and hence out of *ALL_INTENSITY*)
-	// so it is opt-in: request "HISTOGRAM" (or *ALL*) to get the per-bin columns.
-	provide_features ({ Nyxus::Feature2D::HISTOGRAM });
 }
 
 void PixelIntensityFeatures::calculate (LR& r, const Fsettings & fsett, const Dataset & ds)
