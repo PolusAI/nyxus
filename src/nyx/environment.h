@@ -98,7 +98,7 @@ public:
 
 	// the image resolution as the command line gives it, in pixels per centimeter
 	std::string rawXYRes; //= "";
-	// pixel size in micrometers, the one resolution the features read (PIXELSIZEUM, XYRES); 0 when
+	// pixel size in micrometers, the one resolution the features read (PIXELSIZEUM); 0 when
 	// no resolution is given. The command line and the Python API convert their input to it.
 	double pixelSizeUm; //= 0.0;
 	// the Python resolution as given, in pixels per micrometer (0: none), for get_params to report

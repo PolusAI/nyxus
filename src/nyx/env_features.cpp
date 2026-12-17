@@ -766,8 +766,7 @@ void Environment::refresh_feature_settings_singleroi()
 	}
 }
 
-// The resolution slots, both from pixelSizeUm: PIXELSIZEUM is the pixel size in micrometers and
-// XYRES the resolution in pixels per micrometer, 0 in both when no resolution is given.
+// The resolution slot PIXELSIZEUM: the pixel size in micrometers, 0 when no resolution is given.
 void Environment::refresh_feature_settings_resolution()
 {
 	for (auto& wrapd_s : f_settings_)
@@ -775,9 +774,7 @@ void Environment::refresh_feature_settings_resolution()
 		auto& s = wrapd_s.get();
 		if (s.empty())
 			continue;
-		const bool given = pixelSizeUm > 0.0;
-		s[(int)NyxSetting::PIXELSIZEUM].rval = given ? pixelSizeUm : 0.0;
-		s[(int)NyxSetting::XYRES].rval = given ? 1.0 / pixelSizeUm : 0.0;
+		s[(int)NyxSetting::PIXELSIZEUM].rval = pixelSizeUm > 0.0 ? pixelSizeUm : 0.0;
 	}
 }
 
