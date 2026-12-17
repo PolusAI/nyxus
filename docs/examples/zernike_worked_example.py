@@ -88,18 +88,16 @@ cx, cy = ((ii + 1) * w).sum() / w.sum(), ((jj + 1) * w).sum() / w.sum()
 out = (np.hypot(ii + 1 - cx, jj + 1 - cy) / 3 > 1) & (long_mask == 1)
 assert (long_mask.sum(), out.sum(), w.sum(), w[out].sum()) == (19, 5, 93, 23)
 
-# A centroid exactly on a pixel centre: that pixel is left out
+# A centroid exactly on a pixel centre: that pixel, at rho = 0, adds to every m = 0 moment
 sym = np.array([[1, 2, 1], [2, 4, 2], [1, 2, 1]], dtype=np.uint32)
 z = zern(sym, np.ones_like(sym))
-# pins known defect https://github.com/PolusAI/nyxus/issues/503
-assert math.isclose(z[0] * math.pi, 0.75, rel_tol=1e-12), z[0]
-assert math.isclose(z[2], 0.5040, rel_tol=5e-4), z[2]
-# With the centre pixel kept, A20 = (3/pi) sum w (2 rho^2 - 1) would be 0.7427 (centroid (2, 2),
-# R = 3)
+assert math.isclose(z[0], 1 / math.pi, rel_tol=1e-12), z[0]
+# A20 = (3/pi) |sum w (2 rho^2 - 1)| = 7/(3 pi) = 0.7427, centroid (2, 2), R = 3
 jj, ii = np.mgrid[:3, :3]
 rho2 = ((ii - 1) ** 2 + (jj - 1) ** 2) / 9
 a20 = 3 / math.pi * (sym / sym.sum() * (2 * rho2 - 1)).sum()
-assert math.isclose(abs(a20), 0.7427, rel_tol=5e-4), a20
+assert math.isclose(abs(a20), 7 / (3 * math.pi), rel_tol=1e-12), a20
+assert math.isclose(z[2], 0.7427, rel_tol=5e-4) and math.isclose(z[2], abs(a20), rel_tol=1e-12), z[2]
 
 # A constant ROI, such as a binary image inside its own foreground, gives 0 (the --noval value) in
 # every column
@@ -111,7 +109,7 @@ blob = np.zeros((7, 7), dtype=np.uint32)
 blob[2:5, 1:6] = 1
 assert zern(blob, blob) == [0.0] * 30
 z = zern(blob, np.ones_like(blob))
-assert math.isclose(z[0], 0.2971, rel_tol=5e-4) and math.isclose(z[2], 0.7873, rel_tol=5e-4), z[:3]
+assert math.isclose(z[0], 0.3183, rel_tol=5e-4) and math.isclose(z[2], 0.8510, rel_tol=5e-4), z[:3]
 # A zero pixel in the mask stops a ROI of otherwise one intensity from counting as constant
 const[0, 0] = 0
 no_corner = np.ones_like(const)

@@ -15,7 +15,8 @@
 #include <gtest/gtest.h>
 
 #include "../src/nyx/featureset.h"      // Feature2D
-#include "test_2d_zernike_common.h"     // calculate_zernike_2d_values;
+#include "test_2d_zernike_common.h"     // calculate_zernike_2d_values, build_zernike_2d_3x3_roi,
+                                        // zernike_2d_off_centre_intensity, LR;
                                         // <cmath> for std::fabs via test_main_nyxus.h
 #include "test_ref_vals.h"              // ref_vals_map, <string>, <vector>
 
@@ -47,15 +48,34 @@ static const ref_vals_map<std::vector<double>> zernike_2d_regression_ref_vals{
 static const double ZERNIKE_REGRESSION_REL_TOL = 1e-9;
 static const double ZERNIKE_REGRESSION_ABS_FLOOR = 1e-15;
 
+// Nyxus' output on zernike_2d_off_centre_intensity (test_2d_zernike_common.h), a 3x3 ROI whose
+// intensity centroid is off every pixel centre, at %.17g. No pixel of it lies at the disk centre, so
+// how that pixel is summed does not reach these values.
+static const ref_vals_map<std::vector<double>> zernike_2d_regression_off_centre_ref_vals{
+	{"ZERNIKE2D", {
+		0.31830988618379058, 9.8130778667735948e-18, 0.72438422658286528,
+		0.020958675633500616, 0.0087822350608221921, 0.010245940904292625,
+		0.63913718531018526, 0.077768474058462475, 0.014195262131743384,
+		0.029073836131566385, 0.051058788252703997, 3.764675523334456e-06,
+		0.22167991304973228, 0.13410807953587153, 0.065817971622943214,
+		0.0018433127896086757, 0.025054499158282544, 0.12331877275856248,
+		0.0059383671526828637, 0.00057150356526114107, 0.1014026837059015,
+		0.13442832847434663, 0.13287020087941401, 0.011721064099157087,
+		0.0020573762835463406, 0.057809834459328913, 0.17684050351056796,
+		0.043411878154607633, 0.0057881444242011051, 0.0007748266851715709,
+	}},
+};
+
 static void assert_zernike_vector_feature_regression(
 	const std::vector<std::vector<double>>& fvals,
 	Nyxus::Feature2D feature,
-	const std::string& feature_name)
+	const std::string& feature_name,
+	const ref_vals_map<std::vector<double>>& table = zernike_2d_regression_ref_vals)
 {
 	SCOPED_TRACE(std::string("REGRESSION__") + feature_name);
-	ASSERT_TRUE(zernike_2d_regression_ref_vals.count(feature_name) > 0);
+	ASSERT_TRUE(table.count(feature_name) > 0);
 	const auto& actual = fvals[static_cast<int>(feature)];
-	const auto& golden_values = zernike_2d_regression_ref_vals.at(feature_name);
+	const auto& golden_values = table.at(feature_name);
 	ASSERT_EQ(actual.size(), golden_values.size());
 	for (size_t i = 0; i < golden_values.size(); ++i)
 		ASSERT_NEAR(actual[i], golden_values[i],
@@ -69,4 +89,13 @@ void test_2d_zernike_moments_regression()
 	calculate_zernike_2d_values(fvals);
 
 	assert_zernike_vector_feature_regression(fvals, Nyxus::Feature2D::ZERNIKE2D, "ZERNIKE2D");
+}
+
+void test_2d_zernike_off_centre_roi_regression()
+{
+	LR roidata(104);
+	build_zernike_2d_3x3_roi(roidata, zernike_2d_off_centre_intensity);
+
+	assert_zernike_vector_feature_regression(roidata.fvals, Nyxus::Feature2D::ZERNIKE2D, "ZERNIKE2D",
+		zernike_2d_regression_off_centre_ref_vals);
 }

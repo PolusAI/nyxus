@@ -210,8 +210,9 @@ tool:
 `get_zernike_indexes(limit)` emits n ascending then m ascending with `n - m` even, the same order
 `zernike.cpp` walks -- worth asserting rather than assuming, which the generator does.
 
-`construct_zernike_polynomials` zeroes `r > 1` itself but keeps `r == 0`, where a caller that skips
-`r < DBL_EPSILON` would drop a pixel. It only matters when a pixel sits exactly on the centre.
+`construct_zernike_polynomials` zeroes `r > 1` itself and keeps `r == 0`, as `zernike.cpp` and the
+generator do: a pixel exactly on the centre adds to the `m = 0` moments. It only matters when a
+pixel sits exactly on the centre, which the shape2d fixture never has.
 
 ## opencv — no env of its own (verified 2026-08, IMQ focus-score vetting)
 

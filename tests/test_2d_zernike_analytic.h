@@ -22,8 +22,9 @@
 #include <gtest/gtest.h>
 
 #include "../src/nyx/featureset.h"        // Feature2D
-#include "test_2d_zernike_common.h"       // calculate_zernike_2d_values;
-                                          // <cmath> for std::fabs via test_main_nyxus.h
+#include "test_2d_zernike_common.h"       // calculate_zernike_2d_values, build_zernike_2d_3x3_roi*,
+                                          // the 3x3 fixtures, LR, ZernikeFeature;
+                                          // <cmath> for std::fabs, std::acos via test_main_nyxus.h
 #include "test_ref_vals.h"                // ref_vals_map, <vector>
 
 static const ref_vals_map<std::vector<double>> zernike_2d_analytic_ref_vals{
@@ -57,17 +58,116 @@ static const ref_vals_map<std::vector<double>> zernike_2d_analytic_ref_vals{
 static const double ZERNIKE_ANALYTIC_REL_TOL = 1e-12;
 static const double ZERNIKE_ANALYTIC_ABS_FLOOR = 1e-15;
 
-void test_2d_zernike_moments_analytic()
+static void assert_zernike_2d_matches_closed_form (const std::vector<double>& actual, const std::vector<double>& golden)
 {
-	std::vector<std::vector<double>> fvals;
-	calculate_zernike_2d_values(fvals);
-
-	const auto& actual = fvals[(int)Nyxus::Feature2D::ZERNIKE2D];
-	const auto& golden = zernike_2d_analytic_ref_vals.at("ZERNIKE2D");
 	ASSERT_EQ(actual.size(), golden.size()) << "ZERNIKE2D";
 
 	for (size_t i = 0; i < golden.size(); i++)
 		ASSERT_NEAR(actual[i], golden[i],
 			std::fabs(golden[i]) * ZERNIKE_ANALYTIC_REL_TOL + ZERNIKE_ANALYTIC_ABS_FLOOR)
 			<< "ZERNIKE2D[" << i << "]";
+}
+
+void test_2d_zernike_moments_analytic()
+{
+	std::vector<std::vector<double>> fvals;
+	calculate_zernike_2d_values(fvals);
+
+	assert_zernike_2d_matches_closed_form(fvals[(int)Nyxus::Feature2D::ZERNIKE2D],
+		zernike_2d_analytic_ref_vals.at("ZERNIKE2D"));
+}
+
+// The closed form on the 3x3 fixtures of test_2d_zernike_common.h, from the same generator. The
+// entries of order 1e-16 and below are mathematical zeros the fixtures' symmetry forces, which the
+// absolute floor compares.
+//
+// zernike_2d_centred_intensity: the intensity centroid is the middle pixel, at r = 0 on the unit disk
+// of radius 3. R_n0(0) = (-1)^(n/2), so that pixel - a quarter of the total intensity - adds to every
+// m = 0 moment and to nothing else. Two of the values follow by hand:
+//     A(0,0) = 1/pi, the weights summing to 1;
+//     A(2,0) = 3/pi |sum w (2r^2 - 1)| = 3/pi (7/18 + 5/36 + 1/4) = 7/(3 pi) = 0.74272306776217811.
+static const ref_vals_map<std::vector<double>> zernike_2d_analytic_centred_ref_vals{
+	{"ZERNIKE2D", {
+		0.31830988618379069, 6.2471993977707569e-18, 0.74272306776217811,
+		4.1510575387302949e-18, 2.6504622345529306e-17, 2.2087185287941089e-18,
+		0.70735530263064594, 2.5380988795160515e-17, 0.0098243792032034153,
+		2.6504622345529306e-17, 1.4816534320640863e-17, 4.9868424492009811e-18,
+		0.3423250353471769, 4.076979426239977e-17, 0.041262392653454362,
+		1.1343665228494602e-18, 1.8512434662829968e-17, 1.9755379094187818e-17,
+		3.1235996988853783e-17, 1.3804490804963181e-19, 0.035367765131533092,
+		3.9871056801198595e-17, 0.060474511984163308, 7.8374382693808809e-18,
+		0.001964875840640683, 1.5617998494426891e-17, 6.7175551534621065e-17,
+		1.0076332730193161e-16, 1.3804490804963181e-18, 6.0433151991769349e-19,
+	}},
+};
+
+// The same fixture with pixels 2 wide and 1 high: the disk radius is min(3*2, 3*1) = 3 and the middle
+// pixel is still at r = 0. By hand, A(2,0) = 3/pi |-7/36 - 1/36 + 1/36 - 1/4| = 4/(3 pi).
+static const ref_vals_map<std::vector<double>> zernike_2d_analytic_centred_anisotropic_ref_vals{
+	{"ZERNIKE2D", {
+		0.31830988618379069, 6.2471993977707569e-18, 0.42441318157838753,
+		0.15915494309189535, 6.6261555863823264e-18, 9.4434018351934049e-17,
+		0.17683882565766129, 0.2063119632672718, 0.04912189601601704,
+		0, 1.6724481018768971e-16, 2.0953743783616738e-17,
+		0.56239112949893344, 0.31634501034314966, 0.20631196326727166,
+		0.041262392653454411, 1.8213559582953908e-17, 7.877467090221459e-17,
+		7.5485197529476364e-17, 1.6611340202538903e-17, 0.97850816863905843,
+		0.75647719864666163, 0.33905024227944303, 0.08317974392045592,
+		0.029473137609610244, 1.1043592643970545e-17, 2.7146804062383023e-16,
+		1.0505934005589131e-16, 9.1443681274015086e-17, 2.9735783225319834e-17,
+	}},
+};
+
+// zernike_2d_off_centre_intensity: the centroid is (2.111..., 2.111...), off every pixel centre.
+static const ref_vals_map<std::vector<double>> zernike_2d_analytic_off_centre_ref_vals{
+	{"ZERNIKE2D", {
+		0.31830988618379075, 4.4174370575882179e-18, 0.72438422658286516,
+		0.02095867563350062, 0.0087822350608222684, 0.01024594090429262,
+		0.63913718531018537, 0.077768474058462503, 0.014195262131743385,
+		0.029073836131566468, 0.051058788252703956, 3.764675523331247e-06,
+		0.22167991304973275, 0.13410807953587153, 0.065817971622943214,
+		0.0018433127896086768, 0.025054499158282544, 0.12331877275856229,
+		0.0059383671526828724, 0.00057150356526114194, 0.10140268370590252,
+		0.1344283284743468, 0.13287020087941404, 0.01172106409915709,
+		0.0020573762835463414, 0.057809834459328802, 0.17684050351056782,
+		0.043411878154607661, 0.0057881444242011103, 0.0007748266851715709,
+	}},
+};
+
+// A ROI whose intensity centroid is a pixel centre: that pixel counts in every m = 0 moment.
+void test_2d_zernike_centred_roi_analytic()
+{
+	LR roidata(102);
+	build_zernike_2d_3x3_roi(roidata, zernike_2d_centred_intensity);
+	const auto& z = roidata.fvals[(int)Nyxus::Feature2D::ZERNIKE2D];
+
+	ASSERT_EQ(z.size(), (size_t)ZernikeFeature::NUM_FEATURE_VALS) << "ZERNIKE2D";
+	const double pi = std::acos(-1.0);
+	ASSERT_NEAR(z[0], 1.0 / pi, 1e-14) << "ZERNIKE2D[0] is A(0,0)";
+	ASSERT_NEAR(z[2], 7.0 / (3.0 * pi), 1e-14) << "ZERNIKE2D[2] is A(2,0)";
+	assert_zernike_2d_matches_closed_form(z, zernike_2d_analytic_centred_ref_vals.at("ZERNIKE2D"));
+}
+
+// The same ROI measured as pixels of size (2, 1), as the anisotropic workflows measure ZERNIKE2D.
+void test_2d_zernike_centred_roi_anisotropic_analytic()
+{
+	LR roidata(103);
+	build_zernike_2d_3x3_roi_anisotropic(roidata, zernike_2d_centred_intensity, 2.0, 1.0);
+	const auto& z = roidata.fvals[(int)Nyxus::Feature2D::ZERNIKE2D];
+
+	ASSERT_EQ(z.size(), (size_t)ZernikeFeature::NUM_FEATURE_VALS) << "ZERNIKE2D";
+	const double pi = std::acos(-1.0);
+	ASSERT_NEAR(z[0], 1.0 / pi, 1e-14) << "ZERNIKE2D[0] is A(0,0)";
+	ASSERT_NEAR(z[2], 4.0 / (3.0 * pi), 1e-14) << "ZERNIKE2D[2] is A(2,0)";
+	assert_zernike_2d_matches_closed_form(z, zernike_2d_analytic_centred_anisotropic_ref_vals.at("ZERNIKE2D"));
+}
+
+// A ROI with no pixel at the disk centre.
+void test_2d_zernike_off_centre_roi_analytic()
+{
+	LR roidata(104);
+	build_zernike_2d_3x3_roi(roidata, zernike_2d_off_centre_intensity);
+
+	assert_zernike_2d_matches_closed_form(roidata.fvals[(int)Nyxus::Feature2D::ZERNIKE2D],
+		zernike_2d_analytic_off_centre_ref_vals.at("ZERNIKE2D"));
 }

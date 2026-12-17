@@ -81,13 +81,13 @@ def _braced_body(src, start):
     raise SystemExit("unbalanced braces while parsing a reference table")
 
 
-def parse_fixture():
-    src = _read("test_data.h")
+def parse_fixture(relpath="test_data.h", names=("shape2d_morphology_intensity", "shape2d_morphology_mask")):
+    src = _read(relpath)
     out = {}
-    for name in ("shape2d_morphology_intensity", "shape2d_morphology_mask"):
+    for name in names:
         m = re.search(r"\b%s\s*\[\s*\]\s*=\s*\{" % name, src)
         if not m:
-            raise SystemExit("cannot find %s in test_data.h" % name)
+            raise SystemExit("cannot find %s in %s" % (name, relpath))
         body = _braced_body(src, m.end() - 1)
         out[name] = [tuple(int(v) for v in t)
                      for t in re.findall(r"\{\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\}", body)]
@@ -109,6 +109,12 @@ def parse_table(relpath, table_name):
 def parse_mechanics():
     """The bounding box and disk radius pinned in test_2d_zernike_mechanics.h."""
     src = _read("test_2d_zernike_mechanics.h")
+    # the pins live in test_2d_zernike_geometry_mechanics; other tests in the header pin the 3x3
+    # fixture's box, so read only that function's body
+    body = re.search(r"void test_2d_zernike_geometry_mechanics\(\)\s*\{(.*?)\n\}", src, re.S)
+    if not body:
+        raise SystemExit("cannot find test_2d_zernike_geometry_mechanics in test_2d_zernike_mechanics.h")
+    src = body.group(1)
     # the assertions carry a streamed failure message, so stop at the closing paren rather than
     # requiring a semicolon straight after it
     w = re.search(r"ASSERT_EQ\(cols,\s*(\d+)\)", src)
@@ -137,8 +143,13 @@ def radial_poly(n, m, r):
     return s
 
 
-def analytic_moments(I, cols, rows, rad):
-    """|A_nm| for the 30 indexes, at ZernikeFeature's geometry."""
+def analytic_moments(I, cols, rows, rad, sx=1.0, sy=1.0):
+    """|A_nm| for the 30 indexes, at ZernikeFeature's geometry, with pixels of size (sx, sy).
+
+    A pixel at the disk centre counts: R_nm(0) is (-1)^(n/2) for m = 0 and 0 for m > 0, and the
+    series below gives exactly that at r = 0 (0.0 ** 0 is 1). Its angle is undefined; atan2(0, 0)
+    is 0, and only m = 0 terms are non-zero there, whose angular factor is 1 at any angle.
+    """
     total = sum(I[j][i] for j in range(rows) for i in range(cols))
     m10 = sum((i + 1) * I[j][i] for j in range(rows) for i in range(cols))
     m01 = sum((j + 1) * I[j][i] for j in range(rows) for i in range(cols))
@@ -148,11 +159,11 @@ def analytic_moments(I, cols, rows, rad):
     acc = [0j] * len(idx)
     inside = 0
     for i in range(cols):
-        x = (i + 1 - cx) / rad
+        x = (i + 1 - cx) * sx / rad
         for j in range(rows):
-            y = (j + 1 - cy) / rad
+            y = (j + 1 - cy) * sy / rad
             r = math.hypot(x, y)
-            if r < 2.220446049250313e-16 or r > 1.0:
+            if r > 1.0:
                 continue
             inside += 1
             theta = math.atan2(y, x)
@@ -199,9 +210,9 @@ def rel(a, b):
     return abs(a - b) / abs(b)
 
 
-def build_image(fixture):
-    inten = {(x, y): v for x, y, v in fixture["shape2d_morphology_intensity"]}
-    pts = [(x, y) for x, y, v in fixture["shape2d_morphology_mask"] if v]
+def build_image(fixture, inten_name="shape2d_morphology_intensity", mask_name="shape2d_morphology_mask"):
+    inten = {(x, y): v for x, y, v in fixture[inten_name]}
+    pts = [(x, y) for x, y, v in fixture[mask_name] if v]
     x0, y0 = min(p[0] for p in pts), min(p[1] for p in pts)
     cols = max(p[0] for p in pts) - x0 + 1
     rows = max(p[1] for p in pts) - y0 + 1
@@ -217,6 +228,8 @@ def main():
                     help="cross-check against centrosome's own Zernike polynomials")
     ap.add_argument("--cellprofiler", action="store_true",
                     help="run CellProfiler's Zernikes and print the convention divergence")
+    ap.add_argument("--print-tables", action="store_true",
+                    help="print the 3x3 fixtures' closed-form tables as C++ initialisers")
     a = ap.parse_args()
 
     fixture = parse_fixture()
@@ -312,6 +325,8 @@ def main():
         print("  both tables: every magnitude non-negative and within its (n+1)/pi bound,")
         print("  A(0,0) = 1/pi and A(1,1) = 0 in each")
 
+    ok &= check_3x3_tables(a.print_tables)
+
     if a.centrosome:
         ok &= cross_centrosome(I, cols, rows, rad, cx, cy, ref, idx)
     if a.cellprofiler:
@@ -319,6 +334,56 @@ def main():
 
     print("\n%s" % ("ALL CHECKS PASSED" if ok else "SOME CHECKS FAILED -- do not ship"))
     return 0 if ok else 1
+
+
+# The 3x3 fixtures of test_2d_zernike_common.h, each with the pixel size it is measured at and the
+# table in test_2d_zernike_analytic.h that pins its closed form.
+THREE_BY_THREE = [
+    ("zernike_2d_centred_intensity", 1.0, 1.0, "zernike_2d_analytic_centred_ref_vals"),
+    ("zernike_2d_centred_intensity", 2.0, 1.0, "zernike_2d_analytic_centred_anisotropic_ref_vals"),
+    ("zernike_2d_off_centre_intensity", 1.0, 1.0, "zernike_2d_analytic_off_centre_ref_vals"),
+]
+
+
+def check_3x3_tables(print_tables):
+    """The closed form of each 3x3 fixture against the table that pins it.
+
+    The centred fixture puts its middle pixel at r = 0, which only the m = 0 moments receive; the
+    off-centre one has no pixel there. ZernikeFeature's radius is the smaller side of the box in
+    units of length, min(cols * sx, rows * sy).
+    """
+    names = ("zernike_2d_centred_intensity", "zernike_2d_off_centre_intensity", "zernike_2d_3x3_mask")
+    fixture = parse_fixture("test_2d_zernike_common.h", names)
+    ok = True
+    print("\n=== the 3x3 fixtures against test_2d_zernike_analytic.h ===")
+    for inten_name, sx, sy, table in THREE_BY_THREE:
+        I, cols, rows = build_image(fixture, inten_name, "zernike_2d_3x3_mask")
+        rad = min(cols * sx, rows * sy)
+        ref, (cx, cy), inside = analytic_moments(I, cols, rows, rad, sx, sy)
+        print("  %s at pixel size (%g, %g): centroid (%.15g, %.15g), radius %g, %d of %d pixels inside"
+              % (inten_name, sx, sy, cx, cy, rad, inside, cols * rows))
+        if print_tables:
+            print("    {\"ZERNIKE2D\", {")
+            for k in range(0, NVALS, 3):
+                print("        " + " ".join("%.17g," % v for v in ref[k:k + 3]))
+            print("    }},")
+        pinned = parse_table("test_2d_zernike_analytic.h", table)
+        if len(pinned) != NVALS:
+            print("  FAIL %s pins %d values, expected %d" % (table, len(pinned), NVALS))
+            ok = False
+            continue
+        for k, (n, m) in enumerate(zernike_indexes()):
+            tol = abs(pinned[k]) * REL_TOL + ABS_FLOOR
+            if abs(ref[k] - pinned[k]) > tol:
+                print("  FAIL %s (n=%d,m=%d) header=%.17g computed=%.17g" % (table, n, m, pinned[k], ref[k]))
+                ok = False
+        if abs(pinned[0] - 1.0 / math.pi) > 1e-14:
+            print("  FAIL %s A(0,0) = %.17g, must be 1/pi" % (table, pinned[0]))
+            ok = False
+    if ok:
+        print("  all three tables within rel=%g + abs=%g of a fresh evaluation, A(0,0) = 1/pi in each"
+              % (REL_TOL, ABS_FLOOR))
+    return ok
 
 
 def cross_centrosome(I, cols, rows, rad, cx, cy, ref, idx):

@@ -24,16 +24,45 @@
 #include <cfloat> // Has definition of DBL_EPSILON
 #include <assert.h>
 #include <stdio.h>
-#include "specfunc.h" 
+#include "specfunc.h"
 
 #include "../environment.h"
-#include "image_matrix.h" 
+#include "image_matrix.h"
 
 #include <unordered_map>
 #include "../roi_cache.h"
 #include "zernike.h"
 
 using namespace Nyxus;
+
+namespace
+{
+	// The coefficients of Singh & Walia's three-term recurrence for the radial polynomials, indexed
+	// [n][m]. They depend on n and m only, so one set serves every ROI; recurrence_tables() builds it
+	// on first use as a function-local static, whose initialisation C++ runs exactly once even when
+	// ROIs on several threads reach it together.
+	struct ZernikeRecurrenceTables
+	{
+		double H1[MAX_L][MAX_L] = {}, H2[MAX_L][MAX_L] = {}, H3[MAX_L][MAX_L] = {};
+
+		ZernikeRecurrenceTables()
+		{
+			for (int n = 0; n < MAX_L; n++)
+				for (int m = 0; m < n; m++)
+				{
+					H3[n][m] = -(double)(4.0 * (m + 2.0) * (m + 1.0)) / (double)((n + m + 2.0) * (n - m));
+					H2[n][m] = ((double)(H3[n][m] * (n + m + 4.0) * (n - m - 2.0)) / (double)(4.0 * (m + 3.0))) + (m + 2.0);
+					H1[n][m] = ((double)((m + 4.0) * (m + 3.0)) / 2.0) - ((m + 4.0) * H2[n][m]) + ((double)(H3[n][m] * (n + m + 6.0) * (n - m - 4.0)) / 8.0);
+				}
+		}
+	};
+
+	const ZernikeRecurrenceTables& recurrence_tables()
+	{
+		static const ZernikeRecurrenceTables tables;
+		return tables;
+	}
+}
 
 #ifdef ZERNIKE_OF_BINARY
 #define INTEN(x) x != 0 ? 1.0 : 0
@@ -195,10 +224,10 @@ void ZernikeFeature::mb_zernike2D (const ImageMatrix& Im, double order, double r
 		rad = N;
 	D = (int)(rad * 2);
 
-	static double H1[MAX_L][MAX_L];
-	static double H2[MAX_L][MAX_L];
-	static double H3[MAX_L][MAX_L];
-	static char init = 1;
+	const ZernikeRecurrenceTables& tables = recurrence_tables();
+	const auto& H1 = tables.H1;
+	const auto& H2 = tables.H2;
+	const auto& H3 = tables.H3;
 
 	double COST[MAX_L], SINT[MAX_L], R[MAX_L];
 	double Rn, Rnm, Rnm2, Rnnm2, Rnmp2, Rnmp4;
@@ -227,24 +256,6 @@ void ZernikeFeature::mb_zernike2D (const ImageMatrix& Im, double order, double r
 	double m10_m00 = moment10 / moment00;
 	double m01_m00 = moment01 / moment00;
 
-	// Pre-initialization of statics
-	if (init) 
-	{
-		for (n = 0; n < MAX_L; n++) 
-		{
-			for (m = 0; m <= n; m++) 
-			{
-				if (n != m) 
-				{
-					H3[n][m] = -(double)(4.0 * (m + 2.0) * (m + 1.0)) / (double)((n + m + 2.0) * (n - m));
-					H2[n][m] = ((double)(H3[n][m] * (n + m + 4.0) * (n - m - 2.0)) / (double)(4.0 * (m + 3.0))) + (m + 2.0);
-					H1[n][m] = ((double)((m + 4.0) * (m + 3.0)) / 2.0) - ((m + 4.0) * H2[n][m]) + ((double)(H3[n][m] * (n + m + 6.0) * (n - m - 4.0)) / 8.0);
-				}
-			}
-		}
-		init = 0;
-	}
-
 	// Zero-out the Zernike moment accumulators
 	for (n = 0; n <= L; n++) 
 	{
@@ -270,8 +281,24 @@ void ZernikeFeature::mb_zernike2D (const ImageMatrix& Im, double order, double r
 			y = ((j + 1 - m01_m00) * sy) / rad;
 			r2 = x * x + y * y;
 			r = sqrt(r2);
-			if (r < DBL_EPSILON || r > 1.0) 
+			if (r > 1.0)
 				continue;
+
+			// compute contribution to Zernike moments for all
+			// orders and repetitions by the pixel at (i,j)
+			// In the paper, the intensity was the raw image intensity
+			f = INTEN(I_pix_plane.yx(j,i)) / sum;
+
+			// The pixel at the disk centre. Its angle is undefined, and the recurrence below divides
+			// by r2, so it is summed here: R_nm(0) is (-1)^(n/2) for m = 0 and 0 for every m > 0, so
+			// it adds to the m = 0 moments only, whose angular term is 1 at any angle.
+			if (r < DBL_EPSILON)
+			{
+				for (n = 0; n <= L; n += 2)
+					AR[n][0] += (n + 1) * f / M_PI * ((n / 2) % 2 == 0 ? 1.0 : -1.0);
+				continue;
+			}
+
 			/*compute all powers of r and save in a table */
 			R[0] = 1;
 			for (n = 1; n <= L; n++) 
@@ -288,11 +315,6 @@ void ZernikeFeature::mb_zernike2D (const ImageMatrix& Im, double order, double r
 				COST[m] = a * COST[m - 1] - b * SINT[m - 1];
 				SINT[m] = a * SINT[m - 1] + b * COST[m - 1];
 			}
-
-			// compute contribution to Zernike moments for all 
-			// orders and repetitions by the pixel at (i,j)
-			// In the paper, the intensity was the raw image intensity
-			f = INTEN(I_pix_plane.yx(j,i)) / sum;
 
 			Rnmp2 = Rnm2 = 0;
 			for (n = 0; n <= L; n++) 
