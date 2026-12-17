@@ -388,7 +388,7 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
 
 ## morphology.shape2d_native
 - The 8x8 `shape2d_morphology_{mask,intensity}` fixture (`test_data.h`) at
-  `make_shape2d_settings()`: `PIXELSIZEUM=2.0`, `XYRES=1.0`, `GREYDEPTH=128`, `IBSI=false`, single
+  `make_shape2d_settings()`: `PIXELSIZEUM=2.0`, `GREYDEPTH=128`, `IBSI=false`, single
   ROI, no anisotropy. Oracles: MATLAB R2026a (`regionprops`, `bweuler`), `skimage`
   (`regionprops`), `imea`
   (the two DIN ISO 9276-6 macro transforms), `analytic`. Used by:
@@ -791,7 +791,7 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   exact tier, an absolute 1e-9 band.
 - The `neighborhood2d_scene_labels` fixture (`test_data.h`): five labelled ROIs in one scene, built
   into a `roiData` map with basic-morphology and contour features computed first, then
-  `NeighborsFeature::manual_reduce`. `PIXELDISTANCE=1`, `PIXELSIZEUM=1`, `XYRES=1`, `IBSI=false`.
+  `NeighborsFeature::manual_reduce`. `PIXELDISTANCE=1`, `PIXELSIZEUM=1`, `IBSI=false`.
   Oracles: `cellprofiler` and `analytic`. Used by: `test_2d_neighbor_cellprofiler.h`,
   `test_2d_neighbor_analytic.h`.
 - **Per ROI, never aggregated.** Each of the five ROIs carries its own value for every feature and
@@ -806,8 +806,8 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   lie within the radius, SAMPLE (n-1) standard deviation, and mode as the most frequent
   `round(angle)` bucket with the lowest bucket winning a tie. Agreement 1.4e-14 absolute
   (1.2e-16 relative). Generator: `oracles/gen_neighbor_analytic.py`.
-- **Pixel distance is the family's only knob**, and only 1 is measured. `PIXELSIZEUM` and `XYRES` are
-  set because the shared fixture's morphology and contour passes want them; the neighbour quantities
+- **Pixel distance is the family's only knob**, and only 1 is measured. `PIXELSIZEUM` is
+  set because the shared fixture's morphology and contour passes want it; the neighbour quantities
   are computed from raw pixel coordinates and do not read them. See `matrix/neighbor.md`.
 - **Not circular:** the closed forms are evaluated on the neighbour *graph*, and that graph is what
   CellProfiler vets independently. The analytic oracle supplies the arithmetic, CP supplies the

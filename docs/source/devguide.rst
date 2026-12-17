@@ -658,7 +658,7 @@ Fsettings
 indexed by ``enum class NyxSetting``:
 
 - common slots: ``SOFTNAN``, ``TINY``, ``SINGLEROI``, ``GREYDEPTH``, ``PIXELSIZEUM``,
-  ``PIXELDISTANCE``, ``XYRES``, ``USEGPU``, ``VERBOSLVL``, ``IBSI``;
+  ``PIXELDISTANCE``, ``USEGPU``, ``VERBOSLVL``, ``IBSI``;
 - family slots: ``GLCM_GREYDEPTH``, ``GLCM_OFFSET``, ``GLCM_NUMANG``, ``GLCM_SPARSEINTENS``,
   ``GLDM_GREYDEPTH``, ``NGTDM_GREYDEPTH``, ``NGTDM_RADIUS``, ``GLRLM_GREYDEPTH``,
   ``GLSZM_GREYDEPTH``;
@@ -671,8 +671,8 @@ Features read the slots through macros, such as ``STNGS_NAN(s)``, ``STNGS_NGREYS
 ``Environment::compile_feature_settings`` (``env_features.cpp``) registers one vector per feature
 class, maps the class's ``typeid`` to it, and fills every vector the same way:
 
-- the common slots from the run's options (``XYRES`` is left at 0); ``PIXELSIZEUM`` (micrometres
-  per pixel) comes from ``Environment::pixelSizeUm`` and is 0 when the run has no resolution.
+- the common slots from the run's options; ``PIXELSIZEUM`` (micrometres per pixel) comes from
+  ``Environment::pixelSizeUm`` and is 0 when the run has no resolution.
   ``refresh_feature_settings_resolution`` rewrites it when Python's ``set_params`` changes the
   resolution;
 - ``GLCM_OFFSET = 1``, ``GLCM_GREYDEPTH`` = the coarse grey depth, ``GLCM_NUMANG`` = the number of
