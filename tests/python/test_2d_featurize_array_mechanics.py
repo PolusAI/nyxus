@@ -174,8 +174,10 @@ def test_2d_featurize_array_nonfinite_pixel_reads_zero_mechanics(bad):
     assert (df["MIN"].iloc[0], df["MAX"].iloc[0]) == (0.0, 9.0)
 
 
-@pytest.mark.parametrize("dtype", [np.float32, np.float64, np.int16])
-@pytest.mark.parametrize("bad", [None, np.nan])
+@pytest.mark.parametrize("dtype, bad", [
+    (np.float32, None), (np.float64, None), (np.int16, None),
+    (np.float32, np.nan), (np.float64, np.nan),
+])
 @pytest.mark.parametrize("cls, features", [
     (nyxus.Nyxus, FEATURES),
     (nyxus.ImageQuality, ["FOCUS_SCORE", "MIN_SATURATION", "MAX_SATURATION"]),
@@ -183,9 +185,7 @@ def test_2d_featurize_array_nonfinite_pixel_reads_zero_mechanics(bad):
 def test_2d_featurize_array_nonnative_byte_order_mechanics(cls, features, dtype, bad):
     # An image with negative values in non-native byte order, as np.load returns a .npy written on
     # a machine of the other byte order, gives the features of the same image in native order,
-    # with a non-finite pixel too.
-    if bad is not None and not np.issubdtype(dtype, np.floating):
-        pytest.skip("only a floating-point image holds a non-finite pixel")
+    # with a non-finite pixel too in the floating-point images.
     native = np.tile(np.arange(16) - 5, (16, 1)).astype(dtype)
     if bad is not None:
         native[3, 4] = bad
