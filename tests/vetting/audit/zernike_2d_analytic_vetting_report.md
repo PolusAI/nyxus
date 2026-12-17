@@ -179,3 +179,31 @@ against a bound of 1e-14.
 
 Those two invariants are the whole lesson of this family: they are three lines each, they need no
 oracle, and either one would have caught this at any point in the feature's life.
+
+## 7. The pixel at the disk centre
+
+A pixel whose centre is the intensity centroid sits at `r = 0`, where the angle is undefined but
+`R_n0(0) = (-1)^(n/2)` and `R_nm(0) = 0` for `m > 0`. It belongs to every `m = 0` moment and to no
+other. `mb_zernike2D` sums it into `A(n,0)` directly, because its recurrence divides by `r²`.
+
+**The generator used to skip that pixel too.** Its loop dropped `r < 2.22e-16`, the same test
+`zernike.cpp` applied, so the closed form and Nyxus agreed on a value that left the pixel out. The
+shape2d fixture never reached the skip: its intensity centroid is (3.8416, 4.4389), off every pixel
+centre, so its tables are unchanged bit for bit with the pixel included. The generator now keeps
+`r = 0` (the series gives `R_n0(0)` exactly, since `0.0 ** 0` is 1), as centrosome's
+`construct_zernike_polynomials` does.
+
+Two 3x3 fixtures in `test_2d_zernike_common.h` cover the case, the first measured at two pixel sizes,
+each against its closed-form table in `test_2d_zernike_analytic.h`:
+
+| fixture | pixel size | centroid | `A(0,0)` | `A(2,0)` |
+|---|---|---|---:|---:|
+| `[[1,2,1],[2,4,2],[1,2,1]]` | 1 x 1 | (2, 2), the middle pixel | `1/π` | `7/(3π)` = 0.7427 |
+| the same | 2 x 1 | (2, 2), the middle pixel | `1/π` | `4/(3π)` = 0.4244 |
+| `[[1,2,1],[2,4,2],[1,2,3]]` | 1 x 1 | (2.111, 2.111), no pixel | `1/π` | 0.7244 |
+
+With the middle pixel left out, the first fixture gave `A(0,0) = 0.75/π = 0.2387` and
+`A(2,0) = 0.5040`: the pixel holds a quarter of the intensity. The third fixture is the control; its
+values are pinned from the code before the change as well, in `test_2d_zernike_regression.h`.
+`tests/python/test_2d_zernike_analytic.py` asserts the same closed form through the in-memory,
+segmented, out-of-core and anisotropic workflows, and `A(0,0) = 1/π` through the whole-slide one.
