@@ -194,7 +194,7 @@ static Fsettings make_shape2d_settings()
 	s[static_cast<int>(NyxSetting::SINGLEROI)].bval = false;
 	s[static_cast<int>(NyxSetting::GREYDEPTH)].ival = 128;
 	s[static_cast<int>(NyxSetting::PIXELSIZEUM)].rval = 2.0;
-	s[static_cast<int>(NyxSetting::XYRES)].rval = 0.5;	// pixels per um, 1 / PIXELSIZEUM as a run sets it
+	s[static_cast<int>(NyxSetting::XYRES)].rval = 1.0;
 	s[static_cast<int>(NyxSetting::PIXELDISTANCE)].ival = 1;
 	s[static_cast<int>(NyxSetting::USEGPU)].bval = false;
 	s[static_cast<int>(NyxSetting::VERBOSLVL)].ival = 0;

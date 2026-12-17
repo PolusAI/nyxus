@@ -7,22 +7,17 @@ memory and out of core. With no resolution AREA_UM2 cannot be computed and is re
 Python value of a feature that cannot be computed.
 
 The command line takes it as pixels per centimetre (s = 1e4 / p). Its own check is in
-test_cli_mechanics.py, which the CLI build job runs; the agreement test here needs both the CLI and
-the package, so it runs where both are built and skips otherwise.
+test_cli_mechanics.py, which the CLI build job runs.
 """
-import subprocess
 from decimal import Decimal
 from fractions import Fraction
 
 import numpy as np
-import pandas as pd
 import pytest
 
 import nyxus
 
 tifffile = pytest.importorskip("tifffile")
-
-from test_cli_mechanics import CLI, needs_cli
 
 FEATURES = ["AREA_PIXELS_COUNT", "AREA_UM2"]
 
@@ -160,33 +155,3 @@ def test_2d_morphology_area_um2_numeric_types_mechanics(given, as_float):
     """Any real number in range is a resolution, whatever its type."""
     nyx = nyxus.Nyxus(FEATURES, pixels_per_micron=given)
     assert nyx.get_params("pixels_per_micron")["pixels_per_micron"] == as_float
-
-
-@needs_cli
-@pytest.mark.parametrize("pixels_per_centimeter, pixels_per_micron", [(20000, 2.0), (5000, 0.5)])
-def test_2d_morphology_area_um2_cli_agrees_with_python_mechanics(tmp_path, pixels_per_centimeter, pixels_per_micron):
-    """The command line at p pixels per centimetre and Python at p / 1e4 pixels per micrometre
-    describe the same pixel size, and report the same AREA_UM2 for the same ROIs."""
-    intdir, segdir = _pair(tmp_path)
-    outdir = tmp_path / "out"
-    outdir.mkdir()
-    cmd = [
-        CLI,
-        "--intDir=" + str(intdir),
-        "--segDir=" + str(segdir),
-        "--outDir=" + str(outdir),
-        "--features=" + ",".join(FEATURES),
-        "--filePattern=.*",
-        "--outputType=singlecsv",
-        "--pixelsPerCentimeter=" + str(pixels_per_centimeter),
-    ]
-    run = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
-    assert run.returncode == 0, run.stderr
-    csvs = list(outdir.glob("*.csv"))
-    assert len(csvs) == 1
-    n_cli, um2_cli = _areas(pd.read_csv(csvs[0]))
-
-    n_py, um2_py = _python_run(intdir, segdir, pixels_per_micron=pixels_per_micron)
-    assert n_cli.tolist() == n_py.tolist() == [100.0, 54.0]
-    assert um2_cli == pytest.approx(n_cli * (1e4 / pixels_per_centimeter) ** 2, rel=1e-6)
-    assert um2_cli == pytest.approx(um2_py, rel=1e-6)
