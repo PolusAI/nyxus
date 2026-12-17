@@ -457,8 +457,10 @@ Name maps
      - ``*ALL_IMQ*`` to ``FgroupIMQ``
 
 ``FeatureSet::find_2D_FeatureByString``, ``find_3D_FeatureByString`` and their group and IMQ
-counterparts look names up in these maps. A leading ``+`` or ``-`` on a 2D or 3D name is the
-enable or disable operator; the lookup returns the code negated for ``-``. A code with no entry in
+counterparts look names up in these maps. A leading ``+`` or ``-`` on a 2D, 3D or image quality
+name is the enable or disable operator. The lookup strips it, returns the code unsigned and reports
+the direction in its ``enable`` argument, because code 0 (``COV``, ``*ALL*``) has no negative form.
+A code with no entry in
 its map is still computed if a group enables it, but it is output under a placeholder name such as
 ``2D-feature<n>``, so every code needs a name.
 
