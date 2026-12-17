@@ -3757,6 +3757,41 @@ TEST(TEST_NYXUS, TEST_2D_GLCM_AVE_NO_ANGLES_REPORTS_NOVAL_MECHANICS)
 	ASSERT_NO_THROW(test_2d_glcm_ave_no_angles_reports_noval_mechanics());
 }
 
+TEST(TEST_NYXUS, TEST_2D_GLCM_CLI_UNSUPPORTED_ANGLE_REFUSED_MECHANICS)
+{
+	ASSERT_NO_FATAL_FAILURE(test_2d_glcm_cli_unsupported_angle_refused_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_GLCM_CLI_DUPLICATE_ANGLE_REFUSED_MECHANICS)
+{
+	ASSERT_NO_FATAL_FAILURE(test_2d_glcm_cli_duplicate_angle_refused_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_GLCM_CLI_ANGLES_REFUSED_LINE_LEAVES_LIST_MECHANICS)
+{
+	ASSERT_NO_FATAL_FAILURE(test_2d_glcm_cli_angles_refused_line_leaves_list_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_GLCM_CLI_ANGLES_ACCEPTED_MECHANICS)
+{
+	ASSERT_NO_FATAL_FAILURE(test_2d_glcm_cli_angles_accepted_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_GLCM_ANGLE_ORDER_KEEPS_VALUES_WITH_THEIR_ANGLE_MECHANICS)
+{
+	ASSERT_NO_FATAL_FAILURE(test_2d_glcm_angle_order_keeps_values_with_their_angle_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_GLCM_SUPPORTED_ANGLES_COMPUTE_MECHANICS)
+{
+	ASSERT_NO_FATAL_FAILURE(test_2d_glcm_supported_angles_compute_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_GLCM_UNSUPPORTED_ANGLE_REFUSES_ROI_MECHANICS)
+{
+	ASSERT_NO_FATAL_FAILURE(test_2d_glcm_unsupported_angle_refuses_roi_mechanics());
+}
+
 TEST(TEST_NYXUS, TEST_2D_GLCM_TWO_LEVEL_ROI_COMPUTES_MECHANICS)
 {
 	ASSERT_NO_THROW(test_2d_glcm_two_level_roi_computes_mechanics());

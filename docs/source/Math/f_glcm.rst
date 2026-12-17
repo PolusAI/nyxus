@@ -183,7 +183,9 @@ Settings
    * - Directions
      - ``--glcmAngles=0,45,90,135``
      - not available
-     - Which :math:`\theta` to compute; each enabled angle adds one output column per feature.
+     - Which :math:`\theta` to compute; each enabled angle adds one output column per feature, in
+       the order listed. Only 0, 45, 90 and 135, each at most once: any other angle, or a repeated
+       one, stops the run with an error that names it.
    * - Distance
      - ``--glcmOff``
      - ``set_metaparam("glcm/offset=N")``

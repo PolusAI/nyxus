@@ -17,7 +17,7 @@ Regenerate by re-deriving both sets; keep this file in step with each reorg wave
 
 ---
 
-## A. Test files no registry row references — 35 files, 143 test functions
+## A. Test files no registry row references — 35 files, 156 test functions
 
 Both totals are the sum of the two tables below, counting each distinct file once and
 skipping any row struck through as closed, so they can be recomputed from the tables.
@@ -32,8 +32,8 @@ These assert no feature value, so they have no `(feature × config × oracle)` r
 | `test_3d_nifti_mechanics.h` | 8 | NIfTI loader geometry / data access, and the load-time map of a float volume: quantized when its values carry a fraction, one grey level per unit when they are whole, the offset map under `--preserve-hu` |
 | `test_arrow_mechanics.h` | 4 | Arrow + Parquet writer plumbing, including an output path that cannot be opened |
 | `test_arrow_file_name_mechanics.h` | 1 | output-file naming rules |
-| `test_2d_glcm_mechanics.h` | 8 | guards the `GLCM_OFFSET` default and own grey depth (settings, not values), the substitute for a ROI whose matrix cannot be held, for a ROI of one grey level and for an undefined `INFOMEAS1`, and that `GLCM_HOM2_AVE` averages the per-angle values |
-| `test_2d_glcm_mechanics.py` | 3 | a ROI whose IBSI matrix cannot be held is refused on its own, in RAM and out of core |
+| `test_2d_glcm_mechanics.h` | 18 | guards the `GLCM_OFFSET` default and own grey depth (settings, not values), the substitute for a ROI whose matrix cannot be held, for a ROI of one grey level, for a ROI without pixel pairs and for an undefined `INFOMEAS1`, that `GLCM_HOM2_AVE` averages the per-angle values, and the `--glcmAngles` parse: unsupported, repeated and non-integer angles refused, any order accepted with each value at its own angle |
+| `test_2d_glcm_mechanics.py` | 6 | a ROI whose IBSI matrix cannot be held is refused on its own, in RAM and out of core; the CLI refuses an unsupported or repeated `--glcmAngles` entry and writes each column at its own angle |
 | `test_2d_radial_mechanics.h` | 6 | contour frame, centre pixel and normalising radius — the wiring the radial goldens depend on — and the one-pixel, two-pixel and two-fragment ROIs. **Uncredited by decision, not by construction:** see the note below the table |
 | `test_initialization_mechanics.h` | 1 | environment init |
 | `test_2d_omezarr_mechanics.h` | 14 | OME-Zarr tile/raw loader, including the load-time intensity map on signed and real-valued stores, and the unsigned accessor on every sample class it cannot convert |

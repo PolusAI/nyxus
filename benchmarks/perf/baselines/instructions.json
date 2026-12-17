@@ -41,12 +41,12 @@
    "value": 0.9840025094102886
   },
   "kernels/glcm/side256": {
-   "instructions": 30622097,
+   "instructions": 30622133,
    "library_instructions": 171899,
    "value": 50.390373602399784
   },
   "kernels/glcm/side64": {
-   "instructions": 10300836,
+   "instructions": 10300872,
    "library_instructions": 72876,
    "value": 85.16995181778361
   },
