@@ -42,8 +42,9 @@ the disk.
   normalized distance :math:`\rho \le 1` from the disk centre. A pixel outside the mask, or inside
   it with intensity 0, has weight 0. A zero pixel inside the mask still counts for the bounding
   box, and so for the radius, and it stops a ROI of otherwise one intensity from being treated as
-  constant. A pixel
-  whose centre coincides with the disk centre, :math:`\rho < 2.2 \times 10^{-16}`, is left out.
+  constant. A pixel whose centre coincides with the disk centre, :math:`\rho < 2.2 \times 10^{-16}`,
+  has no defined angle; there :math:`R_{n0}(0) = (-1)^{n/2}` and :math:`R_{nm}(0) = 0` for
+  :math:`m > 0`, so it adds to every moment with :math:`m = 0` and to no other.
 - **The disk:** its centre is the intensity centroid :math:`(\bar{x}, \bar{y})` of the bounding box
   image. Its radius :math:`R` is the smaller side of the bounding box, in pixels: the full side,
   not half of it. A compact ROI therefore fills only the inner part of the disk, and the ends of an
@@ -237,8 +238,10 @@ Notation
    * - :math:`w_{ij}`
      - Pixel weight, :math:`w_{ij} = I_{ij} / \sum I_{ij}`.
    * - :math:`D`
-     - The pixels used: those with :math:`\varepsilon \le \rho_{ij} \le 1`, where
-       :math:`\varepsilon = 2.2 \times 10^{-16}` is the double-precision machine epsilon.
+     - The pixels used: those with :math:`\rho_{ij} \le 1`. A pixel with
+       :math:`\rho_{ij} < 2.2 \times 10^{-16}`, the double-precision machine epsilon, is taken as
+       the disk centre, :math:`\rho = 0`, where :math:`\theta` is undefined; only terms with
+       :math:`m = 0` are non-zero there, and their angular factor is 1.
    * - :math:`n,\; m`
      - Order and repetition of a moment: :math:`0 \le m \le n \le 9`, :math:`n - m` even.
    * - :math:`R_{nm}(\rho)`
@@ -384,7 +387,7 @@ Intensity, not shape
    The weights are intensities. A ROI of one intensity returns the ``--noval`` value, 0 by
    default, in all 30 columns, and so does a binary image measured inside its own foreground. The
    same 0/1 image measured with a mask that also covers its background is not constant: a 3 × 5
-   block of 1s in a 7 × 7 mask gives ``Z0`` 0.2971 and ``Z2`` 0.7873. Moments of the ROI's shape
+   block of 1s in a 7 × 7 mask gives ``Z0`` 0.3183 and ``Z2`` 0.8510. Moments of the ROI's shape
    are not available from this feature. A pixel of intensity 0 inside the mask has weight 0, like
    a pixel outside it, but it still extends the bounding box, which sets the radius, and a ROI
    whose other pixels share one intensity is then computed rather than given the ``--noval``
@@ -403,14 +406,6 @@ Elongated ROIs lose their ends
    example script, 5 of the 19 ROI pixels, holding 23 of the total intensity of 93, are dropped:
    ``Z0`` is :math:`(70/93)/\pi = 0.2396` and ``Z1`` is 0.09145.
 
-A pixel on the disk centre is dropped
-   A pixel whose centre coincides with the intensity centroid is skipped, although it belongs to
-   every moment with :math:`m = 0`. This is a known defect (`#503 <https://github.com/PolusAI/nyxus/issues/503>`__). For the symmetric 3 × 3 image with rows 1 2 1, 2 4 2, 1 2 1,
-   the centre pixel holds a quarter of the intensity: ``Z0`` is :math:`0.75/\pi = 0.2387` instead
-   of :math:`1/\pi`, and ``Z2`` is 0.5040 instead of 0.7427. Moments with :math:`m > 0` do not
-   change, since :math:`R_{nm}(0) = 0` for them. Only ROIs whose centroid falls exactly on a pixel
-   centre are affected.
-
 Rotation by other angles
    The radius comes from the bounding box, which changes when a ROI is rotated by an angle that is
    not a multiple of 90°. The values are then not rotation invariant, even though the magnitudes of
@@ -427,8 +422,7 @@ Other tools
    enclosing circle and uses its radius, sums the raw intensities and divides by the number of
    pixels, without the :math:`(n+1)/\pi` factor. Its ``MeasureObjectSizeShape`` Zernikes use the
    binary mask on the same circle. ``mahotas.features.zernike_moments`` takes the centre and radius
-   as arguments, keeps the pixel on the centre and divides by the intensity inside the disk instead
-   of the ROI's total.
+   as arguments and divides by the intensity inside the disk instead of the ROI's total.
 
 
 Validation
@@ -438,8 +432,12 @@ The test suite checks all 30 columns against the closed form: the factorial sum 
 :math:`R_{nm}` evaluated directly, at Nyxus's disk centre and radius, on a 26-pixel concave ROI with
 a hole. They agree to a relative :math:`10^{-12}` plus an absolute :math:`10^{-15}`, which
 matters only for ``Z1``, whose true value is 0; the largest relative difference measured is
-:math:`3.4 \times 10^{-15}`. The check covers the moments given the disk; the disk convention
-itself is pinned by separate tests and has no external reference. CellProfiler's Zernike
+:math:`3.4 \times 10^{-15}`. The same check runs on a 3 × 3 ROI whose centroid is a pixel centre,
+in memory, out of core and with anisotropy, where the centre pixel's share of the :math:`m = 0`
+moments is what is under test: on rows 1 2 1, 2 4 2, 1 2 1, ``Z0`` is :math:`1/\pi` and ``Z2`` is
+:math:`7/(3\pi) = 0.7427`. As a whole slide, ``Z0`` alone is checked. The check covers the
+moments given the disk; the disk convention itself is pinned by separate tests and has no external
+reference. CellProfiler's Zernike
 features are not comparable, for the reasons under :ref:`zernike-possible-issues`. Out-of-core
 results are checked against in-memory results of the same build on an image that Nyxus reads as
 one tile. Every value quoted in the worked example and under Possible issues is asserted by the
