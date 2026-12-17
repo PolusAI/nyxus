@@ -30,13 +30,13 @@ LIST_PAGE = REPO / "docs" / "source" / "featurelist.rst"
 GROUPS_PAGE = REPO / "docs" / "source" / "featuregroups.rst"
 
 # Families in page order: (slug, title, dimension, feature classes). A code belongs to the family
-# whose class's featureset lists it; CODE_FAMILY places the codes no featureset lists.
+# whose class's featureset lists it.
 FAMILIES = [
     ("intensity", "Intensity", "2D", ["PixelIntensityFeatures"]),
     ("intensity_histogram", "IBSI intensity histogram", "2D", ["IntensityHistogramFeatures"]),
     ("basic_morphology", "Basic morphology", "2D", ["BasicMorphologyFeatures"]),
     ("contour", "Contour", "2D", ["ContourFeature"]),
-    ("convex_hull", "Convex hull", "2D", ["ConvexHullFeature"]),
+    ("convex_hull", "Convex hull", "2D", ["ConvexHullFeature", "HexagonalityPolygonalityFeature"]),
     ("ellipse", "Ellipse fitting", "2D", ["EllipseFittingFeature"]),
     ("circles", "Inscribing and circumscribing circles", "2D", ["EnclosingInscribingCircumscribingCircleFeature"]),
     ("roi_radius", "ROI radius", "2D", ["RoiRadiusFeature"]),
@@ -73,7 +73,6 @@ FAMILIES = [
     ("ngtdm_3d", "NGTDM", "3D", ["D3_NGTDM_feature"]),
     ("image_quality", "Image quality", "IMQ", ["*"]),
 ]
-CODE_FAMILY = {("2D", "HISTOGRAM"): "intensity"}
 
 # Families with a definition page. The generator writes the page's feature index (`index`, an
 # include file) from docs/feature_extras.toml and the registry, and checks that the page defines an
@@ -145,8 +144,6 @@ ORACLE_NAMES = {
 
 
 def family_of(feature):
-    if (feature.dim, feature.code) in CODE_FAMILY:
-        return CODE_FAMILY[(feature.dim, feature.code)]
     for slug, _, dim, classes in FAMILIES:
         if dim == feature.dim and (classes == ["*"] or feature.feature_class in classes):
             return slug
@@ -258,12 +255,10 @@ def render_groups(features, groups):
         "features. The intensity histogram features (``IH_*``, in ``*ALL*`` and ``*ALL_IH*``) are",
         "computed only in :doc:`IBSI mode <ibsi_mode>`; without it they are left out of the output.",
         "",
-        "A group or feature name prefixed with ``-`` is removed from the request (except ``-*ALL*``",
-        "and ``-COV``, which add, and image quality feature codes, where ``-`` is ignored and the",
-        "feature is added; ``-*ALL_IMQ*`` stops with an error), and names are applied from left to",
-        "right; see",
-        ":ref:`requesting-feature-groups`. ``HISTOGRAM`` is in ``*ALL*`` but in no other group, not",
-        "even ``*ALL_INTENSITY*``.",
+        "A group or feature name prefixed with ``-`` is removed from the request, and one prefixed",
+        "with ``+`` or with no prefix is added. Names are applied from left to right; see",
+        ":ref:`requesting-feature-groups`. ``*ALL_BUT_GABOR*`` and ``*ALL_BUT_GLCM*`` request what",
+        "``*ALL*`` requests except the Gabor or the GLCM features.",
         "",
     ]
     titles = {slug: (title if dim != "3D" else f"{title} (3D)") for slug, title, dim, _ in FAMILIES}

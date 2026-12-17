@@ -15,12 +15,10 @@ are requested only through their own codes or ``*ALL_IMQ*``, and not together wi
 features. The intensity histogram features (``IH_*``, in ``*ALL*`` and ``*ALL_IH*``) are
 computed only in :doc:`IBSI mode <ibsi_mode>`; without it they are left out of the output.
 
-A group or feature name prefixed with ``-`` is removed from the request (except ``-*ALL*``
-and ``-COV``, which add, and image quality feature codes, where ``-`` is ignored and the
-feature is added; ``-*ALL_IMQ*`` stops with an error), and names are applied from left to
-right; see
-:ref:`requesting-feature-groups`. ``HISTOGRAM`` is in ``*ALL*`` but in no other group, not
-even ``*ALL_INTENSITY*``.
+A group or feature name prefixed with ``-`` is removed from the request, and one prefixed
+with ``+`` or with no prefix is added. Names are applied from left to right; see
+:ref:`requesting-feature-groups`. ``*ALL_BUT_GABOR*`` and ``*ALL_BUT_GLCM*`` request what
+``*ALL*`` requests except the Gabor or the GLCM features.
 
 2D groups
 ---------
@@ -36,10 +34,10 @@ even ``*ALL_INTENSITY*``.
      - 540
      - :ref:`Intensity <features-intensity>`, :ref:`Basic morphology <features-basic-morphology>`, :ref:`Ellipse fitting <features-ellipse>`, :ref:`Contour <features-contour>`, :ref:`Convex hull <features-convex-hull>`, :ref:`Erosion <features-erosion>`, :ref:`Fractal dimension <features-fractal>`, :ref:`Feret diameters <features-feret>`, :ref:`Martin diameters <features-martin>`, :ref:`Nassenstein diameters <features-nassenstein>`, :ref:`Chords <features-chords>`, :ref:`Euler number <features-euler>`, :ref:`Extrema <features-extrema>`, :ref:`Inscribing and circumscribing circles <features-circles>`, :ref:`Geodetic length and thickness <features-geodetic>`, :ref:`ROI radius <features-roi-radius>`, :ref:`Neighbors <features-neighbors>`, :ref:`Grey-level co-occurrence matrix (GLCM) <features-glcm>`, :ref:`Grey-level run-length matrix (GLRLM) <features-glrlm>`, :ref:`Grey-level distance-zone matrix (GLDZM) <features-gldzm>`, :ref:`Grey-level size-zone matrix (GLSZM) <features-glszm>`, :ref:`Grey-level dependence matrix (GLDM) <features-gldm>`, :ref:`Neighbouring grey-level dependence matrix (NGLDM) <features-ngldm>`, :ref:`Neighbourhood grey-tone difference matrix (NGTDM) <features-ngtdm>`, :ref:`Radial distribution <features-radial>`, :ref:`Gabor <features-gabor>`, :ref:`Zernike <features-zernike>`, :ref:`Shape moments <features-shape-moments>`, :ref:`Intensity moments <features-intensity-moments>`, :ref:`IBSI intensity histogram <features-intensity-histogram>`
    * - ``*WHOLESLIDE*``
-     - 284
+     - 285
      - :ref:`Intensity <features-intensity>`, :ref:`Contour <features-contour>`, :ref:`Grey-level co-occurrence matrix (GLCM) <features-glcm>`, :ref:`Grey-level run-length matrix (GLRLM) <features-glrlm>`, :ref:`Grey-level size-zone matrix (GLSZM) <features-glszm>`, :ref:`Grey-level dependence matrix (GLDM) <features-gldm>`, :ref:`Neighbouring grey-level dependence matrix (NGLDM) <features-ngldm>`, :ref:`Neighbourhood grey-tone difference matrix (NGTDM) <features-ngtdm>`, :ref:`Radial distribution <features-radial>`, :ref:`Gabor <features-gabor>`, :ref:`Zernike <features-zernike>`, :ref:`Intensity moments <features-intensity-moments>`
    * - ``*ALL_INTENSITY*``
-     - 36
+     - 37
      - :ref:`Intensity <features-intensity>`
    * - ``*ALL_MORPHOLOGY*``
      - 108
@@ -68,6 +66,12 @@ even ``*ALL_INTENSITY*``.
    * - ``*ALL_NGTDM*``
      - 5
      - :ref:`Neighbourhood grey-tone difference matrix (NGTDM) <features-ngtdm>`
+   * - ``*ALL_BUT_GABOR*``
+     - 539
+     - :ref:`Intensity <features-intensity>`, :ref:`Basic morphology <features-basic-morphology>`, :ref:`Ellipse fitting <features-ellipse>`, :ref:`Contour <features-contour>`, :ref:`Convex hull <features-convex-hull>`, :ref:`Erosion <features-erosion>`, :ref:`Fractal dimension <features-fractal>`, :ref:`Feret diameters <features-feret>`, :ref:`Martin diameters <features-martin>`, :ref:`Nassenstein diameters <features-nassenstein>`, :ref:`Chords <features-chords>`, :ref:`Euler number <features-euler>`, :ref:`Extrema <features-extrema>`, :ref:`Inscribing and circumscribing circles <features-circles>`, :ref:`Geodetic length and thickness <features-geodetic>`, :ref:`ROI radius <features-roi-radius>`, :ref:`Neighbors <features-neighbors>`, :ref:`Grey-level co-occurrence matrix (GLCM) <features-glcm>`, :ref:`Grey-level run-length matrix (GLRLM) <features-glrlm>`, :ref:`Grey-level distance-zone matrix (GLDZM) <features-gldzm>`, :ref:`Grey-level size-zone matrix (GLSZM) <features-glszm>`, :ref:`Grey-level dependence matrix (GLDM) <features-gldm>`, :ref:`Neighbouring grey-level dependence matrix (NGLDM) <features-ngldm>`, :ref:`Neighbourhood grey-tone difference matrix (NGTDM) <features-ngtdm>`, :ref:`Radial distribution <features-radial>`, :ref:`Zernike <features-zernike>`, :ref:`Shape moments <features-shape-moments>`, :ref:`Intensity moments <features-intensity-moments>`, :ref:`IBSI intensity histogram <features-intensity-histogram>`
+   * - ``*ALL_BUT_GLCM*``
+     - 480
+     - :ref:`Intensity <features-intensity>`, :ref:`Basic morphology <features-basic-morphology>`, :ref:`Ellipse fitting <features-ellipse>`, :ref:`Contour <features-contour>`, :ref:`Convex hull <features-convex-hull>`, :ref:`Erosion <features-erosion>`, :ref:`Fractal dimension <features-fractal>`, :ref:`Feret diameters <features-feret>`, :ref:`Martin diameters <features-martin>`, :ref:`Nassenstein diameters <features-nassenstein>`, :ref:`Chords <features-chords>`, :ref:`Euler number <features-euler>`, :ref:`Extrema <features-extrema>`, :ref:`Inscribing and circumscribing circles <features-circles>`, :ref:`Geodetic length and thickness <features-geodetic>`, :ref:`ROI radius <features-roi-radius>`, :ref:`Neighbors <features-neighbors>`, :ref:`Grey-level run-length matrix (GLRLM) <features-glrlm>`, :ref:`Grey-level distance-zone matrix (GLDZM) <features-gldzm>`, :ref:`Grey-level size-zone matrix (GLSZM) <features-glszm>`, :ref:`Grey-level dependence matrix (GLDM) <features-gldm>`, :ref:`Neighbouring grey-level dependence matrix (NGLDM) <features-ngldm>`, :ref:`Neighbourhood grey-tone difference matrix (NGTDM) <features-ngtdm>`, :ref:`Radial distribution <features-radial>`, :ref:`Gabor <features-gabor>`, :ref:`Zernike <features-zernike>`, :ref:`Shape moments <features-shape-moments>`, :ref:`Intensity moments <features-intensity-moments>`, :ref:`IBSI intensity histogram <features-intensity-histogram>`
    * - ``*ALL_NEIGHBOR*``
      - 9
      - :ref:`Neighbors <features-neighbors>`
@@ -141,8 +145,3 @@ Image quality groups
    * - ``*ALL_IMQ*``
      - 6
      - :ref:`Image quality <features-image-quality>`
-
-.. note::
-
-   ``*ALL_BUT_GABOR*``, ``*ALL_BUT_GLCM*`` are accepted as group names but no features are defined for them, so a
-   request that uses them stops with an error.

@@ -84,8 +84,7 @@ bool FeatureManager::check_11_correspondence()
 			}
 	}
 
-	// check the 3D featureset.
-	// FeatureIMQ is not covered here yet -- tracked separately, see the TODO at its own site below.
+	// check the 3D featureset
 	for (int i_fcode = (int) Nyxus::Feature3D::_FIRST_; i_fcode < (int) Nyxus::Feature3D::_COUNT_; i_fcode++)
 	{
 		int nProviders = 0;
@@ -110,11 +109,24 @@ bool FeatureManager::check_11_correspondence()
 			}
 	}
 
-	// TODO: FeatureIMQ (focus_score, power_spectrum, saturation, sharpness) is registered through
-	// the same provide_features()/full_featureset machinery as 2D and 3D, so it has the same
-	// no-provider/ambiguous-provider exposure this function checks for -- it just isn't checked
-	// yet. Needs a FeatureSet::findFeatureNameByCode(FeatureIMQ) overload (only Feature2D and
-	// Feature3D exist today, featureset.cpp) before a third loop can report anything by name.
+	// check the image quality featureset
+	for (int i_fcode = (int) Nyxus::FeatureIMQ::_FIRST_; i_fcode < (int) Nyxus::FeatureIMQ::_COUNT_; i_fcode++)
+	{
+		int nProviders = 0;
+		for (const auto fm : full_featureset)
+		{
+			if (fm->provides (i_fcode))
+				nProviders++;
+		}
+
+		if (nProviders == 1)
+			continue;	// OK
+		success = false;
+		if (nProviders > 1)
+			std::cout << "Error: ambiguous provider of feature " << fset.findFeatureNameByCode((FeatureIMQ)i_fcode) << " (code " << i_fcode << ").  (Feature is provided by multiple feature methods.) \n";
+		else
+			std::cout << "Error: feature " << fset.findFeatureNameByCode((FeatureIMQ)i_fcode) << " (code " << i_fcode << ") is not provided by any feature method. Check constructor of class FeatureManager\n";
+	}
 
 	return success;
 }
@@ -224,7 +236,31 @@ FeatureMethod* FeatureManager::get_feature_method_by_code (int fcode)
 	return nullptr;
 }
 
-// Builds the requested set by copying items of 'featureset' requested via the command line into 'requested_features'
+// Appends 'fm' to 'user_requested_features' after every method it depends on, directly or through
+// another dependency, so the list runs each method after the ones whose results it reads.
+// 'visiting' holds the methods on the current dependency path; compile() has already rejected
+// cycles, and the guard only stops a cycle from recursing without end.
+void FeatureManager::add_with_dependencies (FeatureMethod* fm, std::vector<FeatureMethod*> & visiting)
+{
+	if (std::find(user_requested_features.begin(), user_requested_features.end(), fm) != user_requested_features.end()
+		|| std::find(visiting.begin(), visiting.end(), fm) != visiting.end())
+		return;
+
+	visiting.push_back (fm);
+	for (auto depend_fc : fm->dependencies)
+	{
+		FeatureMethod* depend_fm = get_feature_method_by_code ((int)depend_fc);
+		if (depend_fm == nullptr)
+			throw (std::runtime_error("Feature " + std::to_string((int)depend_fc) + " is not provided by any feature method. Check constructor of class FeatureManager"));
+		add_with_dependencies (depend_fm, visiting);
+	}
+	visiting.pop_back();
+
+	user_requested_features.push_back (fm);
+}
+
+// Builds the requested set: the feature methods providing the features enabled in 'fset', each
+// preceded by its dependencies, closed transitively
 void FeatureManager::build_user_requested_set (FeatureSet & fset)
 {
 	user_requested_features.clear();
@@ -233,6 +269,7 @@ void FeatureManager::build_user_requested_set (FeatureSet & fset)
 	std::vector<std::tuple<std::string, int>> rfc = fset.getEnabledFeatures();
 
 	// Find feature methods implementing them
+	std::vector<FeatureMethod*> visiting;
 	for (auto f_info : rfc)
 	{
 		int fc = std::get<1>(f_info);
@@ -241,22 +278,7 @@ void FeatureManager::build_user_requested_set (FeatureSet & fset)
 		if (fm == nullptr)
 			throw (std::runtime_error("Feature " + std::to_string(fc) + " is not provided by any feature method. Check constructor of class FeatureManager"));
 
-		// first, save feature methods of fm's dependencies
-		for (auto depend_fc : fm->dependencies)
-		{
-			FeatureMethod* depend_fm = get_feature_method_by_code ((int)depend_fc);
-
-			if (depend_fm == nullptr)
-				throw (std::runtime_error("Feature " + std::to_string((int)depend_fc) + " is not provided by any feature method. Check constructor of class FeatureManager"));
-
-			// save this fm if it's not yet saved
-			if (std::find(user_requested_features.begin(), user_requested_features.end(), depend_fm) == user_requested_features.end())
-				user_requested_features.push_back(depend_fm);
-		}
-
-		// second, save fm itself if it's not yet saved
-		if (std::find(user_requested_features.begin(), user_requested_features.end(), fm) == user_requested_features.end())
-			user_requested_features.push_back(fm);
+		add_with_dependencies (fm, visiting);
 	}
 }
 

@@ -102,6 +102,18 @@
               ]
             },
             {
+              "description": "ALL_BUT_GABOR (every 2D feature except GABOR)",
+              "enum": [
+                "*ALL_BUT_GABOR*"
+              ]
+            },
+            {
+              "description": "ALL_BUT_GLCM (every 2D feature except the GLCM features)",
+              "enum": [
+                "*ALL_BUT_GLCM*"
+              ]
+            },
+            {
               "description": "MEAN",
               "enum": [
                 "MEAN"

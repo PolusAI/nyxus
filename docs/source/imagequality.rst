@@ -11,7 +11,8 @@ given as the label directory) the ROI is the whole image plus one row and one co
 
 The group is ``*ALL_IMQ*``. It is not part of ``*ALL*``, and image quality features cannot be
 requested in the same run as other features. The ``ImageQuality`` class refuses other feature
-names, except after ``*ALL_IMQ*``: names that follow it are dropped without a message.
+names wherever they are in the list. A name prefixed with ``-`` removes that feature or the group,
+for example ``["*ALL_IMQ*", "-SHARPNESS"]``.
 
 .. list-table::
    :header-rows: 1

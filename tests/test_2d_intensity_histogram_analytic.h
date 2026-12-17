@@ -60,8 +60,8 @@ void test_2d_intensity_histogram_dispersion_robust_analytic() {
 // histogram computed by PixelIntensityFeatures (src/nyx/features/intensity.cpp:
 // val_HISTOGRAM = H.get_cust_frequencies(n_greybins), saved at fvals[(int)Feature2D::HISTOGRAM]
 // in intensity.cpp:402). This is a distinct feature class/registry family from the scalar
-// IntensityHistogramFeatures (IH_*) tested above; it is opt-in (in *ALL*, not *ALL_INTENSITY*,
-// see PixelIntensityFeatures::PixelIntensityFeatures()) and NOT IBSI-gated.
+// IntensityHistogramFeatures (IH_*) tested above; it is in PixelIntensityFeatures::featureset (so in
+// *ALL_INTENSITY* and *ALL*) and NOT IBSI-gated.
 //
 // Binning contract, read from src/nyx/features/histogram.h (TrivialHistogram::initialize /
 // get_cust_frequencies) and src/nyx/helpers/helpers.h (Nyxus::to_grayscale):

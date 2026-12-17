@@ -63,19 +63,13 @@ names, and stops:
   ``*all_intensity*`` work there. Python passes the names unchanged, so write them in upper case:
   ``"MEAN"``, ``"*ALL_INTENSITY*"``.
 * **Image quality.** Image quality features cannot be mixed with other features. Request them
-  through the ``ImageQuality`` class (see :doc:`imagequality`). It refuses other feature names,
-  except after ``*ALL_IMQ*``: names that follow it are dropped without a message.
+  through the ``ImageQuality`` class (see :doc:`imagequality`). It refuses other feature names
+  wherever they are in the list.
 * **IBSI histogram features.** The ``IH_*`` features need IBSI mode (``--ibsi=true``, Python
   ``ibsi=True``). Without it they are removed from the request. The command line prints
   ``Warning: Intensity Histogram (IH_*) features require IBSI mode; they are disabled because IBSI
   compliance is off.``; Python, whose default verbosity is 0, prints nothing and returns no
   ``IH_*`` columns.
-
-.. warning::
-
-   The groups ``*ALL_BUT_GABOR*`` and ``*ALL_BUT_GLCM*`` are listed as group names but define no
-   features, so a request that uses them stops with ``Error: '*ALL_BUT_GABOR*' is not a valid 2D
-   feature name``. List the groups you need instead.
 
 The example below triggers the feature-name and file-pattern errors and prints their messages:
 
