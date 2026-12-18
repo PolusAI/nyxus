@@ -141,14 +141,14 @@ void EulerNumberFeature::osized_calculate (LR& r, const Fsettings& s, ImageLoade
 		max_x = aabb.get_xmax(),
 		max_y = aabb.get_ymax();
 
-	// Create the image mask matrix
-	int height = max_y - min_y + 3,
-		width = max_x - min_x + 3,
-		n = width * height;
+	// Create the image mask matrix, the ROI's box padded by one cell on each side. It is addressed by
+	// row and column, so the matrix takes each cell's index in size_t: an oversized ROI's box can pass
+	// INT_MAX cells.
+	size_t height = (size_t) (max_y - min_y) + 3,
+		width = (size_t) (max_x - min_x) + 3;
 
-	//std::vector<unsigned char> I(n, 0);
 	WriteImageMatrix_nontriv I ("I", r.label);
-	I.allocate (n, 1, 0);
+	I.allocate (width, height, 0);
 
 	//for (auto& p : cloud)
 	//{
@@ -157,14 +157,11 @@ void EulerNumberFeature::osized_calculate (LR& r, const Fsettings& s, ImageLoade
 	//		idx = row * nx + col;
 	//	I[idx] = 1;
 	//}
-	for (auto i = 0; i < cloud.size(); i++)
+	for (size_t k = 0; k < cloud.size(); k++)
 	{
-		const auto& p = cloud.get_at(i);
+		const auto& p = cloud.get_at(k);
 		aabb.require_contains (p.x, p.y);
-		int col = p.x - min_x + 1,
-			row = p.y - min_y + 1,
-			idx = row * width + col;
-		I.set_at (idx, 1);
+		I.set_at ((size_t) (p.y - min_y) + 1, (size_t) (p.x - min_x) + 1, 1);
 	}
 
 	//euler_number = calculate_euler(I, ny, nx, mode);
@@ -173,8 +170,7 @@ void EulerNumberFeature::osized_calculate (LR& r, const Fsettings& s, ImageLoade
 	// Pattern match counters
 	long C1 = 0, C3 = 0, Cd = 0;
 
-	int x, y;
-	size_t i;
+	size_t x, y, i;
 
 	// update pattern counters by scanning the image.
 	for (y = 1; y < height; y++)
@@ -183,13 +179,13 @@ void EulerNumberFeature::osized_calculate (LR& r, const Fsettings& s, ImageLoade
 		{
 			// Get the quad-pixel at this image location
 			Imq = 0;
-			if (I.get_at ((y-1)*width+x-1) > 0)
+			if (I.yx (y-1, x-1) > 0)
 				Imq |= (1 << 3);
-			if (I.get_at ((y-1)*width+x) > 0)
+			if (I.yx (y-1, x) > 0)
 				Imq |= (1 << 2);
-			if (I.get_at (y*width+x-1) > 0)
+			if (I.yx (y, x-1) > 0)
 				Imq |= (1 << 1);
-			if (I.get_at (y*width+x) > 0)
+			if (I.yx (y, x) > 0)
 				Imq |= (1 << 0);
 
 			// find the matching pattern

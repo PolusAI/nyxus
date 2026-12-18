@@ -808,3 +808,71 @@ def test_2d_ooc_2d_striped_over_one_tile_matches_in_ram_invariant(tmp_path, case
                 if np.isnan(p) != np.isnan(q) or abs(p - q) > 1e-6 * max(abs(p), abs(q), 1.0) + 1e-9:
                     bad.append((other, lab, c, p, q))
     assert not bad, "out-of-core features of a striped TIFF over 1024 x 1024 diverge from in-RAM: %r" % (bad[:10],)
+
+
+NGTDM_COLUMNS = ("NGTDM_COARSENESS", "NGTDM_CONTRAST", "NGTDM_BUSYNESS", "NGTDM_COMPLEXITY",
+                 "NGTDM_STRENGTH")
+
+
+def _write_three_level_ranges_pair(tmp_path):
+    """Three ROIs whose grey levels span different ranges: in IBSI mode (no binning) each ROI's
+    levels are its intensities renumbered from 1, so ROI 1 has 60 levels, ROI 2 has 12 and ROI 3
+    has 35. The out-of-core path visits the ROIs in label order with one NGTDM instance, so ROI 2
+    and ROI 3 are measured after a ROI with more levels than their own. Each ROI is a
+    deterministic pseudo-random field, so every level has neighbours of other levels."""
+    rng = np.random.default_rng(263)
+    inten = np.zeros((40, 120), np.uint32)
+    mask = np.zeros((40, 120), np.uint32)
+    for lab, (x0, lo, hi) in enumerate(((0, 1, 60), (40, 1, 12), (80, 6, 40)), start=1):
+        inten[:, x0:x0 + 40] = rng.integers(lo, hi + 1, size=(40, 40))
+        mask[:, x0:x0 + 40] = lab
+    intdir = tmp_path / "int"
+    segdir = tmp_path / "seg"
+    intdir.mkdir()
+    segdir.mkdir()
+    tifffile.imwrite(str(intdir / "img.tif"), inten)
+    tifffile.imwrite(str(segdir / "img.tif"), mask)
+    return str(intdir) + os.sep, str(segdir) + os.sep
+
+
+def _ngtdm_frame(nyx, intdir, segdir):
+    df = nyx.featurize_directory(intdir, segdir).sort_values("ROI_label").reset_index(drop=True)
+    assert list(df["ROI_label"]) == [1, 2, 3]
+    return df[list(NGTDM_COLUMNS)].to_numpy(dtype=float)
+
+
+@pytest.mark.parametrize("ibsi", [True, False], ids=["ibsi", "default_binning"])
+def test_2d_ooc_2d_ngtdm_multi_roi_matches_in_ram_invariant(tmp_path, ibsi):
+    """Every NGTDM feature of three ROIs measured out of core in one run equals its in-memory value,
+    in IBSI mode and with the default binning.
+
+    What it discriminates: the out-of-core path keeps one NGTDM instance for every ROI of the run.
+    In IBSI mode the grey-level list holds levels 0..max of the ROI, so a list that is not emptied
+    between ROIs hands ROI 2 and ROI 3 the levels of the ROIs before them, and their contrast,
+    busyness and complexity read those levels. The default-binning case takes the other branch,
+    which builds the list from the ROI's own unique levels, and is the control for the fixture and
+    the comparison."""
+    intdir, segdir = _write_three_level_ranges_pair(tmp_path)
+    vals = []
+    for ram_mb in (RAM_LIMIT_LARGE_MB, 0):    # 0 forces the oversized branch for any ROI
+        nyx = nyxus.Nyxus(["*ALL_NGTDM*"], ibsi=ibsi)
+        _set_ram_limit_mb(nyx, ram_mb)
+        vals.append(_ngtdm_frame(nyx, intdir, segdir))
+    ram, ooc = vals
+
+    assert np.isfinite(ram).all() and (ram[:, 1:4] > 0).all(), "each ROI needs a defined matrix"
+    # Tolerance: same build, same formulas; only the order the pixels are visited in differs.
+    np.testing.assert_allclose(ooc, ram, rtol=1e-9, atol=1e-12,
+                               err_msg="out-of-core NGTDM (rows ROI 1..3, columns %s)" % (NGTDM_COLUMNS,))
+
+
+def test_2d_ooc_2d_ngtdm_ibsi_second_call_matches_first_invariant(tmp_path):
+    """A second out-of-core featurize call on the same Nyxus instance gives the NGTDM values of the
+    first, in IBSI mode. The feature instances outlive a call, so a grey-level list that is not
+    emptied between ROIs also carries the last ROI of one call into the first ROI of the next."""
+    intdir, segdir = _write_three_level_ranges_pair(tmp_path)
+    nyx = nyxus.Nyxus(["*ALL_NGTDM*"], ibsi=True)
+    _set_ram_limit_mb(nyx, 0)
+    first = _ngtdm_frame(nyx, intdir, segdir)
+    second = _ngtdm_frame(nyx, intdir, segdir)
+    np.testing.assert_allclose(second, first, rtol=1e-12, atol=0.0)

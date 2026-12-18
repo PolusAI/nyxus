@@ -1014,9 +1014,9 @@ The C++ tests build into one executable, ``runAllTests``:
    ./build-cli/tests/runAllTests      # build-cli\tests\Release\runAllTests.exe with a Visual Studio generator
 
 - ``tests/test_all.cc`` holds every ``TEST`` case and the gtest ``main``. It includes every
-  ``tests/test_*.h`` header (``test_2d_gabor_skimage.cc`` is the one test source compiled
-  separately) and registers each test function with one ``TEST`` case in the suite
-  ``TEST_NYXUS``:
+  ``tests/test_*.h`` header (``test_2d_gabor_skimage.cc`` and ``test_2d_ooc_disk_common.cc``, the
+  sources listed in ``TEST_SRC`` in ``tests/CMakeLists.txt``, are compiled separately) and
+  registers each test function with one ``TEST`` case in the suite ``TEST_NYXUS``:
 
   .. code-block:: c++
 

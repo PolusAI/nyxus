@@ -84,8 +84,7 @@ Pixel2 OutOfRamPixelCloud::get_at(size_t idx) const
 {
 	check_io_ok();
 
-	size_t offs = idx * item_size;
-	fseek(pF, offs, SEEK_SET);
+	Nyxus::seek_record (pF, idx * item_size);
 	Pixel2 px;
 	fread((void*)&(px.x), sizeof(px.x), 1, pF);
 	fread((void*)&(px.y), sizeof(px.y), 1, pF);
@@ -122,13 +121,13 @@ WriteImageMatrix_nontriv::~WriteImageMatrix_nontriv()
 	}
 }
 
-void WriteImageMatrix_nontriv::allocate (int w, int h, double ini_value)
+void WriteImageMatrix_nontriv::allocate (size_t w, size_t h, double ini_value)
 {
 	width = w;
 	height = h;
 
 	// Fill the file with 0-s
-	auto n = width * height;
+	size_t n = width * height;
 	double buf = ini_value;
 	for (size_t i=0; i<n; i++)
 		fwrite((const void*)&buf, sizeof(buf), 1, pF);
@@ -200,13 +199,12 @@ void WriteImageMatrix_nontriv::copy (WriteImageMatrix_nontriv& other)
 
 void WriteImageMatrix_nontriv::set_at(size_t idx, double val)
 {
-	size_t offs = idx * item_size;
-	fseek(pF, offs, SEEK_SET);
+	Nyxus::seek_record (pF, idx * item_size);
 	fwrite((const void*)&val, sizeof(val), 1, pF);
 	fflush(pF);
 }
 
-void WriteImageMatrix_nontriv::set_at (int row, int col, double val)
+void WriteImageMatrix_nontriv::set_at (size_t row, size_t col, double val)
 {
 	size_t idx = row * width + col;
 	set_at(idx, val);
@@ -214,8 +212,7 @@ void WriteImageMatrix_nontriv::set_at (int row, int col, double val)
 
 double WriteImageMatrix_nontriv::get_at(size_t idx)
 {
-	size_t offs = idx * item_size;
-	fseek(pF, offs, SEEK_SET);
+	Nyxus::seek_record (pF, idx * item_size);
 	double val;
 	fread ((void*)&val, sizeof(val), 1, pF);
 	return val;
@@ -231,10 +228,9 @@ double WriteImageMatrix_nontriv::yx (size_t row, size_t col)
 void WriteImageMatrix_nontriv::get_row (size_t row, std::vector<double>& out)
 {
 	out.resize (width);
-	size_t offs = row * width * item_size;
-	fseek (pF, offs, SEEK_SET);
+	Nyxus::seek_record (pF, row * width * item_size);
 	size_t n = fread ((void*)out.data(), item_size, width, pF);
-	if (n != (size_t)width)
+	if (n != width)
 		throw std::runtime_error ("Error: short read of row " + std::to_string(row) + " from " + info());
 }
 
@@ -426,7 +422,7 @@ Power2PaddedImageMatrix_NT::Power2PaddedImageMatrix_NT (const std::string& _name
 		original_aabb.require_contains (pxl.x, pxl.y);
 		auto x = pxl.x - original_aabb.get_xmin() + padOffsetX,
 			y = pxl.y - original_aabb.get_ymin() + padOffsetY;
-		set_at(y * width + x, pxl.inten * attenuation + base_level);
+		set_at((size_t) y, (size_t) x, pxl.inten * attenuation + base_level);
 	}
 }
 
