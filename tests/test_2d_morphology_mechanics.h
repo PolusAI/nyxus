@@ -646,3 +646,66 @@ inline void test_2d_morphology_area_um2_cmdline_no_resolution_mechanics()
 		ASSERT_FALSE(prepare_2d_area_um2_cmdline (env, { std::string("--pixelsPerCentimeter=") + bad }));
 	}
 }
+
+// The time DIAMETER_MIN_ENCLOSING_CIRCLE takes on a ROI whose contour is about 15,000 pixels long,
+// the arms 3000/2000/2500 of test_2d_morphology_min_enclosing_circle_large_three_point_analytic,
+// which checks the circle. The fit takes the contour in a fixed pseudo-random order, so its expected
+// cost is linear in the contour length: about 0.1 s on this ROI in an optimised build, and the
+// 2-second bound leaves a CI runner room. Unoptimised and sanitizer builds run the fit many times
+// slower and do not check the time.
+#if defined(__has_feature)
+#if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer) || __has_feature(memory_sanitizer)
+#define NYX_TEST_INSTRUMENTED_BUILD
+#endif
+#endif
+#if defined(__SANITIZE_ADDRESS__) || defined(__SANITIZE_THREAD__)
+#define NYX_TEST_INSTRUMENTED_BUILD
+#endif
+#if defined(__OPTIMIZE__) || (defined(_MSC_VER) && !defined(_DEBUG))
+#define NYX_TEST_OPTIMISED_BUILD
+#endif
+inline void test_2d_morphology_min_enclosing_circle_large_contour_time_mechanics()
+{
+#if defined(NYX_TEST_OPTIMISED_BUILD) && !defined(NYX_TEST_INSTRUMENTED_BUILD)
+	std::vector<std::vector<double>> fvals;
+	double seconds = 0;
+	calculate_three_arm_circle_values (3000, 2000, 2500, fvals, seconds);
+	ASSERT_LT(seconds, 2.0) << "the smallest enclosing circle of a 15,000-pixel contour took " << seconds << " s";
+#else
+	GTEST_SKIP() << "the time is checked in optimised, uninstrumented builds only";
+#endif
+}
+
+// Martin and Nassenstein on a ROI whose convex hull has no area: every pixel centre on one line, so
+// the hull is a segment. No horizontal chord halves an area and no vertical chord crosses one, and
+// every statistic is the --noval substitute, -7777 here, as for an empty hull. Feret still measures
+// such a ROI's projections, and a 2 x 13 bar, whose hull has area, keeps its Martin and Nassenstein
+// chords; the closed forms of those are the analytic file's.
+inline void test_2d_morphology_caliper_zero_area_hull_mechanics()
+{
+	const double noval = -7777.0;
+	const std::vector<std::pair<const char*, std::vector<std::string>>> flat = {
+		{ "1 x 13 bar", { std::string(13, 'X') } },
+		{ "3-pixel horizontal line", { "XXX" } },
+		{ "3-pixel vertical line", { "X", "X", "X" } },
+		{ "3-pixel diagonal line", { "X..", ".X.", "..X" } } };
+
+	for (const auto& [name, rows] : flat)
+	{
+		SCOPED_TRACE(name);
+		std::vector<std::vector<double>> fvals;
+		calculate_drawn_roi_shape_values (rows, 3, 3, fvals, noval);
+		for (auto fset : { CaliperMartinFeature::featureset, CaliperNassensteinFeature::featureset })
+			for (auto code : fset)
+				ASSERT_EQ(fvals[static_cast<int>(code)][0], noval) << "feature code " << static_cast<int>(code);
+		for (auto code : CaliperFeretFeature::featureset)
+			ASSERT_NE(fvals[static_cast<int>(code)][0], noval) << "feature code " << static_cast<int>(code);
+	}
+
+	SCOPED_TRACE("2 x 13 bar");
+	std::vector<std::vector<double>> fvals;
+	calculate_drawn_roi_shape_values (std::vector<std::string>(2, std::string(13, 'X')), 3, 3, fvals, noval);
+	for (auto fset : { CaliperMartinFeature::featureset, CaliperNassensteinFeature::featureset })
+		for (auto code : fset)
+			ASSERT_NE(fvals[static_cast<int>(code)][0], noval) << "feature code " << static_cast<int>(code);
+}

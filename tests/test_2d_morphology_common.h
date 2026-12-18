@@ -2,9 +2,13 @@
 
 #include <gtest/gtest.h>
 
+#include <chrono>
+#include <cmath>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "../src/nyx/roi_cache.h"
@@ -256,10 +260,12 @@ static void calculate_ellipse_caliper_values(std::vector<std::vector<double>>& f
 
 // One ROI drawn as rows of text, 'X' a ROI pixel of intensity 1 and anything else background, its
 // first row at y0 and its first column at x0. Computes the features its prerequisites allow: basic
-// morphology, contour, hull, the three calipers, chords and the three circle diameters.
-static void calculate_drawn_roi_shape_values (const std::vector<std::string>& rows, int x0, int y0, std::vector<std::vector<double>>& fvals)
+// morphology, contour, hull, the three calipers, chords and the three circle diameters. 'noval' is
+// the --noval substitute the features report where they have no value.
+static void calculate_drawn_roi_shape_values (const std::vector<std::string>& rows, int x0, int y0, std::vector<std::vector<double>>& fvals, double noval = 0.0)
 {
 	Fsettings s = make_shape2d_settings();
+	s[static_cast<int>(NyxSetting::SOFTNAN)].rval = noval;
 
 	LR roi(5);
 	bool first = true;
@@ -310,6 +316,60 @@ static void calculate_drawn_roi_shape_values (const std::vector<std::string>& ro
 	circle.save_value(roi.fvals);
 
 	fvals = roi.fvals;
+}
+
+// DIAMETER_MIN_ENCLOSING_CIRCLE of three one-pixel-wide arms from the pixel (c + 20, c + 20): along x
+// to the tip (+a, 0), and along the diagonals to (-b, +b) and (-c, -c), relative to that pixel, with
+// c >= b. 'seconds' is the wall time of the circle feature alone, the contour already traced.
+static void calculate_three_arm_circle_values (int a, int b, int c, std::vector<std::vector<double>>& fvals, double& seconds)
+{
+	const int ox = c + 20, oy = c + 20;
+	std::set<std::pair<int, int>> pix;
+	for (int k = 0; k <= a; k++)
+		pix.insert({ ox + k, oy });
+	for (int k = 0; k <= b; k++)
+		pix.insert({ ox - k, oy + k });
+	for (int k = 0; k <= c; k++)
+		pix.insert({ ox - k, oy - k });
+
+	Fsettings s = make_shape2d_settings();
+	LR roi(5);
+	bool first = true;
+	for (auto& [x, y] : pix)
+	{
+		if (first) { init_label_record_3(roi, x, y, 1); first = false; }
+		else update_label_record_3(roi, x, y, 1);
+		roi.raw_pixels.push_back(Pixel2(static_cast<size_t>(x), static_cast<size_t>(y), static_cast<PixIntens>(1)));
+	}
+	roi.make_nonanisotropic_aabb();
+	roi.aux_image_matrix = ImageMatrix(roi.raw_pixels);
+	roi.initialize_fvals();
+	BasicMorphologyFeatures basic;
+	basic.calculate(roi, s);
+	basic.save_value(roi.fvals);
+	ContourFeature contour;
+	contour.calculate(roi, s);
+	contour.save_value(roi.fvals);
+
+	const auto t0 = std::chrono::steady_clock::now();
+	EnclosingInscribingCircumscribingCircleFeature circle;
+	circle.calculate(roi, s);
+	circle.save_value(roi.fvals);
+	seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+
+	fvals = roi.fvals;
+}
+
+// The diameter of the circle through the three arm tips of calculate_three_arm_circle_values,
+// plus the 1e-4 the fit adds to the radius
+static double three_arm_circumcircle_diameter (int a, int b, int c)
+{
+	const double ax = a, ay = 0, bx = -b, by = b, cx = -c, cy = -c;
+	const double a11 = 2 * (bx - ax), a12 = 2 * (by - ay), r1 = bx * bx + by * by - ax * ax - ay * ay,
+		a21 = 2 * (cx - ax), a22 = 2 * (cy - ay), r2 = cx * cx + cy * cy - ax * ax - ay * ay,
+		det = a11 * a22 - a12 * a21,
+		px = (r1 * a22 - r2 * a12) / det, py = (a11 * r2 - a21 * r1) / det;
+	return 2.0 * (std::hypot(ax - px, ay - py) + 1e-4);
 }
 
 // The worked example of the morphology documentation page (docs/examples/morphology_worked_example.py,

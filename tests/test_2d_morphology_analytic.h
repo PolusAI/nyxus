@@ -165,54 +165,24 @@ void test_2d_morphology_min_enclosing_circle_notched_analytic()
 	}
 }
 
-// DIAMETER_MIN_ENCLOSING_CIRCLE of a large ROI (oracle=analytic): three one-pixel-wide arms from the
-// pixel (520, 520), along x to the tip A = (+600, 0), and along the diagonals to B = (-400, +400) and
-// C = (-500, -500), relative to that pixel. ABC is acute and every arm pixel lies on a segment
-// inside it, so the smallest enclosing circle is ABC's circumcircle. Its centre solves
+// DIAMETER_MIN_ENCLOSING_CIRCLE of a large ROI (oracle=analytic): three one-pixel-wide arms from one
+// pixel, along x to the tip A = (+a, 0), and along the diagonals to B = (-b, +b) and C = (-c, -c),
+// relative to that pixel (calculate_three_arm_circle_values). ABC is acute and every arm pixel lies
+// on a segment inside it, so the smallest enclosing circle is ABC's circumcircle. Its centre solves
 // 2 (B - A) . P = |B|^2 - |A|^2 and 2 (C - A) . P = |C|^2 - |A|^2, and the fit adds 1e-4 to the
-// radius. With coordinates of a thousand pixels, the fit agrees to 1e-7.
+// radius. The arms 600/400/500 give a contour of about 3,000 pixels and the arms 3000/2000/2500 one
+// of about 15,000; with coordinates of a few thousand pixels the fit agrees to 1e-7.
 void test_2d_morphology_min_enclosing_circle_large_three_point_analytic()
 {
-	const int ox = 520, oy = 520;
-	std::set<std::pair<int, int>> pix;
-	for (int k = 0; k <= 600; k++)
-		pix.insert({ ox + k, oy });
-	for (int k = 0; k <= 400; k++)
-		pix.insert({ ox - k, oy + k });
-	for (int k = 0; k <= 500; k++)
-		pix.insert({ ox - k, oy - k });
-
-	Fsettings s = make_shape2d_settings();
-	LR roi(5);
-	bool first = true;
-	for (auto& [x, y] : pix)
+	for (int scale : { 1, 5 })
 	{
-		if (first) { init_label_record_3(roi, x, y, 1); first = false; }
-		else update_label_record_3(roi, x, y, 1);
-		roi.raw_pixels.push_back(Pixel2(static_cast<size_t>(x), static_cast<size_t>(y), static_cast<PixIntens>(1)));
+		SCOPED_TRACE("ANALYTIC_ORACLE__MIN_ENCLOSING_CIRCLE__THREE_ARMS_x" + std::to_string(scale));
+		const int a = 600 * scale, b = 400 * scale, c = 500 * scale;
+		std::vector<std::vector<double>> fvals;
+		double seconds = 0;
+		calculate_three_arm_circle_values (a, b, c, fvals, seconds);
+		ASSERT_NEAR(fvals[static_cast<int>(Nyxus::Feature2D::DIAMETER_MIN_ENCLOSING_CIRCLE)][0], three_arm_circumcircle_diameter (a, b, c), 1e-7);
 	}
-	roi.make_nonanisotropic_aabb();
-	roi.aux_image_matrix = ImageMatrix(roi.raw_pixels);
-	roi.initialize_fvals();
-	BasicMorphologyFeatures basic;
-	basic.calculate(roi, s);
-	basic.save_value(roi.fvals);
-	ContourFeature contour;
-	contour.calculate(roi, s);
-	contour.save_value(roi.fvals);
-	EnclosingInscribingCircumscribingCircleFeature circle;
-	circle.calculate(roi, s);
-	circle.save_value(roi.fvals);
-
-	const double ax = 600, ay = 0, bx = -400, by = 400, cx = -500, cy = -500;
-	const double a11 = 2 * (bx - ax), a12 = 2 * (by - ay), r1 = bx * bx + by * by - ax * ax - ay * ay,
-		a21 = 2 * (cx - ax), a22 = 2 * (cy - ay), r2 = cx * cx + cy * cy - ax * ax - ay * ay,
-		det = a11 * a22 - a12 * a21,
-		px = (r1 * a22 - r2 * a12) / det, py = (a11 * r2 - a21 * r1) / det,
-		diameter = 2.0 * (std::hypot(ax - px, ay - py) + 1e-4);
-
-	SCOPED_TRACE("ANALYTIC_ORACLE__MIN_ENCLOSING_CIRCLE__THREE_ARMS");
-	ASSERT_NEAR(roi.fvals[static_cast<int>(Nyxus::Feature2D::DIAMETER_MIN_ENCLOSING_CIRCLE)][0], diameter, 1e-7);
 }
 
 // DIAMETER_MIN_ENCLOSING_CIRCLE where its support is two points: a one-pixel-wide line of 21 pixels,

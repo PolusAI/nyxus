@@ -574,7 +574,8 @@ is the IBSI feature.
    \frac{b\left(Q(0.75)\right) - b\left(Q(0.25)\right)}{b\left(Q(0.75)\right) + b\left(Q(0.25)\right)}
 
 **Possible issues.** With negative intensities the ``_VAL`` form can be negative or exceed 1, and
-it divides by zero when the quartiles cancel.
+when the quartiles cancel, :math:`Q(0.75) + Q(0.25) = 0`, it divides by zero and returns the
+``--noval`` substitute.
 
 
 .. _feature-ih-range-val:
