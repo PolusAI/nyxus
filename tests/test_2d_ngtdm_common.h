@@ -50,7 +50,7 @@ static Fsettings make_ngtdm2d_settings (bool ibsi_mode)
 // n_levels is a STATIC on NGTDMFeature, shared by every test in the binary, so it is set and
 // restored around the calculation rather than assigned and left. Assigning it and walking away
 // makes every later non-IBSI NGTDM test depend on which tests ran before it: at 100 levels this
-// fixture's NGTDM_CONTRAST is 3169.93 and at the default 0 it is 6634.50, so the leak would be
+// fixture's NGTDM_CONTRAST is 4256.76 and at the default 0 it is 8889.93, so the leak would be
 // silent and large. In IBSI mode the value is ignored entirely -- ngtdm.cpp forces the grey-binning
 // info to 0 -- which the tests confirm rather than assume.
 static std::vector<double> ngtdm_2d_phantom_slice_values (const Feature2D& feature_,

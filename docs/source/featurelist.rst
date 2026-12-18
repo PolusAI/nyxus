@@ -874,7 +874,7 @@ Definitions, formulas and settings: :doc:`/Math/f_morphology`.
 Grey-level co-occurrence matrix (GLCM)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The grey-level co-occurrence matrix counts pairs of ROI pixels one pixel apart, built separately for each angle in ``--glcmAngles`` (default 0, 45, 90 and 135 degrees); pairs with a pixel of stored intensity 0 are skipped, which covers every pixel outside the ROI and any ROI pixel whose value is 0. Each plain code is output as one column per angle, named with the angle as a suffix (for example GLCM_ASM_45), and its _AVE code is the mean of the columns of the angles that have pixel pairs; an angle along which the ROI is one pixel thin has none, holds the ``--noval`` substitute and is left out, and the _AVE code is the substitute when no angle has pairs. Grey levels come from ``--coarseGrayDepth`` binning or are the raw intensities under ``--ibsi``; each ordered pair is counted once with a positive grey depth, and the matrix is made symmetric with a negative or zero grey depth and under ``--ibsi``.
+The grey-level co-occurrence matrix counts pairs of ROI pixels one pixel apart, built separately for each angle in ``--glcmAngles`` (default 0, 45, 90 and 135 degrees); pairs with a pixel of stored intensity 0 are skipped, which covers every pixel outside the ROI and any ROI pixel whose value is 0; with roi_zeros_as_data (``--roiZerosAsData``) only the pairs with a pixel outside the mask are. Each plain code is output as one column per angle, named with the angle as a suffix (for example GLCM_ASM_45), and its _AVE code is the mean of the columns of the angles that have pixel pairs; an angle along which the ROI is one pixel thin has none, holds the ``--noval`` substitute and is left out, and the _AVE code is the substitute when no angle has pairs. Grey levels come from ``--coarseGrayDepth`` binning or are the raw intensities under ``--ibsi``; each ordered pair is counted once with a positive grey depth, and the matrix is made symmetric with a negative or zero grey depth and under ``--ibsi``.
 
 Definitions, formulas and settings: :doc:`/Math/f_glcm`.
 
@@ -1071,7 +1071,7 @@ Definitions, formulas and settings: :doc:`/Math/f_glcm`.
 Grey-level run-length matrix (GLRLM)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-A run is a straight line of consecutive pixels with the same grey level; runs are collected separately along 0, 45, 90 and 135 degrees into a grey level by run length matrix. Each plain code is output as one column per angle (suffixes _0, _45, _90 and _135), and its _AVE code is the mean of the four. Grey levels come from ``--coarseGrayDepth`` binning, or are the raw intensities under ``--ibsi``. With a positive ``--coarseGrayDepth`` (the default), pixels of stored intensity 0, including every bounding-box pixel outside the ROI, are binned to grey level 1 and form runs; under ``--ibsi`` or a negative ``--coarseGrayDepth`` they are skipped.
+A run is a straight line of consecutive pixels with the same grey level; runs are collected separately along 0, 45, 90 and 135 degrees into a grey level by run length matrix. Each plain code is output as one column per angle (suffixes _0, _45, _90 and _135), and its _AVE code is the mean of the four. Grey levels come from ``--coarseGrayDepth`` binning, or are the raw intensities under ``--ibsi``. Pixels of stored intensity 0, every bounding-box pixel outside the ROI included, belong to no run under every binning unless roi_zeros_as_data (``--roiZerosAsData``) is on.
 
 Definitions, formulas and settings: :doc:`/Math/f_glrlm`.
 
@@ -1101,7 +1101,7 @@ Definitions, formulas and settings: :doc:`/Math/f_glrlm`.
      - Run length non-uniformity normalized: run length non-uniformity divided by the number of runs once more, giving a value between 0 and 1.
      - vetted: PyRadiomics
    * - ``GLRLM_RP``
-     - Run percentage: the number of runs divided by the number of ROI pixels, which is high for fine texture; with the default binning, runs of bounding-box pixels outside the mask are counted too, so it can exceed 1.
+     - Run percentage: the number of runs divided by the number of ROI pixels, which is high for fine texture.
      - vetted: PyRadiomics
    * - ``GLRLM_GLV``
      - Grey level variance: the variance of the grey level over all runs.
@@ -1184,7 +1184,7 @@ Definitions, formulas and settings: :doc:`/Math/f_glrlm`.
 Grey-level size-zone matrix (GLSZM)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-A zone is an 8-connected group of pixels sharing one grey level, pixels touching by an edge or a corner, as IBSI defines it; the matrix counts zones by grey level and size. The family has no directions, so each code is one value per ROI. Grey levels come from ``--coarseGrayDepth`` binning, or are the raw intensities under ``--ibsi``. With a positive ``--coarseGrayDepth`` (the default), pixels of stored intensity 0, including every bounding-box pixel outside the ROI, are binned to grey level 1 and form zones; under ``--ibsi`` or a negative ``--coarseGrayDepth`` they are skipped.
+A zone is an 8-connected group of pixels sharing one grey level, pixels touching by an edge or a corner, as IBSI defines it; the matrix counts zones by grey level and size. The family has no directions, so each code is one value per ROI. Grey levels come from ``--coarseGrayDepth`` binning, or are the raw intensities under ``--ibsi``. Pixels of stored intensity 0, every bounding-box pixel outside the ROI included, belong to no zone under every binning unless roi_zeros_as_data (``--roiZerosAsData``) is on.
 
 Definitions, formulas and settings: :doc:`/Math/f_glszm`.
 
@@ -1214,7 +1214,7 @@ Definitions, formulas and settings: :doc:`/Math/f_glszm`.
      - Size zone non-uniformity normalized: size zone non-uniformity divided by the number of zones once more, giving a value between 0 and 1.
      - vetted: MIRP, PyRadiomics
    * - ``GLSZM_ZP``
-     - Zone percentage: the number of zones divided by the number of pixels in zones, which is high for fine texture; with the default binning every pixel of the bounding box is in a zone, inside the mask or not.
+     - Zone percentage: the number of zones divided by the number of pixels in zones, which is high for fine texture.
      - vetted: MIRP, PyRadiomics
    * - ``GLSZM_GLV``
      - Grey level variance: the variance of the grey level over all zones.
@@ -1249,7 +1249,7 @@ Definitions, formulas and settings: :doc:`/Math/f_glszm`.
 Grey-level dependence matrix (GLDM)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-A pixel's dependence is one plus the number of its 8 neighbours of nonzero stored intensity that have exactly the same grey level, and the matrix counts the ROI pixels of nonzero stored intensity by grey level and dependence. The family has no directions, so each code is one value per ROI. Grey levels come from ``--coarseGrayDepth`` binning, or are the raw intensities under ``--ibsi``.
+A pixel's dependence is one plus the number of its 8 neighbours of nonzero stored intensity that have exactly the same grey level, and the matrix counts the ROI pixels of nonzero stored intensity by grey level and dependence; with roi_zeros_as_data (``--roiZerosAsData``) every pixel of the mask counts, intensity 0 included. The family has no directions, so each code is one value per ROI. Grey levels come from ``--coarseGrayDepth`` binning, or are the raw intensities under ``--ibsi``.
 
 Definitions, formulas and settings: :doc:`/Math/f_gldm`.
 
@@ -1308,7 +1308,7 @@ Definitions, formulas and settings: :doc:`/Math/f_gldm`.
 Grey-level distance-zone matrix (GLDZM)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-A zone is an 8-connected group of pixels sharing one grey level. Its distance is the smallest, over its pixels, of the steps along a row or column to the nearest pixel of stored intensity 0 plus one, or to the bounding-box edge, where a pixel on the bounding-box edge is at distance 1. With a positive ``--coarseGrayDepth`` (the default) the pixels outside the ROI are binned to grey level 1 and form zones like ROI pixels, so only the bounding-box edge counts; under ``--ibsi`` pixels of stored intensity 0 are skipped. The matrix counts zones by grey level and distance; each code is one value per ROI. Grey levels come from ``--coarseGrayDepth`` binning, or are the raw intensities under ``--ibsi``.
+A zone is an 8-connected group of pixels sharing one grey level. Its distance is the smallest, over its pixels, of the steps along a row or column to the nearest pixel of stored intensity 0 (with roi_zeros_as_data, ``--roiZerosAsData``, the nearest pixel outside the mask) plus one, or to the bounding-box edge, where a pixel on the bounding-box edge is at distance 1. Pixels of stored intensity 0, every bounding-box pixel outside the ROI included, belong to no zone under every binning unless roi_zeros_as_data (``--roiZerosAsData``) is on. The matrix counts zones by grey level and distance; each code is one value per ROI. Grey levels come from ``--coarseGrayDepth`` binning, or are the raw intensities under ``--ibsi``.
 
 Definitions, formulas and settings: :doc:`/Math/f_gldzm`.
 
@@ -1379,7 +1379,7 @@ Definitions, formulas and settings: :doc:`/Math/f_gldzm`.
 Neighbouring grey-level dependence matrix (NGLDM)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Every ROI pixel is a neighbourhood centre whose dependence count is one plus the number of its 8 neighbours inside the ROI with the same grey level; the matrix counts centres by grey level and dependence count. Each code is one value per ROI. With a positive ``--coarseGrayDepth``, grey levels come from scaling the range 0 to the ROI maximum by it and truncating (levels 0 to ``--coarseGrayDepth``); 0 and ``--ibsi`` keep the raw intensities, and a negative value gives PyRadiomics-style bins over the ROI's range.
+Every ROI pixel of nonzero stored intensity is a neighbourhood centre whose dependence count is one plus the number of its 8 such neighbours inside the ROI with the same grey level (with roi_zeros_as_data, ``--roiZerosAsData``, every ROI pixel); the matrix counts centres by grey level and dependence count. Each code is one value per ROI. With a positive ``--coarseGrayDepth``, grey levels come from scaling the range 0 to the ROI maximum by it and truncating (levels 0 to ``--coarseGrayDepth``); 0 and ``--ibsi`` keep the raw intensities, and a negative value gives PyRadiomics-style bins over the ROI's range.
 
 Definitions, formulas and settings: :doc:`/Math/f_ngldm`.
 
@@ -1453,7 +1453,7 @@ Definitions, formulas and settings: :doc:`/Math/f_ngldm`.
 Neighbourhood grey-tone difference matrix (NGTDM)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-For each pixel of nonzero binned grey level that has at least one such neighbour, the matrix accumulates the absolute difference between its grey level and the average grey level of its 8 neighbours (neighbours whose binned grey level is 0 are left out), grouped by grey level, together with the probability of each grey level. Each code is one value per ROI. Grey levels come from ``--coarseGrayDepth`` binning, or, under ``--ibsi`` and with no binning, are the intensities numbered from 1 at the ROI's lowest. With a positive ``--coarseGrayDepth`` (the default), pixels outside the ROI are binned to grey level 1 and take part both as centres and as neighbours.
+For each pixel of nonzero binned grey level that has at least one such neighbour, the matrix accumulates the absolute difference between its grey level and the average grey level of its 8 neighbours (neighbours whose binned grey level is 0 are left out), grouped by grey level, together with the probability of each grey level. Each code is one value per ROI. Grey levels come from ``--coarseGrayDepth`` binning, or, under ``--ibsi`` and with no binning, are the intensities numbered from 1 at the ROI's lowest. Pixels of stored intensity 0, every bounding-box pixel outside the ROI included, are binned to grey level 0 under every binning unless roi_zeros_as_data (``--roiZerosAsData``) is on.
 
 Definitions, formulas and settings: :doc:`/Math/f_ngtdm`.
 

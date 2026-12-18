@@ -429,9 +429,7 @@ Binning merges levels into fewer, larger zones
    With few levels, neighbouring levels share a bin and their zones merge. On the worked example
    with ``3glszm/greydepth=2``, the five voxels of intensity 1 bin to level 1 and the other 22 to
    level 2: 4 zones, zone percentage 0.1481, small area emphasis 0.5283, large area emphasis 123.75
-   and low grey level zone emphasis 0.8125, in memory and out of core. The 2D family also puts the
-   bounding-box pixels outside the mask in zones of level 1 under MATLAB-style binning; the 3D
-   family does not.
+   and low grey level zone emphasis 0.8125, in memory and out of core.
 
 Voxels of intensity 0 inside the mask
    Without binning, in IBSI mode or with ``--coarseGrayDepth=0``, a voxel of intensity 0 belongs to

@@ -69,6 +69,7 @@ void GLDZMFeature::prepare_GLDZM_matrix_kit (SimpleMatrix<unsigned int>& GLDZM, 
 		greyInfo = 0;
 
 	bin_roi_matrix (D, r, greyInfo, zeros_as_data);
+	roi_cells = (int) std::count_if (D.begin(), D.end(), [](PixIntens x) { return x != 0; });
 
 	// allocate intensities matrix
 	std::vector<PixIntens> I;
@@ -99,14 +100,11 @@ void GLDZMFeature::prepare_GLDZM_matrix_kit (SimpleMatrix<unsigned int>& GLDZM, 
 			if (int(inten) == VISITED)
 				continue;
 
-			// Skip 0-intensity pixels, the level the background outside the mask keeps under no
-			// binning and under PyRadiomics binning, and which is no row of the matrix. MATLAB binning
-			// sends 0 to level 1, so there the background is binned like a ROI pixel and its zones are
-			// counted at level 1. With roi_zeros_as_data level 0 is the off-mask cells' alone, under
-			// every binning it allows.
-			if (zeros_as_data || ibsi_grey_binning(greyInfo) || radiomics_grey_binning(greyInfo))
-				if (inten == 0)
-					continue;
+			// Skip level-0 cells, the background, which is no row of the matrix. bin_roi_matrix() keeps
+			// level 0 for the background under every binning: the off-mask cells, and by default the
+			// ROI pixels of intensity 0 as well; with roi_zeros_as_data the off-mask cells alone.
+			if (inten == 0)
+				continue;
 
 			// Once found a nonblank pixel, explore its same-intensity neighbourhood (aka "zone") pixel's distance 
 			// to the image border and figure out the whole zone's metric - minimum member pixel's distance to the border.
@@ -350,8 +348,8 @@ void GLDZMFeature::calculate (LR& r, const Fsettings& s)
 {
 	clear_buffers();
 
-	// intercept blank ROIs
-	if (r.aux_min == r.aux_max)
+	// intercept blank ROIs (one intensity, intensity 0 being background by default)
+	if (constant_roi (r, STNGS_ROI_ZEROS_AS_DATA(s)))
 	{
 		f_SDE =
 		f_LDE =
@@ -388,7 +386,7 @@ void GLDZMFeature::calculate (LR& r, const Fsettings& s)
 	calc_row_and_column_sum_vectors (Mx, Md, GLDZM, Ng, Nd, greyLevelsLUT);
 
 	//==== Calculate features, set variables f_GLE, f_GML, f_GLV, etc
-	calc_features (Mx, Md, GLDZM, greyLevelsLUT, r.aux_area);
+	calc_features (Mx, Md, GLDZM, greyLevelsLUT, roi_cells);
 }
 
 template <class Imgmatrx> int GLDZMFeature::dist2border (Imgmatrx& I, const int x, const int y)

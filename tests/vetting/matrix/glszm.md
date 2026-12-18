@@ -17,10 +17,9 @@ GLRLM or NGLDM this family has no distance, angle or alpha axis at all, and ther
 configure once the discretisation is fixed.
 
 `calculate()` also reads `STNGS_ROI_ZEROS_AS_DATA`, the `roi_zeros_as_data` setting: off, ROI
-membership is the intensity, so a ROI pixel of intensity 0 is background; on, it is the mask, so that pixel is a grey
-level, as in PyRadiomics and MIRP, and the cells of the bounding box outside the mask are left out
-under MATLAB binning too. It changes nothing on a ROI that fills its bounding box with nonzero
-intensities. The rows that name it are its points; every other row is measured with it off.
+membership is the intensity, so a ROI pixel of intensity 0 is background under every binning, as in CellProfiler;
+on, it is the mask, so that pixel is a grey level, as in PyRadiomics and MIRP. The cells of the bounding box
+outside the mask are left out either way, so it changes nothing on a ROI with no pixel of intensity 0. The rows that name it are its points; every other row is measured with it off.
 
 | ibsi | binning | levels | verdict | recipe / oracle |
 |---|---|---|---|---|
@@ -32,7 +31,7 @@ intensities. The rows that name it are its points; every other row is measured w
 | False, `roi_zeros_as_data` off | radiomics (`GREYDEPTH < 0`) | any | NOT MEASURED | see below |
 | False, `roi_zeros_as_data` on | radiomics (`GREYDEPTH = -8`) | 8 bins | VALID, all 16 (`GLSZM_ZE` at `rel=4e-3`) | `glszm.pyradiomics_roi_zeros_bincount8` — pyradiomics on `bench_square8_inroi_zeros_holed` |
 | True, or `GREYDEPTH = 0`, with `roi_zeros_as_data` | none | any | INVALID | refused: raw levels keep a ROI pixel of intensity 0 at level 0, the level of the background -- `test_2d_roi_zeros_as_data_refusal_mechanics` |
-| any | any | ROI with `aux_min == aux_max` | INVALID | degenerate — a blank ROI has no zones; `calculate()` returns NaN before building a matrix, guarded in code rather than by an oracle |
+| any | any | constant ROI (`TextureFeature::constant_roi()`: `aux_min == aux_max`, or by default one nonzero intensity with pixels of intensity 0) | INVALID | degenerate — a blank ROI has no zones; `calculate()` returns NaN before building a matrix, guarded in code rather than by an oracle |
 
 ## Why the IBSI point is one row and not one per level count
 
@@ -67,7 +66,7 @@ slices that cancel, and reaches a defect confined to one slice quartered. Both q
 
 Default mode is a genuinely different quantity, not a rescaling: `calculate()` indexes the
 grey-level-dependent features by the raw intensity where IBSI mode indexes them by the grey-level
-index, so on the same four slices `GLSZM_HGLZE` is 16.44 in IBSI mode and 1497.57 here. No reference
+index, so on the same four slices `GLSZM_HGLZE` is 16.44 in IBSI mode and 1884.98 here. No reference
 implementation computes that, so it takes the SPEC §5.1 VALID-but-production-only disposition: a
 drift guard in `test_2d_glszm_regression.h` at `rel=1e-3`, with no oracle row claiming it. It is the
 mode a caller gets without asking for IBSI compliance, which is why it is pinned at all.

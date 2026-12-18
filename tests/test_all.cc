@@ -4480,13 +4480,13 @@ TEST(TEST_NYXUS, TEST_2D_NGLDM_DCENE_MIRP)  { ASSERT_NO_THROW(test_2d_ngldm_dcen
 TEST(TEST_NYXUS, TEST_2D_NGLDM_NEGATIVE_GREYDEPTH_MIRP)  { ASSERT_NO_THROW(test_2d_ngldm_negative_greydepth_mirp()); }
 TEST(TEST_NYXUS, TEST_2D_NGLDM_ROI_ZEROS_MIRP) { ASSERT_NO_THROW(test_2d_ngldm_roi_zeros_mirp()); }
 
+TEST(TEST_NYXUS, TEST_2D_NGLDM_ZERO_GREYDEPTH_EQUALS_IBSI_MECHANICS)  { ASSERT_NO_THROW(test_2d_ngldm_zero_greydepth_equals_ibsi_mechanics()); }
+
 //***** 2D texture: roi_zeros_as_data *****
 TEST(TEST_NYXUS, TEST_2D_ROI_ZEROS_AS_DATA_SHIFT_INVARIANCE_MECHANICS) { ASSERT_NO_THROW(test_2d_roi_zeros_as_data_shift_invariance_mechanics()); }
 TEST(TEST_NYXUS, TEST_2D_ROI_ZEROS_AS_DATA_MATLAB_BINNING_MECHANICS) { ASSERT_NO_THROW(test_2d_roi_zeros_as_data_matlab_binning_mechanics()); }
 TEST(TEST_NYXUS, TEST_2D_ROI_ZEROS_AS_DATA_DEFAULT_MECHANICS) { ASSERT_NO_THROW(test_2d_roi_zeros_as_data_default_mechanics()); }
 TEST(TEST_NYXUS, TEST_2D_ROI_ZEROS_AS_DATA_REFUSAL_MECHANICS) { ASSERT_NO_THROW(test_2d_roi_zeros_as_data_refusal_mechanics()); }
-
-TEST(TEST_NYXUS, TEST_2D_NGLDM_ZERO_GREYDEPTH_EQUALS_IBSI_MECHANICS)  { ASSERT_NO_THROW(test_2d_ngldm_zero_greydepth_equals_ibsi_mechanics()); }
 
 //***** 2D intensity ***** 
 

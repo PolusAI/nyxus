@@ -27,9 +27,8 @@ neighbourhood averages. The features describe how coarse, busy or contrasted a t
 .. tip::
 
    To reproduce IBSI, PyRadiomics or MIRP values, run in IBSI mode: ``--ibsi=true`` on the command
-   line, ``ibsi=True`` in Python. With the default settings the pixels of the bounding box that lie
-   outside the mask become grey level 1, and take part both as pixels and as neighbours, which
-   changes every feature (see :ref:`ngtdm-possible-issues`).
+   line, ``ibsi=True`` in Python. With the default settings the intensities are binned into 64 grey
+   levels, which changes every feature (see :ref:`ngtdm-possible-issues`).
 
 
 How the matrix is built
@@ -53,11 +52,9 @@ neighbour is left out of the matrix entirely.
   levels are numbered from 1 at the ROI's lowest non-zero intensity, as IBSI's discretisations
   and PyRadiomics number them (pixels of intensity 0 are background). Adding the same amount to
   every intensity of a ROI with no pixel of intensity 0 then changes no feature.
-- **Background:** in IBSI mode, and with PyRadiomics-style binning (a negative
-  ``--coarseGrayDepth``), pixels of intensity 0 are neither counted nor used as neighbours, whether
-  they lie outside the mask or inside it. With the default binning, intensity 0 becomes grey level 1,
-  so the bounding-box pixels outside the mask are counted and are averaged into their neighbours'
-  :math:`\bar{A}`.
+- **Background:** pixels of intensity 0 are neither counted nor used as neighbours, whether they lie
+  outside the mask or inside it, under every binning, as in CellProfiler. MATLAB-style binning would
+  put intensity 0 at level 1; Nyxus keeps it at level 0, the background.
 - **roi_zeros_as_data:** with ``roi_zeros_as_data=True`` (``--roiZerosAsData=true``) ROI membership
   comes from the mask instead: every ROI pixel, intensity 0 included, gets a grey level of 1 or more,
   and only the bounding-box pixels outside the mask are background, under PyRadiomics-style and
@@ -174,8 +171,8 @@ Settings
    * - Grey levels
      - ``--coarseGrayDepth=64``
      - ``Nyxus(..., coarse_gray_depth=64)``
-     - Number of grey levels. Positive: equal-width bins from 0 to the ROI maximum, with background
-       as level 1; 0: no binning; negative: PyRadiomics-style bins over the ROI range.
+     - Number of grey levels. Positive: equal-width bins from 0 to the ROI maximum; 0: no binning;
+       negative: PyRadiomics-style bins over the ROI range. Intensity 0 is background under each.
    * - IBSI mode
      - ``--ibsi=true``
      - ``Nyxus(..., ibsi=True)``
@@ -321,14 +318,12 @@ When :math:`\sum_i s_i = 0` the value is 0, as IBSI defines it.
 Possible issues
 ---------------
 
-Background as grey level 1 with the default binning
-   With a positive ``--coarseGrayDepth``, intensity 0 bins to level 1. The bounding-box pixels
-   outside the mask then become valid pixels of level 1, and they are averaged into the
-   neighbourhood of every ROI pixel next to them. ROI pixels whose intensity is below
-   :math:`x_{\max} / N` also get level 1. On the worked example with three pixels of the bounding
-   box left out of the mask, coarseness is 0.01324 and contrast 351.2; the same binning without
-   those pixels gives 0.01685 and 277.7. IBSI mode excludes them and gives a contrast of 0.1302.
-   Rectangular ROIs with no pixel of intensity 0 are not affected.
+Pixels outside the mask
+   They are background under every binning: neither counted nor averaged into the neighbourhood of
+   a ROI pixel next to them. On the worked example with three pixels of the bounding box left out of
+   the mask, the default settings give a coarseness of 0.01685 and a contrast of 277.7, the values of
+   IBSI mode on the example binned to 64 levels by hand; IBSI mode on the unbinned example gives a
+   contrast of 0.1302.
 
 Grey-level values depend on the binning
    Every feature except busyness scales with the grey-level spacing. On the worked example contrast
@@ -359,12 +354,13 @@ Constant ROI
    When all of a ROI's pixels have one intensity, coarseness is :math:`10^6` and the other four
    features are 0, in every binning mode, as in IBSI, MIRP and PyRadiomics. The same holds when
    only one grey level has :math:`p_i > 0`, as for a block of four 1s with one isolated pixel of
-   intensity 2. With the default binning, a constant ROI that does not fill its bounding box gains
-   the background as a second level (see above) and its features are computed from both.
+   intensity 2.
+   By default a ROI pixel of intensity 0 is background (see :ref:`conventions-background`), so a
+   ROI whose pixels of nonzero intensity all have one intensity gets these values too.
 
 Pixels of intensity 0 inside the mask
-   In IBSI mode a pixel of intensity 0 is not counted and is not used as a neighbour, even inside
-   the mask.
+   By default a pixel of intensity 0 is not counted and is not used as a neighbour, even inside the
+   mask, under every binning, as in CellProfiler.
    With ``roi_zeros_as_data=True`` it is a ROI pixel with a grey level of its own, as in
    PyRadiomics and MIRP.
 

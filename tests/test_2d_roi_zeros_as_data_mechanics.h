@@ -181,7 +181,7 @@ void test_2d_roi_zeros_as_data_matlab_binning_mechanics()
 }
 
 template <class F>
-static void assert_2d_roi_zeros_default_drops_zeros (const char* family, bool drops, bool* switch_moves)
+static void assert_2d_roi_zeros_default_drops_zeros (const char* family, bool* switch_moves)
 {
 	std::vector<NyxusPixel> intensity, mask;
 	Nyxus::make_2d_square8_inroi_zeros_phantom (intensity, mask, true);
@@ -191,68 +191,34 @@ static void assert_2d_roi_zeros_default_drops_zeros (const char* family, bool dr
 			no_zeros_mask[i].intensity = 0;
 	// raw levels, so that leaving the zeros out of the mask, which raises the ROI's minimum, moves no bin
 	Fsettings raw = make_2d_roi_zeros_settings (0, false);
-	if (drops)
-		assert_2d_roi_zeros_same_fvals<F> (family, calc_2d_roi_zeros_fvals<F> (intensity, mask, raw), calc_2d_roi_zeros_fvals<F> (intensity, no_zeros_mask, raw));
+	assert_2d_roi_zeros_same_fvals<F> (family, calc_2d_roi_zeros_fvals<F> (intensity, mask, raw), calc_2d_roi_zeros_fvals<F> (intensity, no_zeros_mask, raw));
 	*switch_moves = any_2d_roi_zeros_fval_differs<F> (
 		calc_2d_roi_zeros_fvals<F> (intensity, mask, make_2d_roi_zeros_settings (-8, false)),
 		calc_2d_roi_zeros_fvals<F> (intensity, mask, make_2d_roi_zeros_settings (-8, true)));
 }
 
-// Without roi_zeros_as_data GLCM, GLRLM, GLSZM, GLDM and NGTDM read ROI membership from the intensity:
-// at raw levels the ROI with its pixels of intensity 0 gives the features of the same ROI with those
-// pixels left out of the mask. GLDZM builds its zones the same way, but its zone percentage divides by
-// the pixels of the mask, zeros included, so it is held only to moving with the setting. The setting
-// is what changes the membership, so at PyRadiomics-style binning each of these families moves when
-// it is turned on. NGLDM reads membership from the mask either way, and the setting changes only the
-// level PyRadiomics-style binning gives a pixel of intensity 0.
+// Without roi_zeros_as_data every 2D texture family reads ROI membership from the intensity: at raw
+// levels the ROI with its pixels of intensity 0 gives the features of the same ROI with those pixels
+// left out of the mask, GLDZM's zone percentage and NGLDM included. The setting is what changes the
+// membership, so at PyRadiomics-style binning each family moves when it is turned on.
 void test_2d_roi_zeros_as_data_default_mechanics()
 {
 	bool moves = false;
-	assert_2d_roi_zeros_default_drops_zeros<GLCMFeature> ("GLCM", true, &moves);	ASSERT_TRUE (moves) << "GLCM";
-	assert_2d_roi_zeros_default_drops_zeros<GLRLMFeature> ("GLRLM", true, &moves);	ASSERT_TRUE (moves) << "GLRLM";
-	assert_2d_roi_zeros_default_drops_zeros<GLSZMFeature> ("GLSZM", true, &moves);	ASSERT_TRUE (moves) << "GLSZM";
-	assert_2d_roi_zeros_default_drops_zeros<GLDMFeature> ("GLDM", true, &moves);	ASSERT_TRUE (moves) << "GLDM";
-	assert_2d_roi_zeros_default_drops_zeros<NGTDMFeature> ("NGTDM", true, &moves);	ASSERT_TRUE (moves) << "NGTDM";
-	assert_2d_roi_zeros_default_drops_zeros<GLDZMFeature> ("GLDZM", false, &moves);	ASSERT_TRUE (moves) << "GLDZM";
-
-	std::vector<NyxusPixel> intensity, mask;
-	Nyxus::make_2d_square8_inroi_zeros_phantom (intensity, mask, true);
-	auto off = calc_2d_roi_zeros_fvals<NGLDMfeature> (intensity, mask, make_2d_roi_zeros_settings (-8, false));
-	auto on = calc_2d_roi_zeros_fvals<NGLDMfeature> (intensity, mask, make_2d_roi_zeros_settings (-8, true));
-	ASSERT_TRUE (any_2d_roi_zeros_fval_differs<NGLDMfeature> (off, on));
+	assert_2d_roi_zeros_default_drops_zeros<GLCMFeature> ("GLCM", &moves);	ASSERT_TRUE (moves) << "GLCM";
+	assert_2d_roi_zeros_default_drops_zeros<GLRLMFeature> ("GLRLM", &moves);	ASSERT_TRUE (moves) << "GLRLM";
+	assert_2d_roi_zeros_default_drops_zeros<GLSZMFeature> ("GLSZM", &moves);	ASSERT_TRUE (moves) << "GLSZM";
+	assert_2d_roi_zeros_default_drops_zeros<GLDMFeature> ("GLDM", &moves);	ASSERT_TRUE (moves) << "GLDM";
+	assert_2d_roi_zeros_default_drops_zeros<NGTDMFeature> ("NGTDM", &moves);	ASSERT_TRUE (moves) << "NGTDM";
+	assert_2d_roi_zeros_default_drops_zeros<GLDZMFeature> ("GLDZM", &moves);	ASSERT_TRUE (moves) << "GLDZM";
+	assert_2d_roi_zeros_default_drops_zeros<NGLDMfeature> ("NGLDM", &moves);	ASSERT_TRUE (moves) << "NGLDM";
 }
 
-// Raw grey levels keep a pixel of intensity 0 at level 0, the level of the background, so every place
-// the setting can be combined with them refuses it: the binning helper the families share, a family
-// handed the combination directly, the Environment check behind the CLI and the Python constructor,
-// and the --roiZerosAsData command line itself. A 3D command line, where no family reads the setting,
-// drops it instead of refusing it.
+// Raw grey levels keep a pixel of intensity 0 at level 0, the level of the background, so the setting
+// is refused with them where the feature settings are made: the Environment check behind the CLI and
+// the Python constructor, and the --roiZerosAsData command line itself. A 3D command line, where no
+// family reads the setting, drops it instead of refusing it.
 void test_2d_roi_zeros_as_data_refusal_mechanics()
 {
-	ASSERT_THROW (TextureFeature::require_level_for_background (0), std::invalid_argument);
-	ASSERT_NO_THROW (TextureFeature::require_level_for_background (-8));
-	ASSERT_NO_THROW (TextureFeature::require_level_for_background (8));
-
-	// A refused calculation leaves the families' static grey depths as it found them
-	const int glrlm = GLRLMFeature::n_levels, gldzm = GLDZMFeature::n_levels, ngtdm = NGTDMFeature::n_levels;
-	GLRLMFeature::n_levels = 5;
-	GLDZMFeature::n_levels = 6;
-	NGTDMFeature::n_levels = 7;
-	std::vector<NyxusPixel> intensity, mask;
-	Nyxus::make_2d_square8_inroi_zeros_phantom (intensity, mask, true);
-	EXPECT_THROW (calc_2d_roi_zeros_fvals<GLRLMFeature> (intensity, mask, make_2d_roi_zeros_settings (0, true)), std::invalid_argument);
-	EXPECT_THROW (calc_2d_roi_zeros_fvals<NGLDMfeature> (intensity, mask, make_2d_roi_zeros_settings (0, true)), std::invalid_argument);
-	Fsettings ibsi = make_2d_roi_zeros_settings (-8, true);
-	ibsi[(int)NyxSetting::IBSI].bval = true;
-	EXPECT_THROW (calc_2d_roi_zeros_fvals<GLCMFeature> (intensity, mask, ibsi), std::invalid_argument);
-	const int glrlm_after = GLRLMFeature::n_levels, gldzm_after = GLDZMFeature::n_levels, ngtdm_after = NGTDMFeature::n_levels;
-	GLRLMFeature::n_levels = glrlm;
-	GLDZMFeature::n_levels = gldzm;
-	NGTDMFeature::n_levels = ngtdm;
-	ASSERT_EQ (glrlm_after, 5);
-	ASSERT_EQ (gldzm_after, 6);
-	ASSERT_EQ (ngtdm_after, 7);
-
 	Environment e;
 	e.roi_zeros_as_data = true;
 	ASSERT_TRUE (e.check_roi_zeros_as_data (0, "coarse_gray_depth").has_value());

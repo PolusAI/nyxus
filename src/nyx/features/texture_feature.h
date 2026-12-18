@@ -79,22 +79,27 @@ public:
 	}
 
 	// The grey levels of the 2D ROI 'r' in 'D', a matrix of the shape of r.aux_image_matrix, binned by
-	// 'greybin_info'. Without 'zeros_as_data' ROI membership is the intensity: D is bin_intensities() of
-	// r.aux_image_matrix, where a ROI pixel of intensity 0 reads 0 like the off-mask cells of the
-	// bounding box and is background with them. With 'zeros_as_data' membership is the mask, as in
-	// PyRadiomics and MIRP: every ROI pixel, intensity 0 included, takes its bin_roi_voxel() level
-	// 1..n, and only the off-mask cells keep level 0. The pixels come from the ROI's in-RAM cloud, or
-	// from its disk-backed one when the ROI is processed out of core.
+	// 'greybin_info'. Without 'zeros_as_data' ROI membership is the intensity, as in CellProfiler: D is
+	// bin_intensities() of r.aux_image_matrix with every cell of intensity 0 at level 0, so a ROI pixel
+	// of intensity 0 is background like the off-mask cells of the bounding box and the mask holes.
+	// MATLAB-style binning would put intensity 0 at level 1, so those cells are set back to 0 here.
+	// With 'zeros_as_data' membership is the mask, as in PyRadiomics and MIRP: every ROI pixel,
+	// intensity 0 included, takes its bin_roi_voxel() level 1..n, and only the off-mask cells keep
+	// level 0. The pixels come from the ROI's in-RAM cloud, or from its disk-backed one when the ROI is
+	// processed out of core.
 	template <class Roi>
 	void bin_roi_matrix (pixData& D, Roi& r, int greybin_info, bool zeros_as_data)
 	{
 		if (! zeros_as_data)
 		{
-			bin_intensities (D, r.aux_image_matrix.ReadablePixels(), r.aux_min, r.aux_max, greybin_info);
+			const pixData& I = r.aux_image_matrix.ReadablePixels();
+			bin_intensities (D, I, r.aux_min, r.aux_max, greybin_info);
+			if (matlab_grey_binning (greybin_info))
+				for (size_t i = 0, n = I.size(); i < n; i++)
+					if (I[i] == 0)
+						D[i] = 0;
 			return;
 		}
-
-		require_level_for_background (greybin_info);
 
 		std::fill (D.begin(), D.end(), 0);
 		auto xmin = r.aabb.get_xmin(),
@@ -108,15 +113,6 @@ public:
 				auto p = r.raw_pixels_NT.get_at (i);
 				D.yx (p.y - ymin, p.x - xmin) = bin_roi_voxel (p.inten, r.aux_min, r.aux_max, greybin_info);
 			}
-	}
-
-	// Reading membership from the mask (the roi_zeros_as_data setting) leaves level 0 to the off-mask
-	// cells, so it needs a binning whose ROI levels start at 1: PyRadiomics-style or MATLAB-style.
-	// Raw levels keep a ROI pixel of intensity 0 at level 0, where it would be read as background.
-	static void require_level_for_background (int greybin_info)
-	{
-		if (ibsi_grey_binning (greybin_info))
-			throw std::invalid_argument ("roi_zeros_as_data needs PyRadiomics-style (negative) or MATLAB-style (positive) grey binning: with raw grey levels (a grey depth of 0, or IBSI mode) a ROI pixel of intensity 0 keeps level 0, the level of the background");
 	}
 
 	static PixIntens bin_pixel (PixIntens x, PixIntens min_I_inten, PixIntens max_I_inten, int greybin_info)
@@ -205,6 +201,52 @@ public:
 	static inline PixIntens to_grayscale_radiomix (PixIntens x, PixIntens min__, PixIntens max__, int binCount)
 	{
 		return x ? fixed_bin_number (x, min__, max__, binCount) : 0;
+	}
+
+	// The lowest intensity of the 2D ROI 'r' that is not background. Without 'zeros_as_data' a ROI pixel
+	// of intensity 0 is background, as bin_roi_matrix() bins it, so this is the lowest nonzero
+	// intensity, read from the ROI's in-RAM cloud or, when the ROI is processed out of core, from its
+	// disk-backed one; a ROI of intensity 0 alone gives 0. With 'zeros_as_data' it is the ROI's minimum.
+	template <class Roi>
+	static PixIntens lowest_roi_intensity (const Roi& r, bool zeros_as_data)
+	{
+		if (zeros_as_data || r.aux_min != 0)
+			return r.aux_min;
+		PixIntens lowest = r.aux_max;
+		auto take = [&lowest] (PixIntens x) { if (x != 0 && x < lowest) lowest = x; };
+		if (! r.raw_pixels.empty())
+		{
+			for (const auto& p : r.raw_pixels)
+				take (p.inten);
+		}
+		else
+			for (size_t i = 0; i < r.raw_pixels_NT.size(); i++)
+				take (r.raw_pixels_NT.get_at (i).inten);
+		return lowest;
+	}
+
+	// Whether the 2D ROI 'r' has one intensity, the case the texture families report as the substitute:
+	// its lowest_roi_intensity() is its maximum, so by default a ROI of one intensity with pixels of
+	// intensity 0 is the ROI without them. The scan stops at the first pixel of another intensity.
+	template <class Roi>
+	static bool constant_roi (const Roi& r, bool zeros_as_data)
+	{
+		if (r.aux_min == r.aux_max)
+			return true;
+		if (zeros_as_data || r.aux_min != 0)
+			return false;
+		auto other_level = [&r] (PixIntens x) { return x != 0 && x != r.aux_max; };
+		if (! r.raw_pixels.empty())
+		{
+			for (const auto& p : r.raw_pixels)
+				if (other_level (p.inten))
+					return false;
+		}
+		else
+			for (size_t i = 0; i < r.raw_pixels_NT.size(); i++)
+				if (other_level (r.raw_pixels_NT.get_at (i).inten))
+					return false;
+		return true;
 	}
 
 	// 'afv' is angled feature values

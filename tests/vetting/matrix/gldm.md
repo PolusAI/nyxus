@@ -10,10 +10,9 @@ and the two are coupled — `calculate()` forces `greyInfo = 0` when `IBSI=true`
 (IBSI), `> 0` = MATLAB binning at that level count, `< 0` = radiomics binning at `abs()` bins.
 
 `calculate()` also reads `STNGS_ROI_ZEROS_AS_DATA`, the `roi_zeros_as_data` setting: off, ROI
-membership is the intensity, so a ROI pixel of intensity 0 is background; on, it is the mask, so that pixel is a grey
-level, as in PyRadiomics and MIRP, and the cells of the bounding box outside the mask are left out
-under MATLAB binning too. It changes nothing on a ROI that fills its bounding box with nonzero
-intensities. The rows that name it are its points; every other row is measured with it off.
+membership is the intensity, so a ROI pixel of intensity 0 is background under every binning, as in CellProfiler;
+on, it is the mask, so that pixel is a grey level, as in PyRadiomics and MIRP. The cells of the bounding box
+outside the mask are left out either way, so it changes nothing on a ROI with no pixel of intensity 0. The rows that name it are its points; every other row is measured with it off.
 
 | ibsi | binning | levels | verdict | recipe / oracle |
 |---|---|---|---|---|

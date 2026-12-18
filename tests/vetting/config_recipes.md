@@ -704,7 +704,7 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   that approximation and nothing else.
 - **Outside this recipe:** Nyxus' default mode (`IBSI=false`) weights the grey-level-dependent
   features by raw intensity instead of by the grey-level index, which no reference reproduces --
-  `GLSZM_HGLZE` is 16.44 here and 1497.57 there on the same fixture. Those values are drift-pinned
+  `GLSZM_HGLZE` is 16.44 here and 1884.98 there on the same fixture. Those values are drift-pinned
   only, in `test_2d_glszm_regression.h`, and no oracle row claims them.
 
 ## glszm.analytic_two_large_zones
@@ -858,11 +858,11 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   Config matrix: `matrix/ngtdm.md`.
 - A different config point from `ngtdm.ibsi_phantom_2d` on the same fixture, not a second assertion
   on it. Default mode bins the intensities to a fixed grey count instead of using the phantom's own
-  levels, and nothing reproduces that: `NGTDM_CONTRAST` is 0.925 under the IBSI recipe and 3169.93
+  levels, and nothing reproduces that: `NGTDM_CONTRAST` is 0.925 under the IBSI recipe and 4256.76
   here. It is the mode a caller gets without asking for IBSI compliance, which is why it is pinned at
   all.
 - The bin count is part of the recipe and is passed explicitly rather than assigned to the static and
-  left: at the default `n_levels=0` the same fixture gives `NGTDM_CONTRAST` 6634.50, more than twice
+  left: at the default `n_levels=0` the same fixture gives `NGTDM_CONTRAST` 8889.93, more than twice
   these pins.
 
 
@@ -1993,9 +1993,9 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
 
 ## ngldm.mirp_roi_zeros_fbn8
 - `roi_zeros_as_data=true`, `IBSI=false`, `GREYDEPTH=-8`, on `bench_square8_inroi_zeros_holed`.
-  NGLDM reads ROI membership from the mask with or without the setting; the setting puts a pixel of
-  intensity 0 into bin 1 of the 8 PyRadiomics-style bins over the ROI's own [min, max] instead of
-  leaving it at level 0. Oracle: `mirp` 2.6.0 with `base_discretisation_method="fixed_bin_number"`,
+  NGLDM reads ROI membership from the mask; without the setting it also leaves a ROI pixel of
+  intensity 0 out, as centre and as neighbour. The setting keeps that pixel and puts it into bin 1 of
+  the 8 PyRadiomics-style bins over the ROI's own [min, max]. Oracle: `mirp` 2.6.0 with `base_discretisation_method="fixed_bin_number"`,
   `base_discretisation_n_bins=8`, `by_slice=True`, distance 1, difference level 0.
 - Used by `test_2d_ngldm_roi_zeros_mirp` in `test_2d_ngldm_mirp.h`, at `rel=1e-9` and `rel=1e-6` for
   `NGLDM_DCENT` as at `ngldm.mirp_fbn20_negdepth`. Generator: `oracles/gen_texture_roi_zeros_mirp.py`.

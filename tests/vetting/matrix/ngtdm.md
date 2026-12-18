@@ -20,10 +20,9 @@ aggregate and no `_AVE` feature in the family. And there is no `alpha`/differenc
 kind NGLDM has.
 
 `calculate()` also reads `STNGS_ROI_ZEROS_AS_DATA`, the `roi_zeros_as_data` setting: off, ROI
-membership is the intensity, so a ROI pixel of intensity 0 is background; on, it is the mask, so that pixel is a grey
-level, as in PyRadiomics and MIRP, and the cells of the bounding box outside the mask are left out
-under MATLAB binning too. It changes nothing on a ROI that fills its bounding box with nonzero
-intensities. The rows that name it are its points; every other row is measured with it off.
+membership is the intensity, so a ROI pixel of intensity 0 is background under every binning, as in CellProfiler;
+on, it is the mask, so that pixel is a grey level, as in PyRadiomics and MIRP. The cells of the bounding box
+outside the mask are left out either way, so it changes nothing on a ROI with no pixel of intensity 0. The rows that name it are its points; every other row is measured with it off.
 
 | ibsi | binning | levels | verdict | recipe / oracle |
 |---|---|---|---|---|
@@ -93,7 +92,7 @@ on the three without one. Worst absolute residual 2.2e-16 against either tool.
 Default mode is a genuinely different quantity, not a rescaling: the intensities are re-binned to a
 fixed grey count instead of using the phantom's own levels, and `calculate()` then indexes the matrix
 by position in the sorted unique-intensity vector rather than by raw grey level (`ngtdm.cpp:164-170`).
-On the same four slices `NGTDM_CONTRAST` is 0.925 in IBSI mode and 3169.93 here. No reference
+On the same four slices `NGTDM_CONTRAST` is 0.925 in IBSI mode and 4256.76 here. No reference
 implementation computes that, so it takes the SPEC §5.1 VALID-but-production-only disposition: a drift
 guard in `test_2d_ngtdm_regression.h` at `rel=1e-3` under recipe `ngtdm.default_fbn100`, with five
 `status=regression` registry rows and no oracle claiming them. It is the mode a caller gets without
@@ -103,7 +102,7 @@ asking for IBSI compliance, which is why it is pinned at all.
 
 The static only substitutes for `GREYDEPTH` when it is non-zero, so leaving it alone puts the fixture
 on `GREYDEPTH = 128` instead of 100 — a different cell, not an absent one. It gives `NGTDM_CONTRAST`
-6634.50 against the `n_levels = 100` pin's 3169.93, and nothing in the tree pins it. It is recorded
+8889.93 against the `n_levels = 100` pin's 4256.76, and nothing in the tree pins it. It is recorded
 here rather than omitted so the next revisit knows it was seen and skipped, not overlooked. What
 closed the risk for now is procedural:
 the shared fixture takes the bin count as a parameter and restores the static it borrows, so no test

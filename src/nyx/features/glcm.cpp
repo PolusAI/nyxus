@@ -32,25 +32,33 @@ void GLCMFeature::calculate (LR& r, const Fsettings& s)
 	// computed at all (an empty or unsupported angle list) and push_noval() never runs
 	noval = softNAN;
 
-	auto binnedMin = bin_pixel(r.aux_min, r.aux_min, r.aux_max, nGreys);
-	auto binnedMax = bin_pixel(r.aux_max, r.aux_min, r.aux_max, nGreys);
-
 	// The ROI's grey levels that roi_zeros_as_data bins below are freed however calculate() ends, an
 	// exception included, because this object outlives the ROI
 	struct FreeLevels { ImageMatrix& m; ~FreeLevels() { m = ImageMatrix(); } } free_levels { roi_levels };
 
-	// With roi_zeros_as_data ROI membership comes from the mask, which a binning that keeps intensity 0
-	// at level 0 cannot carry, and the ROI's range is binned the way its pixels are
+	// The ROI has one grey level when its lowest and highest intensities share a level at the GLCM grey
+	// depth, or when it is a constant ROI. MATLAB-style binning counts from 0 whatever the ROI holds, and
+	// by default a ROI pixel of intensity 0 is background, so there the lowest intensity is the lowest
+	// nonzero one. PyRadiomics-style binning spans the ROI's own range, which a pixel of intensity 0
+	// still starts at 0 by default, so there the minimum is binned and only a constant ROI has one
+	// level. With roi_zeros_as_data the mask decides membership, and the ROI's range is binned the way
+	// its pixels are, intensity 0 included.
 	zeros_as_data = STNGS_ROI_ZEROS_AS_DATA(s);
 	int greyInfo = STNGS_IBSI(s) ? 0 : nGreys;
+	PixIntens lowest = zeros_as_data || ! matlab_grey_binning (nGreys) ? r.aux_min : lowest_roi_intensity (r, false);
+	PixIntens binnedMin, binnedMax;
 	if (zeros_as_data)
 	{
-		require_level_for_background (greyInfo);
-		binnedMin = bin_roi_voxel (r.aux_min, r.aux_min, r.aux_max, greyInfo);
+		binnedMin = bin_roi_voxel (lowest, r.aux_min, r.aux_max, greyInfo);
 		binnedMax = bin_roi_voxel (r.aux_max, r.aux_min, r.aux_max, greyInfo);
 	}
+	else
+	{
+		binnedMin = bin_pixel (lowest, r.aux_min, r.aux_max, nGreys);
+		binnedMax = bin_pixel (r.aux_max, r.aux_min, r.aux_max, nGreys);
+	}
 
-	if (binnedMin == binnedMax)
+	if (binnedMin == binnedMax || constant_roi (r, zeros_as_data))
 	{
 		// One grey level: every angle reports the substitute, which save_value() writes to the
 		// angled columns and averages into the _AVE ones

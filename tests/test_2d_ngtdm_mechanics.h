@@ -15,7 +15,7 @@
 //
 // That immunity is the only reason the IBSI and mirp assertions are safe to run in a binary where
 // another test sets the static to 100 -- so it is checked rather than assumed. Outside IBSI mode the
-// static is decisive: the same fixture gives NGTDM_CONTRAST 3169.93 at 100 levels and 6634.50 at the
+// static is decisive: the same fixture gives NGTDM_CONTRAST 4256.76 at 100 levels and 8889.93 at the
 // default 0.
 void test_2d_ngtdm_ibsi_mode_ignores_n_levels_mechanics()
 {

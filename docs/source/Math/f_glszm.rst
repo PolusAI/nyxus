@@ -28,9 +28,8 @@ small zones; coarse or homogeneous textures give few large ones.
 .. tip::
 
    To reproduce IBSI, PyRadiomics or MIRP values, run in IBSI mode: ``--ibsi=true`` on the command
-   line, ``ibsi=True`` in Python. With the default settings the pixels of the bounding box that lie
-   outside the mask become grey level 1 and form zones of their own, which changes every feature
-   (see :ref:`glszm-possible-issues`).
+   line, ``ibsi=True`` in Python. With the default settings the intensities are binned into 64 grey
+   levels, which changes the grey-level-weighted features (see :ref:`conventions-grey-levels`).
 
 
 How the matrix is built
@@ -58,10 +57,9 @@ grey level that touches a pixel already in it, by an edge or a corner.
   :math:`\lfloor N x / x_{\max} \rfloor + 1`, capped at :math:`N`, where :math:`x_{\max}` is
   the ROI's largest intensity. In IBSI mode they are not binned: each integer intensity is a grey
   level.
-- **Background:** in IBSI mode, and with PyRadiomics-style binning (a negative
-  ``--coarseGrayDepth``), pixels of intensity 0 belong to no zone, whether they lie outside the mask
-  or inside it. With the default binning, intensity 0 becomes grey level 1, so the bounding-box
-  pixels outside the mask form zones and are counted in :math:`N_p`.
+- **Background:** pixels of intensity 0 belong to no zone and are not counted in :math:`N_p`,
+  whether they lie outside the mask or inside it, under every binning, as in CellProfiler. MATLAB-style
+  binning would put intensity 0 at level 1; Nyxus keeps it at level 0, the background.
 - **roi_zeros_as_data:** with ``roi_zeros_as_data=True`` (``--roiZerosAsData=true``) ROI membership
   comes from the mask instead: every ROI pixel, intensity 0 included, gets a grey level of 1 or more,
   and only the bounding-box pixels outside the mask are background, under PyRadiomics-style and
@@ -177,8 +175,8 @@ Settings
    * - Grey levels
      - ``--coarseGrayDepth=64``
      - ``Nyxus(..., coarse_gray_depth=64)``
-     - Number of grey levels. Positive: equal-width bins from 0 to the ROI maximum, with background
-       as level 1; 0: no binning; negative: PyRadiomics-style bins over the ROI range.
+     - Number of grey levels. Positive: equal-width bins from 0 to the ROI maximum; 0: no binning;
+       negative: PyRadiomics-style bins over the ROI range. Intensity 0 is background under each.
    * - IBSI mode
      - ``--ibsi=true``
      - ``Nyxus(..., ibsi=True)``
@@ -329,9 +327,6 @@ zones.
 
    \mathrm{LALGLE} = \frac{1}{N_z}\sum_{i=1}^{N_g}\sum_{j=1}^{N_s} \frac{\textbf{P}(i,j)\, j^2}{g_i^{\,2}}
 
-**Possible issues.** With the default binning the background zones have level 1, the largest
-weight, and dominate the value (see :ref:`glszm-possible-issues`).
-
 
 .. _feature-glszm-lglze:
 
@@ -346,10 +341,6 @@ The mean over all zones of one over the squared grey level. High when dark zones
 .. math::
 
    \mathrm{LGLZE} = \frac{1}{N_z}\sum_{i=1}^{N_g} \frac{s_i}{g_i^{\,2}}
-
-**Possible issues.** With the default binning the background zones have level 1 and weight 1, far
-above any binned ROI level. On the ROI in :ref:`glszm-possible-issues` the value is 0.3645 with
-them and 0.001379 without them.
 
 
 .. _feature-glszm-sae:
@@ -491,11 +482,9 @@ The variance of the zone size over all zones. IBSI calls it *zone size variance*
 Possible issues
 ---------------
 
-Background as grey level 1 with the default binning
-   With a positive ``--coarseGrayDepth``, intensity 0 bins to level 1. The bounding-box pixels
-   outside the mask then form zones of level 1, and :math:`N_p` is the size of the bounding box. ROI
-   pixels whose intensity is below :math:`x_{\max} / N` also get level 1 and can join those zones.
-   Take this 6 × 5 ROI, whose four corners lie outside the mask:
+Pixels of the bounding box outside the mask
+   They are background under every binning: they belong to no zone and are not counted in
+   :math:`N_p`. Take this 6 × 5 ROI, whose four corners lie outside the mask:
 
    .. math::
 
@@ -506,21 +495,22 @@ Background as grey level 1 with the default binning
       6 & 6 & 4 & 9 & 4 & 4\\
       \cdot & 6 & 4 & 4 & 4 & \cdot \end{bmatrix}
 
-   With the default settings the four corners add four zones of size 1. Nyxus counts 11 zones over
-   30 pixels, so zone percentage is 0.3667; without the corners the same binning gives 7 zones over
-   26 pixels, 0.2692. Small area emphasis is 0.4261 instead of 0.09821, and low grey level zone
-   emphasis 0.3645 instead of 0.001379. IBSI mode excludes the corners and gives 7 zones over 26
-   pixels.
+   With the default settings Nyxus counts 7 zones over 26 pixels, a zone percentage of 0.2692, with
+   small area emphasis 0.09821 and low grey level zone emphasis 0.001379: the values of IBSI mode on
+   the same image binned to 64 levels by hand, corners left out. IBSI mode on the unbinned image also
+   counts 7 zones over 26 pixels.
 
 Pixels of intensity 0 inside the mask
-   In IBSI mode a pixel of intensity 0 belongs to no zone and is not counted in :math:`N_p`, even
-   inside the mask.
+   By default a pixel of intensity 0 is background like a pixel outside the mask, under every
+   binning: it belongs to no zone and is not counted in :math:`N_p`, as in CellProfiler.
    With ``roi_zeros_as_data=True`` it is a ROI pixel with a grey level of its own, as in
    PyRadiomics and MIRP.
 
 Constant ROI
    When all of a ROI's pixels have the same intensity, every GLSZM feature returns the ``--noval``
    substitute (0 by default).
+   By default a ROI pixel of intensity 0 is background (see :ref:`conventions-background`), so a
+   ROI whose pixels of nonzero intensity all have one intensity is constant too.
 
 Memory use
    :math:`\textbf{P}` has :math:`N_g` rows and one column per bounding-box pixel. In IBSI mode

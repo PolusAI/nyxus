@@ -57,8 +57,8 @@ void GLSZMFeature::calculate (LR& r, const Fsettings& s)
 {
 	clear_buffers();
 
-	// intercept blank ROIs (equal intensity)
-	if (r.aux_min == r.aux_max)
+	// intercept blank ROIs (one intensity, intensity 0 being background by default)
+	if (constant_roi (r, STNGS_ROI_ZEROS_AS_DATA(s)))
 	{
 		invalidate(STNGS_NAN(s));
 		return;

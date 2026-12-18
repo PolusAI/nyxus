@@ -459,14 +459,15 @@ Pixels of intensity 0 inside the mask
    PyRadiomics and MIRP.
 
 Pixels outside the mask
-   Pixels of the bounding box outside the mask are excluded in every mode, including the default
-   binning, which maps intensity 0 to level 1. On the worked example with three pixels of the
+   Pixels of the bounding box outside the mask are excluded in every mode. On the worked example with three pixels of the
    bounding box left out of the mask, the default settings and IBSI mode give the same matrix:
    small dependence emphasis is 0.3273 and large dependence emphasis 5.818 in both.
 
 Constant ROI
    When all of a ROI's pixels have one intensity, every GLDM feature returns the ``--noval``
-   substitute. PyRadiomics returns values for such a ROI; on a constant 5 × 5 ROI large dependence
+   substitute. By default a ROI pixel of intensity 0 is background (see
+   :ref:`conventions-background`), so a ROI whose pixels of nonzero intensity all have one intensity
+   is constant too. PyRadiomics returns values for such a ROI; on a constant 5 × 5 ROI large dependence
    emphasis is 49. A ROI whose intensities differ but fall into one binned level is computed, as in
    the narrow-range example above.
 

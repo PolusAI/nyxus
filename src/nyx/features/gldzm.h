@@ -49,8 +49,13 @@ public:
 	// Support of manual reduce
 	static bool required(const FeatureSet& fs) { return fs.anyEnabled (GLDZMFeature::featureset); }
 
-	// Calculates the GLDZ-matrix, its dimensions, and a vector of sorted grey levels
+	// Calculates the GLDZ-matrix, its dimensions, and a vector of sorted grey levels; also sets 'roi_cells'
 	void prepare_GLDZM_matrix_kit (SimpleMatrix<unsigned int>& GLDZM, int& Ng, int& Nd, std::vector<PixIntens>& greyLevelsLUT, LR& r, int n_greys, bool ibsi, bool zeros_as_data = false);
+
+	// The ROI pixels that can belong to a zone, the potential zones of the zone percentage: the
+	// cells of a nonzero level in the binned matrix, so by default the ROI pixels of nonzero
+	// intensity and with roi_zeros_as_data every pixel of the mask
+	int roi_cells = 0;
 
 	static int n_levels; // default value: 0
 

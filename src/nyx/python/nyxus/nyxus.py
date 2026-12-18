@@ -253,15 +253,15 @@ class Nyxus:
     roi_zeros_as_data : bool, optional
         Default False. How the 2D texture families (GLCM, GLRLM, GLSZM, GLDM,
         NGTDM, GLDZM and NGLDM) treat a ROI pixel of intensity 0. By default
-        they read ROI membership from the intensity, so such a pixel is treated
-        like the cells of the ROI's bounding box outside the mask: background,
-        or, in GLRLM, GLSZM, NGTDM and GLDZM under a positive (MATLAB-style)
-        `coarse_gray_depth`, grey level 1. With True they read it from the
-        mask, as PyRadiomics and MIRP do: every pixel of the mask, intensity 0
-        included, is binned into a grey level, and only the cells outside the
-        mask are background, so under a positive `coarse_gray_depth` the
-        setting changes those four families even on a ROI with no pixel of
-        intensity 0.
+        they treat it as background, like the cells of the ROI's bounding box
+        outside the mask, under every binning, as CellProfiler does. With True
+        they read ROI membership from the mask, as PyRadiomics and MIRP do:
+        every pixel of the mask, intensity 0 included, is binned into a grey
+        level, and only the cells outside the mask are background. The two
+        settings give the same features on a ROI with no pixel of intensity 0.
+        Intensity 0 is the converted value: an image with negative values is
+        shifted so its minimum becomes 0, so pass True to keep the ROI pixels
+        of that minimum, as for a CT image.
         Needs a nonzero `coarse_gray_depth` and `ibsi` False, because raw grey
         levels keep intensity 0 at level 0, the level of the background;
         otherwise ValueError is raised. The other families, and the 3D
@@ -842,8 +842,9 @@ class Nyxus:
         (the other images of a stack keep their values), and fractional values
         are truncated (1.7 becomes 1). In a floating-point image the minimum is
         taken over the finite pixels, and a NaN or infinite pixel becomes 0.
-        The caller's arrays are not modified. Labels are converted to
-        ``uint32``.
+        The caller's arrays are not modified. By default the 2D texture families
+        treat the ROI pixels at a shifted image's minimum as background; see
+        `roi_zeros_as_data`. Labels are converted to ``uint32``.
         The file-loader options (`dynamic_range`, `min_intensity`,
         `max_intensity`, `preserve_hu`) do not apply to arrays, and the ROI
         blacklist is not applied.
@@ -1438,11 +1439,6 @@ class Nyxus:
         params = _without_coarse_gray_depth(self, params)
         _set_params_pixels_per_micron(self, params)
         params = _without_roi_zeros_as_data(self, params)
-        if params.get('ibsi') and self.get_params('roi_zeros_as_data')['roi_zeros_as_data']:
-            raise ValueError(
-                "ibsi cannot be enabled while roi_zeros_as_data is on: IBSI mode reads the raw "
-                "grey levels, where a ROI pixel of intensity 0 keeps level 0, the level of the "
-                "background")
 
         environment_params = {}
 

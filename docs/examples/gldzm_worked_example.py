@@ -60,7 +60,8 @@ holes = np.ones_like(img)
 holes[0, 0] = holes[0, 1] = holes[4, 4] = 0
 masked_default = gldzm(img, holes)
 masked_ibsi = gldzm(img, holes, ibsi=True)
-quoted = [(masked_default, "ZP", 0.6818), (masked_default, "LGLZE", 0.1351),
+quoted = [(masked_default, "ZP", 0.5909), (masked_default, "LGLZE", 0.002038),
+          (masked_default, "SDE", 0.8269), (masked_default, "ZDM", 1.231),
           (masked_ibsi, "ZP", 0.5909), (masked_ibsi, "SDE", 0.8269), (masked_ibsi, "ZDM", 1.231)]
 for table, name, expected in quoted:
     got = table[f"GLDZM_{name}"][0]
@@ -90,9 +91,9 @@ for name, expected in quoted.items():
     got = f[f"GLDZM_{name}"][0]
     assert math.isclose(got, expected, rel_tol=5e-4), f"hole GLDZM_{name} = {got}, page says {expected}"
 
-# The same ROI with the default binning: the hole becomes a zone of grey level 1 at distance 3
+# The same ROI with the default binning: the hole is background, as in IBSI mode
 f = gldzm(hole_img * 10, hole_mask)
-quoted = {"ZP": 0.125, "ZDM": 2.0}
+quoted = {"ZP": 0.08333, "ZDM": 1.5}
 for name, expected in quoted.items():
     got = f[f"GLDZM_{name}"][0]
     assert math.isclose(got, expected, rel_tol=5e-4), f"default hole GLDZM_{name} = {got}, page says {expected}"

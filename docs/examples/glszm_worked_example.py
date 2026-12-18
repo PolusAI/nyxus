@@ -66,7 +66,7 @@ pyrad = np.array([[5, 2, 5, 4, 4],
 f = glszm(pyrad, np.ones_like(pyrad), ibsi=True)
 assert math.isclose(f["GLSZM_ZP"][0], 0.44), f"PyRadiomics image GLSZM_ZP = {f['GLSZM_ZP'][0]}, page says 0.44"
 
-# Background as grey level 1: a 6x5 ROI whose four corners are outside the mask
+# Background: a 6x5 ROI whose four corners are outside the mask
 roi_img = np.array([[3, 3, 7, 7, 7, 2],
                     [3, 5, 5, 7, 2, 2],
                     [6, 5, 5, 9, 9, 2],
@@ -78,25 +78,24 @@ roi_mask = np.array([[0, 1, 1, 1, 1, 0],
                      [1, 1, 1, 1, 1, 1],
                      [0, 1, 1, 1, 1, 0]], dtype=np.uint32)
 default = glszm(roi_img, roi_mask)
-quoted = {"ZP": 0.3667, "SAE": 0.4261, "LGLZE": 0.3645}
+quoted = {"ZP": 0.2692, "SAE": 0.09821, "LGLZE": 0.001379}
 for name, expected in quoted.items():
     got = default[f"GLSZM_{name}"][0]
     assert math.isclose(got, expected, rel_tol=5e-4), f"default GLSZM_{name} = {got}, page says {expected}"
 ibsi = glszm(roi_img, roi_mask, ibsi=True)
 assert math.isclose(ibsi["GLSZM_ZP"][0], 7 / 26, rel_tol=5e-4), f"IBSI GLSZM_ZP = {ibsi['GLSZM_ZP'][0]}"
 
+# The same zones without the default path: IBSI mode on the image binned the default way, corners 0
+binned = np.minimum(np.floor(64 * roi_img.astype(int) / 9) + 1, 64).astype(np.uint32) * roi_mask
+f = glszm(binned, roi_mask, ibsi=True)
+for name, expected in quoted.items():
+    got = f[f"GLSZM_{name}"][0]
+    assert math.isclose(got, expected, rel_tol=5e-4), f"binned by hand GLSZM_{name} = {got}, page says {expected}"
+
 # Constant ROI: every feature is the missing-value substitute (0 by default)
 const = np.full((4, 4), 7, dtype=np.uint32)
 f = glszm(const, np.ones_like(const), ibsi=True)
 assert all(f[f"GLSZM_{c}"][0] == 0 for c in ("SAE", "ZE", "GLV", "ZP")), "constant ROI is not the substitute"
-
-# The 6 x 5 ROI without its corners: IBSI mode on the image binned the default way, corners set to 0
-binned = np.minimum(np.floor(64 * roi_img.astype(int) / 9) + 1, 64).astype(np.uint32) * roi_mask
-f = glszm(binned, roi_mask, ibsi=True)
-quoted = {"ZP": 0.2692, "SAE": 0.09821, "LGLZE": 0.001379}
-for name, expected in quoted.items():
-    got = f[f"GLSZM_{name}"][0]
-    assert math.isclose(got, expected, rel_tol=5e-4), f"corners excluded GLSZM_{name} = {got}, page says {expected}"
 
 # Memory of the 32-bit matrix: N_g rows by one column per bounding-box pixel
 assert round(4095 * 200 * 200 * 4 / 1e6) == 655 and round(64 * 300 * 300 * 4 / 1e6) == 23
