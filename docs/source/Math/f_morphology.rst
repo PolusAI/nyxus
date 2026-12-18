@@ -1305,11 +1305,12 @@ Small ROIs
    ``ROI_RADIUS_*`` are 0, and the minimum enclosing circle is :math:`2 \times 10^{-4}`. A single
    pixel has a hull area of 1 but no hull polygon to rotate, so every caliper feature is the
    ``--noval`` substitute, 0 by default; it has one chord of 1 at every rotation, so the chord
-   lengths are 1 and their standard deviations 0. A ROI of two pixels is walked there and back, so ``PERIMETER`` is 2 and ``CIRCULARITY`` 2.507. A ROI whose pixel centres lie on one straight line, such
-   as a one-pixel-wide bar, has a hull of two vertices and no area: it has no chord that halves
-   an area and no vertical chord through its lowest point, so every Martin and Nassenstein
-   statistic is the ``--noval`` substitute, 0 by default, as for an empty hull. Its Feret
-   diameters are the line's projections: ``STAT_FERET_DIAM_MAX`` is 12 on a 1 × 13 bar.
+   lengths are 1 and their standard deviations 0. A ROI of two pixels is walked there and back, so
+   ``PERIMETER`` is 2 and ``CIRCULARITY`` 2.507. A ROI whose pixel centres lie on one straight line,
+   such as a one-pixel-wide bar, has a hull of two vertices and no area: it has no chord that halves
+   an area and no vertical chord through its lowest point, so every Martin and Nassenstein statistic
+   is the ``--noval`` substitute, 0 by default, as for an empty hull. Its Feret diameters are the
+   line's projections: ``STAT_FERET_DIAM_MAX`` is 12 on a 1 × 13 bar.
 
 Intensity-weighted features
    ``WEIGHTED_CENTROID_*``, ``MASS_DISPLACEMENT`` and the ``EDGE_*`` features use stored grey

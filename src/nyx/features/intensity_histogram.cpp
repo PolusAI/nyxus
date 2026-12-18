@@ -248,8 +248,10 @@ void IntensityHistogramFeatures::compute (const Pixelcloud& pixels, double greyM
 	// that grows with N, of the order of N rounding units of the largest term of the map: either
 	// range end, or the map's offset, which every bin centre carries. A denominator within
 	// 16 (N + 1) of those units is that 0. The band never exceeds a millionth of a bin, so that a
-	// fine histogram over a wide range does not take a real value for 0. The _IDX ratios divide by
-	// 1-based bin indices, at least 1.
+	// fine histogram over a wide range does not take a real value for 0; a map whose offset is more
+	// than about 1e9 / N^2 times the ROI's range, far beyond a CT's -1024 or a float slide's scaling,
+	// can then leave a rounded 0 above the band. The _IDX ratios divide by 1-based bin indices, at
+	// least 1.
 	const double zeroBand = std::min (16.0 * double(N + 1) * std::numeric_limits<double>::epsilon()
 		* std::max ({ std::abs (minVal), std::abs (maxVal), std::abs (poffset) }), 1e-6 * binWidth);
 	double coefficientOfVariationValue = std::abs (meanValue) > zeroBand ? std::sqrt (varianceValue) / meanValue : nan_val;
