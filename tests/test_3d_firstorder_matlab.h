@@ -10,7 +10,9 @@
 //               domain, with the previous MATLAB values reproduced to 13 significant digits
 //               on the old domain as a control. The percentile values (3P01 to 3P99,
 //               3INTERQUARTILE_RANGE, 3QCOD) take MATLAB R2026a prctile Method="inclusive",
-//               numpy.percentile's default 'linear' rule
+//               numpy.percentile's default 'linear' rule. 3COV_BIASED = std(x,1)/mean(x) is
+//               an Octave value only, from a run that reproduced 3COV,
+//               3STANDARD_DEVIATION_BIASED and 3MEAN to all 17 digits
 //   functions = sum, kurtosis, max, mean, mad, median, min, mode, moment,
 //               prctile, range, rms, skewness, std, var
 //   fixture   = tests/data/nifti/phantoms/ut_{inten,mask57}.nii, label 57
@@ -22,6 +24,7 @@
 static const ref_vals_map<double> firstorder_3d_matlab_ref_vals
 {
     { "3COV", 0.60960486355613208 },
+    { "3COV_BIASED", 0.60960375288860991 },
     { "3EXCESS_KURTOSIS", -1.2127631603215918 },
     { "3HYPERFLATNESS", 3.8027657005973312 },
     { "3HYPERSKEWNESS", 0.3200133261551748 },
@@ -70,6 +73,18 @@ static double firstorder_3d_matlab_rel_tol(Nyxus::Feature3D feature)
     case Nyxus::Feature3D::P90:
     case Nyxus::Feature3D::P99:
     case Nyxus::Feature3D::QCOD:
+        return 1.0e-9;
+    // The n-1 and n forms of each dispersion pair differ by 3.6e-6 (the variances) or 1.8e-6 (the
+    // rest) on these 274432 voxels, far inside the default 0.1% band, and 3STANDARD_ERROR is built on
+    // the n-1 standard deviation. Both sides take the same double arithmetic over the same integers,
+    // so a band far below those gaps holds each one to its own estimator.
+    case Nyxus::Feature3D::COV:
+    case Nyxus::Feature3D::COV_BIASED:
+    case Nyxus::Feature3D::STANDARD_DEVIATION:
+    case Nyxus::Feature3D::STANDARD_DEVIATION_BIASED:
+    case Nyxus::Feature3D::STANDARD_ERROR:
+    case Nyxus::Feature3D::VARIANCE:
+    case Nyxus::Feature3D::VARIANCE_BIASED:
         return 1.0e-9;
     default:
         // 0.1%: same native statistic on the same integer voxel vector (SPEC 7).

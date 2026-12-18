@@ -12,9 +12,14 @@
      - Example
    * - :ref:`3COV <feature-3cov>`
      - Coefficient of variation
-     - 7TET
-     - MATLAB (rel. 1e-3)
+     - —
+     - analytic (rel. 1e-12), MATLAB (rel. 1e-9)
      - 0.2821
+   * - :ref:`3COV_BIASED <feature-3cov-biased>`
+     - Biased coefficient of variation
+     - 7TET
+     - analytic (rel. 1e-12), MATLAB (rel. 1e-9)
+     - 0.2756
    * - :ref:`3COVERED_IMAGE_INTENSITY_RANGE <feature-3covered-image-intensity-range>`
      - Covered image intensity range
      - —
@@ -158,27 +163,27 @@
    * - :ref:`3STANDARD_DEVIATION <feature-3standard-deviation>`
      - Standard deviation
      - —
-     - MATLAB (rel. 1e-3)
+     - MATLAB (rel. 1e-9)
      - 1.193
    * - :ref:`3STANDARD_DEVIATION_BIASED <feature-3standard-deviation-biased>`
      - Biased standard deviation
      - —
-     - MATLAB (rel. 1e-3)
+     - MATLAB (rel. 1e-9)
      - 1.165
    * - :ref:`3STANDARD_ERROR <feature-3standard-error>`
      - Standard error
      - —
-     - MATLAB (rel. 1e-3)
+     - MATLAB (rel. 1e-9)
      - 0.2542
    * - :ref:`3VARIANCE <feature-3variance>`
      - Variance
      - —
-     - MATLAB (rel. 1e-3), PyRadiomics (rel. 1e-3)
+     - MATLAB (rel. 1e-9)
      - 1.422
    * - :ref:`3VARIANCE_BIASED <feature-3variance-biased>`
      - Biased variance
      - ECT3
-     - MATLAB (rel. 1e-3)
+     - MATLAB (rel. 1e-9), PyRadiomics (rel. 1e-9)
      - 1.357
    * - :ref:`3UNIFORMITY <feature-3uniformity>`
      - Uniformity

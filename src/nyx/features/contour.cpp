@@ -34,6 +34,7 @@ bool ContourFeature::required (const FeatureSet & fset)
 		Feature2D::EDGE_MIN_INTENSITY,
 		Feature2D::EDGE_MEAN_INTENSITY,
 		Feature2D::EDGE_STDDEV_INTENSITY,
+		Feature2D::EDGE_STDDEV_INTENSITY_BIASED,
 		// dependencies:
 		Feature2D::CONVEX_HULL_AREA,
 		Feature2D::SOLIDITY,
@@ -570,6 +571,7 @@ void ContourFeature::measure_contour (LR& r)
 		fval_DIAMETER_EQUAL_PERIMETER =
 		fval_EDGE_MEAN_INTENSITY =
 		fval_EDGE_STDDEV_INTENSITY =
+		fval_EDGE_STDDEV_INTENSITY_BIASED =
 		fval_EDGE_MAX_INTENSITY =
 		fval_EDGE_MIN_INTENSITY =
 		fval_EDGE_INTEGRATEDINTENSITY = 0;
@@ -589,9 +591,11 @@ void ContourFeature::measure_contour (LR& r)
 	}
 
 	fval_DIAMETER_EQUAL_PERIMETER = fval_PERIMETER / M_PI;
-	auto [cmin, cmax, cmean, cstddev] = calc_min_max_mean_stddev_intensity (K);
+	auto [cmin, cmax, cmean, cstddev, cstddev_biased] = calc_min_max_mean_stddev_intensity (K);
 	fval_EDGE_MEAN_INTENSITY = cmean;
 	fval_EDGE_STDDEV_INTENSITY = cstddev;
+	// CellProfiler's StdIntensityEdge: the same contour pixels, divided by N
+	fval_EDGE_STDDEV_INTENSITY_BIASED = cstddev_biased;
 	fval_EDGE_MAX_INTENSITY  = cmax;
 	fval_EDGE_MIN_INTENSITY = cmin;
 
@@ -606,6 +610,7 @@ void ContourFeature::save_value(std::vector<std::vector<double>>& fvals)
 	fvals[(int)Feature2D::DIAMETER_EQUAL_PERIMETER][0] = fval_DIAMETER_EQUAL_PERIMETER;
 	fvals[(int)Feature2D::EDGE_MEAN_INTENSITY][0] = fval_EDGE_MEAN_INTENSITY;
 	fvals[(int)Feature2D::EDGE_STDDEV_INTENSITY][0] = fval_EDGE_STDDEV_INTENSITY;
+	fvals[(int)Feature2D::EDGE_STDDEV_INTENSITY_BIASED][0] = fval_EDGE_STDDEV_INTENSITY_BIASED;
 	fvals[(int)Feature2D::EDGE_MAX_INTENSITY][0] = fval_EDGE_MAX_INTENSITY;
 	fvals[(int)Feature2D::EDGE_MIN_INTENSITY][0] = fval_EDGE_MIN_INTENSITY;
 	fvals[(int)Feature2D::EDGE_INTEGRATED_INTENSITY][0] = fval_EDGE_INTEGRATEDINTENSITY;
@@ -614,7 +619,7 @@ void ContourFeature::save_value(std::vector<std::vector<double>>& fvals)
 void ContourFeature::cleanup_instance()
 {}
 
-std::tuple<double, double, double, double> ContourFeature::calc_min_max_mean_stddev_intensity (const std::vector<Pixel2>& contour_pixels)
+std::tuple<double, double, double, double, double> ContourFeature::calc_min_max_mean_stddev_intensity (const std::vector<Pixel2>& contour_pixels)
 {
 	Moments4 m;
 	for (auto px : contour_pixels)
@@ -623,9 +628,10 @@ std::tuple<double, double, double, double> ContourFeature::calc_min_max_mean_std
 	StatsReal min_ = m.min__(),
 		max_ = m.max__(),
 		mean_ = m.mean(),
-		stddev_ = m.std();
+		stddev_ = m.std(),
+		stddev_biased_ = m.std_biased();
 
-	return { min_, max_, mean_, stddev_ };
+	return { min_, max_, mean_, stddev_, stddev_biased_ };
 }
 
 void ContourFeature::extract (LR& r, const Fsettings& s)

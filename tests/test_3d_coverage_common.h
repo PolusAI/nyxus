@@ -137,11 +137,11 @@ static const std::set<std::string>& individually_pinned_3d_feature_names()
 
 TEST(TEST_NYXUS, TEST_3D_FEATURE_COVERAGE_COUNTS)
 {
-	EXPECT_EQ(214u, Nyxus::UserFacing_3D_featureNames.size());
-	// 148 of the 214 have an external reference behind them; the 16 NGLDM features and the 16 GLDZM
+	EXPECT_EQ(215u, Nyxus::UserFacing_3D_featureNames.size());
+	// 149 of the 215 have an external reference behind them; the 16 NGLDM features and the 16 GLDZM
 	// features MIRP can discriminate, and the mesh area with its five ratios, are part of that count.
 	// The remaining 66 carry a named regression pin instead, which is what the loop below enforces.
-	EXPECT_EQ(148u, feature_3d_cases(true).size());
+	EXPECT_EQ(149u, feature_3d_cases(true).size());
 	EXPECT_EQ(66u, feature_3d_cases(false).size());
 	EXPECT_EQ(Nyxus::UserFacing_3D_featureNames.size(), feature_3d_cases(true).size() + feature_3d_cases(false).size());
 

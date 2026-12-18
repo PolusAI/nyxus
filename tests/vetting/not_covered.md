@@ -37,8 +37,8 @@ These assert no feature value, so they have no `(feature × config × oracle)` r
 | `test_2d_radial_mechanics.h` | 6 | contour frame, centre pixel and normalising radius — the wiring the radial goldens depend on — and the one-pixel, two-pixel and two-fragment ROIs. **Uncredited by decision, not by construction:** see the note below the table |
 | `test_initialization_mechanics.h` | 1 | environment init |
 | `test_2d_omezarr_mechanics.h` | 14 | OME-Zarr tile/raw loader, including the load-time intensity map on signed and real-valued stores, and the unsigned accessor on every sample class it cannot convert |
-| `test_2d_intensity_degenerate_roi_mechanics.h` | 3 | the intensity ratios — `QCOD`, `UNIFORMITY_PIU` and `COV` — on a populated ROI of one grey level, read before the output NaN substitution, and the empty-ROI guard |
-| `test_3d_intensity_degenerate_roi_mechanics.h` | 2 | the 3D twin: the same three ratios on a populated ROI of one grey level, read before the output NaN substitution |
+| `test_2d_intensity_degenerate_roi_mechanics.h` | 3 | the intensity ratios — `QCOD`, `UNIFORMITY_PIU`, `COV` and `COV_BIASED` — on a populated ROI of one grey level, read before the output NaN substitution, and the empty-ROI guard |
+| `test_3d_intensity_degenerate_roi_mechanics.h` | 2 | the 3D twin: the same four ratios on a populated ROI of one grey level, read before the output NaN substitution |
 | `test_2d_nonfinite_pixels_mechanics.py` | 6 | a real-valued slide holding NaN or an infinity, segmented and whole-slide; spans the scan and every load-time map, so per-feature rows would be meaningless |
 | `test_2d_intensity_constant_roi_mechanics.py` | 4 | an ROI of one intensity end to end, on a mapped and on an identity-map slide, through the in-RAM and the out-of-core paths; pins the reported values, not an oracle |
 | `test_3d_nifti_offset_map_mechanics.py` | 4 | the NIfTI load-time maps on a fractional `scl_slope` — rounded on the offset map under `--preserve-hu`, exact on the stored map without it — and a non-finite voxel taking grey level 0 either way; loader plumbing, no oracle |
@@ -278,11 +278,11 @@ the golden it compared against was the *Nyxus* number — the assertion was labe
 while judging Nyxus against itself, which is exactly the condition §C exists to surface. Tightening
 the band was still right, but it fixes a different problem from the one that hid this.
 
-Worth a decision outside the test tree: `Moments4::std()` is shared across features, so Nyxus is
-reporting the sample estimator wherever that helper is used, while the tools it is vetted against
-generally report the population one. Whether that is intended is a `src/nyx` question, not a
-test-side one — the generator pins the relationship as an identity so the answer cannot drift
-unnoticed either way.
+The estimator is a decision Nyxus has since taken: the default dispersion names keep the
+sample (n-1) estimator, and each one a reference tool defines also has a `_BIASED` code with n.
+`EDGE_STDDEV_INTENSITY_BIASED` is CellProfiler's `StdIntensityEdge`, and it is vetted against it on
+this fixture at the same 1e-6 band as its siblings. `EDGE_STDDEV_INTENSITY` stays `regression`, and
+the generator still checks the n vs n-1 ratio as an identity, so neither side can drift unnoticed.
 
 **`test_2d_glcm_matlab.h` was a different case, and is now closed by demotion.** Its own header
 declared its provenance gap tracked here, but this section never listed it, and the gap was not the

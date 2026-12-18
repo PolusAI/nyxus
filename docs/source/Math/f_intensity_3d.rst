@@ -2,7 +2,7 @@
 =====================
 
 3D intensity features are first-order statistics of the intensities of a ROI's voxels. They are
-the 3D counterparts of the :doc:`2D intensity features <f_pixel_intensity>`: the same 36
+the 3D counterparts of the :doc:`2D intensity features <f_pixel_intensity>`: the same 37
 statistics, computed by the same formulas over every voxel of a volumetric ROI, whatever slice it
 lies in. Voxel positions and neighbours play no part, and anisotropy settings do not change
 them.
@@ -11,7 +11,7 @@ them.
    :widths: 26 74
 
    * - **Feature codes**
-     - ``3COV`` to ``3VARIANCE_BIASED``: 36 features, one value per ROI
+     - ``3COV`` to ``3VARIANCE_BIASED``: 37 features, one value per ROI
    * - **Group**
      - ``*3D_ALL_INTENSITY*``; also part of ``*3D_ALL*``
    * - **Dimensions**
@@ -25,7 +25,8 @@ them.
        stops the run with an error (see :doc:`/large_images`).
    * - **IBSI**
      - 18 features have an identifier from the IBSI intensity-based statistics, which list 18
-       features. ``3COV`` follows a different convention from IBSI; its 2D entry says how.
+       features. Where IBSI divides by :math:`N_v` and the default name by :math:`N_v - 1`, the IBSI
+       form is the ``_BIASED`` code, as in 2D; see :ref:`intensity-matching-other-tools`.
 
 .. tip::
 
@@ -54,7 +55,7 @@ bounding box outside the mask.
   Location features (minimum, maximum, mean, median, mode, percentiles, robust mean, integrated
   intensity, energy, root mean square) go through the whole intensity map, spread features
   through its slope, variances through the square of its slope, and the ratios ``3COV``,
-  ``3QCOD`` and ``3UNIFORMITY_PIU`` are recomputed from the mapped parts.
+  ``3COV_BIASED``, ``3QCOD`` and ``3UNIFORMITY_PIU`` are recomputed from the mapped parts.
   ``3COVERED_IMAGE_INTENSITY_RANGE`` does not change under the map.
   A signed integer volume is therefore reported in its own signed values. A floating-point volume
   with fractional values is reported in its own range, to the resolution of its grey levels
@@ -248,7 +249,19 @@ pixels.
 :Range: :math:`[0, \infty)` for non-negative intensities, dimensionless
 
 :math:`\sigma / \mu`, 0 when :math:`\mu = 0`; see :ref:`COV <feature-cov>`. 0.2821 on the worked
-example; IBSI's :math:`\sigma_b / \mu` gives 0.2756.
+example; IBSI's :math:`\sigma_b / \mu` is ``3COV_BIASED``.
+
+
+.. _feature-3cov-biased:
+
+3D biased coefficient of variation
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+:Code: ``3COV_BIASED``
+:Range: :math:`[0, \infty)` for non-negative intensities, dimensionless
+
+:math:`\sigma_b / \mu`, with :math:`N_v`, 0 when :math:`\mu = 0`: the IBSI coefficient of variation
+and MIRP's ``stat_cov``; see :ref:`COV_BIASED <feature-cov-biased>`. 0.2756 on the worked example.
 
 
 .. _feature-3covered-image-intensity-range:
@@ -661,7 +674,9 @@ Covered range and the volume's background
 
 Mixed standardizations
    ``3SKEWNESS``, ``3KURTOSIS`` and ``3EXCESS_KURTOSIS`` standardize with :math:`\sigma_b`;
-   ``3HYPERSKEWNESS``, ``3HYPERFLATNESS`` and ``3COV`` use :math:`\sigma`, as in 2D.
+   ``3HYPERSKEWNESS``, ``3HYPERFLATNESS`` and ``3COV`` use :math:`\sigma`, as in 2D, and
+   ``3COV_BIASED`` uses :math:`\sigma_b`. :ref:`intensity-matching-other-tools` lists which code to
+   compare with each reference tool.
 
 Small ROIs
    ``3SKEWNESS`` is 0 for ROIs of fewer than 4 voxels, and ``3KURTOSIS`` and ``3EXCESS_KURTOSIS``
@@ -671,8 +686,8 @@ Small ROIs
 Constant ROI
    When all of a ROI's voxels have one intensity, the location features, the percentiles and the
    robust mean return that intensity, ``3UNIFORMITY`` is 1 and ``3UNIFORMITY_PIU`` is 100. The
-   dispersions, ``3COV``, ``3QCOD`` and the moments are 0; ``3ENTROPY`` prints as about
-   :math:`-3.2 \times 10^{-16}`.
+   dispersions, both coefficients of variation, ``3QCOD`` and the moments are 0; ``3ENTROPY``
+   prints as about :math:`-3.2 \times 10^{-16}`.
 
 Voxels of intensity 0 inside the mask
    They are ROI voxels and take part in every feature. Setting one 6 of the worked example to 0
@@ -680,9 +695,9 @@ Voxels of intensity 0 inside the mask
 
 Negative intensities
    A signed volume read from a file is reported in its own units: the worked example minus 10
-   gives ``3MIN`` −8 and ``3MEAN`` −5.773. ``3COV``, ``3QCOD`` and ``3UNIFORMITY_PIU`` are ratios
-   meant for non-negative intensities; with negative values they can be negative or leave their
-   usual range.
+   gives ``3MIN`` −8 and ``3MEAN`` −5.773. ``3COV``, ``3COV_BIASED``, ``3QCOD`` and
+   ``3UNIFORMITY_PIU`` are ratios meant for non-negative intensities; with negative values they
+   can be negative or leave their usual range.
 
 
 Validation
@@ -694,21 +709,26 @@ The test suite checks the 3D intensity features against two references and a clo
   ``3ENERGY``, ``3ENTROPY``, ``3MEDIAN_ABSOLUTE_DEVIATION``, ``3ROBUST_MEAN``,
   ``3ROBUST_MEAN_ABSOLUTE_DEVIATION`` and ``3UNIFORMITY``: to a relative 10\ :sup:`-3`, and the
   six percentiles, ``3INTERQUARTILE_RANGE`` and ``3QCOD`` to 10\ :sup:`-9`, which take
-  ``prctile(..., Method="inclusive")``, the same linear ranks as Nyxus.
+  ``prctile(..., Method="inclusive")``, the same linear ranks as Nyxus. Both forms of the coefficient
+  of variation, the standard deviation and the variance, and ``3STANDARD_ERROR``, are also held to
+  10\ :sup:`-9`: on the test ROI's 274432 voxels the two forms are only 1.8 to
+  3.6 :math:`\times 10^{-6}` apart.
 - **PyRadiomics** 3.0.1, for ``3ENERGY``, ``3ENTROPY``, ``3INTERQUARTILE_RANGE``,
   ``3KURTOSIS``, ``3MAX``, ``3MEAN``, ``3MEAN_ABSOLUTE_DEVIATION``, ``3MEDIAN``, ``3MIN``,
   ``3P10``, ``3P90``, ``3RANGE``, ``3ROBUST_MEAN_ABSOLUTE_DEVIATION``, ``3ROOT_MEAN_SQUARED``,
-  ``3SKEWNESS`` and ``3UNIFORMITY`` to a relative 10\ :sup:`-9`; ``3VARIANCE`` to
-  10\ :sup:`-3`, because PyRadiomics divides by :math:`N_v`.
+  ``3SKEWNESS``, ``3UNIFORMITY`` and ``3VARIANCE_BIASED`` to a relative 10\ :sup:`-9`.
+  PyRadiomics ``Variance`` divides by :math:`N_v`, so ``3VARIANCE`` is not compared with it.
 - **The closed form** of the linear percentile rule, worked by hand on two small sample sets,
   for the six percentiles, ``3INTERQUARTILE_RANGE``, ``3QCOD`` and
   ``3ROBUST_MEAN_ABSOLUTE_DEVIATION``, to an absolute 10\ :sup:`-12`. Also the closed forms of
   ``3COVERED_IMAGE_INTENSITY_RANGE``, on fractional volumes whose range is set by voxels outside
   the ROI, read from NIfTI with and without ``--preserve-hu`` and from OME-TIFF in memory and out
-  of core, to an absolute 10\ :sup:`-12`, and of ``3ENERGY`` (exactly) and
-  ``3ROOT_MEAN_SQUARED`` on grey levels above 65535, in memory and out of core; and of
-  ``3ENTROPY`` (2) and ``3UNIFORMITY`` (1/4) on four levels in four of 100 bins, one of them
-  exactly on an inner bin edge, in memory and out of core, to an absolute 10\ :sup:`-12`.
+  of core, to an absolute 10\ :sup:`-12`, of ``3ENERGY`` (exactly) and
+  ``3ROOT_MEAN_SQUARED`` on grey levels above 65535, in memory and out of core, of ``3ENTROPY`` (2)
+  and ``3UNIFORMITY`` (1/4) on four levels in four of 100 bins, one of them exactly on an inner bin
+  edge, in memory and out of core, to an absolute 10\ :sup:`-12`, and of ``3COV`` and
+  ``3COV_BIASED`` on a hand-worked sample, in memory and out of core, as whole grey levels and on a
+  fractional volume, to a relative 10\ :sup:`-12`.
 
 ``3MEDIAN_ABSOLUTE_DEVIATION`` and ``3ROBUST_MEAN`` are regression-only: no reference tool
 computes the same quantity (MATLAB's ``mad`` takes a median of the deviations and ``trimmean`` trims

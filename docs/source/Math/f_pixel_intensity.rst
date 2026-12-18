@@ -9,7 +9,7 @@ lies.
    :widths: 26 74
 
    * - **Feature codes**
-     - 36 single-value features, from ``COV`` to ``VARIANCE_BIASED``, and ``HISTOGRAM``, which has
+     - 37 single-value features, from ``COV`` to ``VARIANCE_BIASED``, and ``HISTOGRAM``, which has
        one column per histogram bin
    * - **Group**
      - ``*ALL_INTENSITY*``, which does not include ``HISTOGRAM``. ``*ALL*`` includes both.
@@ -22,7 +22,8 @@ lies.
      - Yes, with the same values as in memory.
    * - **IBSI**
      - 18 features have an identifier from the IBSI intensity-based statistics, which list 18
-       features. ``COV`` follows a different convention from IBSI; its entry says how.
+       features. Where IBSI divides by :math:`N_v` and the default name by :math:`N_v - 1`, the IBSI
+       form is the ``_BIASED`` code; see :ref:`intensity-matching-other-tools`.
 
 .. tip::
 
@@ -51,7 +52,8 @@ mask.
   file; see :ref:`intensity-units`. Location features (minimum, maximum, mean, median, mode,
   percentiles, robust mean, integrated intensity, energy, root mean square) go through the whole
   intensity map, spread features through its slope, variances through the square of its slope,
-  and the ratios ``COV``, ``QCOD`` and ``UNIFORMITY_PIU`` are recomputed from the mapped parts.
+  and the ratios ``COV``, ``COV_BIASED``, ``QCOD`` and ``UNIFORMITY_PIU`` are recomputed from the
+  mapped parts.
   Skewness, the kurtoses, the 5th and 6th moments, entropy, uniformity, the histogram and
   ``COVERED_IMAGE_INTENSITY_RANGE`` do not change under the map.
 - **In-memory arrays:** ``Nyxus.featurize`` records no map. The features are in the grey levels
@@ -76,8 +78,9 @@ Take the 5 × 5 ROI of the texture pages, with every pixel in the mask:
 
 It holds four 1s, six 2s, nine 3s, three 4s and three 5s, so :math:`N_v = 25`,
 :math:`\sum x = 70` and :math:`\mu = 2.8`. The squared deviations sum to 36, so ``VARIANCE`` is
-:math:`36/24 = 1.5` and ``VARIANCE_BIASED`` is :math:`36/25 = 1.44`. The median is the 13th
-value, 3, and the mode is 3.
+:math:`36/24 = 1.5` and ``VARIANCE_BIASED`` is :math:`36/25 = 1.44`. ``COV`` is
+:math:`\sqrt{1.5}/2.8 = 0.4374` and ``COV_BIASED`` :math:`\sqrt{1.44}/2.8 = 1.2/2.8 = 0.4286`. The
+median is the 13th value, 3, and the mode is 3.
 
 The percentiles interpolate between the sorted intensities :math:`x_{(0)} \le \dots \le x_{(24)}`.
 For ``P90`` the rank is :math:`h = (25 - 1) \times 0.9 = 21.6`, between :math:`x_{(21)} = 4`, the
@@ -232,9 +235,28 @@ around a low mean.
 The value is 0 when :math:`\mu = 0`.
 
 **Possible issues.** :math:`\sigma` uses :math:`N_v - 1`; IBSI divides :math:`\sigma_b` by the
-mean. On the worked example Nyxus gives 0.4374 and the IBSI definition 0.4286. On images with
-negative values, such as CT, the mean can be near 0 or negative and the ratio has no useful
-meaning.
+mean, which is ``COV_BIASED``. On the worked example ``COV`` is 0.4374 and ``COV_BIASED`` 0.4286. On
+images with negative values, such as CT, the mean can be near 0 or negative and the ratio has no
+useful meaning.
+
+
+.. _feature-cov-biased:
+
+Biased coefficient of variation
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+:Code: ``COV_BIASED``
+:Range: :math:`[0, \infty)` for non-negative intensities, dimensionless
+
+The coefficient of variation as IBSI and MIRP define it: the population standard deviation, with
+:math:`N_v`, relative to the mean. PyRadiomics has no coefficient of variation.
+
+.. math::
+
+   \mathrm{COV\_BIASED} = \frac{\sigma_b}{\mu}
+
+The value is 0 when :math:`\mu = 0`. It equals ``COV`` times :math:`\sqrt{(N_v - 1)/N_v}`. Like
+``COV``, it has no useful meaning when the mean is near 0 or negative.
 
 
 .. _feature-covered-image-intensity-range:
@@ -808,6 +830,46 @@ PyRadiomics ``Variance``.
 The value is 0 when :math:`N_v = 1`.
 
 
+.. _intensity-matching-other-tools:
+
+Matching other tools
+--------------------
+
+Nyxus's default dispersion features use the sample estimator, with :math:`N_v - 1`. IBSI,
+PyRadiomics, MIRP, CellProfiler and scikit-image divide by :math:`N_v`. Each dispersion feature they
+define has a ``_BIASED`` code that does the same, so compare these codes:
+
+.. list-table::
+   :widths: 30 34 36
+   :header-rows: 1
+
+   * - Quantity
+     - Divides by :math:`N_v` (IBSI, PyRadiomics, MIRP, CellProfiler, scikit-image)
+     - Divides by :math:`N_v - 1` (Nyxus default name)
+   * - Variance
+     - ``VARIANCE_BIASED``: IBSI ``ECT3``, PyRadiomics ``Variance``, MIRP ``stat_var``
+     - ``VARIANCE``
+   * - Standard deviation
+     - ``STANDARD_DEVIATION_BIASED``: CellProfiler ``StdIntensity``, scikit-image
+       ``intensity_std``
+     - ``STANDARD_DEVIATION``
+   * - Coefficient of variation
+     - ``COV_BIASED``: IBSI ``7TET``, MIRP ``stat_cov``
+     - ``COV``
+   * - Edge standard deviation
+     - ``EDGE_STDDEV_INTENSITY_BIASED`` (see :doc:`f_morphology`): CellProfiler
+       ``StdIntensityEdge``
+     - ``EDGE_STDDEV_INTENSITY``
+
+The two forms differ by a factor of :math:`\sqrt{N_v/(N_v - 1)}` in the standard deviations and
+the coefficient of variation, and :math:`N_v/(N_v - 1)` in the variance: about 2 % in the variance
+at 50 pixels, 1 % at 100 and 0.1 % at 1000. For the edge pair, :math:`N_v` is the number of
+contour pixels :math:`M` rather than ROI pixels, so the gap is larger: 2.9 % at :math:`M = 18`.
+``SKEWNESS``, ``KURTOSIS`` and ``EXCESS_KURTOSIS`` already
+use :math:`N_v`. ``STANDARD_ERROR``, ``HYPERSKEWNESS`` and ``HYPERFLATNESS`` use :math:`N_v - 1` and
+have no ``_BIASED`` code: none of these tools defines them.
+
+
 .. _intensity-possible-issues:
 
 Possible issues
@@ -824,9 +886,9 @@ Percentile ranks
 Mixed standardizations
    ``SKEWNESS``, ``KURTOSIS`` and ``EXCESS_KURTOSIS`` standardize with :math:`\sigma_b`, as IBSI and
    PyRadiomics do. ``HYPERSKEWNESS`` and ``HYPERFLATNESS`` standardize with :math:`\sigma`, which
-   uses :math:`N_v - 1`, and ``COV`` divides :math:`\sigma` by the mean where IBSI uses
-   :math:`\sigma_b`. The differences shrink as :math:`N_v` grows; on the 25-pixel worked example
-   they are 2 % for ``COV`` and 10 % and 12 % for the 5th and 6th moments.
+   uses :math:`N_v - 1`, and ``COV`` divides :math:`\sigma` by the mean where IBSI and
+   ``COV_BIASED`` use :math:`\sigma_b`. The differences shrink as :math:`N_v` grows; on the 25-pixel
+   worked example they are 2 % for ``COV`` and 10 % and 12 % for the 5th and 6th moments.
 
 Small ROIs
    ``SKEWNESS`` is 0 for ROIs of fewer than 4 pixels, and ``KURTOSIS`` and ``EXCESS_KURTOSIS`` for
@@ -836,8 +898,9 @@ Small ROIs
 Constant ROI
    When all of a ROI's pixels have one intensity, the location features, the percentiles and the
    robust mean return that intensity, ``UNIFORMITY`` is 1, ``UNIFORMITY_PIU`` is 100 and
-   ``HISTOGRAM_BIN_0`` holds every pixel. The dispersions, ``COV``, ``QCOD``, the moments and
-   entropy are 0; entropy can print as a tiny negative number, about :math:`-3 \times 10^{-16}`.
+   ``HISTOGRAM_BIN_0`` holds every pixel. The dispersions, both coefficients of variation,
+   ``QCOD``, the moments and entropy are 0; entropy can print as a tiny negative number, about
+   :math:`-3 \times 10^{-16}`.
 
 ``HISTOGRAM`` requested alone
    ``HISTOGRAM`` is not part of ``*ALL_INTENSITY*``, and requesting it does not by itself start the
@@ -862,8 +925,8 @@ Pixels of intensity 0 inside the mask
 
 Negative intensities
    Read from a file, an image with negative values, such as a CT, is reported in its own units.
-   ``COV``, ``QCOD`` and ``UNIFORMITY_PIU`` are ratios meant for non-negative intensities; with
-   negative values they can be negative or exceed their usual range.
+   ``COV``, ``COV_BIASED``, ``QCOD`` and ``UNIFORMITY_PIU`` are ratios meant for non-negative
+   intensities; with negative values they can be negative or exceed their usual range.
 
 Anisotropy on 2D images read from files
    ``--anisox``/``--anisoy`` (Python ``anisotropy_x``/``anisotropy_y``) do not change any
@@ -880,12 +943,13 @@ The test suite checks the intensity features against three references and a clos
   ``ROBUST_MEAN``, ``ROBUST_MEAN_ABSOLUTE_DEVIATION``, ``MEDIAN_ABSOLUTE_DEVIATION`` and
   ``HISTOGRAM``: to a relative 10\ :sup:`-3`, and to 10\ :sup:`-9` for ``P01`` to ``P99``,
   ``INTERQUARTILE_RANGE`` and ``QCOD``, which take ``prctile(..., Method="inclusive")``, the same
-  linear ranks as Nyxus.
+  linear ranks as Nyxus, and for both forms of the coefficient of variation, the standard
+  deviation and the variance, and ``STANDARD_ERROR``, so each is held to its own estimator.
 - **PyRadiomics** 3.0.1, for ``ENERGY``, ``ENTROPY``, ``INTERQUARTILE_RANGE``, ``KURTOSIS``,
   ``MAX``, ``MEAN``, ``MEAN_ABSOLUTE_DEVIATION``, ``MEDIAN``, ``MIN``, ``P10``, ``P90``,
   ``RANGE``, ``ROBUST_MEAN_ABSOLUTE_DEVIATION``, ``ROOT_MEAN_SQUARED``, ``SKEWNESS``,
-  ``UNIFORMITY`` and ``VARIANCE_BIASED`` to a relative 10\ :sup:`-6`; ``VARIANCE`` to
-  10\ :sup:`-2`, because PyRadiomics divides by :math:`N_v`.
+  ``UNIFORMITY`` and ``VARIANCE_BIASED`` to a relative 10\ :sup:`-6`. PyRadiomics ``Variance``
+  divides by :math:`N_v`, so ``VARIANCE`` is not compared with it.
 - **IBSI** published values on the IBSI digital phantom, at their three significant figures
   (relative 10\ :sup:`-2`), for ``ENERGY``, ``EXCESS_KURTOSIS``, ``INTERQUARTILE_RANGE``, ``MEAN``,
   ``MEAN_ABSOLUTE_DEVIATION``, ``MEDIAN``, ``MIN``, ``P10``, ``P90``, ``RANGE``,
@@ -895,10 +959,11 @@ The test suite checks the intensity features against three references and a clos
   ``ROBUST_MEAN_ABSOLUTE_DEVIATION``, to an absolute 10\ :sup:`-12`. Also the closed forms of
   ``COVERED_IMAGE_INTENSITY_RANGE``, on fractional images whose range is set by pixels outside the
   ROI, read with and without ``--preserve-hu`` and as in-memory arrays, to an absolute
-  10\ :sup:`-12`, and of ``ENERGY`` (exactly) and ``ROOT_MEAN_SQUARED`` on grey levels above
-  65535, in memory and out of core; and of ``ENTROPY`` (2) and ``UNIFORMITY`` (1/4) on four
-  levels in four of 100 bins, one of them exactly on an inner bin edge, in memory and out of core,
-  to an absolute 10\ :sup:`-12`.
+  10\ :sup:`-12`, of ``ENERGY`` (exactly) and ``ROOT_MEAN_SQUARED`` on grey levels above
+  65535, in memory and out of core, of ``ENTROPY`` (2) and ``UNIFORMITY`` (1/4) on four levels in
+  four of 100 bins, one of them exactly on an inner bin edge, in memory and out of core, to an
+  absolute 10\ :sup:`-12`, and of ``COV`` and ``COV_BIASED`` on a hand-worked sample, in memory and
+  out of core, as whole grey levels and on a fractional image, to a relative 10\ :sup:`-12`.
 
 ``HISTOGRAM`` is checked against hand-computed bin counts to a relative 10\ :sup:`-4`, and exactly
 on a level on an inner bin edge, in memory and out of core.

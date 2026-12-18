@@ -727,10 +727,10 @@ class Nyxus:
         >>> nyx = Nyxus(["*ALL_INTENSITY*"])
         >>> df = nyx.featurize_directory("int", "seg")
         >>> df.shape
-        (139, 45)
+        (139, 46)
         >>> df = nyx.featurize_directory("int", "seg", file_pattern=r".*_c0\.ome\.tif")
         >>> df.shape
-        (66, 45)
+        (66, 46)
         >>> nyx.featurize_directory("int", "seg", output_type="arrowipc",
         ...                         output_path="out/features.arrow")
         'out/features.arrow'
@@ -1040,9 +1040,9 @@ class Nyxus:
         >>> df = nyx.featurize_files(["int/p0_y1_r1_c0.ome.tif"],
         ...                          ["seg/p0_y1_r1_c0.ome.tif"], False)
         >>> df.shape
-        (66, 45)
+        (66, 46)
         >>> nyx.featurize_files(["int/p0_y1_r1_c0.ome.tif"], None, True).shape
-        (1, 45)
+        (1, 46)
         """
 
         if intensity_files is None:

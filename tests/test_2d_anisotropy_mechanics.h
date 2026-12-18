@@ -647,7 +647,8 @@ namespace
 		fs.enableFeatures ({ Nyxus::Feature2D::WEIGHTED_CENTROID_X, Nyxus::Feature2D::WEIGHTED_CENTROID_Y,
 			Nyxus::Feature2D::MASS_DISPLACEMENT });
 		fs.enableFeatures ({ Nyxus::Feature2D::EDGE_INTEGRATED_INTENSITY, Nyxus::Feature2D::EDGE_MAX_INTENSITY,
-			Nyxus::Feature2D::EDGE_MIN_INTENSITY, Nyxus::Feature2D::EDGE_MEAN_INTENSITY, Nyxus::Feature2D::EDGE_STDDEV_INTENSITY });
+			Nyxus::Feature2D::EDGE_MIN_INTENSITY, Nyxus::Feature2D::EDGE_MEAN_INTENSITY, Nyxus::Feature2D::EDGE_STDDEV_INTENSITY,
+			Nyxus::Feature2D::EDGE_STDDEV_INTENSITY_BIASED });
 		fs.enableFeatures (Imoms2D_feature::featureset);
 		fs.enableFeatures (RadialDistributionFeature::featureset);
 		fs.enableFeatures (ZernikeFeature::featureset);
@@ -670,7 +671,7 @@ namespace
 	{
 		std::vector<int> v = { (int) Nyxus::Feature2D::EDGE_INTEGRATED_INTENSITY, (int) Nyxus::Feature2D::EDGE_MAX_INTENSITY,
 			(int) Nyxus::Feature2D::EDGE_MIN_INTENSITY, (int) Nyxus::Feature2D::EDGE_MEAN_INTENSITY,
-			(int) Nyxus::Feature2D::EDGE_STDDEV_INTENSITY };
+			(int) Nyxus::Feature2D::EDGE_STDDEV_INTENSITY, (int) Nyxus::Feature2D::EDGE_STDDEV_INTENSITY_BIASED };
 		for (auto F : { Imoms2D_feature::featureset, RadialDistributionFeature::featureset, ZernikeFeature::featureset })
 			for (auto f : F)
 				v.push_back ((int) f);
@@ -752,7 +753,8 @@ void test_2d_anisotropy_weighted_geometry_as_acquired_mechanics()
 		expect_aniso2_same_values (aniso[lab], aniso2_measured_directly (e, lab, aniso2_tile, aniso2_ax, aniso2_ay),
 			aniso2_contour_weighted_features(), 1e-12, what + " against the pixels as acquired");
 		for (auto f : { Nyxus::Feature2D::EDGE_INTEGRATED_INTENSITY, Nyxus::Feature2D::EDGE_MAX_INTENSITY,
-			Nyxus::Feature2D::EDGE_MIN_INTENSITY, Nyxus::Feature2D::EDGE_MEAN_INTENSITY, Nyxus::Feature2D::EDGE_STDDEV_INTENSITY })
+			Nyxus::Feature2D::EDGE_MIN_INTENSITY, Nyxus::Feature2D::EDGE_MEAN_INTENSITY, Nyxus::Feature2D::EDGE_STDDEV_INTENSITY,
+			Nyxus::Feature2D::EDGE_STDDEV_INTENSITY_BIASED })
 			EXPECT_EQ(aniso[lab][(int) f][0], iso[lab][(int) f][0]) << what << " feature " << (int) f << " moved with the anisotropy";
 	}
 }

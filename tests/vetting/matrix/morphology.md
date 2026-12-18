@@ -189,7 +189,10 @@ edge, which is why the `vetted` `EDGE_*` rows state their scope as the segmented
 
 ## EDGE_STDDEV_INTENSITY is off the oracle axis by definition
 
-At every cell above, Nyxus divides the variance by n-1 (`Moments4::std()`) and CellProfiler by n, so
-the two differ by exactly `sqrt(n/(n-1))` — 2.9% at n=18 on the oracle fixture — regardless of which
-contour builder produced the pixel set. That is a definitional gap rather than a config point, so
-the feature is never `VALID` at any cell. See `not_covered.md` §C.
+At every cell above, `EDGE_STDDEV_INTENSITY` divides the variance by n-1 (`Moments4::std()`) and
+CellProfiler by n, so the two differ by exactly `sqrt(n/(n-1))` — 2.9% at n=18 on the oracle
+fixture — regardless of which contour builder produced the pixel set. That is a definitional gap
+rather than a config point, so the feature is never `VALID` at any cell. Its n form,
+`EDGE_STDDEV_INTENSITY_BIASED` (`Moments4::std_biased()`), is CellProfiler's `StdIntensityEdge` and
+is `VALID` at the segmented in-RAM cell, like its four siblings; the two are tied to each other by
+`morphology.edge_stddev_estimators` in RAM and out of core. See `not_covered.md` §C.

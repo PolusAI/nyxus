@@ -101,6 +101,30 @@ void test_3d_firstorder_energy_16bit_analytic()
 	assert_3d_energy_exact ({ 65535, 40000, 3, 1 });
 }
 
+// 3COV is the sample (n-1) standard deviation over the mean and 3COV_BIASED the population (n) one,
+// IBSI's coefficient of variation, with the closed forms of test_2d_firstorder_cov_biased_analytic:
+// 2/5 and sqrt(32/7)/5 on {2, 4, 4, 4, 5, 5, 7, 9}, and 10/49.5 and 5 sqrt(32/7)/49.5 on the same set
+// scaled by 1000 on the quantized volume, where both ratios are recomputed from the mapped parts.
+void test_3d_firstorder_cov_biased_analytic()
+{
+	Dataset ds;
+	ds.dataset_props.push_back (covered_range_quantized_slide());
+
+	auto [ram, ooc] = firstorder_3d_both_paths ({ 2, 4, 4, 4, 5, 5, 7, 9 }, ds, -1);
+	for (const auto* v : { &ram, &ooc })
+	{
+		EXPECT_NEAR ((*v)[(int)Feature3D::COV_BIASED][0], 0.4, 1e-12 * 0.4);
+		EXPECT_NEAR ((*v)[(int)Feature3D::COV][0], std::sqrt (32. / 7.) / 5., 1e-12 * std::sqrt (32. / 7.) / 5.);
+	}
+
+	auto [ram_mapped, ooc_mapped] = firstorder_3d_both_paths ({ 2000, 4000, 4000, 4000, 5000, 5000, 7000, 9000 }, ds, 0);
+	for (const auto* v : { &ram_mapped, &ooc_mapped })
+	{
+		EXPECT_NEAR ((*v)[(int)Feature3D::COV_BIASED][0], 10. / 49.5, 1e-12 * 10. / 49.5);
+		EXPECT_NEAR ((*v)[(int)Feature3D::COV][0], 5. * std::sqrt (32. / 7.) / 49.5, 1e-12 * 5. * std::sqrt (32. / 7.) / 49.5);
+	}
+}
+
 // 3COVERED_IMAGE_INTENSITY_RANGE is the ROI's grey-level range over the volume's, both taken on the
 // map the loader stored the volume with (see covered_range_offset_slide and
 // covered_range_quantized_slide). A ROI from level 0 to 101 spans the whole offset-mapped volume and

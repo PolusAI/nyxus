@@ -39,25 +39,19 @@
 // Uniformity read the discretized histogram, which is what binCount 20 sets and what the
 // GREYDEPTH = -20 setting below matches on the Nyxus side.
 
-// Two bands, each set from the measured Nyxus-vs-PyRadiomics residual (audit report
-// firstorder_3d_pyradiomics_vetting_report.md). agrees_gt's third argument is a DIVISOR
-// (tolerance = golden / frac), so a larger number is a tighter band.
+// One band, set from the measured Nyxus-vs-PyRadiomics residual (audit report
+// firstorder_3d_pyradiomics_vetting_report.md): all seventeen agree to better than 1e-12, so they
+// are held to a relative 1e-9. agrees_gt's third argument is a DIVISOR (tolerance = golden / frac),
+// so a larger number is a tighter band. That includes 3P10, 3P90, 3INTERQUARTILE_RANGE and
+// 3ROBUST_MEAN_ABSOLUTE_DEVIATION: TrivialHistogram reads the percentiles off the value counts with
+// numpy's default linear interpolation, the method PyRadiomics calls.
 //
-//   _EXACT (rel 1e-9)    sixteen of the seventeen, which agree to better than 1e-12. That includes
-//                        3P10, 3P90, 3INTERQUARTILE_RANGE and 3ROBUST_MEAN_ABSOLUTE_DEVIATION:
-//                        TrivialHistogram reads the percentiles off the value counts with numpy's
-//                        default linear interpolation, the method PyRadiomics calls.
-//   _VARIANCE (rel 1e-3) 3VARIANCE alone. PyRadiomics Variance is the biased (N) estimator and
-//                        Nyxus 3VARIANCE is the unbiased (N-1) one, so the two differ by exactly
-//                        n/(n-1); on this ROI that is 2.1e-4. 3VARIANCE_BIASED is the feature that
-//                        matches PyRadiomics term for term.
+// PyRadiomics Variance is the population (N) estimator, which is 3VARIANCE_BIASED. Nyxus 3VARIANCE
+// is the sample (N-1) one, n/(n-1) = 2.1e-4 away on this ROI, and is not compared with PyRadiomics.
 static constexpr double FO3D_PYRAD_EXACT = 1.e9;
-static constexpr double FO3D_PYRAD_VARIANCE = 1000.;
 
-static double firstorder_3d_pyradiomics_band (const std::string& fname)
+static double firstorder_3d_pyradiomics_band (const std::string&)
 {
-    if (fname == "3VARIANCE")
-        return FO3D_PYRAD_VARIANCE;
     return FO3D_PYRAD_EXACT;
 }
 
@@ -80,7 +74,7 @@ static const ref_vals_map<double> firstorder_3d_pyradiomics_ref_vals
     {"3SKEWNESS", 0.035921672542198836}, // Case-1_original_firstorder_Skewness
     // Case-1_original_firstorder_TotalEnergy: 2124273520.80537
     {"3UNIFORMITY", 0.10037109374999999}, // Case-1_original_firstorder_Uniformity
-    {"3VARIANCE", 4196.911126692708}, // Case-1_original_firstorder_Variance
+    {"3VARIANCE_BIASED", 4196.911126692708}, // Case-1_original_firstorder_Variance
 };
 
 static std::tuple<std::string, std::string, int> get_3d_compat_fo_phantom()
@@ -235,6 +229,6 @@ void test_3d_firstorder_uniformity_pyradiomics() {
     assert_3d_firstorder_feature_pyradiomics (Nyxus::Feature3D::UNIFORMITY, "3UNIFORMITY");
 }
 
-void test_3d_firstorder_variance_pyradiomics() {
-    assert_3d_firstorder_feature_pyradiomics (Nyxus::Feature3D::VARIANCE, "3VARIANCE");
+void test_3d_firstorder_variance_biased_pyradiomics() {
+    assert_3d_firstorder_feature_pyradiomics (Nyxus::Feature3D::VARIANCE_BIASED, "3VARIANCE_BIASED");
 }

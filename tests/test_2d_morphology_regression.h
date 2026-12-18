@@ -210,13 +210,12 @@ static const ref_vals_map<double> morphology_2d_regression_ref_vals
 	{"ROI_RADIUS_MEAN", 0.30769230769230771},
 	{"ROI_RADIUS_MAX", 1.0},
 	{"ROI_RADIUS_MEDIAN", 0.0},
-	// Its five siblings are vetted against CellProfiler in test_2d_morphology_cellprofiler.h; this
-	// one cannot be. Both tools take the same 18 edge pixels, then Nyxus divides the variance by
-	// n-1 and CellProfiler by n, so the two answers differ by exactly sqrt(18/17) = 1.0289915:
-	// CellProfiler reports 16.296727687892847 for the same input. Neither estimator is wrong, but
-	// only one of them is what a cellprofiler row would be claiming, so this stays a snapshot.
-	// Nyxus' n-1 comes from Moments4::std(), shared across features -- changing it is not a
-	// test-side decision. gen_morphology_cellprofiler.py checks the ratio as an identity.
+	// Its six siblings, EDGE_STDDEV_INTENSITY_BIASED among them, are vetted against CellProfiler in
+	// test_2d_morphology_cellprofiler.h; this one cannot be. Both tools take the same 18 edge pixels,
+	// then this feature divides the variance by n-1 (Moments4::std()) and CellProfiler by n, so the
+	// two answers differ by exactly sqrt(18/17) = 1.0289915. EDGE_STDDEV_INTENSITY_BIASED is the n
+	// form and is CellProfiler's number; this one stays a snapshot. gen_morphology_cellprofiler.py
+	// checks the ratio as an identity.
 	{"EDGE_STDDEV_INTENSITY", 16.7691944455582}
 };
 

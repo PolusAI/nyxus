@@ -44,6 +44,7 @@ voxel_max = max(voxels);
 
 matlab_values = containers.Map('KeyType', 'char', 'ValueType', 'double');
 matlab_values('3COV') = sample_std / sample_mean;
+matlab_values('3COV_BIASED') = std(voxels, 1) / sample_mean;
 matlab_values('3EXCESS_KURTOSIS') = kurtosis(voxels, 1) - 3;
 matlab_values('3HYPERFLATNESS') = moment(voxels, 6) / sample_std^6;
 matlab_values('3HYPERSKEWNESS') = moment(voxels, 5) / sample_std^5;
@@ -87,8 +88,11 @@ if ~isequal(matlab_names, pinned_names)
         strjoin(missing_from_matlab, ', '), strjoin(missing_from_header, ', '));
 end
 
-percentile_names = {'3INTERQUARTILE_RANGE', '3P01', '3P10', '3P25', '3P75', '3P90', '3P99', ...
-    '3QCOD'};
+% the percentiles, the n-1 and n dispersion pairs (1.8e-6 apart here, which the default band would
+% not see) and 3STANDARD_ERROR, which is built on the n-1 standard deviation, take the tight band
+tight_band_names = {'3INTERQUARTILE_RANGE', '3P01', '3P10', '3P25', '3P75', '3P90', '3P99', ...
+    '3QCOD', '3COV', '3COV_BIASED', '3STANDARD_DEVIATION', '3STANDARD_DEVIATION_BIASED', ...
+    '3STANDARD_ERROR', '3VARIANCE', '3VARIANCE_BIASED'};
 % the voxel range a zero golden's residual is measured against (firstorder_3d_matlab_span)
 span = pinned_values('3RANGE');
 failures = 0;
@@ -105,7 +109,7 @@ for name_index = 1:numel(matlab_names)
         relative_tolerance = 1e-3;
     else
         residual = abs(matlab_value - pinned_value) / abs(pinned_value);
-        if ismember(name, percentile_names)
+        if ismember(name, tight_band_names)
             relative_tolerance = 1e-9;
         else
             relative_tolerance = 1e-3;

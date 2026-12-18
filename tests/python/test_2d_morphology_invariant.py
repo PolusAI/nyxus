@@ -2,7 +2,8 @@
 (2026-06). These exercise the PRODUCTION featurize() path on ROIs *with background* and at
 the DEFAULT settings - the conditions the C++ unit tests miss.
 
-This module covers the chords max-angle / AC-vs-MC defect (bug #16).
+This module covers the chords max-angle / AC-vs-MC defect (bug #16), and the relation between the
+two edge-intensity standard deviations.
 """
 import re
 from pathlib import Path
@@ -66,3 +67,43 @@ def test_2d_morphology_chord_max_angle_distinct_from_min_invariant():
     if row["ALLCHORDS_MAX"] != row["ALLCHORDS_MIN"]:
         assert row["ALLCHORDS_MAX_ANG"] != row["ALLCHORDS_MIN_ANG"], \
             "ALLCHORDS max-angle == min-angle (idxmax=iteMin copy-paste bug regressed)"
+
+
+# ============================ EDGE INTENSITY ================================
+def _edge_stddevs(tmp_path, inten, label):
+    """-> [(side, (EDGE_STDDEV_INTENSITY, EDGE_STDDEV_INTENSITY_BIASED))] in memory, and from files
+    in RAM and out of core, whose contours are traced by different code. Without tifffile only the
+    in-memory row is returned, so the in-memory check still runs."""
+    feats = ["EDGE_STDDEV_INTENSITY", "EDGE_STDDEV_INTENSITY_BIASED"]
+    rows = [("in memory", _one(feats, inten, label))]
+    try:
+        import tifffile
+    except ImportError:
+        return [(side, (r["EDGE_STDDEV_INTENSITY"], r["EDGE_STDDEV_INTENSITY_BIASED"])) for side, r in rows]
+    ip, mp = tmp_path / "i.tif", tmp_path / "m.tif"
+    tifffile.imwrite(str(ip), inten)
+    tifffile.imwrite(str(mp), label)
+    found = nyxus.Nyxus(["MEAN"]).get_params("ram_limit")["ram_limit"]
+    try:
+        for side, limit in (("in RAM", 64), ("out of core", 0)):
+            nyx = nyxus.Nyxus(feats)
+            nyx.set_params(ram_limit=limit)
+            assert nyx.get_params("ram_limit")["ram_limit"] == limit
+            rows.append((side, nyx.featurize_files([str(ip)], [str(mp)], False).iloc[0]))
+    finally:
+        nyxus.Nyxus(["MEAN"]).set_params(ram_limit=found)
+    return [(side, (r["EDGE_STDDEV_INTENSITY"], r["EDGE_STDDEV_INTENSITY_BIASED"])) for side, r in rows]
+
+
+def test_2d_morphology_edge_stddev_two_pixel_contour_invariant(tmp_path):
+    """EDGE_STDDEV_INTENSITY_BIASED divides the contour pixels' squared deviations by n and
+    EDGE_STDDEV_INTENSITY by n - 1, so biased^2 * n == sample^2 * (n - 1). Checked on the smallest
+    contour with a spread, two pixels of different intensity: both standard deviations are defined
+    from two values, so the n-1 one is non-zero, and the two differ by a factor sqrt(2)."""
+    inten = np.zeros((5, 6), np.uint32)
+    label = np.zeros((5, 6), np.uint32)
+    label[2, 2:4] = 1
+    inten[2, 2:4] = [10, 20]
+    for side, (sample, biased) in _edge_stddevs(tmp_path, inten, label):
+        assert sample > 0, side
+        assert biased == pytest.approx(sample * np.sqrt(1 / 2), rel=1e-12), side

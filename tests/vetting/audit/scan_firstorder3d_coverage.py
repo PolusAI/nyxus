@@ -63,9 +63,10 @@ NOTE = {
     "3STANDARD_ERROR": "defining std/sqrt(n) over MATLAB R2026a built-in",
     "3UNIFORMITY": "native PyRadiomics Uniformity at binCount=20",
     "3UNIFORMITY_PIU": "defining PIU expression over MATLAB R2026a min/max",
-    "3VARIANCE": "MATLAB matches sample variance; PyRadiomics population variance agrees within "
-                 "rel=1e-3",
-    "3VARIANCE_BIASED": MATLAB + "var with N normalization",
+    "3VARIANCE": MATLAB + "var with N-1 normalization; PyRadiomics Variance is the N one, "
+                 "3VARIANCE_BIASED",
+    "3VARIANCE_BIASED": MATLAB + "var with N normalization; PyRadiomics Variance agrees exactly",
+    "3COV_BIASED": "GNU Octave 11.3.0 std with N normalization over mean (the MATLAB R2026a definition), the IBSI coefficient of variation",
 }
 
 FAMILY = scanlib.Family(

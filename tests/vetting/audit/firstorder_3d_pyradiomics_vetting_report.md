@@ -38,7 +38,7 @@ Mechanical range and identity checks over the pin set, all passing:
 | `3ENTROPY` ≥ 0 | 3.593829137 |
 | `3RANGE == 3MAX − 3MIN` | 441 |
 | `3MIN ≤ 3P10 ≤ 3MEDIAN ≤ 3P90 ≤ 3MAX` | 442 |
-| `3ROOT_MEAN_SQUARED² == 3MEAN² + 3VARIANCE` | 448.4583107 |
+| `3ROOT_MEAN_SQUARED² == 3MEAN² + 3VARIANCE_BIASED` | 448.4583107 |
 | `3ROBUST_MEAN_ABSOLUTE_DEVIATION ≤ 3MEAN_ABSOLUTE_DEVIATION` | 33.49484999 |
 
 ## What the band was hiding
@@ -69,9 +69,9 @@ covers `prctile(..., Method="inclusive")`, which takes the same rule.
 
 The 2.08e-4 residual is exactly `n/(n−1)`: PyRadiomics `Variance` is the **biased** (N) estimator,
 while Nyxus `3VARIANCE` is the **unbiased** (N−1) one. `3VARIANCE_BIASED` is the feature that
-corresponds term for term. The registry credits `3VARIANCE` to `pyradiomics`, which is true only up
-to that estimator difference — recorded in the row's note rather than silently absorbed, since the
-band has to accommodate it either way.
+corresponds term for term, and agrees to 2.2e-15. The `Variance` pin is therefore asserted against
+`3VARIANCE_BIASED` (`test_3d_firstorder_variance_biased_pyradiomics`), and `3VARIANCE` is not
+compared with PyRadiomics; MATLAB's `var(x,0)` vets it.
 
 ## Bands now asserted
 
@@ -79,8 +79,7 @@ Set from the measurements above rather than from a round number.
 
 | band | value | features | measured worst |
 |---|---|---|---|
-| `FO3D_PYRAD_EXACT` | rel 1e-9 | the sixteen | < 1e-12 |
-| `FO3D_PYRAD_VARIANCE` | rel 1e-3 | `3VARIANCE` | 2.08e-4 |
+| `FO3D_PYRAD_EXACT` | rel 1e-9 | the sixteen and `3VARIANCE_BIASED` | < 1e-12 |
 
 The helper keeps its two-argument signature because the generic 3D coverage sweep calls it as
 `assert_3d_firstorder_feature_pyradiomics(c.code, c.name)`; the band is looked up by feature name

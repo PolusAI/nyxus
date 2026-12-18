@@ -412,6 +412,36 @@ levels apart against a span of 100.5 in its own units, so a slide range taken in
 
 ---
 
+## `bench_cov_estimator_rois` — ROIs where the n and n-1 dispersions differ visibly
+
+| | |
+|---|---|
+| Data | built inline by `test_2d_firstorder_cov_biased_analytic()` and `test_3d_firstorder_cov_biased_analytic()` (`tests/test_2d_firstorder_analytic.h`, `tests/test_3d_firstorder_analytic.h`) |
+| ROI | a one-row ROI carrying {2, 4, 4, 4, 5, 5, 7, 9} as grey levels, and the same set scaled by 1000 on the quantized slide of `covered_range_quantized_slide()` |
+| Shape | the n-1 and n coefficients of variation 7% apart |
+| Why it exists | COV_BIASED and 3COV_BIASED on every path that computes them -- the grey-level pass in RAM and out of core, and the source-domain pass of a quantized slide -- with an n-1 slip far outside the band |
+
+Recipes: `firstorder2d.cov_analytic`, `firstorder3d.cov_analytic`.
+
+Tests reaching it today: `test_2d_firstorder_analytic.h`, `test_3d_firstorder_analytic.h`.
+
+---
+
+## `bench_edge_two_pixel_contour` — the smallest contour for the edge standard deviations
+
+| | |
+|---|---|
+| Data | built inline by `test_2d_morphology_edge_stddev_two_pixel_contour_invariant` (`tests/python/test_2d_morphology_invariant.py`): a 5x6 uint32 image and label, also written as TIFF |
+| ROI | two pixels of grey levels 10 and 20 at (2, 2) and (3, 2), background 0 |
+| Shape | a two-pixel contour, the smallest on which the n-1 standard deviation is defined; the n and n-1 forms differ by a factor sqrt(2) |
+| Why it exists | EDGE_STDDEV_INTENSITY_BIASED against EDGE_STDDEV_INTENSITY on the contour traced in RAM and on the one traced out of core |
+
+Recipes: `morphology.edge_stddev_estimators`.
+
+Tests reaching it today: `python/test_2d_morphology_invariant.py`.
+
+---
+
 ## `bench_wide_grey_levels` — grey levels whose squares exceed 32 bits
 
 | | |

@@ -112,6 +112,7 @@ sb, sd = m["STANDARD_DEVIATION_BIASED"], m["STANDARD_DEVIATION"]
 cov_ibsi, hf_ibsi, hs_ibsi = sb / m["MEAN"], m["HYPERFLATNESS"] * (sd / sb) ** 6, m["HYPERSKEWNESS"] * (sd / sb) ** 5
 check(features, {"COV": 0.4374, "HYPERFLATNESS": 5.769, "HYPERSKEWNESS": 1.227}, "worked example")
 assert [round(v, 4) for v in (cov_ibsi, hf_ibsi, hs_ibsi)] == [0.4286, 6.5201, 1.3588], (cov_ibsi, hf_ibsi, hs_ibsi)
+assert math.isclose(m["COV_BIASED"], cov_ibsi, rel_tol=1e-12)      # the IBSI form has its own code
 gaps = [round(100 * (b - a) / b) for a, b in ((m["COV"], cov_ibsi), (m["HYPERSKEWNESS"], hs_ibsi),
                                                (m["HYPERFLATNESS"], hf_ibsi))]
 assert gaps == [-2, 10, 12], gaps

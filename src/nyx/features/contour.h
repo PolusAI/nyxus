@@ -22,7 +22,8 @@ public:
 		Nyxus::Feature2D::EDGE_MAX_INTENSITY,
 		Nyxus::Feature2D::EDGE_MIN_INTENSITY,
 		Nyxus::Feature2D::EDGE_MEAN_INTENSITY,
-		Nyxus::Feature2D::EDGE_STDDEV_INTENSITY
+		Nyxus::Feature2D::EDGE_STDDEV_INTENSITY,
+		Nyxus::Feature2D::EDGE_STDDEV_INTENSITY_BIASED
 	};
 
 	ContourFeature();
@@ -63,12 +64,14 @@ private:
 	void buildWholeSlideContour(LR& r);
 	// PERIMETER and the EDGE_* features of the contour left on the ROI, the same on both paths
 	void measure_contour (LR& r);
-	std::tuple<double, double, double, double> calc_min_max_mean_stddev_intensity (const std::vector<Pixel2> & contour_pixels);
+	/// @brief min, max, mean, sample (N-1) standard deviation and population (N) standard deviation of the contour pixels' intensities
+	std::tuple<double, double, double, double, double> calc_min_max_mean_stddev_intensity (const std::vector<Pixel2> & contour_pixels);
 	double
 		fval_PERIMETER = 0, 
 		fval_DIAMETER_EQUAL_PERIMETER = 0,
 		fval_EDGE_MEAN_INTENSITY = 0, 
 		fval_EDGE_STDDEV_INTENSITY = 0, 
+		fval_EDGE_STDDEV_INTENSITY_BIASED = 0,
 		fval_EDGE_MAX_INTENSITY = 0, 
 		fval_EDGE_MIN_INTENSITY = 0,
 		fval_EDGE_INTEGRATEDINTENSITY = 0;

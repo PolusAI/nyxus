@@ -71,8 +71,8 @@ OBJECTS = "objs"
 TOL = 1e-6
 # CellProfiler's edge set is empty on an all-ones label image, so every edge statistic is exactly 0
 # and none of them is the quantity Nyxus reports here.
-NOT_VETTABLE = ("EDGE_MEAN_INTENSITY", "EDGE_STDDEV_INTENSITY", "EDGE_MAX_INTENSITY",
-                "EDGE_MIN_INTENSITY", "EDGE_INTEGRATED_INTENSITY")
+NOT_VETTABLE = ("EDGE_MEAN_INTENSITY", "EDGE_STDDEV_INTENSITY", "EDGE_STDDEV_INTENSITY_BIASED",
+                "EDGE_MAX_INTENSITY", "EDGE_MIN_INTENSITY", "EDGE_INTEGRATED_INTENSITY")
 
 
 def parse_pins(path, table):
@@ -106,6 +106,7 @@ def run_cp():
     out = {"MASS_DISPLACEMENT": val(moi.MASS_DISPLACEMENT, False)}
     for f, meas in (("EDGE_MEAN_INTENSITY", moi.MEAN_INTENSITY_EDGE),
                     ("EDGE_STDDEV_INTENSITY", moi.STD_INTENSITY_EDGE),
+                    ("EDGE_STDDEV_INTENSITY_BIASED", moi.STD_INTENSITY_EDGE),   # CP divides by n
                     ("EDGE_MAX_INTENSITY", moi.MAX_INTENSITY_EDGE),
                     ("EDGE_MIN_INTENSITY", moi.MIN_INTENSITY_EDGE),
                     ("EDGE_INTEGRATED_INTENSITY", moi.INTEGRATED_INTENSITY_EDGE)):
@@ -133,7 +134,7 @@ def main():
     for f in NOT_VETTABLE:
         cp_zero = cp[f] == 0.0
         ok &= cp_zero
-        print("  %s %-26s cp=%-8r nyxus=%r" % ("OK  " if cp_zero else "FAIL", f, cp[f], pins[f]))
+        print("  %s %-28s cp=%-8r nyxus=%r" % ("OK  " if cp_zero else "FAIL", f, cp[f], pins[f]))
     if not all(cp[f] == 0.0 for f in NOT_VETTABLE):
         print("  CellProfiler no longer returns an empty edge set here -- re-triage this cell.")
 

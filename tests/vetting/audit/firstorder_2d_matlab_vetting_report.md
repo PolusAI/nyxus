@@ -1,8 +1,8 @@
 # 2D first-order MATLAB R2026a vetting report
 
 This replaces the unsupported MATLAB provenance and Nyxus-derived percentile pins in
-`test_2d_firstorder_matlab.h` with a licensed MATLAB R2026a run. MATLAB directly supports 31 of
-the family's 36 features under the conventions below.
+`test_2d_firstorder_matlab.h` with a licensed MATLAB R2026a run. MATLAB directly supports 32 of
+the family's 37 features under the conventions below.
 
 ## Provenance
 
@@ -14,7 +14,8 @@ the family's 36 features under the conventions below.
 | Recipe | `firstorder2d.matlab_native` |
 | Nyxus config | default first-order settings; slide range 0..65535 for `COVERED_IMAGE_INTENSITY_RANGE` |
 | Test | `test_2d_firstorder_matlab.h` |
-| Tolerance | `rel=1e-3` for same-definition statistics; `rel=1e-9` for `P01`..`P99`, `INTERQUARTILE_RANGE` and `QCOD` |
+| Tolerance | `rel=1e-3` for same-definition statistics; `rel=1e-9` for `P01`..`P99`, `INTERQUARTILE_RANGE` and `QCOD`, and for the dispersion pairs (`COV`, `STANDARD_DEVIATION`, `VARIANCE` and their `_BIASED` codes) and `STANDARD_ERROR`, whose n-1 and n forms are 3.3e-3 or more apart on this ROI |
+| `COV_BIASED` | `std(x,1)/mean(x)`, the MATLAB definition, computed on GNU Octave 11.3.0 rather than MATLAB; the same Octave run reproduced the MATLAB pins of `COV` and `STANDARD_DEVIATION_BIASED` to all 17 digits |
 
 Run from the repository root:
 
@@ -43,6 +44,7 @@ when a value exceeds its declared tolerance.
 The remaining vetted values use only their defining arithmetic over those results:
 
 - `COV = std(x,0) / mean(x)`
+- `COV_BIASED = std(x,1) / mean(x)`
 - `EXCESS_KURTOSIS = kurtosis(x,1) - 3`
 - `HYPERSKEWNESS = moment(x,5) / std(x,0)^5`
 - `HYPERFLATNESS = moment(x,6) / std(x,0)^6`
@@ -86,5 +88,5 @@ off a 100-bin histogram, which misses these goldens by 1.6e-3 to 5.0e-2.
   values through the P10/P90 thresholds.
 - `ENTROPY` and `ROBUST_MEAN_ABSOLUTE_DEVIATION` are already vetted by PyRadiomics.
 
-This yields 34 of 36 2D first-order features vetted by at least one oracle; the two unresolved
+This yields 35 of 37 2D first-order features vetted by at least one oracle; the two unresolved
 semantic mismatches remain explicit regression rows.

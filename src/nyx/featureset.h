@@ -11,6 +11,7 @@ namespace Nyxus
 	{
 		// Intensity
 		COV = 0,	// coefficient of variation
+		COV_BIASED,	// coefficient of variation from the population (N) standard deviation
 		COVERED_IMAGE_INTENSITY_RANGE,
 		ENERGY,
 		ENTROPY,
@@ -72,6 +73,7 @@ namespace Nyxus
 		DIAMETER_EQUAL_PERIMETER,
 		EDGE_MEAN_INTENSITY,
 		EDGE_STDDEV_INTENSITY,
+		EDGE_STDDEV_INTENSITY_BIASED,
 		EDGE_MAX_INTENSITY,
 		EDGE_MIN_INTENSITY,
 		EDGE_INTEGRATED_INTENSITY,
@@ -645,6 +647,7 @@ namespace Nyxus
 	{
 		// Intensity
 		COV = (int) Feature2D::_COUNT_,
+		COV_BIASED,
 		COVERED_IMAGE_INTENSITY_RANGE,
 		ENERGY,
 		ENTROPY,
@@ -1067,6 +1070,7 @@ public:
 			m_enabledFeatures[(int)Nyxus::Feature2D::ROBUST_MEAN] =
 			m_enabledFeatures[(int)Nyxus::Feature2D::ROBUST_MEAN_ABSOLUTE_DEVIATION] =
 			m_enabledFeatures[(int)Nyxus::Feature2D::COV] =
+			m_enabledFeatures[(int)Nyxus::Feature2D::COV_BIASED] =
 			m_enabledFeatures[(int)Nyxus::Feature2D::WEIGHTED_CENTROID_Y] =
 			m_enabledFeatures[(int)Nyxus::Feature2D::WEIGHTED_CENTROID_X] =
 			m_enabledFeatures[(int)Nyxus::Feature2D::MASS_DISPLACEMENT] =

@@ -76,7 +76,7 @@ Whole-slide features differ from those of an ordinary ROI in these ways:
   corners.
 * **Edge features are degenerate.** The edge is the four corners, and each corner carries the
   image's maximum grey level. ``EDGE_MIN_INTENSITY`` and ``EDGE_MAX_INTENSITY`` both equal
-  ``MAX``, ``EDGE_STDDEV_INTENSITY`` is 0 and ``EDGE_INTEGRATED_INTENSITY`` is 4 x ``MAX``.
+  ``MAX``, both edge standard deviations are 0 and ``EDGE_INTEGRATED_INTENSITY`` is 4 x ``MAX``.
 * **Some features are not computed** and are reported as 0: the neighbor features,
   ``POLYGONALITY_AVE``, ``HEXAGONALITY_AVE``, ``HEXAGONALITY_STDDEV`` and the minimum enclosing,
   inscribing and circumscribing circle diameters.
