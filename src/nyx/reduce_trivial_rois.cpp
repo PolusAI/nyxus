@@ -98,6 +98,7 @@ namespace Nyxus
 		//==== Contour-related ROI perimeter, equivalent circle diameter
 		if (ContourFeature::required(env.theFeatureSet)
 			|| ConvexHullFeature::required(env.theFeatureSet)
+			|| HexagonalityPolygonalityFeature::required(env.theFeatureSet)
 			|| FractalDimensionFeature::required(env.theFeatureSet)
 			|| GeodeticLengthThicknessFeature::required(env.theFeatureSet)
 			|| NeighborsFeature::required(env.theFeatureSet)
@@ -452,6 +453,7 @@ namespace Nyxus
 		//==== Contour-related ROI perimeter, equivalent circle diameter
 		if (ContourFeature::required(env.theFeatureSet)
 			|| ConvexHullFeature::required(env.theFeatureSet)
+			|| HexagonalityPolygonalityFeature::required(env.theFeatureSet)
 			|| FractalDimensionFeature::required(env.theFeatureSet)
 			|| GeodeticLengthThicknessFeature::required(env.theFeatureSet)
 			|| NeighborsFeature::required(env.theFeatureSet)

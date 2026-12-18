@@ -163,8 +163,9 @@ the codes whose values or helper data this class reads:
        add_dependencies ({ Nyxus::Feature2D::PERIMETER });   // reads the contour
    }
 
-Every code must have exactly one provider. ``FeatureManager::compile`` rejects a 2D or 3D code with
-none or with several; image-quality codes are not checked. Dependencies are listed as feature
+Every code must have exactly one provider. ``FeatureManager::compile`` rejects a 2D, 3D or
+image-quality code with none or with several, and the class's ``featureset`` must list exactly the
+codes it provides (``test_feature_manager_featureset_one_owner_mechanics``). Dependencies are listed as feature
 codes, not classes. They are used to order and check the feature methods; in the in-RAM path you
 also have to place the dispatch block correctly (step 9).
 
@@ -456,8 +457,10 @@ Name maps
      - ``*ALL_IMQ*`` to ``FgroupIMQ``
 
 ``FeatureSet::find_2D_FeatureByString``, ``find_3D_FeatureByString`` and their group and IMQ
-counterparts look names up in these maps. A leading ``+`` or ``-`` on a 2D or 3D name is the
-enable or disable operator; the lookup returns the code negated for ``-``. A code with no entry in
+counterparts look names up in these maps. A leading ``+`` or ``-`` on a 2D, 3D or image quality
+name is the enable or disable operator. The lookup strips it, returns the code unsigned and reports
+the direction in its ``enable`` argument, because code 0 (``COV``, ``*ALL*``) has no negative form.
+A code with no entry in
 its map is still computed if a group enables it, but it is output under a placeholder name such as
 ``2D-feature<n>``, so every code needs a name.
 
@@ -543,14 +546,14 @@ Registration and the feature manager
 
 - The constructor, in ``feature_mgr_init.cpp``, calls ``register_feature (new X())`` for every
   class: 2D first, then 3D, then image quality.
-- ``compile()`` runs two checks. ``check_11_correspondence`` requires every 2D and 3D code to be
-  provided by exactly one registered class; image-quality codes are not checked yet.
-  ``gather_dependencies`` follows each class's dependencies through their providers and rejects a
-  cycle.
+- ``compile()`` runs two checks. ``check_11_correspondence`` requires every 2D, 3D and
+  image-quality code to be provided by exactly one registered class. ``gather_dependencies``
+  follows each class's dependencies through their providers and rejects a cycle.
+  ``test_feature_manager_featureset_one_owner_mechanics`` also requires every code to be in
+  exactly one class's ``featureset``, and that list to be what the class provides.
 - ``apply_user_selection (FeatureSet&)`` builds the ordered list of classes the run needs: for
-  each enabled code, the providers of its direct dependencies, then its own provider, each once.
-  Only direct dependencies are added, so if your dependency has dependencies of its own, list them
-  too.
+  each enabled code, its provider after the providers of its dependencies, and of their
+  dependencies in turn, each once.
 - ``init_feature_classes (using_gpu)`` runs one-time class initialisation of GPU-side state.
   Today only ``GaborFeature::init_class`` uses it, to send the Gabor filter bank to the device
   on a GPU run, and outside the tests only the command-line entry point calls it. On a run
@@ -746,11 +749,17 @@ How groups are expanded
   in order. A group name goes to ``expand_2D_featuregroup``, ``expand_3D_featuregroup`` or
   ``expand_IMQ_featuregroup``; anything else is looked up as a single feature and enabled with
   ``FeatureSet::enableFeature``. A ``-`` prefix disables instead of enabling, so
-  ``*ALL*,-GABOR`` works. ``-COV`` and ``-*ALL*`` enable instead, because their codes are 0, and
-  an image-quality name enables its feature whatever its prefix.
+  ``*ALL*,-GABOR`` works. The ``FeatureSet::find_*ByString`` lookups return the prefix as a
+  separate ``enable`` flag, not as the sign of the code, because ``COV`` and ``*ALL*`` have code 0.
 - Each expander branch calls ``theFeatureSet.enableFeatures (X::featureset, enable)`` for the
-  classes in the group. ``*ALL*`` enables every ``Feature2D`` code by range; ``*ALL_IMQ*`` enables
-  every image-quality code.
+  classes in the group. ``*ALL*`` enables every ``Feature2D`` code by range, ``*ALL_BUT_GABOR*``
+  and ``*ALL_BUT_GLCM*`` call ``enable_all_2D_but`` with the family they leave out, and
+  ``*ALL_IMQ*`` enables every image-quality code.
+- ``FeatureManager::apply_user_selection`` turns the enabled codes into the list of feature methods
+  the out-of-core path runs, each preceded by the methods it depends on (``add_dependencies``),
+  directly or through another dependency. The in-memory path runs each family whose
+  ``X::required`` gate in ``reduce_trivial_rois.cpp`` is true; those gates name the families a
+  family reads from by hand.
 - After the loop, if IBSI mode is off, the ``IH_*`` codes are disabled again. They are available
   only with ``--ibsi``.
 
@@ -773,7 +782,7 @@ Adding a group
       }
 
    A group name that is in the map but has no branch passes the name check and then fails the
-   run.
+   run; ``test_feature_selection_every_group_expands_mechanics`` fails for it.
 #. Run ``python docs/tools/gen_feature_reference.py`` so ``featuregroups.rst`` lists it.
 #. Update the hand-written group lists: the docstrings of ``Nyxus`` and ``Nyxus3D`` in
    ``src/nyx/python/nyxus/nyxus.py`` and the ``features`` enum in ``plugin.json``.

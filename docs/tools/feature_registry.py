@@ -39,6 +39,7 @@ class Group:
     enum: str                     # e.g. FG2_GLCM
     classes: list = field(default_factory=list)   # feature classes it enables
     everything: bool = False      # enables every code of its dimension
+    excluded: list = field(default_factory=list)  # with everything: classes it leaves out
     expanded: bool = True         # False: the name is accepted but no expander handles it
 
 
@@ -138,7 +139,8 @@ def load():
                 else:
                     body = _block(expander, m.end())
                     g.classes = re.findall(r"enableFeatures\s*\(\s*(\w+)::featureset", body)
-                    g.everything = "_FIRST_" in body and "_COUNT_" in body
+                    g.excluded = re.findall(r"enable_all_2D_but\s*\(\s*\w+\s*,\s*(\w+)::featureset", body)
+                    g.everything = ("_FIRST_" in body and "_COUNT_" in body) or bool(g.excluded)
             groups.append(g)
     return features, groups
 
@@ -147,4 +149,5 @@ def members(group, features):
     """Codes a group enables, in declaration order."""
     if not group.expanded:
         return []
-    return [f for f in features if f.dim == group.dim and (group.everything or f.feature_class in group.classes)]
+    return [f for f in features if f.dim == group.dim
+            and (group.everything and f.feature_class not in group.excluded or f.feature_class in group.classes)]

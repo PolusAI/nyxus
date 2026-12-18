@@ -157,7 +157,7 @@ bool Environment::spellcheck_raw_featurelist (const std::string & comma_separate
 		if (dim() == 3)
 		{
 			// Is feature found among 3D features?
-			int afg; // signed Fgroup3D
+			int afg; // Fgroup3D
 			bool gnameExists = theFeatureSet.find_3D_GroupByString (s_uppr, afg);
 
 			// If a group is found, register it
@@ -167,7 +167,7 @@ bool Environment::spellcheck_raw_featurelist (const std::string & comma_separate
 				continue;
 			}
 
-			int af; // signed Feature3D
+			int af; // Feature3D
 			bool fnameExists = theFeatureSet.find_3D_FeatureByString (s_uppr, af);
 
 			if (! fnameExists)
@@ -194,6 +194,14 @@ bool Environment::spellcheck_raw_featurelist (const std::string & comma_separate
 	return success;
 }
 
+// Sets every 2D code except those of 'excluded', the family an *ALL_BUT_...* group leaves out
+static void enable_all_2D_but (FeatureSet & fset, const std::initializer_list<Feature2D> & excluded, bool enable)
+{
+	for (int i = (int) Feature2D::_FIRST_; i < (int) Feature2D::_COUNT_; i++)
+		if (std::find (excluded.begin(), excluded.end(), (Feature2D) i) == excluded.end())
+			fset.enableFeature (i, enable);
+}
+
 // Returns:
 //		true if s is recognized as a group name
 //		false if not recognized (s may be an individual feature name)
@@ -201,21 +209,28 @@ bool Environment::spellcheck_raw_featurelist (const std::string & comma_separate
 bool Environment::expand_2D_featuregroup (const std::string & s)
 {
 	int fgcode;
-	if (! theFeatureSet.find_2D_GroupByString(s, fgcode))
+	bool enable;
+	if (! theFeatureSet.find_2D_GroupByString(s, fgcode, enable))
 		return false; // 's' is a feature name
-	bool enable = true;
-	if (fgcode < 0)
-	{
-		fgcode = -fgcode;
-		enable = false;
-	}
 
 	if ((Fgroup2D)fgcode == Fgroup2D::FG2_ALL)
 	{
 		// enable just the 2D part of the feature set
 		for (int i = (int) Nyxus::Feature2D::_FIRST_; i < (int) Nyxus::Feature2D::_COUNT_; i++)
-			theFeatureSet.enableFeature (i);
-		return true; 
+			theFeatureSet.enableFeature (i, enable);
+		return true;
+	}
+
+	if ((Fgroup2D)fgcode == Fgroup2D::FG2_BUT_GABOR)
+	{
+		enable_all_2D_but (theFeatureSet, GaborFeature::featureset, enable);
+		return true;
+	}
+
+	if ((Fgroup2D)fgcode == Fgroup2D::FG2_ALL_BUT_GLCM)
+	{
+		enable_all_2D_but (theFeatureSet, GLCMFeature::featureset, enable);
+		return true;
 	}
 
 	if ((Fgroup2D)fgcode == Fgroup2D::FG2_WHOLESLIDE)
@@ -271,6 +286,7 @@ bool Environment::expand_2D_featuregroup (const std::string & s)
 		theFeatureSet.enableFeatures (CaliperMartinFeature::featureset, enable);
 		theFeatureSet.enableFeatures (CaliperNassensteinFeature::featureset, enable);
 		theFeatureSet.enableFeatures (ChordsFeature::featureset, enable);
+		theFeatureSet.enableFeatures (HexagonalityPolygonalityFeature::featureset, enable);
 
 		return true;
 	}
@@ -345,14 +361,9 @@ bool Environment::expand_2D_featuregroup (const std::string & s)
 bool Environment::expand_3D_featuregroup (const std::string& s)
 {
 	int fgcode;
-	if (!theFeatureSet.find_3D_GroupByString(s, fgcode))
+	bool enable;
+	if (!theFeatureSet.find_3D_GroupByString(s, fgcode, enable))
 		return false; // 's' is a feature name
-	bool enable = true;
-	if (fgcode < 0)
-	{
-		fgcode = -fgcode;
-		enable = false;
-	}
 
 	// mutually exclusive groups:
 	if ((Fgroup3D)fgcode == Fgroup3D::FG3_ALL)
@@ -446,10 +457,15 @@ bool Environment::expand_3D_featuregroup (const std::string& s)
 //
 bool Environment::expand_IMQ_featuregroup (const std::string & s)
 {
-	if (s == theFeatureSet.findGroupNameByCode(FgroupIMQ::ALL_IMQ))
+	int gc;
+	bool enable;
+	if (!theFeatureSet.find_IMQ_GroupByString (s, gc, enable))
+		return false; // 's' is a feature name
+
+	if ((FgroupIMQ)gc == FgroupIMQ::ALL_IMQ)
 	{
-		theFeatureSet.enableAllIMQ();
-		return true; 
+		theFeatureSet.enableAllIMQ (enable);
+		return true;
 	}
 
 	return false;
@@ -458,20 +474,23 @@ bool Environment::expand_IMQ_featuregroup (const std::string & s)
 void Environment::expand_featuregroups()
 {
 	// initially, no features are enabled
-	theFeatureSet.enableAll(false); 
+	theFeatureSet.enableAll(false);
 
-	// enable/disable feature groups and individual features according to user's choice
+	// enable/disable feature groups and individual features according to user's choice, in the
+	// order given; every name is expanded, and one that is not valid for the run raises
 	for (auto& s : recognizedFeatureNames)
 	{
+		bool enable;
+
 		if (is_imq()) {
-			if (expand_IMQ_featuregroup (s)) 
-				return;
+			if (expand_IMQ_featuregroup (s))
+				continue;
 
 			int a;
-			if (!theFeatureSet.find_IMQ_FeatureByString(s, a))
+			if (!theFeatureSet.find_IMQ_FeatureByString(s, a, enable))
 				throw std::invalid_argument("Error: '" + s + "' is not a valid Image Quality feature name \n");
 
-			theFeatureSet.enableFeature (a);
+			theFeatureSet.enableFeature (a, enable);
 			continue;
 		}
 
@@ -493,21 +512,21 @@ void Environment::expand_featuregroups()
 
 		if (dim() == 2)
 		{
-			int fcode; // signed Feature2D
-			if (!theFeatureSet.find_2D_FeatureByString (s, fcode))
+			int fcode; // Feature2D
+			if (!theFeatureSet.find_2D_FeatureByString (s, fcode, enable))
 				throw std::invalid_argument("Error: '" + s + "' is not a valid 2D feature name \n");
 
-			theFeatureSet.enableFeature (fcode);
+			theFeatureSet.enableFeature (fcode, enable);
 
 			continue;
 		}
 
 		if (dim() == 3)
 		{
-			int a; // signed Feature3D
-			if (!theFeatureSet.find_3D_FeatureByString(s, a))
+			int a; // Feature3D
+			if (!theFeatureSet.find_3D_FeatureByString(s, a, enable))
 				throw std::invalid_argument("Error: '" + s + "' is not a valid 3D feature name \n");
-			theFeatureSet.enableFeature (a);
+			theFeatureSet.enableFeature (a, enable);
 			continue;
 		}
 	}

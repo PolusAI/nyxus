@@ -439,8 +439,7 @@ Nyxus measures in pixels and voxels. It applies no physical pixel size to any fe
        geometric features (``EDGE_*``, ``WEIGHTED_CENTROID_X`` and ``_Y``, ``MASS_DISPLACEMENT``,
        ``IMOM_*``, the radial distribution and ``ZERNIKE2D``) are computed on the pixels as
        acquired, each at its position scaled by the factors. The intensity, texture, Gabor and
-       image quality features do not change, except ``POWER_SPECTRUM_SLOPE``, which is computed on
-       the resampled ROI, a known defect (`#519 <https://github.com/PolusAI/nyxus/issues/519>`__).
+       image quality features do not change.
    * - 3D
      - ``--anisox``, ``--anisoy``, ``--anisoz``; Python ``anisotropy_x``, ``anisotropy_y``,
        ``anisotropy_z``; or ``--use-physical-spacing=true`` (Python ``use_physical_spacing``)

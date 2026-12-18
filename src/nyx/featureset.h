@@ -578,8 +578,8 @@ namespace Nyxus
 		IMOM_WHU7,
 
 		// -- intensity histogram: a single multi-valued feature emitting one
-		//    frequency per bin (bin count = coarse gray depth). Opt-in: not part
-		//    of *ALL_INTENSITY*, but included by *ALL*.
+		//    frequency per bin (bin count = coarse gray depth). Part of
+		//    *ALL_INTENSITY* and *ALL*.
 		HISTOGRAM,
 
 		// -- IBSI Intensity Histogram (IH) family (46 features), all derived from a
@@ -1030,14 +1030,11 @@ public:
 			if (other.m_enabledFeatures[i])
 				m_enabledFeatures[i] = false;
 	}
-	void enableFeature (int fcode)
+	// 'enable' is the request's direction (false for a name prefixed with '-'), kept apart from the
+	// code because Feature2D::COV is code 0 and cannot carry a sign
+	void enableFeature (int fcode, bool enable = true)
 	{
-		if (fcode < 0)
-		{
-			m_enabledFeatures [-fcode] = false;
-		}
-		else
-			m_enabledFeatures [fcode] = true;
+		m_enabledFeatures [fcode] = enable;
 	}
 	void enablePixelIntenStats() {
 		enableAll(false);
@@ -1152,15 +1149,26 @@ public:
 		return cnt;
 	}
 
-  bool find_2D_FeatureByString (const std::string& name, int & f);					// 'f' is signed Feature2D
-	bool find_2D_GroupByString (const std::string& group_name, int & gc);			// 'gc' is signed Fgroup2D
-	bool find_3D_FeatureByString (const std::string & feature_name, int & f);		// 'f' is signed Feature3D
-	bool find_3D_GroupByString (const std::string & group_name, int & gc);		// 'gc' is signed Fgroup3D
-	bool find_IMQ_FeatureByString (const std::string & feature_name, int & f);	// 'f' is signed FeatureIMQ
-	bool find_IMQ_GroupByString (const std::string & group_name, int & gc);		// 'gc' is signed FgroupIMQ
+	// Look up a requested name, which may carry a leading '+' or '-'. 'f' / 'gc' receive the code
+	// (Feature2D, Fgroup2D, ...), and 'enable' is false when the name is prefixed with '-'.
+	bool find_2D_FeatureByString (const std::string& name, int & f, bool & enable);
+	bool find_2D_GroupByString (const std::string& group_name, int & gc, bool & enable);
+	bool find_3D_FeatureByString (const std::string & feature_name, int & f, bool & enable);
+	bool find_3D_GroupByString (const std::string & group_name, int & gc, bool & enable);
+	bool find_IMQ_FeatureByString (const std::string & feature_name, int & f, bool & enable);
+	bool find_IMQ_GroupByString (const std::string & group_name, int & gc, bool & enable);
+
+	// The same lookups for a caller that needs only the code
+	bool find_2D_FeatureByString (const std::string& name, int & f) { bool e; return find_2D_FeatureByString (name, f, e); }
+	bool find_2D_GroupByString (const std::string& group_name, int & gc) { bool e; return find_2D_GroupByString (group_name, gc, e); }
+	bool find_3D_FeatureByString (const std::string & feature_name, int & f) { bool e; return find_3D_FeatureByString (feature_name, f, e); }
+	bool find_3D_GroupByString (const std::string & group_name, int & gc) { bool e; return find_3D_GroupByString (group_name, gc, e); }
+	bool find_IMQ_FeatureByString (const std::string & feature_name, int & f) { bool e; return find_IMQ_FeatureByString (feature_name, f, e); }
+	bool find_IMQ_GroupByString (const std::string & group_name, int & gc) { bool e; return find_IMQ_GroupByString (group_name, gc, e); }
 
 	std::string findFeatureNameByCode (Nyxus::Feature2D code);
 	std::string findFeatureNameByCode (Nyxus::Feature3D fcode);
+	std::string findFeatureNameByCode (Nyxus::FeatureIMQ fcode);
 	std::string findGroupNameByCode (Nyxus::Fgroup2D code);
 	std::string findGroupNameByCode (Nyxus::Fgroup3D code);
 	std::string findGroupNameByCode (Nyxus::FgroupIMQ code);
@@ -1178,7 +1186,8 @@ namespace Nyxus
 {
 	// directories of feature names and name to code mappings
 	extern std::map <std::string, Nyxus::Feature2D> UserFacingFeatureNames;
-	extern std::map <std::string, Nyxus::FeatureIMQ> UserFacingIMQFeatureGroupNames;
+	extern std::map <std::string, Nyxus::FeatureIMQ> UserFacingIMQFeatureNames;
+	extern std::map <std::string, Nyxus::FgroupIMQ> UserFacingIMQFeaturegroupNames;
 	extern std::map <std::string, Nyxus::Fgroup2D> UserFacing2dFeaturegroupNames;
 	extern std::map <std::string, Nyxus::Feature3D> UserFacing_3D_featureNames;
 	extern std::map <std::string, Nyxus::Fgroup3D> UserFacing3dFeaturegroupNames;

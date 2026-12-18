@@ -544,9 +544,6 @@ namespace Nyxus
 		for (auto F : { FocusScoreFeature::featureset, PowerSpectrumFeature::featureset, SaturationFeature::featureset,
 			SharpnessFeature::featureset })
 			geometric.enableFeatures (F, false);
-		// PixelIntensityFeatures also provides HISTOGRAM, which its featureset leaves out so that
-		// *ALL_INTENSITY* does not request it
-		geometric.enableFeatures ({ Feature2D::HISTOGRAM }, false);
 
 		on_grid = requested;
 		on_grid.subtract (geometric);
