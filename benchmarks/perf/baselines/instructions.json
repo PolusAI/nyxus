@@ -41,44 +41,44 @@
    "value": 0.9840025094102886
   },
   "kernels/glcm/side256": {
-   "instructions": 30622097,
-   "library_instructions": 171899,
+   "instructions": 30918482,
+   "library_instructions": 69943,
    "value": 50.390373602399784
   },
   "kernels/glcm/side64": {
-   "instructions": 10300836,
-   "library_instructions": 72876,
+   "instructions": 10321692,
+   "library_instructions": 66904,
    "value": 85.16995181778361
   },
   "kernels/gldzm/side256": {
-   "instructions": 308527517,
-   "library_instructions": 9778242,
-   "value": 0.00626150908961002
+   "instructions": 152733713,
+   "library_instructions": 9514463,
+   "value": 0.015044328415423818
   },
   "kernels/gldzm/side64": {
-   "instructions": 5710413,
-   "library_instructions": 810770,
-   "value": 0.03978557533026515
+   "instructions": 3649631,
+   "library_instructions": 798004,
+   "value": 0.0610293610458381
   },
   "kernels/glrlm/side256": {
-   "instructions": 54904659,
-   "library_instructions": 4087910,
-   "value": 29782.44297021154
+   "instructions": 39798495,
+   "library_instructions": 1882456,
+   "value": 30156.86142365767
   },
   "kernels/glrlm/side64": {
-   "instructions": 5128814,
-   "library_instructions": 512672,
-   "value": 1897.8382608695651
+   "instructions": 2745127,
+   "library_instructions": 233413,
+   "value": 1949.8331059572533
   },
   "kernels/glszm/side256": {
-   "instructions": 469357223,
-   "library_instructions": 2953843,
-   "value": 19142.049996454152
+   "instructions": 464910697,
+   "library_instructions": 2929006,
+   "value": 19148.810452418096
   },
   "kernels/glszm/side64": {
-   "instructions": 27155589,
-   "library_instructions": 227206,
-   "value": 1454.3166240409207
+   "instructions": 26978098,
+   "library_instructions": 214174,
+   "value": 1457.4872318692544
   },
   "kernels/imoments/side256": {
    "instructions": 208524214,
@@ -91,12 +91,12 @@
    "value": 70896543.0
   },
   "kernels/ngldm/side256": {
-   "instructions": 26947113,
+   "instructions": 27071455,
    "library_instructions": 80331,
    "value": 0.7008533283292505
   },
   "kernels/ngldm/side64": {
-   "instructions": 1739104,
+   "instructions": 1746918,
    "library_instructions": 47284,
    "value": 0.7799434002563005
   },
