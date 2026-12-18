@@ -54,8 +54,8 @@ public:
 	void place_next (size_t idx) { Nyxus::seek_record (pF, idx * item_size); }
 };
 
-// A temp file that is closed and removed however the test leaves. Its name carries the process id,
-// so test runs sharing the temp directory each have their own file.
+// The name of a test's temp file with the process id appended, so test runs sharing the temp
+// directory each have their own files
 inline std::string ooc_disk_temp_name (const char* name)
 {
 #ifdef _WIN32
@@ -65,6 +65,7 @@ inline std::string ooc_disk_temp_name (const char* name)
 #endif
 }
 
+// A temp file that is closed and removed however the test leaves
 struct OocDiskTempFile
 {
 	fs::path path;
@@ -120,7 +121,7 @@ void test_2d_ooc_disk_seek_record_refuses_offset_mechanics()
 void test_2d_ooc_disk_cloud_record_past_2gb_mechanics()
 {
 	OocDiskCloudProbe cloud;
-	cloud.init (1, "ooc_disk_cloud_past_2gb");
+	cloud.init (1, ooc_disk_temp_name ("ooc_disk_cloud_past_2gb"));
 	if (! cloud.sparse())
 	{
 		cloud.clear();
@@ -154,7 +155,7 @@ void test_2d_ooc_disk_matrix_cell_past_2gb_mechanics()
 {
 	// 65 536 x 4 097 doubles: row 4 096 starts at byte 2^31
 	const size_t W = (size_t) 1 << 16, H = 4097, row = 4096;
-	OocDiskMatrixProbe m ("ooc_disk_matrix_past_2gb", W, H);
+	OocDiskMatrixProbe m (ooc_disk_temp_name ("ooc_disk_matrix_past_2gb"), W, H);
 	if (! m.sparse())
 		GTEST_SKIP() << "the temp directory's file system has no sparse files";
 	ASSERT_GE (row * W * sizeof(double), (size_t) 1 << 31);
@@ -182,7 +183,7 @@ void test_2d_ooc_disk_matrix_index_past_int_max_mechanics()
 {
 	// 65 536 x 32 769 cells: row 32 768 starts at cell 2^31, one past INT_MAX
 	const size_t W = (size_t) 1 << 16, H = ((size_t) 1 << 15) + 1, row = (size_t) 1 << 15, col = 5;
-	OocDiskMatrixProbe m ("ooc_disk_matrix_past_int_max", W, H);
+	OocDiskMatrixProbe m (ooc_disk_temp_name ("ooc_disk_matrix_past_int_max"), W, H);
 	if (! m.sparse())
 		GTEST_SKIP() << "the temp directory's file system has no sparse files";
 	ASSERT_EQ (m.size(), W * H);
@@ -199,7 +200,7 @@ void test_2d_ooc_disk_matrix_index_past_int_max_mechanics()
 void test_2d_ooc_disk_ordinary_sizes_unchanged_mechanics()
 {
 	const size_t W = 7, H = 5;
-	WriteImageMatrix_nontriv m ("ooc_disk_ordinary", 1);
+	WriteImageMatrix_nontriv m (ooc_disk_temp_name ("ooc_disk_ordinary"), 1);
 	m.allocate (W, H, -1.0);
 	ASSERT_EQ (m.get_width(), W);
 	ASSERT_EQ (m.get_height(), H);
@@ -223,7 +224,7 @@ void test_2d_ooc_disk_ordinary_sizes_unchanged_mechanics()
 	}
 
 	OutOfRamPixelCloud c;
-	c.init (1, "ooc_disk_ordinary_cloud");
+	c.init (1, ooc_disk_temp_name ("ooc_disk_ordinary_cloud"));
 	for (int i = 0; i < 50; i++)
 		c.add_pixel (Pixel2 (i, 2 * i, (PixIntens) (3 * i + 1)));
 	ASSERT_EQ (c.size(), 50u);

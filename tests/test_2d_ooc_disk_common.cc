@@ -11,6 +11,7 @@
 	#include <winioctl.h>
 	#include <io.h>
 #else
+	#include <sys/resource.h>
 	#include <sys/stat.h>
 	#include <unistd.h>
 #endif
@@ -32,6 +33,11 @@ bool make_file_sparse (FILE* f)
 	fflush (f);
 	const int fd = fileno (f);
 	const off_t probe = (off_t) 17 << 30;
+	// A file-size limit below the probe (ulimit -f) would end the process with SIGXFSZ, so such a
+	// host is reported as having no room for the tests instead
+	struct rlimit lim;
+	if (getrlimit (RLIMIT_FSIZE, &lim) == 0 && lim.rlim_cur != RLIM_INFINITY && lim.rlim_cur < (rlim_t) probe)
+		return false;
 	if (ftruncate (fd, probe) != 0)
 		return false;
 	struct stat st;
