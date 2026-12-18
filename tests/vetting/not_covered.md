@@ -17,12 +17,12 @@ Regenerate by re-deriving both sets; keep this file in step with each reorg wave
 
 ---
 
-## A. Test files no registry row references — 35 files, 143 test functions
+## A. Test files no registry row references — 37 files, 152 test functions
 
 Both totals are the sum of the two tables below, counting each distinct file once and
 skipping any row struck through as closed, so they can be recomputed from the tables.
 
-### A.1 Correctly absent — plumbing, fixtures and framework self-tests (28 files)
+### A.1 Correctly absent — plumbing, fixtures and framework self-tests (30 files)
 
 These assert no feature value, so they have no `(feature × config × oracle)` row by construction
 (SPEC §1). Recording them here so their absence is a documented decision, not an oversight.
@@ -37,7 +37,7 @@ These assert no feature value, so they have no `(feature × config × oracle)` r
 | `test_2d_radial_mechanics.h` | 6 | contour frame, centre pixel and normalising radius — the wiring the radial goldens depend on — and the one-pixel, two-pixel and two-fragment ROIs. **Uncredited by decision, not by construction:** see the note below the table |
 | `test_initialization_mechanics.h` | 1 | environment init |
 | `test_2d_omezarr_mechanics.h` | 14 | OME-Zarr tile/raw loader, including the load-time intensity map on signed and real-valued stores, and the unsigned accessor on every sample class it cannot convert |
-| `test_2d_intensity_degenerate_roi_mechanics.h` | 3 | the intensity ratios — `QCOD`, `UNIFORMITY_PIU` and `COV` — on a populated ROI of one grey level, read before the output NaN substitution, and the empty-ROI guard |
+| `test_2d_intensity_degenerate_roi_mechanics.h` | 4 | the intensity ratios — `QCOD`, `UNIFORMITY_PIU` and `COV` — on a populated ROI of one grey level, read before the output NaN substitution, the empty-ROI guard, and an empty ROI after an ordinary one on the shared out-of-core instance reporting no `HISTOGRAM` bins |
 | `test_3d_intensity_degenerate_roi_mechanics.h` | 2 | the 3D twin: the same three ratios on a populated ROI of one grey level, read before the output NaN substitution |
 | `test_2d_nonfinite_pixels_mechanics.py` | 6 | a real-valued slide holding NaN or an infinity, segmented and whole-slide; spans the scan and every load-time map, so per-feature rows would be meaningless |
 | `test_2d_intensity_constant_roi_mechanics.py` | 4 | an ROI of one intensity end to end, on a mapped and on an identity-map slide, through the in-RAM and the out-of-core paths; pins the reported values, not an oracle |
@@ -47,11 +47,13 @@ These assert no feature value, so they have no `(feature × config × oracle)` r
 | `test_2d_moments_mechanics.h` | 1 | the whole-slide weighting on a slide one pixel wide or high whose box ends on its last pixel, so its contour has fewer than 4 distinct corners; a degenerate-input guard that a file run, whose whole-slide box ends one past the last pixel, never reaches |
 | `test_2d_contour_mechanics.h` | 1 | `BorderedContour` refuses to bind a temporary pixel vector; a compile-time property of the type |
 | `test_2d_tiff_loader_mechanics.h` | 1 | uint32 strip loader |
-| `test_2d_ooc_invariant.py` | 17 | out-of-core == in-RAM equality; spans all features, per-feature rows would be meaningless |
+| `test_2d_ooc_invariant.py` | 19 | out-of-core == in-RAM equality; spans all features, per-feature rows would be meaningless |
+| `test_2d_ooc_disk_mechanics.h` | 6 | the disk-backed temp files of the 2D out-of-core path: the 64-bit seek helper, a cloud record and a matrix cell past 2 GB, a cell index past `INT_MAX`, and ordinary sizes, in sparse temp files |
 | `test_2d_ooc_mechanics.py` | 1 | oversized-montage failure path |
 | `test_vetting_mechanics.py` | 5 | self-test of `check_coverage.py` |
 | `test_3d_coverage_common.h`, `test_3d_morphology_common.h`, `test_2d_moments_common.h`, `test_2d_morphology_common.h`, `test_2d_radial_common.h`, `test_2d_zernike_common.h` | 0 | shared fixtures; the kind belongs to the files that include them |
 | `test_feature_calculation_common.h` | 0 | shared `test_feature` template helper |
+| `test_2d_ooc_disk_common.cc` | 0 | the sparse-file helper of `test_2d_ooc_disk_mechanics.h`, compiled on its own |
 
 **`test_2d_radial_mechanics.h` is the one row here that is a judgement rather than a construction.**
 Its third case does read three feature values, so the rule the rest of this table rests on — asserts
