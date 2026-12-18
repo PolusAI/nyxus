@@ -1394,8 +1394,9 @@ The test suite checks the morphology features against six references:
   ``CLOSEST_NEIGHBOR2_DIST``, ``CLOSEST_NEIGHBOR2_ANG`` and the three ``ANG_BW_NEIGHBORS_*`` codes
   to an absolute 10\ :sup:`-9`; ``CIRCULARITY`` and ``ROUNDNESS`` against their formulas;
   ``DIAMETER_MIN_ENCLOSING_CIRCLE`` on ROI 1 of the worked example, a one-pixel-wide line and a
-  digital disk, to within its :math:`2 \times 10^{-4}`, and on three-armed ROIs a thousand and five
-  thousand pixels across to :math:`10^{-7}` of their circumcircles plus that :math:`2 \times 10^{-4}`; the minimum, maximum, mean, median and
+  digital disk, to within its :math:`2 \times 10^{-4}`, and on three-armed ROIs a thousand pixels
+  across and, in optimised builds, five thousand pixels across, to :math:`10^{-7}` of their
+  circumcircles plus that :math:`2 \times 10^{-4}`; the minimum, maximum, mean, median and
   standard deviation of the Feret, Martin and Nassenstein diameters of a square, near the image
   origin and 50000 pixels out, to a relative 10\ :sup:`-6`, and their minima and ``MIN_FERET_ANGLE``
   on a 9 × 5 rectangle exactly; ``MAXCHORDS_MIN`` and ``MAXCHORDS_MIN_ANG`` exactly on a 3 × 5

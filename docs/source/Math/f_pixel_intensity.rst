@@ -237,7 +237,8 @@ The value is 0 when :math:`\mu = 0`.
 **Possible issues.** :math:`\sigma` uses :math:`N_v - 1`; IBSI divides :math:`\sigma_b` by the
 mean, which is ``COV_BIASED``. On the worked example ``COV`` is 0.4374 and ``COV_BIASED`` 0.4286. On
 images with negative values, such as CT, the mean can be near 0 or negative and the ratio has no
-useful meaning.
+useful meaning. The value is 0 when :math:`\mu = 0`, where ``IH_COEFFICIENT_OF_VARIATION_VAL``
+reports the ``--noval`` substitute.
 
 
 .. _feature-cov-biased:
