@@ -5,7 +5,8 @@
 // power-of-2 matrix of box counting). Each is a temp file of fixed-size records reached by seeking
 // to record index * record size.
 //
-// The byte offset passes 2 GB at about 179 million pixels of the cloud (12-byte records) and at
+// The byte offset passes 2 GB at about 179 million pixels of the cloud on Windows (12-byte records,
+// long being 32 bits; 20-byte records and about 107 million pixels where long is 64 bits) and at
 // about 16 384 x 16 384 cells of a matrix (8-byte doubles), and the cell index row * width + col
 // passes INT_MAX at about 46 341 x 46 341 cells. Every seek goes through Nyxus::seek_record, the
 // 64-bit seek of the platform (fseek takes a long, 32 bits on Windows), and the matrix holds its
