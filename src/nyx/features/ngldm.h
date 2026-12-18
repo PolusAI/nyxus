@@ -54,14 +54,15 @@ public:
 	}
 
 	// Support of unit testing
-	void prepare_NGLDM_matrix_kit (SimpleMatrix<unsigned int>& NGLDM, std::vector<PixIntens>& grey_levels_LUT, int& Ng, int& Nr, LR& r, int n_greys, bool ibsi);
+	void prepare_NGLDM_matrix_kit (SimpleMatrix<unsigned int>& NGLDM, std::vector<PixIntens>& grey_levels_LUT, int& Ng, int& Nr, LR& r, int n_greys, bool ibsi, bool zeros_as_data = false);
 
 private:
 
 	void clear_buffers();
-	template <class Pixelcloud> void gather_unique_intensities (std::vector<PixIntens> & V, Pixelcloud& C, PixIntens min_i, PixIntens max_i, int n_greys, bool ibsi);
-	
-	template <class Imgmatrix, class Maskmatrix> void calc_ngld_matrix (
+	// ZerosAsData is the roi_zeros_as_data setting, a template argument so that the per-pixel loops test no setting
+	template <bool ZerosAsData, class Pixelcloud> void gather_unique_intensities (std::vector<PixIntens> & V, Pixelcloud& C, PixIntens min_i, PixIntens max_i, int n_greys, bool ibsi);
+
+	template <bool ZerosAsData, class Imgmatrix, class Maskmatrix> void calc_ngld_matrix (
 		//out
 		SimpleMatrix<unsigned int> & NGLDM,
 		int & max_dep,

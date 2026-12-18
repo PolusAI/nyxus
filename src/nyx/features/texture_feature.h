@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <stdexcept>
 #include "image_matrix.h"
 #include "image_cube.h"
 
@@ -75,6 +76,47 @@ public:
 				// no binning (IBSI)
 				S.assign (I.begin(), I.end());
 			}
+	}
+
+	// The grey levels of the 2D ROI 'r' in 'D', a matrix of the shape of r.aux_image_matrix, binned by
+	// 'greybin_info'. Without 'zeros_as_data' ROI membership is the intensity: D is bin_intensities() of
+	// r.aux_image_matrix, where a ROI pixel of intensity 0 reads 0 like the off-mask cells of the
+	// bounding box and is background with them. With 'zeros_as_data' membership is the mask, as in
+	// PyRadiomics and MIRP: every ROI pixel, intensity 0 included, takes its bin_roi_voxel() level
+	// 1..n, and only the off-mask cells keep level 0. The pixels come from the ROI's in-RAM cloud, or
+	// from its disk-backed one when the ROI is processed out of core.
+	template <class Roi>
+	void bin_roi_matrix (pixData& D, Roi& r, int greybin_info, bool zeros_as_data)
+	{
+		if (! zeros_as_data)
+		{
+			bin_intensities (D, r.aux_image_matrix.ReadablePixels(), r.aux_min, r.aux_max, greybin_info);
+			return;
+		}
+
+		require_level_for_background (greybin_info);
+
+		std::fill (D.begin(), D.end(), 0);
+		auto xmin = r.aabb.get_xmin(),
+			ymin = r.aabb.get_ymin();
+		if (! r.raw_pixels.empty())
+			for (const auto& p : r.raw_pixels)
+				D.yx (p.y - ymin, p.x - xmin) = bin_roi_voxel (p.inten, r.aux_min, r.aux_max, greybin_info);
+		else
+			for (size_t i = 0; i < r.raw_pixels_NT.size(); i++)
+			{
+				auto p = r.raw_pixels_NT.get_at (i);
+				D.yx (p.y - ymin, p.x - xmin) = bin_roi_voxel (p.inten, r.aux_min, r.aux_max, greybin_info);
+			}
+	}
+
+	// Reading membership from the mask (the roi_zeros_as_data setting) leaves level 0 to the off-mask
+	// cells, so it needs a binning whose ROI levels start at 1: PyRadiomics-style or MATLAB-style.
+	// Raw levels keep a ROI pixel of intensity 0 at level 0, where it would be read as background.
+	static void require_level_for_background (int greybin_info)
+	{
+		if (ibsi_grey_binning (greybin_info))
+			throw std::invalid_argument ("roi_zeros_as_data needs PyRadiomics-style (negative) or MATLAB-style (positive) grey binning: with raw grey levels (a grey depth of 0, or IBSI mode) a ROI pixel of intensity 0 keeps level 0, the level of the background");
 	}
 
 	static PixIntens bin_pixel (PixIntens x, PixIntens min_I_inten, PixIntens max_I_inten, int greybin_info)

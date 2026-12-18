@@ -102,6 +102,47 @@ namespace Nyxus
             }
     }
 
+    /// @brief bench_square8_inroi_zeros and, with 'holed', bench_square8_inroi_zeros_holed: an 8x8 ROI
+    /// in a 10x10 frame at levels 0..7 in which 8 pixels inside the mask have intensity 0. 'holed'
+    /// leaves three pixels of nonzero intensity out of the mask, so the ROI has holes. The 2D texture
+    /// families read ROI membership from the intensity by default, and from the mask under the
+    /// roi_zeros_as_data setting, so the two settings read different ROIs here. Every texture family
+    /// reads one of the two variants, which is why they live here rather than in any one family's
+    /// header; tests/vetting/oracles/square8_inroi_zeros.py reads the two tables below for the
+    /// oracles.
+    static void make_2d_square8_inroi_zeros_phantom (std::vector<NyxusPixel>& intensity, std::vector<NyxusPixel>& mask, bool holed)
+    {
+        // square8_inroi_zeros_levels[row][column] of the ROI
+        static const unsigned int square8_inroi_zeros_levels[8][8] = {
+            {6, 1, 1, 0, 4, 2, 6, 7},
+            {1, 0, 5, 6, 1, 7, 2, 1},
+            {7, 1, 5, 4, 3, 2, 0, 7},
+            {3, 3, 7, 0, 3, 4, 2, 2},
+            {0, 3, 5, 3, 4, 1, 5, 2},
+            {5, 2, 1, 1, 3, 0, 1, 5},
+            {3, 2, 0, 1, 5, 6, 5, 2},
+            {7, 4, 2, 3, 4, 7, 2, 0}};
+        // (row, column) within the ROI of the pixels the holed variant leaves out of the mask
+        static const int square8_inroi_zeros_holes[3][2] = {{2, 2}, {4, 4}, {6, 5}};
+
+        const int side = 10, lo = 1, n = 8;
+        intensity.clear();
+        mask.clear();
+        for (int y = 0; y < side; y++)
+            for (int x = 0; x < side; x++)
+            {
+                const bool in_square = x >= lo && x < lo + n && y >= lo && y < lo + n;
+                bool in_roi = in_square;
+                if (in_square && holed)
+                    for (const auto& h : square8_inroi_zeros_holes)
+                        if (h[0] == y - lo && h[1] == x - lo)
+                            in_roi = false;
+                const unsigned int level = in_square ? square8_inroi_zeros_levels[y - lo][x - lo] : 0;
+                intensity.push_back (NyxusPixel {(size_t) x, (size_t) y, level});
+                mask.push_back (NyxusPixel {(size_t) x, (size_t) y, in_roi ? 1u : 0u});
+            }
+    }
+
     static void load_masked_test_roi_data (LR& roidata, const NyxusPixel* intensityData, const NyxusPixel* maskData, size_t count)
     {
         // -- mocking phase 1, gatherRoisMetrics():

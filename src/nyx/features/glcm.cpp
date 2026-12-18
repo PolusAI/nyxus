@@ -34,6 +34,22 @@ void GLCMFeature::calculate (LR& r, const Fsettings& s)
 
 	auto binnedMin = bin_pixel(r.aux_min, r.aux_min, r.aux_max, nGreys);
 	auto binnedMax = bin_pixel(r.aux_max, r.aux_min, r.aux_max, nGreys);
+
+	// The ROI's grey levels that roi_zeros_as_data bins below are freed however calculate() ends, an
+	// exception included, because this object outlives the ROI
+	struct FreeLevels { ImageMatrix& m; ~FreeLevels() { m = ImageMatrix(); } } free_levels { roi_levels };
+
+	// With roi_zeros_as_data ROI membership comes from the mask, which a binning that keeps intensity 0
+	// at level 0 cannot carry, and the ROI's range is binned the way its pixels are
+	zeros_as_data = STNGS_ROI_ZEROS_AS_DATA(s);
+	int greyInfo = STNGS_IBSI(s) ? 0 : nGreys;
+	if (zeros_as_data)
+	{
+		require_level_for_background (greyInfo);
+		binnedMin = bin_roi_voxel (r.aux_min, r.aux_min, r.aux_max, greyInfo);
+		binnedMax = bin_roi_voxel (r.aux_max, r.aux_min, r.aux_max, greyInfo);
+	}
+
 	if (binnedMin == binnedMax)
 	{
 		// One grey level: every angle reports the substitute, which save_value() writes to the
@@ -47,6 +63,14 @@ void GLCMFeature::calculate (LR& r, const Fsettings& s)
 	// its own, so the caller goes on to the next ROI
 	try
 	{
+		// With roi_zeros_as_data the ROI's grey levels are binned once from its pixels, the mask deciding
+		// membership, and every angle reads them; otherwise each angle bins r.aux_image_matrix itself
+		if (zeros_as_data)
+		{
+			roi_levels.allocate (r.aux_image_matrix.width, r.aux_image_matrix.height);
+			bin_roi_matrix (roi_levels.WriteablePixels(), r, greyInfo, true);
+		}
+
 		for (auto a : angles)
 			Extract_Texture_Features2 (s, a, r.aux_image_matrix, offset, r.aux_min, r.aux_max);
 	}
@@ -316,9 +340,6 @@ void GLCMFeature::calculateCoocMatAtAngle(
 	int rows = grays.height,
 		cols = grays.width;
 
-	ImageMatrix M;
-	M.allocate(grays.width, grays.height);
-	pixData& D = M.WriteablePixels();
 	auto& imR = grays.ReadablePixels();
 
 	// Disgnostic phantom:
@@ -337,7 +358,19 @@ void GLCMFeature::calculateCoocMatAtAngle(
 	auto greyInfo = nGreys;
 	if (ibsi)
 		greyInfo = 0;
-	bin_intensities (D, imR, grays_min_val, grays_max_val, greyInfo);
+	// With roi_zeros_as_data the levels calculate() binned from the ROI's pixels are read in place;
+	// otherwise this angle bins the ROI's image into a matrix of its own
+	ImageMatrix M;
+	if (! zeros_as_data)
+	{
+		M.allocate (grays.width, grays.height);
+		bin_intensities (M.WriteablePixels(), imR, grays_min_val, grays_max_val, greyInfo);
+	}
+	const pixData& D = zeros_as_data ? roi_levels.ReadablePixels() : M.ReadablePixels();
+
+	// The ROI's cells: by default those of nonzero original intensity, with roi_zeros_as_data those of
+	// a nonzero level, which is every pixel of the mask
+	const pixData& member = zeros_as_data ? D : imR;
 
 	// allocate the cooc and intensities matrices
 	if (radiomics_grey_binning(greyInfo))
@@ -375,8 +408,8 @@ void GLCMFeature::calculateCoocMatAtAngle(
 
 	std::fill (GLCM.begin(), GLCM.end(), 0.0);
 
-	int w = M.width, 
-		h = M.height;
+	int w = grays.width,
+		h = grays.height;
 	for (int row = 0; row < h; row++)
 		for (int col = 0; col < w; col++)
 		{
@@ -386,12 +419,13 @@ void GLCMFeature::calculateCoocMatAtAngle(
 				PixIntens lvl_b = D.yx(row, col),
 					lvl_a = D.yx(row + dy, col + dx);
 
-				// Skip out-of-ROI background pixels (original intensity 0) in ALL grey-binning
-				// paths. The MATLAB path maps 0 -> level 1 (see bin_array_matlab), which would
-				// otherwise count background as a real grey tone and flood the co-occurrence
-				// matrix with spurious diagonal mass. The IBSI path keeps 0 and was already
-				// skipping it; here we skip on the *original* intensity so every path agrees.
-				if (imR.yx(row, col) == 0 || imR.yx(row + dy, col + dx) == 0)
+				// Skip out-of-ROI background pixels in ALL grey-binning paths. By default they are the
+				// pixels of original intensity 0: the MATLAB path maps 0 -> level 1 (see
+				// bin_array_matlab), which would otherwise count background as a real grey tone and
+				// flood the co-occurrence matrix with spurious diagonal mass, so the test reads the
+				// original intensity and every path agrees. With roi_zeros_as_data they are the cells
+				// of level 0, which only the off-mask cells have.
+				if (member.yx(row, col) == 0 || member.yx(row + dy, col + dx) == 0)
 					continue;
 
 				// 0-based grey tone indices, hence '-1'

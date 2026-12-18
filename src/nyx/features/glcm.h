@@ -233,6 +233,12 @@ private:
 	std::vector<bool> angle_has_pairs;
 	double noval = 0;
 
+	// The roi_zeros_as_data setting of the ROI being calculated, and under it the ROI's grey levels
+	// binned from its pixels (TextureFeature::bin_roi_matrix), level 0 marking the off-mask cells;
+	// every angle reads them in place and calculate() frees them however it ends
+	bool zeros_as_data = false;
+	ImageMatrix roi_levels;
+
 	void clear_result_buffers();
 
 	// Replaces the ROI's results with 'w' for every angle and reports the ROI on stderr

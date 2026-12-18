@@ -1,6 +1,7 @@
 #pragma once
 
 #include <map>
+#include <optional>
 #include <string>
 #include <typeindex>
 #include <unordered_set>		// csv_paths_written registry (see below)
@@ -128,6 +129,17 @@ public:
 	bool ibsi_compliance;
 	std::string raw_ibsi_compliance;
 	void set_ibsi_compliance(bool skip);
+
+	// Whether the 2D texture families read ROI membership from the mask (true), so that a ROI pixel of
+	// intensity 0 is a grey level as in PyRadiomics and MIRP, or from the intensity (false, the
+	// default), so that it is background like the off-mask cells of the bounding box
+	bool roi_zeros_as_data = false;
+	std::string raw_roi_zeros_as_data;
+
+	// The error of a roi_zeros_as_data setting that the grey binning cannot carry: membership from the
+	// mask leaves level 0 to the off-mask cells, so it needs PyRadiomics- or MATLAB-style binning, and
+	// raw levels (a grey depth of 0, or IBSI mode) keep a ROI pixel of intensity 0 at level 0
+	std::optional<std::string> check_roi_zeros_as_data (int grey_depth, const std::string& depth_name) const;
 
 #ifdef USE_GPU
 	GpuOptions gpuOptions;

@@ -1019,7 +1019,7 @@ Definitions, formulas and settings: :doc:`/Math/f_glcm`.
      - vetted: MIRP, PyRadiomics
    * - ``GLCM_HOM2_AVE``
      - Homogeneity 2, averaged over the angles.
-     - vetted: IBSI, MIRP
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLCM_ID_AVE``
      - Inverse difference, averaged over the angles.
      - vetted: IBSI, MIRP, PyRadiomics
@@ -1197,52 +1197,52 @@ Definitions, formulas and settings: :doc:`/Math/f_glszm`.
      - Validation
    * - ``GLSZM_SAE``
      - Small area emphasis: the mean over all zones of one over the squared zone size, which is high when small zones dominate (fine texture); IBSI calls it small zone emphasis.
-     - vetted: analytic, MIRP
+     - vetted: analytic, MIRP, PyRadiomics
    * - ``GLSZM_LAE``
      - Large area emphasis: the mean over all zones of the squared zone size, which is high when large zones dominate (coarse texture); IBSI calls it large zone emphasis.
-     - vetted: analytic, MIRP
+     - vetted: analytic, MIRP, PyRadiomics
    * - ``GLSZM_GLN``
      - Grey level non-uniformity: the sum over grey levels of the squared number of zones at that level, divided by the number of zones; it is low when zones are spread evenly over the grey levels.
-     - vetted: MIRP
+     - vetted: MIRP, PyRadiomics
    * - ``GLSZM_GLNN``
      - Grey level non-uniformity normalized: grey level non-uniformity divided by the number of zones once more, giving a value between 0 and 1.
-     - vetted: MIRP
+     - vetted: MIRP, PyRadiomics
    * - ``GLSZM_SZN``
      - Size zone non-uniformity: the sum over zone sizes of the squared number of zones of that size, divided by the number of zones; it is low when zone sizes are spread evenly.
-     - vetted: MIRP
+     - vetted: MIRP, PyRadiomics
    * - ``GLSZM_SZNN``
      - Size zone non-uniformity normalized: size zone non-uniformity divided by the number of zones once more, giving a value between 0 and 1.
-     - vetted: MIRP
+     - vetted: MIRP, PyRadiomics
    * - ``GLSZM_ZP``
      - Zone percentage: the number of zones divided by the number of pixels in zones, which is high for fine texture; with the default binning every pixel of the bounding box is in a zone, inside the mask or not.
-     - vetted: MIRP
+     - vetted: MIRP, PyRadiomics
    * - ``GLSZM_GLV``
      - Grey level variance: the variance of the grey level over all zones.
-     - vetted: MIRP
+     - vetted: MIRP, PyRadiomics
    * - ``GLSZM_ZV``
      - Zone variance: the variance of the zone size over all zones.
-     - vetted: MIRP
+     - vetted: MIRP, PyRadiomics
    * - ``GLSZM_ZE``
      - Zone entropy: the base-2 entropy of the joint distribution of zone grey level and zone size.
-     - vetted: MIRP
+     - vetted: MIRP, PyRadiomics
    * - ``GLSZM_LGLZE``
      - Low grey level zone emphasis: the mean over all zones of one over the squared grey level, which is high when dark zones dominate.
-     - vetted: MIRP
+     - vetted: MIRP, PyRadiomics
    * - ``GLSZM_HGLZE``
      - High grey level zone emphasis: the mean over all zones of the squared grey level, which is high when bright zones dominate.
-     - vetted: MIRP
+     - vetted: MIRP, PyRadiomics
    * - ``GLSZM_SALGLE``
      - Small area low grey level emphasis: the mean over all zones of one over the squared zone size times the squared grey level, which is high for small dark zones.
-     - vetted: MIRP
+     - vetted: MIRP, PyRadiomics
    * - ``GLSZM_SAHGLE``
      - Small area high grey level emphasis: the mean over all zones of the squared grey level over the squared zone size, which is high for small bright zones.
-     - vetted: MIRP
+     - vetted: MIRP, PyRadiomics
    * - ``GLSZM_LALGLE``
      - Large area low grey level emphasis: the mean over all zones of the squared zone size over the squared grey level, which is high for large dark zones.
-     - vetted: MIRP
+     - vetted: MIRP, PyRadiomics
    * - ``GLSZM_LAHGLE``
      - Large area high grey level emphasis: the mean over all zones of the squared zone size times the squared grey level, which is high for large bright zones.
-     - vetted: MIRP
+     - vetted: MIRP, PyRadiomics
 
 .. _features-gldm:
 

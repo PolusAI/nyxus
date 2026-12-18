@@ -59,6 +59,13 @@ distance :math:`j`.
   walks stop at them. With the default binning, intensity
   0 becomes grey level 1, so the bounding-box pixels outside the mask form zones, and the walks run
   through them to the edges of the bounding box.
+- **roi_zeros_as_data:** with ``roi_zeros_as_data=True`` (``--roiZerosAsData=true``) ROI membership
+  comes from the mask instead: every ROI pixel, intensity 0 included, gets a grey level of 1 or more,
+  and only the bounding-box pixels outside the mask are background, under PyRadiomics-style and
+  MATLAB-style binning alike. A pixel of intensity 0 is then in a zone, and the distance walks stop only at pixels outside the mask. The setting is refused with raw levels (``--coarseGrayDepth=0``
+  or IBSI mode), where a pixel of intensity 0 keeps level 0. Under PyRadiomics-style binning the
+  features then match MIRP on ROIs with pixels of intensity 0 whose mask has no holes; next to a
+  hole the distances differ (see :ref:`gldzm-possible-issues` and :ref:`conventions-background`).
 
 
 Worked example
@@ -173,6 +180,11 @@ Settings
      - ``--ibsi=true``
      - ``Nyxus(..., ibsi=True)``
      - No binning; pixels of intensity 0 are excluded from zones and stop the distance walks.
+   * - Mask membership
+     - ``--roiZerosAsData=true``
+     - ``Nyxus(..., roi_zeros_as_data=True)``
+     - ROI pixels of intensity 0 are grey levels and form zones; only pixels outside the mask stop
+       the distance walks. Not with raw levels.
 
 The 2D family has no direction, distance or metaparameter settings, and zone connectivity is fixed.
 No ``set_metaparam`` parameter applies to ``GLDZM_*`` or ``3GLDZM_*``. All options are listed in the
@@ -561,6 +573,8 @@ Pixels of intensity 0 inside the mask
    In IBSI mode a pixel of intensity 0 belongs to no zone and acts as background for the distances
    of its neighbours, but it is counted in :math:`N_v`. With a zero or negative
    ``--coarseGrayDepth`` it is in no zone and stops the distance walks too.
+   With ``roi_zeros_as_data=True`` it is a ROI pixel with a grey level of its own, as in
+   PyRadiomics and MIRP.
 
 Constant ROI
    When all of a ROI's pixels have the same intensity, every GLDZM feature returns the ``--noval``

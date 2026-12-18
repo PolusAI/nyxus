@@ -1,7 +1,7 @@
 # NGTDM config matrix
 
 Axes = the settings `NGTDMFeature::calculate()` actually reads; verdicts are measured, not assigned
-(SPEC §5.1). There are three and they collapse to two: `calculate()` reads `STNGS_NGREYS`,
+(SPEC §5.1). Three of them bin the grey levels, and they collapse to two: `calculate()` reads `STNGS_NGREYS`,
 `NGTDMFeature::n_levels` and `STNGS_IBSI` (`ngtdm.cpp:44-49`). The static wins over `GREYDEPTH`
 whenever it is non-zero and differs, so the two grey-count knobs are one axis with a precedence rule
 rather than two; and `ibsi=true` overwrites the result with `0`, which collapses that whole half of
@@ -19,13 +19,21 @@ either: NGTDM sums over the whole neighbourhood rather than per direction, so th
 aggregate and no `_AVE` feature in the family. And there is no `alpha`/difference-level axis of the
 kind NGLDM has.
 
+`calculate()` also reads `STNGS_ROI_ZEROS_AS_DATA`, the `roi_zeros_as_data` setting: off, ROI
+membership is the intensity, so a ROI pixel of intensity 0 is background; on, it is the mask, so that pixel is a grey
+level, as in PyRadiomics and MIRP, and the cells of the bounding box outside the mask are left out
+under MATLAB binning too. It changes nothing on a ROI that fills its bounding box with nonzero
+intensities. The rows that name it are its points; every other row is measured with it off.
+
 | ibsi | binning | levels | verdict | recipe / oracle |
 |---|---|---|---|---|
 | True | none (identity on an already-discrete fixture) | phantom's own 1..6 | VALID, all 5 features | `ngtdm.ibsi_phantom_2d` — mirp + ibsi, at SPEC §7's exact tier |
 | True, and False with `GREYDEPTH = 0` | none; levels numbered from 1 at the ROI's lowest | each edge ROI's own, and raised by 9 | VALID, all 5 features | `ngtdm.mirp_edges` (mirp) and `ngtdm.pyradiomics_edges` (PyRadiomics, `binWidth=1`) on `bench_ngtdm2d_edge_rois`, at SPEC §7's exact tier |
 | False | MATLAB (`GREYDEPTH > 0` or `n_levels > 0`) | 100 | VALID-prod-only, all 5 | no oracle reproduces it → `test_2d_ngtdm_regression.h` |
 | False | MATLAB | 128, from `GREYDEPTH` with the static left at its default 0 | NOT PINNED | reachable and different — see below |
-| False | radiomics (`GREYDEPTH < 0`) | any | NOT MEASURED | see below |
+| False, `roi_zeros_as_data` off | radiomics (`GREYDEPTH < 0`) | any | NOT MEASURED | see below |
+| False, `roi_zeros_as_data` on | radiomics (`GREYDEPTH = -8`) | 8 bins | VALID, all 5 | `ngtdm.pyradiomics_roi_zeros_bincount8` — pyradiomics on `bench_square8_inroi_zeros_holed` |
+| True, or `GREYDEPTH = 0`, with `roi_zeros_as_data` | none | any | INVALID | refused: raw levels keep a ROI pixel of intensity 0 at level 0, the level of the background -- `test_2d_roi_zeros_as_data_refusal_mechanics` |
 | any | any | no pixel with a ROI neighbour | INVALID | degenerate — the matrix is empty and `calculate()` reports all five as the soft-NaN value (MIRP: NaN); held by `test_2d_ngtdm_empty_matrix_mechanics`. A ROI of one grey level is not degenerate: it gets IBSI's values, coarseness 10^6 and the other four 0, in every binning mode (`ngtdm.mirp_edges`, `ngtdm.pyradiomics_edges`, `test_2d_ngtdm_single_level_every_binning_mechanics`) |
 
 ## Why the IBSI point is one row and not one per level count

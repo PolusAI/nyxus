@@ -25,6 +25,7 @@ enum class NyxSetting : int
 	USEGPU,
 	VERBOSLVL,
 	IBSI,
+	ROI_ZEROS_AS_DATA,	// bool: 2D texture ROI membership from the mask, so a ROI pixel of intensity 0 is a grey level
 	// GLCM
 	GLCM_GREYDEPTH,
 	GLCM_OFFSET,
@@ -58,6 +59,7 @@ enum class NyxSetting : int
 #define STNGS_TINY(obj) (obj[(int)NyxSetting::TINY].rval)
 #define STNGS_NGREYS(obj) (obj[(int)NyxSetting::GREYDEPTH].ival)
 #define STNGS_IBSI(obj) (obj[(int)NyxSetting::IBSI].bval)
+#define STNGS_ROI_ZEROS_AS_DATA(obj) (obj[(int)NyxSetting::ROI_ZEROS_AS_DATA].bval)
 #define STNGS_USEGPU(obj) (obj[(int)NyxSetting::USEGPU].bval)
 #define STNGS_SINGLEROI(obj) (obj[(int)NyxSetting::SINGLEROI].bval)
 #define STNGS_PIXELDISTANCE(obj) (obj[(int)NyxSetting::PIXELDISTANCE].ival)

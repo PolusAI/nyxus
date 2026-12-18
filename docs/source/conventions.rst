@@ -278,7 +278,7 @@ sections, for example :ref:`glcm-3d-possible-issues` and :ref:`ngtdm-3d-possible
 Background
 ----------
 
-The texture families build their matrices on the ROI's bounding box. Most of them decide what is
+The texture families build their matrices on the ROI's bounding box. By default most of them decide what is
 background by grey level, not by the mask: a pixel whose grey level is the background level, 0, is
 left out, whether it lies outside the mask or inside it. The default MATLAB-style binning turns
 intensity 0 into level 1, an ordinary level, so the pixels of the bounding box outside the mask
@@ -359,6 +359,25 @@ bounding box with non-zero intensities are not affected.
 "Excluded" means that a pixel is neither counted nor used as a neighbour. Each family page shows
 the effect on a mask that leaves pixels of the bounding box out, under *Possible issues*: for
 example :ref:`glrlm-possible-issues` and :ref:`gldzm-possible-issues`.
+
+The 2D rows of the table describe the default. With ``roi_zeros_as_data=True`` in the Python API, or
+``--roiZerosAsData=true`` on the command line, the 2D families read ROI membership from the mask, as
+PyRadiomics and MIRP do: every pixel of the mask, intensity 0 included, is binned into a grey level of
+1 or more, and only the pixels of the bounding box outside the mask are excluded, under
+PyRadiomics-style and MATLAB-style binning alike. Counts of ROI pixels, such as :math:`N_p` in GLRLM
+and GLSZM, then count the pixels of the mask. 2D NGLDM already reads the mask; the setting gives its
+pixels of intensity 0 level 1 under PyRadiomics-style binning instead of 0. Under PyRadiomics-style
+binning the 2D families then match their reference on ROIs with pixels of intensity 0, which an
+oracle test asserts for each family: GLCM, GLRLM, GLSZM, GLDM and NGTDM match PyRadiomics, NGLDM
+matches MIRP, and GLDZM matches MIRP on a mask without holes (next to a hole its distances differ,
+see :ref:`gldzm-possible-issues`).
+
+The setting needs a binning whose ROI levels start at 1, so it is refused with raw levels: with
+``coarse_gray_depth=0`` (``--coarseGrayDepth=0``), with a ``glcm/greydepth`` of 0, and in IBSI mode,
+where a pixel of intensity 0 keeps level 0, the level of the background; while it is on,
+``set_params(ibsi=True)`` is refused too. It is off by default, takes a ``bool``, is fixed when a
+``Nyxus`` object is constructed, and does not change the 3D families, which read the mask already: a
+3D command line ignores ``--roiZerosAsData``.
 
 
 .. _conventions-intensity-domain:

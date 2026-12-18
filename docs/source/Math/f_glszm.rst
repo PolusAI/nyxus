@@ -62,6 +62,13 @@ grey level that touches a pixel already in it, by an edge or a corner.
   ``--coarseGrayDepth``), pixels of intensity 0 belong to no zone, whether they lie outside the mask
   or inside it. With the default binning, intensity 0 becomes grey level 1, so the bounding-box
   pixels outside the mask form zones and are counted in :math:`N_p`.
+- **roi_zeros_as_data:** with ``roi_zeros_as_data=True`` (``--roiZerosAsData=true``) ROI membership
+  comes from the mask instead: every ROI pixel, intensity 0 included, gets a grey level of 1 or more,
+  and only the bounding-box pixels outside the mask are background, under PyRadiomics-style and
+  MATLAB-style binning alike. :math:`N_p` then counts the pixels of the mask, zeros included. The setting is refused with raw levels (``--coarseGrayDepth=0``
+  or IBSI mode), where a pixel of intensity 0 keeps level 0. Under PyRadiomics-style binning the
+  features then match PyRadiomics on ROIs with pixels of intensity 0 (see
+  :ref:`conventions-background`).
 
 
 Worked example
@@ -176,6 +183,11 @@ Settings
      - ``--ibsi=true``
      - ``Nyxus(..., ibsi=True)``
      - No binning; pixels of intensity 0 are excluded.
+   * - Mask membership
+     - ``--roiZerosAsData=true``
+     - ``Nyxus(..., roi_zeros_as_data=True)``
+     - ROI pixels of intensity 0 are grey levels and form zones; pixels outside the mask do not. Not
+       with raw levels.
 
 The 2D family has no direction, distance or metaparameter settings. ``3glszm/greydepth`` applies to
 ``3GLSZM_*`` only. All options are listed in the :ref:`cli-reference`.
@@ -503,6 +515,8 @@ Background as grey level 1 with the default binning
 Pixels of intensity 0 inside the mask
    In IBSI mode a pixel of intensity 0 belongs to no zone and is not counted in :math:`N_p`, even
    inside the mask.
+   With ``roi_zeros_as_data=True`` it is a ROI pixel with a grey level of its own, as in
+   PyRadiomics and MIRP.
 
 Constant ROI
    When all of a ROI's pixels have the same intensity, every GLSZM feature returns the ``--noval``

@@ -728,6 +728,7 @@ void Environment::compile_feature_settings()
 			s[(int)NyxSetting::USEGPU].bval = using_gpu();
 			s[(int)NyxSetting::VERBOSLVL].ival = get_verbosity_level();
 			s[(int)NyxSetting::IBSI].bval = ibsi_compliance;
+			s[(int)NyxSetting::ROI_ZEROS_AS_DATA].bval = roi_zeros_as_data;
 			// GLCM-specific defaults (otherwise zero-initialised). GLCM_OFFSET=0 would make
 			// dx=dy=0 -> every pixel co-occurs with itself -> degenerate diagonal matrix
 			// (CONTRAST=0). Default the co-occurrence distance to 1 (IBSI delta=1).

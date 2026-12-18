@@ -96,3 +96,48 @@ void test_2d_ngtdm_strength_edges_pyradiomics()
 {
     assert_ngtdm_feature_edges_pyradiomics (Nyxus::Feature2D::NGTDM_STRENGTH, "NGTDM_STRENGTH");
 }
+
+// ---------------------------------------------------------------------------------------------------
+// roi_zeros_as_data, recipe ngtdm.pyradiomics_roi_zeros_bincount8: ROI membership is read from the mask, so a ROI pixel
+// of intensity 0 is binned into a grey level like any other, as PyRadiomics does. Fixture bench_square8_inroi_zeros_holed
+// (test_main_nyxus.h): an 8x8 ROI with 8 pixels of intensity 0 inside the mask and 3 pixels of nonzero
+// intensity left out of it. GREYDEPTH=-8 bins the ROI into 8 PyRadiomics-style bins over its own
+// [min, max], which includes 0, and the tool bins it the same way for itself.
+//
+// Provenance (SPEC 6.4): tool=pyradiomics 3.0.1, binCount=8, distances=[1], force2D, no resampling;
+// generator=tests/vetting/oracles/gen_texture_roi_zeros_pyradiomics.py (re-verifies every pin).
+// Asserted at rel=1e-9.
+static const ref_vals_map<double> ngtdm_2d_pyradiomics_roi_zeros_ref_vals {
+	{ "NGTDM_BUSYNESS", 1.0228178644166428 },
+	{ "NGTDM_COARSENESS", 0.060732343884452082 },
+	{ "NGTDM_COMPLEXITY", 49.774091032236804 },
+	{ "NGTDM_CONTRAST", 0.36535831485131048 },
+	{ "NGTDM_STRENGTH", 1.3092313076172093 }
+};
+
+void test_2d_ngtdm_roi_zeros_pyradiomics()
+{
+	std::vector<NyxusPixel> intensity, mask;
+	Nyxus::make_2d_square8_inroi_zeros_phantom (intensity, mask, true);
+
+	Fsettings s = make_ngtdm2d_settings (false);
+	s[(int)NyxSetting::GREYDEPTH].ival = -8;
+	s[(int)NyxSetting::ROI_ZEROS_AS_DATA].bval = true;
+
+	LR roidata;
+	Nyxus::load_masked_test_roi_data (roidata, intensity.data(), mask.data(), intensity.size());
+	// the family's own depth, which other tests set, held at 0 and given back however the test ends
+	struct Restore { int n; ~Restore() { NGTDMFeature::n_levels = n; } } restore { NGTDMFeature::n_levels };
+	NGTDMFeature::n_levels = 0;
+	NGTDMFeature f;
+	f.calculate (roidata, s);
+	roidata.initialize_fvals();
+	f.save_value (roidata.fvals);
+
+	for (const auto& [name, golden] : ngtdm_2d_pyradiomics_roi_zeros_ref_vals)
+	{
+		SCOPED_TRACE ("PYRADIOMICS_ORACLE__" + name);
+		const double frac = 1e9;
+		ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::UserFacingFeatureNames.at(name)][0], golden, frac)) << name;
+	}
+}

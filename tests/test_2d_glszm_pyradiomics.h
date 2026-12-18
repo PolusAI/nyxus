@@ -212,3 +212,56 @@ void test_2d_glszm_apart_3x7_pyradiomics()
 {
     assert_glszm_2d_pyradiomics (glszm_2d_apart_3x7, glszm_2d_pyradiomics_apart_3x7_ref_vals);
 }
+
+// ---------------------------------------------------------------------------------------------------
+// roi_zeros_as_data, recipe glszm.pyradiomics_roi_zeros_bincount8: ROI membership is read from the mask, so a ROI pixel
+// of intensity 0 is binned into a grey level like any other, as PyRadiomics does. Fixture bench_square8_inroi_zeros_holed
+// (test_main_nyxus.h): an 8x8 ROI with 8 pixels of intensity 0 inside the mask and 3 pixels of nonzero
+// intensity left out of it. GREYDEPTH=-8 bins the ROI into 8 PyRadiomics-style bins over its own
+// [min, max], which includes 0, and the tool bins it the same way for itself.
+//
+// Provenance (SPEC 6.4): tool=pyradiomics 3.0.1, binCount=8, distances=[1], force2D, no resampling;
+// generator=tests/vetting/oracles/gen_texture_roi_zeros_pyradiomics.py (re-verifies every pin).
+// Asserted at rel=1e-9, and at rel=4e-3 for GLSZM_ZE, the band this family's
+// logarithms carry against the reference elsewhere in the registry.
+static const ref_vals_map<double> glszm_2d_pyradiomics_roi_zeros_ref_vals {
+	{ "GLSZM_GLN", 5.5499999999999998 },
+	{ "GLSZM_GLNN", 0.13875000000000001 },
+	{ "GLSZM_GLV", 6.3343749999999996 },
+	{ "GLSZM_HGLZE", 25.475000000000001 },
+	{ "GLSZM_LAE", 3.5750000000000002 },
+	{ "GLSZM_LAHGLE", 54.825000000000003 },
+	{ "GLSZM_LALGLE", 0.59034137613378679 },
+	{ "GLSZM_LGLZE", 0.25857054280045355 },
+	{ "GLSZM_SAE", 0.80243055555555554 },
+	{ "GLSZM_SAHGLE", 23.099305555555556 },
+	{ "GLSZM_SALGLE", 0.2317440092356387 },
+	{ "GLSZM_SZN", 24.649999999999999 },
+	{ "GLSZM_SZNN", 0.61624999999999996 },
+	{ "GLSZM_ZE", 3.5215277841122692 },
+	{ "GLSZM_ZP", 0.65573770491803274 },
+	{ "GLSZM_ZV", 1.2493749999999999 }
+};
+
+void test_2d_glszm_roi_zeros_pyradiomics()
+{
+	std::vector<NyxusPixel> intensity, mask;
+	Nyxus::make_2d_square8_inroi_zeros_phantom (intensity, mask, true);
+
+	Fsettings s = make_glszm2d_settings (false, -8);
+	s[(int)NyxSetting::ROI_ZEROS_AS_DATA].bval = true;
+
+	LR roidata;
+	Nyxus::load_masked_test_roi_data (roidata, intensity.data(), mask.data(), intensity.size());
+	GLSZMFeature f;
+	f.calculate (roidata, s);
+	roidata.initialize_fvals();
+	f.save_value (roidata.fvals);
+
+	for (const auto& [name, golden] : glszm_2d_pyradiomics_roi_zeros_ref_vals)
+	{
+		SCOPED_TRACE ("PYRADIOMICS_ORACLE__" + name);
+		const double frac = (name == "GLSZM_ZE") ? 250 : 1e9;
+		ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::UserFacingFeatureNames.at(name)][0], golden, frac)) << name;
+	}
+}

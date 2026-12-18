@@ -52,6 +52,13 @@ to :math:`\textbf{P}(i,j)`.
 - **Background:** pixels with grey level 0 belong to no run. In IBSI mode and with PyRadiomics-style
   binning, this excludes pixels outside the mask and ROI pixels of intensity 0. The default binning
   maps intensity 0 to level 1, so there such pixels do form runs.
+- **roi_zeros_as_data:** with ``roi_zeros_as_data=True`` (``--roiZerosAsData=true``) ROI membership
+  comes from the mask instead: every ROI pixel, intensity 0 included, gets a grey level of 1 or more,
+  and only the bounding-box pixels outside the mask are background, under PyRadiomics-style and
+  MATLAB-style binning alike. The run percentage then divides by the pixels of the mask, zeros included. The setting is refused with raw levels (``--coarseGrayDepth=0``
+  or IBSI mode), where a pixel of intensity 0 keeps level 0. Under PyRadiomics-style binning the
+  features then match PyRadiomics on ROIs with pixels of intensity 0 (see
+  :ref:`conventions-background`).
 
 
 Worked example
@@ -164,6 +171,11 @@ Settings
      - ``--ibsi=true``
      - ``Nyxus(..., ibsi=True)``
      - No binning: each integer intensity is a grey level.
+   * - Mask membership
+     - ``--roiZerosAsData=true``
+     - ``Nyxus(..., roi_zeros_as_data=True)``
+     - ROI pixels of intensity 0 are grey levels and form runs; pixels outside the mask do not. Not
+       with raw levels.
 
 The four directions are always computed; ``--glcmAngles`` does not apply to GLRLM. No
 ``set_metaparam`` parameter changes the 2D matrix; ``3glrlm/greydepth`` applies to the 3D family

@@ -54,6 +54,13 @@ the image and neither has intensity 0, the pair of their grey levels is counted.
   bins or no binning), each pair is counted in both orders, so :math:`\textbf{P}` is symmetric.
   With a positive grey depth, as by default, each ordered pair is counted once.
 - **Background:** pairs that include a pixel of intensity 0 are not counted, even inside the mask.
+- **roi_zeros_as_data:** with ``roi_zeros_as_data=True`` (``--roiZerosAsData=true``) ROI membership
+  comes from the mask instead: every ROI pixel, intensity 0 included, gets a grey level of 1 or more,
+  and only the bounding-box pixels outside the mask are background, under PyRadiomics-style and
+  MATLAB-style binning alike. Pairs are then left out only when one of their pixels lies outside the mask. The setting is refused with raw levels (``--coarseGrayDepth=0``
+  or IBSI mode), where a pixel of intensity 0 keeps level 0. Under PyRadiomics-style binning the
+  features then match PyRadiomics on ROIs with pixels of intensity 0 (see
+  :ref:`conventions-background`).
 
 
 Worked example
@@ -180,6 +187,11 @@ Settings
      - ``--ibsi=true``
      - ``Nyxus(..., ibsi=True)``
      - No binning, and pairs counted in both orders.
+   * - Mask membership
+     - ``--roiZerosAsData=true``
+     - ``Nyxus(..., roi_zeros_as_data=True)``
+     - ROI pixels of intensity 0 are grey levels; only pairs with a pixel outside the mask are left
+       out. Not with raw levels.
    * - Directions
      - ``--glcmAngles=0,45,90,135``
      - not available

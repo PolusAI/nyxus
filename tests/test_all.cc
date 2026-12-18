@@ -89,6 +89,7 @@
 #include "test_2d_ngldm_mirp.h"
 #include "test_2d_ngldm_regression.h"
 #include "test_2d_ngldm_mechanics.h"
+#include "test_2d_roi_zeros_as_data_mechanics.h"
 #include "test_2d_ngtdm_ibsi.h"
 #include "test_2d_ngtdm_mirp.h"
 #include "test_2d_ngtdm_pyradiomics.h"
@@ -3095,6 +3096,7 @@ TEST(TEST_NYXUS, TEST_2D_NGTDM_STRENGTH_EDGES_PYRADIOMICS)
 {
 	ASSERT_NO_THROW(test_2d_ngtdm_strength_edges_pyradiomics());
 }
+TEST(TEST_NYXUS, TEST_2D_NGTDM_ROI_ZEROS_PYRADIOMICS) { ASSERT_NO_THROW(test_2d_ngtdm_roi_zeros_pyradiomics()); }
 
 //***** 2D NGTDM mechanics *****
 
@@ -3426,6 +3428,7 @@ TEST(TEST_NYXUS, TEST_2D_GLCM_GAP_LEVELS_PYRADIOMICS)
 {
 	ASSERT_NO_THROW(test_2d_glcm_gap_levels_pyradiomics());
 }
+TEST(TEST_NYXUS, TEST_2D_GLCM_ROI_ZEROS_PYRADIOMICS) { ASSERT_NO_THROW(test_2d_glcm_roi_zeros_pyradiomics()); }
 
 TEST(TEST_NYXUS, TEST_2D_GLCM_FAMILY_MIRP)
 {
@@ -3934,6 +3937,7 @@ TEST(TEST_NYXUS, TEST_2D_GLDM_LDHGLE_PYRADIOMICS)
 {
 	ASSERT_NO_THROW(test_2d_gldm_ldhgle_pyradiomics());
 }
+TEST(TEST_NYXUS, TEST_2D_GLDM_ROI_ZEROS_PYRADIOMICS) { ASSERT_NO_THROW(test_2d_gldm_roi_zeros_pyradiomics()); }
 
 //***** IBSI tests of GLDM *****
 
@@ -4145,6 +4149,7 @@ TEST(TEST_NYXUS, TEST_2D_GLRLM_FAMILY_PYRADIOMICS)
 {
 	ASSERT_NO_THROW(test_2d_glrlm_family_pyradiomics());
 }
+TEST(TEST_NYXUS, TEST_2D_GLRLM_ROI_ZEROS_PYRADIOMICS) { ASSERT_NO_THROW(test_2d_glrlm_roi_zeros_pyradiomics()); }
 
 TEST(TEST_NYXUS, TEST_2D_GLRLM_FAMILY_MIRP)
 {
@@ -4346,6 +4351,7 @@ TEST(TEST_NYXUS, TEST_2D_GLSZM_HOOK_6X6_PYRADIOMICS) {
 TEST(TEST_NYXUS, TEST_2D_GLSZM_APART_3X7_PYRADIOMICS) {
 	ASSERT_NO_THROW(test_2d_glszm_apart_3x7_pyradiomics());
 }
+TEST(TEST_NYXUS, TEST_2D_GLSZM_ROI_ZEROS_PYRADIOMICS) { ASSERT_NO_THROW(test_2d_glszm_roi_zeros_pyradiomics()); }
 
 //***** IBSI tests of NGLDM ***** 
 
@@ -4472,6 +4478,14 @@ TEST(TEST_NYXUS, TEST_2D_NGLDM_DCV_MIRP)    { ASSERT_NO_THROW(test_2d_ngldm_dcv_
 TEST(TEST_NYXUS, TEST_2D_NGLDM_DCENT_MIRP)  { ASSERT_NO_THROW(test_2d_ngldm_dcent_mirp()); }
 TEST(TEST_NYXUS, TEST_2D_NGLDM_DCENE_MIRP)  { ASSERT_NO_THROW(test_2d_ngldm_dcene_mirp()); }
 TEST(TEST_NYXUS, TEST_2D_NGLDM_NEGATIVE_GREYDEPTH_MIRP)  { ASSERT_NO_THROW(test_2d_ngldm_negative_greydepth_mirp()); }
+TEST(TEST_NYXUS, TEST_2D_NGLDM_ROI_ZEROS_MIRP) { ASSERT_NO_THROW(test_2d_ngldm_roi_zeros_mirp()); }
+
+//***** 2D texture: roi_zeros_as_data *****
+TEST(TEST_NYXUS, TEST_2D_ROI_ZEROS_AS_DATA_SHIFT_INVARIANCE_MECHANICS) { ASSERT_NO_THROW(test_2d_roi_zeros_as_data_shift_invariance_mechanics()); }
+TEST(TEST_NYXUS, TEST_2D_ROI_ZEROS_AS_DATA_MATLAB_BINNING_MECHANICS) { ASSERT_NO_THROW(test_2d_roi_zeros_as_data_matlab_binning_mechanics()); }
+TEST(TEST_NYXUS, TEST_2D_ROI_ZEROS_AS_DATA_DEFAULT_MECHANICS) { ASSERT_NO_THROW(test_2d_roi_zeros_as_data_default_mechanics()); }
+TEST(TEST_NYXUS, TEST_2D_ROI_ZEROS_AS_DATA_REFUSAL_MECHANICS) { ASSERT_NO_THROW(test_2d_roi_zeros_as_data_refusal_mechanics()); }
+
 TEST(TEST_NYXUS, TEST_2D_NGLDM_ZERO_GREYDEPTH_EQUALS_IBSI_MECHANICS)  { ASSERT_NO_THROW(test_2d_ngldm_zero_greydepth_equals_ibsi_mechanics()); }
 
 //***** 2D intensity ***** 
@@ -4942,6 +4956,7 @@ TEST(TEST_NYXUS, TEST_2D_GLDZM_ZDE_MIRP)
 TEST(TEST_NYXUS, TEST_2D_GLDZM_NEGATIVE_GREYDEPTH_MIRP) {
 	ASSERT_NO_THROW(test_2d_gldzm_negative_greydepth_mirp());
 }
+TEST(TEST_NYXUS, TEST_2D_GLDZM_ROI_ZEROS_MIRP) { ASSERT_NO_THROW(test_2d_gldzm_roi_zeros_mirp()); }
 
 //***** 2D GLDZM drift guards *****
 

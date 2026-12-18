@@ -16,6 +16,12 @@ has no parameter either: a zone is a maximal connected set of equal-valued pixel
 GLRLM or NGLDM this family has no distance, angle or alpha axis at all, and there is nothing left to
 configure once the discretisation is fixed.
 
+`calculate()` also reads `STNGS_ROI_ZEROS_AS_DATA`, the `roi_zeros_as_data` setting: off, ROI
+membership is the intensity, so a ROI pixel of intensity 0 is background; on, it is the mask, so that pixel is a grey
+level, as in PyRadiomics and MIRP, and the cells of the bounding box outside the mask are left out
+under MATLAB binning too. It changes nothing on a ROI that fills its bounding box with nonzero
+intensities. The rows that name it are its points; every other row is measured with it off.
+
 | ibsi | binning | levels | verdict | recipe / oracle |
 |---|---|---|---|---|
 | True | none (identity on an already-discrete fixture) | phantom's own 1..6 | VALID, 15 features | `glszm.ibsi_phantom_2d` — mirp + ibsi, at SPEC §7's exact tier |
@@ -23,7 +29,9 @@ configure once the discretisation is fixed.
 | True | none | four literal ROIs, levels 1..5 | VALID, all 16 (ZE at `rel=4e-3`) | `glszm.pyradiomics_connectivity_2d` — PyRadiomics on zones that turn back west, north or north-east, plus a negative fixture, `test_2d_glszm_pyradiomics.h` |
 | True | none | 1 and 2, zones of 65,536 | VALID, 2 features | `GLSZM_SAE`, `GLSZM_LAE` on zones whose squared size, 2^32, wraps to 0 in 32 bits — analytic, `rel=1e-12`, `test_2d_glszm_analytic.h` |
 | False | MATLAB (`GREYDEPTH > 0`) | 64 | VALID-prod-only, all 16 | no oracle reproduces it → `test_2d_glszm_regression.h` |
-| False | radiomics (`GREYDEPTH < 0`) | any | NOT MEASURED | see below |
+| False, `roi_zeros_as_data` off | radiomics (`GREYDEPTH < 0`) | any | NOT MEASURED | see below |
+| False, `roi_zeros_as_data` on | radiomics (`GREYDEPTH = -8`) | 8 bins | VALID, all 16 (`GLSZM_ZE` at `rel=4e-3`) | `glszm.pyradiomics_roi_zeros_bincount8` — pyradiomics on `bench_square8_inroi_zeros_holed` |
+| True, or `GREYDEPTH = 0`, with `roi_zeros_as_data` | none | any | INVALID | refused: raw levels keep a ROI pixel of intensity 0 at level 0, the level of the background -- `test_2d_roi_zeros_as_data_refusal_mechanics` |
 | any | any | ROI with `aux_min == aux_max` | INVALID | degenerate — a blank ROI has no zones; `calculate()` returns NaN before building a matrix, guarded in code rather than by an oracle |
 
 ## Why the IBSI point is one row and not one per level count

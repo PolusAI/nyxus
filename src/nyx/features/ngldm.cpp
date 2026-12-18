@@ -33,13 +33,27 @@ void NGLDMfeature::clear_buffers()
 		f_DCENE = 0;
 }
 
-template <class PixelCloud> void NGLDMfeature::gather_unique_intensities (std::vector<PixIntens> & V, PixelCloud & C, PixIntens min_inten, PixIntens max_inten, int nGrays, bool ibsi)
+// NGLDM's grey level of a ROI pixel of intensity 'x'. NGLDM reads ROI membership from the mask, so
+// with roi_zeros_as_data only the level changes: ngldm_roi_grey_level() puts a pixel of intensity 0 in
+// a bin like any other under PyRadiomics-style binning, as 3D NGLDM does; ngldm_grey_level() keeps it
+// at level 0. The setting is a template argument, chosen once per ROI, so the per-pixel loops below
+// test no setting; their false instance calls ngldm_grey_level() only.
+template <bool ZerosAsData>
+static inline PixIntens ngldm_pixel_level (PixIntens x, PixIntens min_inten, PixIntens max_inten, int nGrays, bool ibsi)
+{
+	if constexpr (ZerosAsData)
+		return TextureFeature::ngldm_roi_grey_level (x, min_inten, max_inten, nGrays, ibsi);
+	else
+		return TextureFeature::ngldm_grey_level (x, min_inten, max_inten, nGrays, ibsi);
+}
+
+template <bool ZerosAsData, class PixelCloud> void NGLDMfeature::gather_unique_intensities (std::vector<PixIntens> & V, PixelCloud & C, PixIntens min_inten, PixIntens max_inten, int nGrays, bool ibsi)
 {
 	// Find unique intensities
 	std::unordered_set<PixIntens> U;
 	for (Pixel2 p : C)
 	{
-		PixIntens inten_ = TextureFeature::ngldm_grey_level (p.inten, min_inten, max_inten, nGrays, ibsi);
+		PixIntens inten_ = ngldm_pixel_level<ZerosAsData> (p.inten, min_inten, max_inten, nGrays, ibsi);
 		U.insert(inten_);
 	}
 
@@ -51,15 +65,19 @@ template <class PixelCloud> void NGLDMfeature::gather_unique_intensities (std::v
 /**
  * Calculates an NGLD-matrix.
  *
+ * @tparam ZerosAsData	the roi_zeros_as_data setting: true takes each pixel's level from
+ *					ngldm_roi_grey_level(), false from ngldm_grey_level()
  * @param NGLDM		(output) the NGLDM
  * @param Nr		(output) Nr - max column index of non-zero element of NGLDM plus 1 for zero dependency
- * @param I			Masked ROI image matrix. (Non-ROI elements are equal to zero.) 
+ * @param I			Masked ROI image matrix. Non-ROI elements are zero, and so can ROI pixels be,
+ *					so membership is read from roi_mask, never from I
+ * @param roi_mask	Nonzero exactly at the ROI's pixels
  * @param U			Grey levels LUT
  * @param min_inten	ROI's minimum intensity
  * @param max_inten	ROI's maximum intensity
  */
 
-template <class Imgmatrix, class Maskmatrix> void NGLDMfeature::calc_ngld_matrix (
+template <bool ZerosAsData, class Imgmatrix, class Maskmatrix> void NGLDMfeature::calc_ngld_matrix (
 	SimpleMatrix<unsigned int> & NGLDM,
 	int & Nr,
 	/*not const*/ Imgmatrix& I,
@@ -102,7 +120,7 @@ template <class Imgmatrix, class Maskmatrix> void NGLDMfeature::calc_ngld_matrix
 			PixIntens cpi = I.yx (y,x);
 
 			// Binned intensity
-			PixIntens cpi_ = TextureFeature::ngldm_grey_level (cpi, min_inten, max_inten, nGrays, ibsi);	// binned 'cpi'
+			PixIntens cpi_ = ngldm_pixel_level<ZerosAsData> (cpi, min_inten, max_inten, nGrays, ibsi);	// binned 'cpi'
 
 			// Get a dense index value for sparse binned intensity cpi_
 			auto iter = std::find (U.begin(), U.end(), cpi_);
@@ -120,7 +138,7 @@ template <class Imgmatrix, class Maskmatrix> void NGLDMfeature::calc_ngld_matrix
 					continue;
 
 				PixIntens npi = I.yx(ny, nx);	// neighboring pixel intensity
-				PixIntens npi_ = TextureFeature::ngldm_grey_level (npi, min_inten, max_inten, nGrays, ibsi);	// binned 'npi'
+				PixIntens npi_ = ngldm_pixel_level<ZerosAsData> (npi, min_inten, max_inten, nGrays, ibsi);	// binned 'npi'
 
 				if (cpi_ == npi_)
 					n_matches++;
@@ -171,7 +189,7 @@ void NGLDMfeature::calculate (LR& r, const Fsettings& s)
 	SimpleMatrix<unsigned int> NGLDM;	
 	int Ng,	// number of grey levels
 		Nr;	// maximum number of non-zero dependencies
-	prepare_NGLDM_matrix_kit (NGLDM, greyLevelsLUT, Ng, Nr, r, STNGS_NGREYS(s), STNGS_IBSI(s));
+	prepare_NGLDM_matrix_kit (NGLDM, greyLevelsLUT, Ng, Nr, r, STNGS_NGREYS(s), STNGS_IBSI(s), STNGS_ROI_ZEROS_AS_DATA(s));
 
 	//==== Calculate vectors of totals by intensity and by dependence
 	std::vector<double> Sg, Sr;
@@ -190,13 +208,20 @@ void NGLDMfeature::prepare_NGLDM_matrix_kit (
 	// IN
 	LR& r,
 	int n_greys,
-	bool ibsi)
+	bool ibsi,
+	bool zeros_as_data)
 {
 	//==== Temps
 	const pixData& I = r.aux_image_matrix.ReadablePixels();
 
 	//==== Unique binned intensities gathered from ROI pixels only
-	gather_unique_intensities (grey_levels_LUT, r.raw_pixels, r.aux_min, r.aux_max, n_greys, ibsi);
+	if (zeros_as_data)
+	{
+		TextureFeature::require_level_for_background (ibsi ? 0 : n_greys);
+		gather_unique_intensities<true> (grey_levels_LUT, r.raw_pixels, r.aux_min, r.aux_max, n_greys, ibsi);
+	}
+	else
+		gather_unique_intensities<false> (grey_levels_LUT, r.raw_pixels, r.aux_min, r.aux_max, n_greys, ibsi);
 	Ng = grey_levels_LUT.size();
 
 	int maxNr = 9;	// max number of columns in the NGLDM = max dependence 8 (due to 8 neighbors) + zero
@@ -212,7 +237,11 @@ void NGLDMfeature::prepare_NGLDM_matrix_kit (
 	//==== NGLD-matrix
 	NGLDM.allocate (maxNr, Ng);	// Ng rows, maxNr columns, but we may end up having fewer informative columns after the NGLD-matrix calculation
 	NGLDM.fill(0);
-	calc_ngld_matrix (NGLDM, Nr, I, M, grey_levels_LUT, r.aux_min, r.aux_max, n_greys, ibsi);	// sets the actual max dependency 'Nr'
+	// calc_ngld_matrix() also sets the actual max dependency 'Nr'
+	if (zeros_as_data)
+		calc_ngld_matrix<true> (NGLDM, Nr, I, M, grey_levels_LUT, r.aux_min, r.aux_max, n_greys, ibsi);
+	else
+		calc_ngld_matrix<false> (NGLDM, Nr, I, M, grey_levels_LUT, r.aux_min, r.aux_max, n_greys, ibsi);
 }
 
 void NGLDMfeature::calc_rowwise_and_columnwise_totals (
@@ -385,7 +414,14 @@ void NGLDMfeature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&)
 
 	//==== Unique binned intensities
 	std::vector<PixIntens> V;
-	gather_unique_intensities (V, r.raw_pixels_NT, r.aux_min, r.aux_max, STNGS_NGREYS(s), STNGS_IBSI(s));
+	bool zeros_as_data = STNGS_ROI_ZEROS_AS_DATA(s);
+	if (zeros_as_data)
+	{
+		TextureFeature::require_level_for_background (STNGS_IBSI(s) ? 0 : STNGS_NGREYS(s));
+		gather_unique_intensities<true> (V, r.raw_pixels_NT, r.aux_min, r.aux_max, STNGS_NGREYS(s), STNGS_IBSI(s));
+	}
+	else
+		gather_unique_intensities<false> (V, r.raw_pixels_NT, r.aux_min, r.aux_max, STNGS_NGREYS(s), STNGS_IBSI(s));
 
 	//==== Image matrix
 	WriteImageMatrix_nontriv I ("NGLDMfeature-osized_calculate-I", r.label);
@@ -400,7 +436,10 @@ void NGLDMfeature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&)
 	NGLDM.allocate (maxNr, Ng);	// Ng rows, Nd columns
 	NGLDM.fill (0);
 	int Nr = 0;
-	calc_ngld_matrix (NGLDM, Nr, I, M, V, r.aux_min, r.aux_max, STNGS_NGREYS(s), STNGS_IBSI(s));
+	if (zeros_as_data)
+		calc_ngld_matrix<true> (NGLDM, Nr, I, M, V, r.aux_min, r.aux_max, STNGS_NGREYS(s), STNGS_IBSI(s));
+	else
+		calc_ngld_matrix<false> (NGLDM, Nr, I, M, V, r.aux_min, r.aux_max, STNGS_NGREYS(s), STNGS_IBSI(s));
 	
 	//==== Calculate vectors of totals by intensity (Sg) and by distance (Sr)
 	std::vector<double> Sg, Sr;

@@ -39,7 +39,6 @@ void NGTDMFeature::calculate (LR& r, const Fsettings& s)
 	ImageMatrix M;
 	M.allocate(r.aux_image_matrix.width, r.aux_image_matrix.height);
 	pixData& D = M.WriteablePixels();
-	auto& imR = r.aux_image_matrix.ReadablePixels();
 
 	// bin intensities		
 	auto greyInfo = STNGS_NGREYS(s); // former theEnvironment.get_coarse_gray_depth()
@@ -48,7 +47,7 @@ void NGTDMFeature::calculate (LR& r, const Fsettings& s)
 		greyInfo = greyInfo_localFeature;
 	if (STNGS_IBSI(s))		// fomer Nyxus::theEnvironment.ibsi_compliance
 		greyInfo = 0;
-	bin_intensities (D, imR, r.aux_min, r.aux_max, greyInfo);
+	bin_roi_matrix (D, r, greyInfo, STNGS_ROI_ZEROS_AS_DATA(s));
 
 	// unique intensities
 	std::unordered_set<PixIntens> U (D.begin(), D.end());

@@ -85,3 +85,61 @@ void test_2d_glrlm_family_pyradiomics()
     for (const auto& [feature_name, golden] : glrlm_2d_pyradiomics_ref_vals)
         assert_2d_glrlm_feature_pyradiomics (feature_name, golden);
 }
+
+// ---------------------------------------------------------------------------------------------------
+// roi_zeros_as_data, recipe glrlm.pyradiomics_roi_zeros_bincount8: ROI membership is read from the mask, so a ROI pixel
+// of intensity 0 is binned into a grey level like any other, as PyRadiomics does. Fixture bench_square8_inroi_zeros_holed
+// (test_main_nyxus.h): an 8x8 ROI with 8 pixels of intensity 0 inside the mask and 3 pixels of nonzero
+// intensity left out of it. GREYDEPTH=-8 bins the ROI into 8 PyRadiomics-style bins over its own
+// [min, max], which includes 0, and the tool bins it the same way for itself.
+//
+// Provenance (SPEC 6.4): tool=pyradiomics 3.0.1, binCount=8, distances=[1], force2D, no resampling, weightingNorm=None;
+// generator=tests/vetting/oracles/gen_texture_roi_zeros_pyradiomics.py (re-verifies every pin).
+// Asserted at rel=1e-9, and at rel=5e-3 for GLRLM_RE_AVE, the band this family's
+// logarithms carry against the reference elsewhere in the registry.
+static const ref_vals_map<double> glrlm_2d_pyradiomics_roi_zeros_ref_vals {
+	{ "GLRLM_GLNN_AVE", 0.13517419810110781 },
+	{ "GLRLM_GLN_AVE", 7.4378869969040249 },
+	{ "GLRLM_GLV_AVE", 5.2310531001480483 },
+	{ "GLRLM_HGLRE_AVE", 21.795508993070914 },
+	{ "GLRLM_LGLRE_AVE", 0.22389605598139423 },
+	{ "GLRLM_LRE_AVE", 1.3434228954739791 },
+	{ "GLRLM_LRHGLE_AVE", 25.73812288073124 },
+	{ "GLRLM_LRLGLE_AVE", 0.26919277024458488 },
+	{ "GLRLM_RE_AVE", 3.3053015615487977 },
+	{ "GLRLM_RLNN_AVE", 0.81185857137108275 },
+	{ "GLRLM_RLN_AVE", 44.802465723131363 },
+	{ "GLRLM_RP_AVE", 0.90163934426229508 },
+	{ "GLRLM_RV_AVE", 0.10618144095805722 },
+	{ "GLRLM_SRE_AVE", 0.91959089922518711 },
+	{ "GLRLM_SRHGLE_AVE", 20.858875128998967 },
+	{ "GLRLM_SRLGLE_AVE", 0.21317705775933901 }
+};
+
+void test_2d_glrlm_roi_zeros_pyradiomics()
+{
+	std::vector<NyxusPixel> intensity, mask;
+	Nyxus::make_2d_square8_inroi_zeros_phantom (intensity, mask, true);
+
+	Fsettings s = make_2d_glrlm_ibsi_settings();
+	s[(int)NyxSetting::IBSI].bval = false;
+	s[(int)NyxSetting::GREYDEPTH].ival = -8;
+	s[(int)NyxSetting::ROI_ZEROS_AS_DATA].bval = true;
+
+	LR roidata;
+	Nyxus::load_masked_test_roi_data (roidata, intensity.data(), mask.data(), intensity.size());
+	// the family's own depth, which other tests set, held at 0 and given back however the test ends
+	struct Restore { int n; ~Restore() { GLRLMFeature::n_levels = n; } } restore { GLRLMFeature::n_levels };
+	GLRLMFeature::n_levels = 0;
+	GLRLMFeature f;
+	f.calculate (roidata, s);
+	roidata.initialize_fvals();
+	f.save_value (roidata.fvals);
+
+	for (const auto& [name, golden] : glrlm_2d_pyradiomics_roi_zeros_ref_vals)
+	{
+		SCOPED_TRACE ("PYRADIOMICS_ORACLE__" + name);
+		const double frac = (name == "GLRLM_RE_AVE") ? 200 : 1e9;
+		ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::UserFacingFeatureNames.at(name)][0], golden, frac)) << name;
+	}
+}

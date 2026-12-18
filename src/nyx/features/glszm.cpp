@@ -83,8 +83,7 @@ void GLSZMFeature::calculate (LR& r, const Fsettings& s)
 	auto greyInfo = STNGS_NGREYS(s);	// former theEnvironment.get_coarse_gray_depth()
 	if (STNGS_IBSI(s))	// former Nyxus::theEnvironment.ibsi_compliance
 		greyInfo = 0;
-	auto& imR = r.aux_image_matrix.ReadablePixels();
-	bin_intensities (D, imR, r.aux_min, r.aux_max, greyInfo);
+	bin_roi_matrix (D, r, greyInfo, STNGS_ROI_ZEROS_AS_DATA(s));
 
 	// allocate intensities matrix
 	if (ibsi_grey_binning(greyInfo))

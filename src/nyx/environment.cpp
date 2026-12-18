@@ -164,6 +164,17 @@ void Environment::set_ibsi_compliance(bool skip) {
 	this->ibsi_compliance = skip;
 }
 
+std::optional<std::string> Environment::check_roi_zeros_as_data (int grey_depth, const std::string& depth_name) const
+{
+	if (! roi_zeros_as_data)
+		return std::nullopt;
+	if (ibsi_compliance)
+		return "roi_zeros_as_data cannot be combined with ibsi: IBSI mode reads the raw grey levels, where a ROI pixel of intensity 0 keeps level 0, the level of the background. Use a PyRadiomics-style (negative) or MATLAB-style (positive) " + depth_name + " with IBSI mode off";
+	if (grey_depth == 0)
+		return "roi_zeros_as_data cannot be combined with " + depth_name + "=0: raw grey levels keep a ROI pixel of intensity 0 at level 0, the level of the background. Use a PyRadiomics-style (negative) or MATLAB-style (positive) grey depth";
+	return std::nullopt;
+}
+
 void Environment::show_cmdline_help()
 {
 	const char OPT[] = "(optional) ";
@@ -200,6 +211,9 @@ void Environment::show_cmdline_help()
 		<< "\t\t" << OPT << clo_IBSICOMPLIANCE << "=<false or true> Enable IBSI compliance mode \n"
 		<< "\t\t\tDefault: false \n"
 		<< "\t\t\tNote: " << clo_IBSICOMPLIANCE << "=true may reduce performance \n"
+		<< "\t\t" << OPT << clo_ROIZEROSASDATA << "=<false or true> 2D texture features read ROI membership from the mask, so a ROI pixel of intensity 0 is a grey level (as in PyRadiomics and MIRP) rather than background, and the cells outside the mask are background under every binning \n"
+		<< "\t\t\tDefault: false \n"
+		<< "\t\t\tNote: needs " << clo_COARSEGRAYDEPTH << " other than 0 and " << clo_IBSICOMPLIANCE << "=false \n"
 		<< "\t\t" << OPT << clo_RAMLIMIT << "=<megabytes> \n"
 		<< "\t\t\tDefault: 50% of available memory \n"
 		<< "\t\t" << OPT << clo_TEMPDIR << "=<slash-terminating temporary directory path> \n"
@@ -445,6 +459,7 @@ bool Environment::parse_cmdline(int argc, char** argv)
 			find_string_argument(i, clo_COARSEGRAYDEPTH, raw_coarse_grayscale_depth) ||
 			find_string_argument(i, clo_VERBOSITY, rawVerbosity) ||
 			find_string_argument(i, clo_IBSICOMPLIANCE, raw_ibsi_compliance) ||
+			find_string_argument(i, clo_ROIZEROSASDATA, raw_roi_zeros_as_data) ||
 			find_string_argument(i, clo_MERGEROIS, raw_mergerois) ||
 			find_string_argument(i, clo_RAMLIMIT, rawRamLimit) ||
 			find_string_argument(i, clo_TEMPDIR, rawTempDir) ||
@@ -887,6 +902,11 @@ bool Environment::parse_cmdline(int argc, char** argv)
 	std::transform(raw_ibsi_compliance.begin(), raw_ibsi_compliance.end(), raw_ibsi_compliance.begin(), ::tolower);
 	ibsi_compliance = (raw_ibsi_compliance == "true" || raw_ibsi_compliance == "1" || raw_ibsi_compliance == "on");
 
+	// --roiZerosAsData: 2D texture ROI membership from the mask, validated below once the run's
+	//   kind is known
+	std::transform(raw_roi_zeros_as_data.begin(), raw_roi_zeros_as_data.end(), raw_roi_zeros_as_data.begin(), ::tolower);
+	roi_zeros_as_data = (raw_roi_zeros_as_data == "true" || raw_roi_zeros_as_data == "1" || raw_roi_zeros_as_data == "on");
+
 	// --mergerois: collapse all nonzero mask labels into one whole-foreground ROI
 	std::transform(raw_mergerois.begin(), raw_mergerois.end(), raw_mergerois.begin(), ::tolower);
 	mergeLabels = (raw_mergerois == "true" || raw_mergerois == "1" || raw_mergerois == "on");
@@ -908,6 +928,17 @@ bool Environment::parse_cmdline(int argc, char** argv)
 		std::cerr << "Error: no features are selected. Stopping \n";
 		return false;
 	}
+
+	// -- roi_zeros_as_data is a setting of the 2D texture families: a 3D or image-quality run
+	//    ignores it, and a 2D run refuses it with a grey binning that keeps intensity 0 at level 0
+	if (dim() != 2 || is_imq())
+		roi_zeros_as_data = false;
+	else
+		if (auto err = check_roi_zeros_as_data (coarse_grayscale_depth, clo_COARSEGRAYDEPTH))
+		{
+			std::cerr << "Error: " << clo_ROIZEROSASDATA << "=true: " << *err << "\n";
+			return false;
+		}
 
 	//==== Parse resolution
 	if (rawXYRes.length() > 0)

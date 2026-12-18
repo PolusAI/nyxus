@@ -869,3 +869,27 @@ Recipes: `ngtdm3d.mirp_edges` (all four), `ngtdm3d.pyradiomics_edges` (`shape`, 
 
 Tests reaching it today: `test_3d_ngtdm_mirp.h`, `test_3d_ngtdm_pyradiomics.h`, `test_3d_ngtdm_mechanics.h`.
 `oracles/ngtdm_edge_rois.py` reads the arrays out of the header for the generators.
+
+## `bench_square8_inroi_zeros` — a ROI with pixels of intensity 0 inside its mask
+
+| | |
+|---|---|
+| Data | `Nyxus::make_2d_square8_inroi_zeros_phantom()` in `tests/test_main_nyxus.h`; `holed` selects the variant |
+| ROI | the 8x8 interior of a 10x10 frame at levels 0..7 (`square8_inroi_zeros_levels`); the holed variant leaves the 3 pixels of `square8_inroi_zeros_holes`, all of nonzero intensity, out of the mask (61 ROI pixels) |
+| Shape | 8 of the ROI's pixels have intensity 0, spread over its interior and border; every level 0..7 occurs, so 8 bins over [0, 7] give each level its own bin |
+| Why it exists | the smallest fixture on which reading ROI membership from the intensity and from the mask give different ROIs: by default the 2D texture families read the 8 zeros as background, and with `roi_zeros_as_data` as ROI pixels, as PyRadiomics and MIRP do. The holes are pixels the mask leaves out although their intensity is not 0, so a family that reads membership from the intensity cannot tell them from ROI pixels either |
+
+Recipes: `glcm.pyradiomics_roi_zeros_bincount8`, `glrlm.pyradiomics_roi_zeros_bincount8`,
+`glszm.pyradiomics_roi_zeros_bincount8`, `gldm.pyradiomics_roi_zeros_bincount8`,
+`ngtdm.pyradiomics_roi_zeros_bincount8`, `ngldm.mirp_roi_zeros_fbn8` (holed);
+`gldzm.mirp_roi_zeros_fbn8` (without holes).
+
+Tests reaching it today: the `test_2d_<family>_roi_zeros_<oracle>` cases of those families' oracle
+files, and `test_2d_roi_zeros_as_data_mechanics.h`. `oracles/square8_inroi_zeros.py` reads the two
+tables out of the header for the generators.
+
+## `bench_square8_inroi_zeros_holed` — the same ROI with three holes
+
+`bench_square8_inroi_zeros` with `holed=true`: the 3 pixels of `square8_inroi_zeros_holes`, all of
+nonzero intensity, are left out of the mask, so the ROI has 61 pixels, 8 of them of intensity 0. See
+`bench_square8_inroi_zeros` above for its recipes and tests; every family but GLDZM reads this variant.
