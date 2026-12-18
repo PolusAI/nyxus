@@ -486,7 +486,7 @@ Definitions, formulas and settings: :doc:`/Math/f_morphology`.
      - Description
      - Validation
    * - ``DIAMETER_MIN_ENCLOSING_CIRCLE``
-     - Diameter in pixels of the smallest circle that holds the centres of the ROI's contour pixels, found by Welzl's algorithm in double precision; it carries 2e-4 above the exact diameter.
+     - Diameter in pixels of the smallest circle that holds the centres of the ROI's contour pixels, found by Welzl's algorithm in double precision; it is up to 2e-4 above the exact diameter.
      - vetted: analytic, IMEA
    * - ``DIAMETER_CIRCUMSCRIBING_CIRCLE``
      - Twice the largest distance from the ROI's centroid to the pixels of its outer borders, in pixels; the borders of holes are left out.

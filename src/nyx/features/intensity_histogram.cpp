@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -240,9 +241,24 @@ void IntensityHistogramFeatures::compute (const Pixelcloud& pixels, double greyM
 	skewnessIndex = skewnessIndex / (varianceIndex * std::sqrt (varianceIndex));
 	kurtosisValue = kurtosisValue / (varianceValue * varianceValue) - 3;	// excess kurtosis
 	kurtosisIndex = kurtosisIndex / (varianceIndex * varianceIndex) - 3;
-	double coefficientOfVariationValue = std::sqrt (varianceValue) / meanValue;
+	// The _VAL ratios are in the slide's own domain, where intensities can be negative (Hounsfield
+	// units, a signed float range): the mean, or P75 + P25, can be 0, and a 0 denominator reports
+	// the --noval substitute. The mean sums N rounded products of a share and a bin centre, and the
+	// quantiles are interpolated from such sums, so on a fractional map a 0 comes out as a residue
+	// that grows with N, of the order of N rounding units of the largest term of the map: either
+	// range end, or the map's offset, which every bin centre carries. A denominator within
+	// 16 (N + 1) of those units is that 0. The band is capped at a millionth of a bin and at a
+	// quarter of a bin over the pixel count, the least one pixel moves the mean by, so that neither
+	// a fine histogram over a wide range nor a very large ROI takes a real value for 0. Under the
+	// cap, a map whose offset is more than about 1e9 / N^2 times the ROI's range, far beyond a CT's
+	// -1024 or a float slide's scaling, can leave a rounded 0 above the band. The _IDX ratios
+	// divide by 1-based bin indices, at least 1.
+	const double zeroBand = std::min (16.0 * double(N + 1) * std::numeric_limits<double>::epsilon()
+		* std::max ({ std::abs (minVal), std::abs (maxVal), std::abs (poffset) }),
+		std::min (1e-6, 0.25 / totalFrequency) * binWidth);
+	double coefficientOfVariationValue = std::abs (meanValue) > zeroBand ? std::sqrt (varianceValue) / meanValue : nan_val;
 	double coefficientOfVariationIndex = std::sqrt (varianceIndex) / (meanIndex + 1);
-	double quantileCoefficientOfDispersionValue = (p75Value - p25Value) / (p75Value + p25Value);
+	double quantileCoefficientOfDispersionValue = std::abs (p75Value + p25Value) > zeroBand ? (p75Value - p25Value) / (p75Value + p25Value) : nan_val;
 	double quantileCoefficientOfDispersionIndex = (double(p75Index) - double(p25Index)) / (double(p75Index) + 1.0 + double(p25Index) + 1.0);
 	robustMeanAbsoluteDeviationValue /= robustCount;
 	robustMeanAbsoluteDeviationIndex /= robustCount;

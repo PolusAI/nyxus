@@ -122,8 +122,8 @@ one_piece = np.zeros((10, 10), dtype=np.uint32)
 one_piece[2:7, 2:6] = 1
 check(run(one_piece * 4, one_piece), {"PERIMETER": 14}, "one piece")
 
-# A 1 x 13 bar: walked on both sides, so PERIMETER is 24; hull of two vertices, Nassenstein 0,
-# Martin only rounding residue below 1e-6
+# A 1 x 13 bar: walked on both sides, so PERIMETER is 24; a hull of two vertices has no area, so
+# Martin and Nassenstein are the --noval substitute, 0 by default
 line = np.zeros((7, 20), dtype=np.uint32)
 line[3, 3:16] = 1
 flat = run(line * 100, line)
@@ -139,7 +139,7 @@ pair = run(np.pad(np.full((1, 2), 7, np.uint32), 2), np.pad(np.ones((1, 2), np.u
 check(pair, {"PERIMETER": 2, "CIRCULARITY": 2.507}, "two pixels")
 for stat in ("MIN", "MAX", "MEAN", "MEDIAN", "STDDEV", "MODE"):
     assert flat[f"STAT_NASSENSTEIN_DIAM_{stat}"][0] == 0, stat
-    assert 0 <= flat[f"STAT_MARTIN_DIAM_{stat}"][0] < 1e-6, stat
+    assert flat[f"STAT_MARTIN_DIAM_{stat}"][0] == 0, stat
 
 # The neighbour gate is the gap between contours: ROI 2 moved right, 3 pixels from ROI 1
 gap = mask.copy()
