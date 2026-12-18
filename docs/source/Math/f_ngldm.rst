@@ -49,21 +49,21 @@ exactly the same grey level, and adds 1 for the pixel itself: that is the pixel'
   rule, not with the binning that GLCM, GLRLM and GLSZM share. With ``--coarseGrayDepth``
   :math:`N` (64 by default), intensity :math:`x` becomes grey level
   :math:`\lfloor N x / x_{\max} \rfloor`, where :math:`x_{\max}` is the ROI's largest intensity. Levels run from 0 to :math:`N`: the ROI maximum gets level :math:`N`, and every
-  intensity below :math:`x_{\max}/N`, including 0, gets level 0. In IBSI mode and with
+  nonzero intensity below :math:`x_{\max}/N` gets level 0. In IBSI mode and with
   ``--coarseGrayDepth=0`` the intensities are not converted: each integer intensity is a grey level.
   A negative value gives :math:`|N|` PyRadiomics-style bins over the ROI's range, the shared rule
   (see :ref:`conventions-grey-levels`). The level is computed exactly in integers, so an intensity
   whose :math:`N x / x_{\max}` is a whole number gets that level.
 - **Rows:** :math:`\textbf{S}` has one row per grey level present in the ROI, in increasing order, in
   both modes. Levels with no pixel have no row.
-- **Background:** pixels outside the mask are neither centres nor neighbours, in every mode. ROI
-  pixels of intensity 0 are centres with grey level 0 (see :ref:`ngldm-possible-issues`).
-- **roi_zeros_as_data:** NGLDM reads ROI membership from the mask with or without
-  ``roi_zeros_as_data``. With ``roi_zeros_as_data=True`` (``--roiZerosAsData=true``) and
-  PyRadiomics-style binning a ROI pixel of intensity 0 gets grey level 1 like the other pixels at
-  the bottom of the ROI's range, instead of 0, so the features match PyRadiomics and MIRP; NGLDM's
-  own positive scheme keeps it at level 0. The setting is refused with raw levels
-  (``--coarseGrayDepth=0`` or IBSI mode) (see :ref:`conventions-background`).
+- **Background:** pixels outside the mask, and ROI pixels of intensity 0, are neither centres nor
+  neighbours, in every mode, as in CellProfiler and the other 2D texture families.
+- **roi_zeros_as_data:** with ``roi_zeros_as_data=True`` (``--roiZerosAsData=true``) ROI membership
+  comes from the mask alone: a ROI pixel of intensity 0 is a centre and a neighbour. Under
+  PyRadiomics-style binning it gets grey level 1 like the other pixels at the bottom of the ROI's
+  range, so the features match PyRadiomics and MIRP; NGLDM's own positive scheme gives it level 0.
+  The setting is refused with raw levels (``--coarseGrayDepth=0`` or IBSI mode) (see
+  :ref:`conventions-background`).
 
 
 Worked example
@@ -176,8 +176,8 @@ Settings
    * - Mask membership
      - ``--roiZerosAsData=true``
      - ``Nyxus(..., roi_zeros_as_data=True)``
-     - Under PyRadiomics-style binning ROI pixels of intensity 0 get grey level 1 instead of 0. Not
-       with raw levels.
+     - ROI pixels of intensity 0 are centres and neighbours; under PyRadiomics-style binning they
+       get grey level 1. Not with raw levels.
 
 The neighbourhood is fixed at the 8 neighbours with :math:`\alpha = 0`. The 2D family has no
 direction, distance or metaparameter settings. All options are listed in the :ref:`cli-reference`.
@@ -546,13 +546,13 @@ Possible issues
 Grey level 0 is counted but not weighted
    ``LGLCE``, ``LDLGLE`` and ``HDLGLE`` divide by :math:`g_i^2`, so they skip the row of grey level
    0. Its pixels still count in :math:`N_s`, which lowers these three features instead of leaving
-   them as if those pixels were absent. Grey level 0 comes from ROI pixels of intensity 0, in every
-   mode except PyRadiomics-style binning with ``roi_zeros_as_data``, which gives them level 1, and
-   with the default conversion from every intensity below :math:`x_{\max}/N`. On the
-   worked example with its centre pixel set to 0, IBSI mode gives ``LGLCE`` 0.2323; leaving that
-   pixel out of :math:`N_s` too would give 0.2420. With intensities 20 to 100 and one pixel of
+   them as if those pixels were absent. Grey level 0 comes, with the default conversion, from every
+   nonzero intensity below :math:`x_{\max}/N`, and with ``roi_zeros_as_data`` under NGLDM's own
+   positive scheme from ROI pixels of intensity 0. With intensities 20 to 100 and one pixel of
    intensity 1, which the default conversion maps to level 0, ``LGLCE`` is 0.00181 instead of
-   0.00189. The other features treat level 0 as an ordinary grey level.
+   0.00189. The other features treat level 0 as an ordinary grey level. A ROI pixel of intensity 0
+   is background by default and stays out of :math:`N_s`: on the worked example with its centre
+   pixel set to 0, IBSI mode gives ``LGLCE`` 0.2420.
 
 NGLDM converts grey levels differently from the other texture families
    For a positive :math:`N`, NGLDM's :math:`\lfloor N x / x_{\max} \rfloor` gives :math:`N + 1` possible levels, 0 to
@@ -574,11 +574,13 @@ Negative or zero ``--coarseGrayDepth``
 Constant ROI
    When all of a ROI's pixels have one intensity, every NGLDM feature returns the ``--noval``
    substitute (0 by default). Out of core, they return 0 whatever ``--noval`` is.
+   By default a ROI pixel of intensity 0 is background (see :ref:`conventions-background`), so a
+   ROI whose pixels of nonzero intensity all have one intensity is constant too.
 
 The ROI is defined by the mask, not the bounding box
    Pixels outside the mask are neither centres nor neighbours, whatever their intensity. Leaving
    three pixels of the worked example out of the mask gives ``LDE`` 0.3273 and ``HDE`` 5.818 in
-   both modes.
+   both modes. By default a ROI pixel of intensity 0 is left out the same way.
 
 No IBSI counterpart for two features
    ``GLM`` and ``DCM`` are not IBSI features. They are the means :math:`\mu_g` and :math:`\mu_j`

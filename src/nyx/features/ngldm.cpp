@@ -33,11 +33,12 @@ void NGLDMfeature::clear_buffers()
 		f_DCENE = 0;
 }
 
-// NGLDM's grey level of a ROI pixel of intensity 'x'. NGLDM reads ROI membership from the mask, so
-// with roi_zeros_as_data only the level changes: ngldm_roi_grey_level() puts a pixel of intensity 0 in
-// a bin like any other under PyRadiomics-style binning, as 3D NGLDM does; ngldm_grey_level() keeps it
-// at level 0. The setting is a template argument, chosen once per ROI, so the per-pixel loops below
-// test no setting; their false instance calls ngldm_grey_level() only.
+// NGLDM's grey level of a ROI pixel of intensity 'x'. Under roi_zeros_as_data, ngldm_roi_grey_level()
+// puts a pixel of intensity 0 in a bin like any other under PyRadiomics-style binning, as 3D NGLDM
+// does. By default a pixel of intensity 0 is background, as in the other 2D texture families, and the
+// loops below skip it before asking for a level, so ngldm_grey_level() is called on nonzero pixels
+// only. The setting is a template argument, chosen once per ROI, so the per-pixel loops test no
+// setting.
 template <bool ZerosAsData>
 static inline PixIntens ngldm_pixel_level (PixIntens x, PixIntens min_inten, PixIntens max_inten, int nGrays, bool ibsi)
 {
@@ -53,6 +54,11 @@ template <bool ZerosAsData, class PixelCloud> void NGLDMfeature::gather_unique_i
 	std::unordered_set<PixIntens> U;
 	for (Pixel2 p : C)
 	{
+		// by default a pixel of intensity 0 is background and has no grey level of the ROI
+		if constexpr (! ZerosAsData)
+			if (p.inten == 0)
+				continue;
+
 		PixIntens inten_ = ngldm_pixel_level<ZerosAsData> (p.inten, min_inten, max_inten, nGrays, ibsi);
 		U.insert(inten_);
 	}
@@ -65,12 +71,14 @@ template <bool ZerosAsData, class PixelCloud> void NGLDMfeature::gather_unique_i
 /**
  * Calculates an NGLD-matrix.
  *
- * @tparam ZerosAsData	the roi_zeros_as_data setting: true takes each pixel's level from
- *					ngldm_roi_grey_level(), false from ngldm_grey_level()
+ * @tparam ZerosAsData	the roi_zeros_as_data setting: true reads membership from roi_mask alone and
+ *					takes each pixel's level from ngldm_roi_grey_level(); false also treats a pixel of
+ *					intensity 0 as background, as centre and as neighbour, and takes the level from
+ *					ngldm_grey_level()
  * @param NGLDM		(output) the NGLDM
  * @param Nr		(output) Nr - max column index of non-zero element of NGLDM plus 1 for zero dependency
  * @param I			Masked ROI image matrix. Non-ROI elements are zero, and so can ROI pixels be,
- *					so membership is read from roi_mask, never from I
+ *					so membership is read from roi_mask
  * @param roi_mask	Nonzero exactly at the ROI's pixels
  * @param U			Grey levels LUT
  * @param min_inten	ROI's minimum intensity
@@ -119,6 +127,11 @@ template <bool ZerosAsData, class Imgmatrix, class Maskmatrix> void NGLDMfeature
 			// Raw intensity of the central pixel whose
 			PixIntens cpi = I.yx (y,x);
 
+			// by default a ROI pixel of intensity 0 is background
+			if constexpr (! ZerosAsData)
+				if (cpi == 0)
+					continue;
+
 			// Binned intensity
 			PixIntens cpi_ = ngldm_pixel_level<ZerosAsData> (cpi, min_inten, max_inten, nGrays, ibsi);	// binned 'cpi'
 
@@ -138,6 +151,10 @@ template <bool ZerosAsData, class Imgmatrix, class Maskmatrix> void NGLDMfeature
 					continue;
 
 				PixIntens npi = I.yx(ny, nx);	// neighboring pixel intensity
+				if constexpr (! ZerosAsData)
+					if (npi == 0)
+						continue;
+
 				PixIntens npi_ = ngldm_pixel_level<ZerosAsData> (npi, min_inten, max_inten, nGrays, ibsi);	// binned 'npi'
 
 				if (cpi_ == npi_)
@@ -158,8 +175,8 @@ void NGLDMfeature::calculate (LR& r, const Fsettings& s)
 {
 	clear_buffers();
 
-	// intercept blank ROIs
-	if (r.aux_min == r.aux_max)
+	// intercept blank ROIs (one intensity, intensity 0 being background by default)
+	if (TextureFeature::constant_roi (r, STNGS_ROI_ZEROS_AS_DATA(s)))
 	{
 		f_LDE =
 		f_HDE =
@@ -216,10 +233,7 @@ void NGLDMfeature::prepare_NGLDM_matrix_kit (
 
 	//==== Unique binned intensities gathered from ROI pixels only
 	if (zeros_as_data)
-	{
-		TextureFeature::require_level_for_background (ibsi ? 0 : n_greys);
 		gather_unique_intensities<true> (grey_levels_LUT, r.raw_pixels, r.aux_min, r.aux_max, n_greys, ibsi);
-	}
 	else
 		gather_unique_intensities<false> (grey_levels_LUT, r.raw_pixels, r.aux_min, r.aux_max, n_greys, ibsi);
 	Ng = grey_levels_LUT.size();
@@ -408,18 +422,15 @@ void NGLDMfeature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&)
 {
 	clear_buffers();
 
-	//==== Check if the ROI is degenerate (equal intensity)
-	if (r.aux_min == r.aux_max)
+	//==== Check if the ROI is degenerate (one intensity, intensity 0 being background by default)
+	if (TextureFeature::constant_roi (r, STNGS_ROI_ZEROS_AS_DATA(s)))
 		return;
 
 	//==== Unique binned intensities
 	std::vector<PixIntens> V;
 	bool zeros_as_data = STNGS_ROI_ZEROS_AS_DATA(s);
 	if (zeros_as_data)
-	{
-		TextureFeature::require_level_for_background (STNGS_IBSI(s) ? 0 : STNGS_NGREYS(s));
 		gather_unique_intensities<true> (V, r.raw_pixels_NT, r.aux_min, r.aux_max, STNGS_NGREYS(s), STNGS_IBSI(s));
-	}
 	else
 		gather_unique_intensities<false> (V, r.raw_pixels_NT, r.aux_min, r.aux_max, STNGS_NGREYS(s), STNGS_IBSI(s));
 

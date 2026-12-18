@@ -446,7 +446,7 @@ a row whose recipe names one config is describing two.
 all. That is not a live defect -- in IBSI mode `ngtdm.cpp` forces the grey-binning info to 0, so the
 IBSI and mirp assertions are immune, which `test_2d_ngtdm_mechanics.h` now asserts bit-exactly rather
 than leaving to inspection. But outside IBSI mode the static is decisive: the same fixture gives
-`NGTDM_CONTRAST` 3169.93 at 100 levels and 6634.50 at the default 0, so any future non-IBSI NGTDM
+`NGTDM_CONTRAST` 4256.76 at 100 levels and 8889.93 at the default 0, so any future non-IBSI NGTDM
 test placed after the regression one would silently inherit a grey count nobody chose for it. The
 shared fixture now takes the value as a parameter and restores whatever it found.
 **`GLRLMFeature::n_levels` is assigned the same way in `test_2d_glrlm_regression.h`** and should get

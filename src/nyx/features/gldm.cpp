@@ -17,8 +17,8 @@ void GLDMFeature::calculate (LR& r, const Fsettings& s)
 {	
 	clear_buffers();
 
-	// intercept blank ROIs
-	if (r.aux_min == r.aux_max)
+	// intercept blank ROIs (one intensity, intensity 0 being background by default)
+	if (constant_roi (r, STNGS_ROI_ZEROS_AS_DATA(s)))
 	{
 		fv_SDE =
 		fv_LDE =
@@ -81,17 +81,14 @@ void GLDMFeature::calculate (LR& r, const Fsettings& s)
 		{
 			PixIntens pi = D.yx(row, col);
 
-			// Skip background by 'member': by default the ORIGINAL intensity, because matlab
-			// grey binning maps off-ROI background (0) to level 1, so the binned value 'pi' is
-			// no longer 0 and a 'pi==0' guard would let background pollute the dependence
-			// matrix (inflating Nz and every count feature). With roi_zeros_as_data only the
-			// off-mask cells have level 0.
+			// Skip background by 'member': by default the original intensity, so a ROI pixel
+			// of intensity 0 is background with the off-mask cells; with roi_zeros_as_data the
+			// binned level, which is 0 at the off-mask cells only.
 			if (member.yx(row, col) == 0)
 				continue;
 
-			// Count dependencies. A neighbour is only a valid dependence candidate if it
-			// is itself an ROI pixel ('member' nonzero) -- otherwise a background
-			// neighbour binned to level 1 would spuriously match a level-1 ROI centre.
+			// Count dependencies. A neighbour is a dependence candidate only if it is
+			// itself an ROI pixel by the same test, 'member' nonzero, as the centre.
 			int nd = 1;	// Number of dependencies
 			PixIntens piQ; // Pixel intensity of questionn
 			if (D.safe(row - 1, col) && member.yx(row - 1, col) != 0)

@@ -12,25 +12,29 @@
 #include "test_main_nyxus.h"               // agrees_gt, load_masked_test_roi_data
 #include "test_ref_vals.h"                 // ref_vals_map
 
-// dig. phantom values for intensity based features
-// Calculated at 100 grey levels
+// Pinned Nyxus output on the four IBSI phantom slices in DEFAULT mode, MATLAB-style binning to 100
+// grey levels, averaged. A drift guard, no oracle claim. The pixels of the bounding box outside the
+// mask are background, so the features that read only the run partition (SRE, LRE, GLN, GLNN, RLN,
+// RLNN, RP, RV) equal the mirp-vetted IBSI-mode values of test_2d_glrlm_mirp.h, RE to the fast_log10
+// approximation; the grey-level-weighted ones read the binned levels. The phantom has no ROI pixel of
+// intensity 0, so every value here is also what roi_zeros_as_data=true gives at this depth.
 static const ref_vals_map<double> glrlm_2d_regression_ref_vals {
-    {"GLRLM_SRE", 0.677679}, 
-    {"GLRLM_LRE", 3.41805}, 
-    {"GLRLM_LGLRE", 0.11546}, 
-    {"GLRLM_HGLRE", 2486.087}, 
-    {"GLRLM_SRLGLE", 0.104}, 
-    {"GLRLM_SRHGLE", 2157.737}, 
-    {"GLRLM_LRLGLE", 0.165085}, 
-    {"GLRLM_LRHGLE", 4464.084}, 
-    {"GLRLM_GLN", 4.866}, 
-    {"GLRLM_GLNN", 0.37445}, 
-    {"GLRLM_RLN", 7.068975}, 
-    {"GLRLM_RLNN", 0.518777}, 
-    {"GLRLM_RP", 0.705}, 
-    {"GLRLM_GLV", 951.70428}, 
-    {"GLRLM_RV", 0.709646}, 
-    {"GLRLM_RE", 2.3747}
+    {"GLRLM_SRE", 0.6406243545397956},
+    {"GLRLM_LRE", 3.7783842230073845},
+    {"GLRLM_LGLRE", 0.002093445110609703},
+    {"GLRLM_HGLRE", 2749.2196734943977},
+    {"GLRLM_SRLGLE", 0.0010191002185014437},
+    {"GLRLM_SRHGLE", 2396.1611842603206},
+    {"GLRLM_LRLGLE", 0.010884315080582782},
+    {"GLRLM_LRHGLE", 4887.345875708238},
+    {"GLRLM_GLN", 5.197062404507257},
+    {"GLRLM_GLNN", 0.4597293366749653},
+    {"GLRLM_RLN", 6.122863747771835},
+    {"GLRLM_RLNN", 0.491741380913946},
+    {"GLRLM_RP", 0.6270994582043343},
+    {"GLRLM_GLV", 926.4395999038554},
+    {"GLRLM_RV", 0.7614750609208751},
+    {"GLRLM_RE", 2.1672003814327097}
 };
 
 static std::string unvetted_nyxus_regression_glrlm_feature_golden_key(const std::string& feature_name)

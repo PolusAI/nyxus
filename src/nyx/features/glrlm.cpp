@@ -22,11 +22,8 @@ void GLRLMFeature::calculate (LR& r, const Fsettings& s)
 	//==== Clear the feature values buffers
 	clear_buffers();
 
-	auto minI = r.aux_min,
-		maxI = r.aux_max;
-	
-	// intercept blank ROIs
-	if (minI == maxI)
+	// intercept blank ROIs (one intensity, intensity 0 being background by default)
+	if (constant_roi (r, STNGS_ROI_ZEROS_AS_DATA(s)))
 	{
 		// insert a non-NAN value for all 4 angles to make the output expecting 4-angled values happy
 		auto w = STNGS_NAN(s); // former theEnvironment.resultOptions.noval();	// safe NAN

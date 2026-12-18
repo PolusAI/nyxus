@@ -10,20 +10,23 @@
 // This is a different config point from the oracle files, not a duplicate of them. In default mode
 // Nyxus bins the intensities to a fixed grey count instead of using the phantom's own levels, and no
 // reference implementation reproduces that: on this same fixture NGTDM_CONTRAST is 0.925 in IBSI
-// mode and 3169.93 here. That is the mode a caller gets without asking for IBSI compliance, so it is
+// mode and 4256.76 here. That is the mode a caller gets without asking for IBSI compliance, so it is
 // worth a drift guard even though nothing vets it. The IBSI-mode values are vetted against mirp in
 // test_2d_ngtdm_mirp.h and against the published consensus in test_2d_ngtdm_ibsi.h.
 //
 // The 100 matters and is passed explicitly rather than assigned to the static and left: these values
-// exist only at that grey count. At the default 0 the same fixture gives NGTDM_CONTRAST 6634.50,
-// more than twice this pin, so a leaked or missing setting would move every number here.
+// exist only at that grey count, and every NGTDM feature reads the binned levels.
+//
+// The pixels of the bounding box outside the mask are background, as pixels and as neighbours. The
+// phantom has no ROI pixel of intensity 0, so every value here is also what roi_zeros_as_data=true
+// gives at this depth, through the mask instead of the intensities.
 static const ref_vals_map<double> ngtdm_2d_regression_ref_vals
 {
-    {"NGTDM_COARSENESS", 0.0083740684013098136},
-    {"NGTDM_CONTRAST", 3169.9290851041665},
-    {"NGTDM_BUSYNESS", 1.4445714038157604},
-    {"NGTDM_COMPLEXITY", 3608.3891877968335},
-    {"NGTDM_STRENGTH", 52.07664266981719}
+    {"NGTDM_COARSENESS", 0.007239502212959013},
+    {"NGTDM_CONTRAST", 4256.763886632305},
+    {"NGTDM_BUSYNESS", 2.919083844399008},
+    {"NGTDM_COMPLEXITY", 2876.1417223319404},
+    {"NGTDM_STRENGTH", 47.734858544104156}
 };
 
 // the grey count these pins were recorded at; see the table comment

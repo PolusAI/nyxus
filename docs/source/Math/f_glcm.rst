@@ -819,6 +819,11 @@ Constant ROI
    whose minimum is at least :math:`(N-1)/N` of its maximum: in IBSI mode with the default
    :math:`N`, a ROI of intensities 1000 and 1001 returns the substitute in every column, while one
    of 10 and 11 does not. With a zero or negative ``--coarseGrayDepth`` only a constant ROI does.
+   By default a ROI pixel of intensity 0 is background (see :ref:`conventions-background`). With a
+   positive grey depth the minimum here is then the lowest nonzero intensity, so a ROI returns the
+   substitute with its pixels of intensity 0 whenever it returns it without them. With a zero or
+   negative grey depth a ROI whose pixels of nonzero intensity all have one intensity returns the
+   substitute too.
 
 ROI with too many grey levels
    In IBSI mode the matrix has one row and one column per integer level up to the ROI's maximum.

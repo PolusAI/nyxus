@@ -211,7 +211,7 @@ void Environment::show_cmdline_help()
 		<< "\t\t" << OPT << clo_IBSICOMPLIANCE << "=<false or true> Enable IBSI compliance mode \n"
 		<< "\t\t\tDefault: false \n"
 		<< "\t\t\tNote: " << clo_IBSICOMPLIANCE << "=true may reduce performance \n"
-		<< "\t\t" << OPT << clo_ROIZEROSASDATA << "=<false or true> 2D texture features read ROI membership from the mask, so a ROI pixel of intensity 0 is a grey level (as in PyRadiomics and MIRP) rather than background, and the cells outside the mask are background under every binning \n"
+		<< "\t\t" << OPT << clo_ROIZEROSASDATA << "=<false or true> 2D texture features read ROI membership from the mask, so a ROI pixel of intensity 0 is a grey level (as in PyRadiomics and MIRP) rather than background (as in CellProfiler, the default) \n"
 		<< "\t\t\tDefault: false \n"
 		<< "\t\t\tNote: needs " << clo_COARSEGRAYDEPTH << " other than 0 and " << clo_IBSICOMPLIANCE << "=false \n"
 		<< "\t\t" << OPT << clo_RAMLIMIT << "=<megabytes> \n"

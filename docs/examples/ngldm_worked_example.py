@@ -58,14 +58,14 @@ for ibsi in (True, False):
         got = masked[f"NGLDM_{name}"][0]
         assert math.isclose(got, expected, rel_tol=5e-4), f"masked (ibsi={ibsi}) NGLDM_{name} = {got}, page says {expected}"
 
-# Grey level 0: one ROI pixel of intensity 0 in IBSI mode, and one pixel below x_max / 64 with
-# the default binning. Its pixels count in N_s but not in the low-grey-level numerators.
+# A ROI pixel of intensity 0 is background by default: with the centre pixel set to 0, IBSI mode
+# counts 24 pixels in N_s
 zero = img.copy()
 zero[2, 2] = 0
 got = Nyxus(["*ALL_NGLDM*"], ibsi=True).featurize(zero, mask)["NGLDM_LGLCE"][0]
-assert math.isclose(got, 0.2323, rel_tol=5e-4), f"in-mask zero NGLDM_LGLCE = {got}, page says 0.2323"
-# leaving the level-0 pixel out of N_s as well would scale it by 25 / 24
-assert math.isclose(got * 25 / 24, 0.2420, rel_tol=5e-4)
+assert math.isclose(got, 0.2420, rel_tol=5e-4), f"in-mask zero NGLDM_LGLCE = {got}, page says 0.2420"
+# Grey level 0 from one nonzero pixel below x_max / 64 with the default binning: it counts in N_s but
+# not in the low-grey-level numerators; leaving it out of N_s as well would scale LGLCE by 25 / 24
 low = img * 20
 low[0, 0] = 1
 got = Nyxus(["*ALL_NGLDM*"]).featurize(low, mask)["NGLDM_LGLCE"][0]

@@ -9,30 +9,35 @@
 // This is a different config point from the oracle files, not a duplicate of them. In default mode
 // Nyxus weights the grey-level-dependent features by raw intensity instead of by the grey-level
 // index, which no reference implementation reproduces: on this same fixture GLSZM_HGLZE is 16.44 in
-// IBSI mode and 1497.57 here. That is the mode a caller gets without asking for IBSI compliance, so
+// IBSI mode and 1884.98 here. That is the mode a caller gets without asking for IBSI compliance, so
 // it is worth a drift guard even though nothing vets it. The IBSI-mode values are vetted against
 // mirp in test_2d_glszm_mirp.h and against the published consensus in test_2d_glszm_ibsi.h.
 //
 // GLSZM_ZE goes through Nyxus::fast_log10 here as it does in IBSI mode, so this pin records the
 // approximation's output; see test_2d_glszm_mirp.h for the measurement.
+//
+// The pixels of the bounding box outside the mask are background, so the features that read only the
+// zone partition (SAE, LAE, GLN, GLNN, SZN, SZNN, ZP, ZV) equal the mirp-vetted IBSI-mode values of
+// test_2d_glszm_mirp.h. The phantom has no ROI pixel of intensity 0, so every value here is also what
+// roi_zeros_as_data=true gives at this depth.
 static const ref_vals_map<double> glszm_2d_regression_ref_vals
 {
-    {"GLSZM_SAE", 0.38873817495748297},
-    {"GLSZM_LAE", 32.5},
-    {"GLSZM_LGLZE", 0.19625508400750141},
-    {"GLSZM_HGLZE", 1497.5749999999998},
-    {"GLSZM_SALGLE", 0.10956092298348039},
-    {"GLSZM_SAHGLE", 881.47065250318883},
-    {"GLSZM_LALGLE", 0.76935847487393461},
-    {"GLSZM_LAHGLE", 11048.975},
-    {"GLSZM_GLN", 1.4874999999999998},
-    {"GLSZM_GLNN", 0.27718750000000003},
-    {"GLSZM_SZN", 1.9624999999999999},
-    {"GLSZM_SZNN", 0.35968749999999999},
-    {"GLSZM_ZP", 0.27500000000000002},
-    {"GLSZM_GLV", 551.70375000000001},
-    {"GLSZM_ZV", 16.6875},
-    {"GLSZM_ZE", 2.2842901945114136}
+    {"GLSZM_SAE", 0.36330794123204835},
+    {"GLSZM_LAE", 43.86666666666667},
+    {"GLSZM_LGLZE", 0.003080159782502942},
+    {"GLSZM_HGLZE", 1884.9785714285715},
+    {"GLSZM_SALGLE", 0.00021901068993962952},
+    {"GLSZM_SAHGLE", 1173.9007370795541},
+    {"GLSZM_LALGLE", 0.3339502279790139},
+    {"GLSZM_LAHGLE", 13179.330952380951},
+    {"GLSZM_GLN", 1.4142857142857144},
+    {"GLSZM_GLNN", 0.3229931972789115},
+    {"GLSZM_SZN", 1.4857142857142858},
+    {"GLSZM_SZNN", 0.3331972789115646},
+    {"GLSZM_ZP", 0.24038957688338494},
+    {"GLSZM_GLV", 446.3942403628118},
+    {"GLSZM_ZV", 20.997052154195014},
+    {"GLSZM_ZE", 1.9280961666788374}
 };
 
 /// @brief Pins one GLSZM feature against its recorded default-mode value on the IBSI phantom

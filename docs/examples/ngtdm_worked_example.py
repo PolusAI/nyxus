@@ -44,11 +44,11 @@ check(default, {"COARSENESS": 0.01551, "CONTRAST": 309.1, "BUSYNESS": 0.6357, "C
 # Values the page quotes for a mask that leaves three pixels of the bounding box out of the ROI
 holes = np.ones_like(img)
 holes[0, 0] = holes[0, 1] = holes[4, 4] = 0
-check(Nyxus(["*ALL_NGTDM*"]).featurize(img, holes), {"COARSENESS": 0.01324, "CONTRAST": 351.2}, "masked default")
+check(Nyxus(["*ALL_NGTDM*"]).featurize(img, holes), {"COARSENESS": 0.01685, "CONTRAST": 277.7}, "masked default")
 check(Nyxus(["*ALL_NGTDM*"], ibsi=True).featurize(img, holes), {"CONTRAST": 0.1302}, "masked IBSI")
 
-# The same 64-level binning without those three pixels: the example binned by hand to levels 13,
-# 26, 39, 52 and 64, with the outside pixels set to 0, in IBSI mode so that 0 stays background
+# The same values by hand: the example binned to levels 13, 26, 39, 52 and 64, with the outside
+# pixels set to 0, in IBSI mode so that 0 stays background
 binned = np.minimum(64 * img // 5 + 1, 64).astype(np.uint32)
 check(Nyxus(["*ALL_NGTDM*"], ibsi=True).featurize(binned * holes, holes),
       {"COARSENESS": 0.01685, "CONTRAST": 277.7}, "masked binned")

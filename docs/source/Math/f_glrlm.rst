@@ -26,8 +26,8 @@ texture is fine (many short runs) or coarse (few long runs).
 
    To reproduce IBSI, PyRadiomics or MIRP values, run in IBSI mode: ``--ibsi=true`` on the command
    line, ``ibsi=True`` in Python. With the default settings the grey levels are binned from 0, so
-   every feature that weights runs by grey level differs from those tools, and pixels of the
-   bounding box outside the mask take part in runs (see :ref:`glrlm-possible-issues`). In IBSI
+   every feature that weights runs by grey level differs from those tools (see
+   :ref:`glrlm-possible-issues`). In IBSI
    mode too, the ``_AVE`` columns differ from PyRadiomics on a ROI that every line along some
    direction crosses in one pixel at most, such as a single row (same section).
 
@@ -49,9 +49,9 @@ to :math:`\textbf{P}(i,j)`.
   :math:`\lfloor N x / x_{\max} + 1 \rfloor`, capped at :math:`N`, where :math:`N` is the number of
   levels and :math:`x_{\max}` the ROI's maximum intensity. In IBSI mode they are not binned: each
   integer intensity is a grey level.
-- **Background:** pixels with grey level 0 belong to no run. In IBSI mode and with PyRadiomics-style
-  binning, this excludes pixels outside the mask and ROI pixels of intensity 0. The default binning
-  maps intensity 0 to level 1, so there such pixels do form runs.
+- **Background:** pixels of intensity 0 belong to no run and are not counted in :math:`N_p`, whether
+  they lie outside the mask or inside it, under every binning, as in CellProfiler. MATLAB-style
+  binning would put intensity 0 at level 1; Nyxus keeps it at level 0, the background.
 - **roi_zeros_as_data:** with ``roi_zeros_as_data=True`` (``--roiZerosAsData=true``) ROI membership
   comes from the mask instead: every ROI pixel, intensity 0 included, gets a grey level of 1 or more,
   and only the bounding-box pixels outside the mask are background, under PyRadiomics-style and
@@ -120,8 +120,7 @@ Notation
      - Meaning
    * - :math:`N_g`
      - Number of grey levels: the maximum intensity in IBSI mode, otherwise the number of distinct
-       binned levels in the bounding box (with the default binning, including level 1 of the pixels
-       outside the mask).
+       binned levels of the ROI's pixels of nonzero intensity.
    * - :math:`N_r`
      - Length of the longest run along :math:`\theta`.
    * - :math:`i,\; j`
@@ -408,9 +407,6 @@ The number of runs per ROI pixel. Fine textures, with many short runs, give valu
 
    \mathrm{RP} = \frac{N_s}{N_p}
 
-**Possible issues.** With the default binning, runs of pixels outside the mask are counted in
-:math:`N_s` but not in :math:`N_p`, so the value can exceed 1 (see :ref:`glrlm-possible-issues`).
-
 
 .. _feature-glrlm-rv:
 
@@ -480,14 +476,14 @@ values mean short dark runs dominate.
 Possible issues
 ---------------
 
-Pixels outside the mask with the default binning
-   The default (positive) ``--coarseGrayDepth`` binning maps intensity 0 to grey level 1. Pixels of
-   the bounding box outside the mask, and ROI pixels of intensity 0, then form runs of level 1 and
-   join runs of ROI pixels at that level. Every feature changes. On the worked example with three
-   pixels of the bounding box left out of the mask, run percentage is 0.7273 instead of 0.6364 and
-   low grey level run emphasis is 0.1262 instead of 0.001426, the values with those pixels
-   excluded. Rectangular ROIs with no pixel of intensity 0 are not affected. IBSI mode and
-   PyRadiomics-style binning (negative ``--coarseGrayDepth``) exclude these pixels.
+Pixels outside the mask and pixels of intensity 0
+   Pixels of the bounding box outside the mask, and by default ROI pixels of intensity 0, are
+   background under every binning: they belong to no run and are not counted in :math:`N_p`, so run
+   percentage never exceeds 1. On the worked example with three pixels of the bounding box left out
+   of the mask, the default settings give a run percentage of 0.6364 and a low grey level run
+   emphasis of 0.001426, the values of the 0° runs of the binned ROI pixels alone; IBSI mode gives
+   the same run percentage. With ``roi_zeros_as_data=True`` a ROI pixel of intensity 0 is a grey
+   level that forms runs, as in PyRadiomics and MIRP.
 
 Grey-level values depend on the binning
    ``GLV`` and the six emphasis features that weight runs by grey level use the grey level's
@@ -518,6 +514,8 @@ Directions that cross the ROI one pixel at a time enter the average
 Constant ROI
    When all of a ROI's pixels have one intensity, every GLRLM feature, including the ``_AVE``
    columns, returns the ``--noval`` substitute.
+   By default a ROI pixel of intensity 0 is background (see :ref:`conventions-background`), so a
+   ROI whose pixels of nonzero intensity all have one intensity is constant too.
 
 
 Validation
@@ -528,8 +526,9 @@ implementation, named in the :ref:`index <glrlm-index>`. In IBSI mode Nyxus matc
 on the IBSI digital phantom to a relative 10\ :sup:`-9`; run entropy agrees to 5 × 10\ :sup:`-3`
 because of the approximate logarithm. The test suite also compares the results with IBSI's
 published consensus values at a relative 10\ :sup:`-2`, the precision those values are published
-to; that comparison is a consistency check, not one of the validations in the index. The default binning and the treatment of pixels outside the mask are covered by
-regression tests only.
+to; that comparison is a consistency check, not one of the validations in the index. The default binning is covered by
+regression tests only; a mechanics test checks that it leaves pixels outside the mask and pixels of
+intensity 0 out, as PyRadiomics-style binning does.
 
 
 References

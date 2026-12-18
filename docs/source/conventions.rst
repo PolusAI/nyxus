@@ -14,7 +14,8 @@ pages give the details, worked examples and measured values; each row links to i
    Three rules explain most surprises:
 
    - A pixel of intensity 0 inside the mask is a ROI pixel. The intensity and shape families use
-     it; several texture families treat it as background (see `Background`_).
+     it; the 2D texture families treat it as background unless ``roi_zeros_as_data`` is on (see
+     `Background`_).
    - The 2D texture families, and three of the 3D ones, bin intensities into 64 grey levels by
      default, counting from intensity 0, not from the ROI's minimum. IBSI mode turns the binning
      off (see `Grey levels`_ and `2D and 3D defaults`_).
@@ -39,7 +40,7 @@ Output:
 .. code-block:: text
 
    ibsi=False  example         2.8000     0.3725  1654.7051
-   ibsi=False  zero inside     2.7600     0.4282  1590.1715
+   ibsi=False  zero inside     2.7600     0.4282  1666.5031
    ibsi=False  constant        7.0000     0.0000     0.0000
    ibsi=True   example         2.8000     0.3725     9.9006
    ibsi=True   zero inside     2.7600     0.4282     9.9709
@@ -48,7 +49,7 @@ Output:
 - The pixel set to 0 is a ROI pixel for ``MEAN``, which drops from 2.8 to 69/25 = 2.76 in both
   modes.
 - ``GLDM_SDE`` leaves that pixel out in both modes: the matrix counts 24 pixels and the value rises
-  from 0.3725 to 0.4282.
+  from 0.3725 to 0.4282. ``GLRLM_HGLRE_AVE`` leaves it out too, as every 2D texture family does.
 - ``GLRLM_HGLRE_AVE`` weights runs by the square of their grey level. The default binning maps
   intensities 1 to 5 to levels 13, 26, 39, 52 and 64, so the value is 1654.7; IBSI mode keeps the
   intensities as grey levels and gives 9.90.
@@ -138,8 +139,8 @@ With :math:`x_{\max}` and :math:`x_{\min}` the ROI's largest and smallest intens
    * - :math:`N > 0`, MATLAB-style (the default, 64)
      - :math:`\lfloor N x / x_{\max} \rfloor + 1`, capped at :math:`N`
      - The bins span 0 to :math:`x_{\max}`, not :math:`x_{\min}` to :math:`x_{\max}`, so a ROI
-       whose intensities lie far from 0 uses only the top levels. Intensity 0 becomes level 1, an
-       ordinary grey level.
+       whose intensities lie far from 0 uses only the top levels. The formula puts intensity 0 at
+       level 1; the 2D texture families keep it at level 0, the background level.
    * - :math:`N < 0`, PyRadiomics-style
      - :math:`\lfloor |N| (x - x_{\min}) / (x_{\max} - x_{\min}) \rfloor + 1`, capped at
        :math:`|N|`; a ROI of one intensity is one bin
@@ -254,7 +255,8 @@ they differ in these ways:
        edge; a pixel next to background gets distance 2.
      - The city-block distance to the nearest voxel outside the ROI, as IBSI defines it.
    * - Background
-     - GLCM skips every pair with a pixel of intensity 0.
+     - Every family leaves pixels of intensity 0 out, outside the mask and inside it, in every mode,
+       unless ``roi_zeros_as_data`` is on.
      - Every family takes the mask from the ROI's voxels and leaves the voxels outside it out, in
        every mode. See `Background`_.
    * - Constant ROI
@@ -265,8 +267,7 @@ they differ in these ways:
      - Fixed at distance 1, except the GLCM offset, ``glcm/offset`` from Python.
      - Fixed at distance 1, except the NGTDM radius, ``3ngtdm/radius``.
    * - Voxel count
-     - GLSZM's :math:`N_p` counts the bounding-box pixels with a non-zero grey level, which with
-       the default binning is every pixel of the box.
+     - GLSZM's :math:`N_p` counts the ROI pixels of nonzero intensity.
      - GLSZM's :math:`N_v` counts the voxels of the mask.
 
 The 3D family pages state these differences in their own *Settings* and *Possible issues*
@@ -278,16 +279,20 @@ sections, for example :ref:`glcm-3d-possible-issues` and :ref:`ngtdm-3d-possible
 Background
 ----------
 
-The texture families build their matrices on the ROI's bounding box. By default most of them decide what is
-background by grey level, not by the mask: a pixel whose grey level is the background level, 0, is
-left out, whether it lies outside the mask or inside it. The default MATLAB-style binning turns
-intensity 0 into level 1, an ordinary level, so the pixels of the bounding box outside the mask
-then take part as a level of their own. IBSI mode and PyRadiomics-style binning mostly keep them
-at level 0 and leave them out. 2D NGLDM and every 3D family use the mask and leave the pixels
-outside it out in every mode; under either binning scheme a 3D ROI voxel gets level 1 or more,
-whatever its intensity. 2D GLDM leaves out every pixel of intensity 0, so the pixels outside the
-mask are out in every mode too, together with ROI pixels of intensity 0. ROIs that fill their
-bounding box with non-zero intensities are not affected.
+The texture families build their matrices on the ROI's bounding box. By default the 2D families
+decide what is background by intensity, as CellProfiler does: a pixel of intensity 0 is left out,
+whether it lies outside the mask or inside it, in every mode. The MATLAB-style binning formula
+would put intensity 0 at level 1; the 2D families keep it at level 0, the background level, under
+every binning. 2D NGLDM reads the mask and also leaves out ROI pixels of intensity 0. Every 3D
+family uses the mask and leaves the voxels outside it out in every mode; under either binning
+scheme a 3D ROI voxel gets level 1 or more, whatever its intensity. ROIs that fill their bounding
+box with non-zero intensities are not affected by the 2D rule. A ROI pixel of intensity 0 still
+sets the bottom of the ROI's range, so PyRadiomics-style binning spreads the other pixels over the
+range from 0 rather than from their own minimum; MATLAB-style binning counts from 0 in any case, and
+raw levels are not binned. Intensity 0 is the stored grey
+level: an image with negative values is shifted up by its minimum, so its lowest value is at 0 and
+its ROI pixels of that value are background too (see `Intensity domain`_);
+``roi_zeros_as_data=True`` keeps them.
 
 .. list-table::
    :header-rows: 1
@@ -302,30 +307,29 @@ bounding box with non-zero intensities are not affected.
      - Not counted
      - Not counted, in every mode
    * - :doc:`GLRLM <Math/f_glrlm>`
-     - Level 1; they form runs
      - Excluded
-     - As pixels outside the mask
+     - Excluded
+     - Excluded, in every mode
    * - :doc:`GLSZM <Math/f_glszm>`
-     - Level 1; they form zones and count in :math:`N_p`
-     - Excluded
-     - As pixels outside the mask
+     - In no zone, and not counted in :math:`N_p`
+     - The same
+     - As pixels outside the mask, in every mode
    * - :doc:`GLDM <Math/f_gldm>`
      - Excluded
      - Excluded
      - Excluded, in every mode
    * - :doc:`GLDZM <Math/f_gldzm>`
-     - Level 1; they form zones, and the distance walks run through them to the box edge
-     - Excluded; the distance walks stop at them
-     - Default: level 1. IBSI: in no zone, stop the distance walks of their neighbours, and
-       counted in :math:`N_v`
+     - In no zone, not counted in :math:`N_v`; the distance walks stop at them
+     - The same
+     - As pixels outside the mask, in every mode
    * - :doc:`NGLDM <Math/f_ngldm>`
      - Excluded, as centres and as neighbours
      - Excluded
-     - Centres at grey level 0
+     - Excluded, as centres and as neighbours, in every mode
    * - :doc:`NGTDM <Math/f_ngtdm>`
-     - Level 1; counted and averaged into their neighbours
      - Excluded, as pixels and as neighbours
-     - As pixels outside the mask
+     - Excluded, as pixels and as neighbours
+     - As pixels outside the mask, in every mode
    * - :doc:`3D GLCM <Math/f_glcm_3d>`
      - Not counted
      - Not counted
@@ -365,8 +369,10 @@ The 2D rows of the table describe the default. With ``roi_zeros_as_data=True`` i
 PyRadiomics and MIRP do: every pixel of the mask, intensity 0 included, is binned into a grey level of
 1 or more, and only the pixels of the bounding box outside the mask are excluded, under
 PyRadiomics-style and MATLAB-style binning alike. Counts of ROI pixels, such as :math:`N_p` in GLRLM
-and GLSZM, then count the pixels of the mask. 2D NGLDM already reads the mask; the setting gives its
-pixels of intensity 0 level 1 under PyRadiomics-style binning instead of 0. Under PyRadiomics-style
+and GLSZM and :math:`N_v` in GLDZM, then count the pixels of the mask. 2D NGLDM then keeps its
+pixels of intensity 0 as centres and neighbours, at level 1 under PyRadiomics-style binning and at
+level 0 under its own positive scheme. The setting is the switch between the two conventions: off,
+the CellProfiler one; on, the PyRadiomics and MIRP one. Under PyRadiomics-style
 binning the 2D families then match their reference on ROIs with pixels of intensity 0, which an
 oracle test asserts for each family: GLCM, GLRLM, GLSZM, GLDM and NGTDM match PyRadiomics, NGLDM
 matches MIRP, and GLDZM matches MIRP on a mask without holes (next to a hole its distances differ,
@@ -420,7 +426,10 @@ Only the intensity families convert their values back through the map:
 
 A map that shifts the intensities, such as the offset applied to a CT image, therefore changes
 features that depend on the grey levels' distance from 0: the default texture binning, the Zernike
-weights, the Gabor scores and the intensity moments. Floating-point images give grey-level-based
+weights, the Gabor scores and the intensity moments. It also puts the image's lowest value at grey
+level 0, which the 2D texture families treat as background by default (see `Background`_): to
+keep the ROI pixels of that value in their matrices, use ``roi_zeros_as_data=True``
+(``--roiZerosAsData=true``). Floating-point images give grey-level-based
 features that depend on ``--fpimgdr``, ``--fpimgmin`` and ``--fpimgmax``.
 
 
@@ -498,7 +507,9 @@ and Parquet files the values that are still NaN or infinite at output time are `
 ``--noval`` is, and some real values are also ``-0.0``, so these cells cannot be told apart from
 zeros there.
 
-A ROI whose pixels all have one intensity is the most common case:
+A ROI whose pixels all have one intensity is the most common case. Without ``roi_zeros_as_data``
+the 2D texture families treat a ROI pixel of intensity 0 as background (see `Background`_), so for
+them a ROI is also constant when its pixels of nonzero intensity all have one:
 
 .. list-table::
    :header-rows: 1
@@ -544,7 +555,7 @@ A ROI whose pixels all have one intensity is the most common case:
 
 The table is for a ROI that fills its bounding box. A constant ROI that does not fill it can gain
 the pixels outside the mask as a second grey level, and its features are then computed from both:
-NGTDM in 2D with the default binning, and 3D GLCM with the default binning (see `Background`_).
+3D GLCM with the default binning (see `Background`_).
 Image quality also reads the zeros outside the mask, so its values differ too, except
 ``POWER_SPECTRUM_SLOPE``, which fills them with the ROI's mean and scores the constant ROI as 0.
 Morphology, 3D shape, fractal dimension and the shape moments do not depend on intensity, and a

@@ -30,7 +30,7 @@ for ibsi in (False, True):
 # Every value the page quotes: (ibsi, roi) -> MEAN, GLDM_SDE, GLRLM_HGLRE_AVE
 quoted = {
     (False, "example"):     (2.8, 0.3725, 1654.7051),
-    (False, "zero inside"): (2.76, 0.4282, 1590.1715),
+    (False, "zero inside"): (2.76, 0.4282, 1666.5031),
     (False, "constant"):    (7.0, 0.0, 0.0),
     (True, "example"):      (2.8, 0.3725, 9.9006),
     (True, "zero inside"):  (2.76, 0.4282, 9.9709),
@@ -43,3 +43,8 @@ for key, expected in quoted.items():
 # The zero inside the mask is a ROI pixel for MEAN (69 / 25) and is left out by GLDM in both modes
 assert results[False, "zero inside"][0] == 69 / 25
 assert results[False, "zero inside"][1] == results[True, "zero inside"][1]
+# and by GLRLM: the ROI with its zero gives what the ROI without that pixel gives
+no_zero = mask.copy()
+no_zero[2, 2] = 0
+without = Nyxus(codes).featurize(zero_inside, no_zero)
+assert math.isclose(float(without["GLRLM_HGLRE_AVE"][0]), results[False, "zero inside"][2], rel_tol=1e-12)

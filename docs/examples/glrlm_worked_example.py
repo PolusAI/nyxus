@@ -40,13 +40,13 @@ holes = np.ones_like(img)
 holes[0, 0] = holes[0, 1] = holes[4, 4] = 0
 masked_default = Nyxus(["*ALL_GLRLM*"]).featurize(img, holes)
 masked_ibsi = Nyxus(["*ALL_GLRLM*"], ibsi=True).featurize(img, holes)
-quoted = [(masked_default, "RP", 0.7273), (masked_default, "LGLRE", 0.1262),
+quoted = [(masked_default, "RP", 0.6364), (masked_default, "LGLRE", 0.001426),
           (masked_ibsi, "RP", 0.6364)]
 for table, name, expected in quoted:
     got = table[f"GLRLM_{name}_0"][0]
     assert math.isclose(got, expected, rel_tol=5e-4), f"masked GLRLM_{name}_0 = {got}, page says {expected}"
 
-# The masked values with those pixels excluded: 0-degree runs of the binned ROI pixels only
+# The same values by hand: 0-degree runs of the binned ROI pixels only
 binned = np.minimum(np.floor(64 * img.astype(int) / 5 + 1), 64).astype(int)
 runs = []
 for r in range(5):

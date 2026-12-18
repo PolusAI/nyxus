@@ -135,9 +135,10 @@ ones are:
   ``GLCM_INFOMEAS1``, derived from entropies, differs by up to 7 × 10\ :sup:`-3` on the worked
   example (see :ref:`conventions-entropy`). See :doc:`Math/f_glcm` and
   :ref:`gldm-possible-issues`.
-* Background pixels: with the default binning some families count background as grey level 1.
-  See :ref:`glrlm-possible-issues`, :ref:`glszm-possible-issues`, :ref:`gldzm-possible-issues` and
-  :ref:`ngtdm-possible-issues`.
+* Pixels of intensity 0 inside the mask: by default the 2D texture families treat them as
+  background, as CellProfiler does, where PyRadiomics and MIRP count them as a grey level;
+  ``roi_zeros_as_data=True`` gives the PyRadiomics and MIRP behaviour. See
+  :ref:`conventions-background`.
 * GLDZM: the distance next to background is one too large. See :ref:`gldzm-possible-issues`.
 * NGLDM: grey levels are converted differently from the other texture families. See
   :ref:`ngldm-possible-issues`.
