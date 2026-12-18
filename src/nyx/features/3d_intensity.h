@@ -35,6 +35,7 @@ public:
 	const constexpr static std::initializer_list<Nyxus::Feature3D> featureset =
 	{
 			Nyxus::Feature3D::COV,
+			Nyxus::Feature3D::COV_BIASED,
 			Nyxus::Feature3D::COVERED_IMAGE_INTENSITY_RANGE,
 			Nyxus::Feature3D::ENERGY,
 			Nyxus::Feature3D::ENTROPY,
@@ -109,6 +110,7 @@ private:
 		val_ROBUST_MEAN = 0,
 		val_ROBUST_MEAN_ABSOLUTE_DEVIATION = 0,
 		val_COV = 0,
+		val_COV_BIASED = 0,
 		val_STANDARD_DEVIATION_BIASED = 0,
 		val_VARIANCE = 0,
 		val_VARIANCE_BIASED = 0;

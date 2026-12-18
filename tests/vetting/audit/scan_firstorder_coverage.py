@@ -51,9 +51,9 @@ NOTE = {
                                       "analytic closed form",
     "UNIFORMITY": "asserted at two recipes: matlab at GREYDEPTH=20 with IBSI off, pyradiomics at "
                   "GREYDEPTH=64",
-    "VARIANCE": "PyRadiomics Variance is the /N population variance and Nyxus VARIANCE the /(N-1) "
-                "sample one, so they differ by the Bessel factor; VARIANCE_BIASED is the /N "
-                "counterpart",
+    "VARIANCE": "the /(N-1) sample variance; PyRadiomics Variance is the /N population variance, "
+                "which is VARIANCE_BIASED, so only VARIANCE_BIASED is compared with it",
+    "COV": "the /(N-1) standard deviation over the mean; COV_BIASED is the IBSI /N form",
 }
 FAMILY = scanlib.Family(
     dim="2D", family="firstorder",

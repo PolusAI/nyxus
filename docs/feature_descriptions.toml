@@ -29,6 +29,7 @@ image_quality = "2D features computed on each ROI's bounding box with pixels out
 
 [intensity]
 COV = "Coefficient of variation: the unbiased (n-1) standard deviation of the ROI's pixel intensities divided by their mean; 0 when the mean is 0."
+COV_BIASED = "Coefficient of variation as IBSI defines it: the biased (population, n) standard deviation of the ROI's pixel intensities divided by their mean; 0 when the mean is 0."
 COVERED_IMAGE_INTENSITY_RANGE = "Ratio of the ROI's intensity range (MAX minus MIN) to the intensity range of every pixel of the image, inside a ROI or not."
 ENERGY = "Sum of the squared pixel intensities of the ROI."
 ENTROPY = "Shannon entropy (base 2) of the ROI's intensity histogram, binned into |--coarseGrayDepth| equal-width bins (default 64) spanning the ROI's minimum to maximum intensity."
@@ -136,6 +137,7 @@ PERIMETER = "Length of the ROI's traced contour in pixels: the sum of the Euclid
 DIAMETER_EQUAL_PERIMETER = "Diameter of a circle with the same perimeter as the ROI: PERIMETER divided by pi, in pixels."
 EDGE_MEAN_INTENSITY = "Mean intensity of ROI's contour pixels"
 EDGE_STDDEV_INTENSITY = "Unbiased (n-1) standard deviation of the intensities of the ROI's contour pixels."
+EDGE_STDDEV_INTENSITY_BIASED = "Biased (population, n) standard deviation of the intensities of the ROI's contour pixels, as CellProfiler's StdIntensityEdge."
 EDGE_MAX_INTENSITY = "Maximum intensity of ROI's contour pixels"
 EDGE_MIN_INTENSITY = "Minimum intensity of ROI's contour pixels"
 EDGE_INTEGRATED_INTENSITY = "Sum of the intensities of the ROI's contour pixels."
@@ -629,6 +631,7 @@ RADIAL_CV = "Multi-column feature RADIAL_CV_0 to RADIAL_CV_7: for each of the 8 
 
 [intensity_3d]
 3COV = "Coefficient of variation: the unbiased (n-1) standard deviation of the ROI's voxel intensities divided by their mean; 0 when the mean is 0."
+3COV_BIASED = "Coefficient of variation as IBSI defines it: the biased (population, n) standard deviation of the ROI's voxel intensities divided by their mean; 0 when the mean is 0."
 3COVERED_IMAGE_INTENSITY_RANGE = "Ratio of the ROI's intensity range (3MAX minus 3MIN) to the intensity range of every voxel of the volume, inside a ROI or not."
 3ENERGY = "Sum of the squared voxel intensities of the ROI."
 3ENTROPY = "Shannon entropy (base 2) of the ROI's intensity histogram, binned into |--coarseGrayDepth| equal-width bins (default 64) spanning the ROI's minimum to maximum intensity."

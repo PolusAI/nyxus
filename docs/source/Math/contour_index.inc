@@ -30,6 +30,11 @@
      - —
      - invariant
      - 2.644
+   * - :ref:`EDGE_STDDEV_INTENSITY_BIASED <feature-edge-stddev-intensity-biased>`
+     - Biased edge intensity standard deviation
+     - —
+     - CellProfiler (rel. 1e-6)
+     - 2.614
    * - :ref:`EDGE_MAX_INTENSITY <feature-edge-max-intensity>`
      - Edge maximum intensity
      - —

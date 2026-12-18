@@ -14,8 +14,8 @@
 // Degenerate-ROI mechanics for the 2D intensity family (SPEC.md 2: plumbing, no
 // correctness claim).
 //
-// QCOD, UNIFORMITY_PIU and COV are quotients whose denominators -- p75 + p25,
-// aux_max + aux_min, and the mean -- a populated ROI sitting entirely at grey level 0
+// QCOD, UNIFORMITY_PIU, COV and COV_BIASED are quotients whose denominators -- p75 + p25,
+// aux_max + aux_min, and the mean twice -- a populated ROI sitting entirely at grey level 0
 // leaves at 0. Such an ROI is ordinary once the load-time offset map is in play, since
 // that map puts the slide's own minimum on grey level 0.
 //
@@ -37,9 +37,7 @@ static const NyxusPixel intensityZeroValuedRoiTestData[] =
     {0, 2, 0}, {1, 2, 0}, {2, 2, 0}, {3, 2, 0}
 };
 
-// All three quotients come back as numbers rather than NaN, and specifically as 0. QCOD and
-// PIU are the 0 the pre-guard code reported by returning before it ever computed them; COV
-// sat above that guard and was NaN on this ROI even then.
+// All four quotients come back as numbers rather than NaN, and specifically as 0.
 void test_2d_intensity_zero_valued_roi_ratios_mechanics()
 {
     Dataset ds;
@@ -65,17 +63,20 @@ void test_2d_intensity_zero_valued_roi_ratios_mechanics()
 
     double qcod = roidata.fvals[(int)Feature2D::QCOD][0],
         piu = roidata.fvals[(int)Feature2D::UNIFORMITY_PIU][0],
-        cov = roidata.fvals[(int)Feature2D::COV][0];
+        cov = roidata.fvals[(int)Feature2D::COV][0],
+        cov_biased = roidata.fvals[(int)Feature2D::COV_BIASED][0];
 
     ASSERT_FALSE (std::isnan(qcod)) << "QCOD is NaN before the output sanitizer";
     ASSERT_FALSE (std::isnan(piu)) << "UNIFORMITY_PIU is NaN before the output sanitizer";
     ASSERT_DOUBLE_EQ (qcod, 0.0);
     ASSERT_DOUBLE_EQ (piu, 0.0);
 
-    // COV divides a standard deviation by a mean the same ROI leaves at 0, so it is 0/0 on the
-    // same footing as the two above, and takes the same convention.
+    // COV and COV_BIASED divide a standard deviation by a mean the same ROI leaves at 0, so they
+    // are 0/0 on the same footing as the two above, and take the same convention.
     ASSERT_FALSE (std::isnan(cov)) << "COV is NaN before the output sanitizer";
     ASSERT_DOUBLE_EQ (cov, 0.0);
+    ASSERT_FALSE (std::isnan(cov_biased)) << "COV_BIASED is NaN before the output sanitizer";
+    ASSERT_DOUBLE_EQ (cov_biased, 0.0);
 
     // the rest of the distribution is still described, which is the point of letting a
     // populated zero-valued ROI through in the first place
@@ -132,12 +133,15 @@ void test_2d_intensity_nonzero_roi_ratios_unaffected_mechanics()
 
     double qcod = roidata.fvals[(int)Feature2D::QCOD][0],
         piu = roidata.fvals[(int)Feature2D::UNIFORMITY_PIU][0],
-        cov = roidata.fvals[(int)Feature2D::COV][0];
+        cov = roidata.fvals[(int)Feature2D::COV][0],
+        cov_biased = roidata.fvals[(int)Feature2D::COV_BIASED][0];
 
     ASSERT_FALSE (std::isnan(qcod));
     ASSERT_FALSE (std::isnan(piu));
     ASSERT_FALSE (std::isnan(cov));
+    ASSERT_FALSE (std::isnan(cov_biased));
     // the guards must not have collapsed a live denominator to the degenerate answer
     ASSERT_NE (piu, 0.0);
     ASSERT_NE (cov, 0.0);
+    ASSERT_NE (cov_biased, 0.0);
 }

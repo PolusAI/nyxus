@@ -44,7 +44,7 @@ NAME_MAP = {
     "3ROOT_MEAN_SQUARED": "RootMeanSquared",
     "3SKEWNESS": "Skewness",
     "3UNIFORMITY": "Uniformity",
-    "3VARIANCE": "Variance",
+    "3VARIANCE_BIASED": "Variance",
 }
 
 
@@ -145,11 +145,11 @@ def main():
         checks.append(("3MIN <= 3P10 <= 3MEDIAN <= 3P90 <= 3MAX",
                        pins["3MIN"] <= pins["3P10"] <= pins["3MEDIAN"] <= pins["3P90"] <= pins["3MAX"],
                        pins["3MEDIAN"]))
-    if {"3VARIANCE", "3ROOT_MEAN_SQUARED", "3MEAN"} <= set(pins):
+    if {"3VARIANCE_BIASED", "3ROOT_MEAN_SQUARED", "3MEAN"} <= set(pins):
         # RMS^2 == mean^2 + population variance
-        checks.append(("3ROOT_MEAN_SQUARED^2 == 3MEAN^2 + 3VARIANCE",
+        checks.append(("3ROOT_MEAN_SQUARED^2 == 3MEAN^2 + 3VARIANCE_BIASED",
                        relerr(pins["3ROOT_MEAN_SQUARED"] ** 2,
-                              pins["3MEAN"] ** 2 + pins["3VARIANCE"]) < 1e-6,
+                              pins["3MEAN"] ** 2 + pins["3VARIANCE_BIASED"]) < 1e-6,
                        pins["3ROOT_MEAN_SQUARED"]))
     if {"3ROBUST_MEAN_ABSOLUTE_DEVIATION", "3MEAN_ABSOLUTE_DEVIATION"} <= set(pins):
         checks.append(("3ROBUST_MEAN_ABSOLUTE_DEVIATION <= 3MEAN_ABSOLUTE_DEVIATION",

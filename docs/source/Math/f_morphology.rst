@@ -557,6 +557,7 @@ The diameter of the circle with the ROI's perimeter.
 
 .. _feature-edge-mean-intensity:
 .. _feature-edge-stddev-intensity:
+.. _feature-edge-stddev-intensity-biased:
 .. _feature-edge-max-intensity:
 .. _feature-edge-min-intensity:
 .. _feature-edge-integrated-intensity:
@@ -564,21 +565,27 @@ The diameter of the circle with the ROI's perimeter.
 Edge intensities
 """"""""""""""""
 
-:Codes: ``EDGE_MEAN_INTENSITY``, ``EDGE_STDDEV_INTENSITY``, ``EDGE_MAX_INTENSITY``,
-   ``EDGE_MIN_INTENSITY``, ``EDGE_INTEGRATED_INTENSITY``
-:Range: grey levels; :math:`[0, \infty)` for the standard deviation
+:Codes: ``EDGE_MEAN_INTENSITY``, ``EDGE_STDDEV_INTENSITY``, ``EDGE_STDDEV_INTENSITY_BIASED``,
+   ``EDGE_MAX_INTENSITY``, ``EDGE_MIN_INTENSITY``, ``EDGE_INTEGRATED_INTENSITY``
+:Range: grey levels; :math:`[0, \infty)` for the standard deviations
 
 Statistics of the grey levels :math:`I_j` of the :math:`M` contour pixels: their mean, sample
-standard deviation, maximum, minimum and sum.
+standard deviation (with :math:`M - 1`), population standard deviation (with :math:`M`), maximum,
+minimum and sum.
 
 .. math::
 
-   \mathrm{EDGE\_MEAN\_INTENSITY} = \frac{1}{M}\sum_j I_j, \qquad
-   \mathrm{EDGE\_STDDEV\_INTENSITY} = \mathrm{sd}_{n-1}(I_j), \qquad
+   \mathrm{EDGE\_MEAN\_INTENSITY} = \bar I = \frac{1}{M}\sum_j I_j, \qquad
    \mathrm{EDGE\_INTEGRATED\_INTENSITY} = \sum_j I_j
 
-On the worked example the 44 contour pixels of ROI 1 sum to 228, a mean of 5.182. The values are in
-grey levels, not converted to the image's units.
+   \mathrm{EDGE\_STDDEV\_INTENSITY} = \sqrt{\frac{1}{M - 1}\sum_j (I_j - \bar I)^2}, \qquad
+   \mathrm{EDGE\_STDDEV\_INTENSITY\_BIASED} = \sqrt{\frac{1}{M}\sum_j (I_j - \bar I)^2}
+
+``EDGE_STDDEV_INTENSITY_BIASED`` is CellProfiler's ``StdIntensityEdge``. Both are 0 for a
+one-pixel contour and defined from two contour pixels up.
+
+On the worked example the 44 contour pixels of ROI 1 sum to 228, a mean of 5.182, and their standard
+deviations are 2.644 and 2.614. The values are in grey levels, not converted to the image's units.
 
 
 Convex hull
@@ -1358,8 +1365,9 @@ The test suite checks the morphology features against six references:
   ``EULER_NUMBER`` and the sixteen ``EXTREMA_*`` codes. The ``AREA_UM2`` check sets the pixel size
   itself; separate tests check that ``--pixelsPerCentimeter`` and ``pixels_per_micron`` each give
   :math:`N s^2` for the pixel size they describe.
-- **CellProfiler** 4.2.8: ``MASS_DISPLACEMENT`` and ``EDGE_MEAN_INTENSITY``, ``EDGE_MAX_INTENSITY``,
-  ``EDGE_MIN_INTENSITY`` and ``EDGE_INTEGRATED_INTENSITY`` to a relative 10\ :sup:`-6`;
+- **CellProfiler** 4.2.8: ``MASS_DISPLACEMENT`` and ``EDGE_MEAN_INTENSITY``,
+  ``EDGE_STDDEV_INTENSITY_BIASED``, ``EDGE_MAX_INTENSITY``, ``EDGE_MIN_INTENSITY`` and
+  ``EDGE_INTEGRATED_INTENSITY`` to a relative 10\ :sup:`-6`;
   ``NUM_NEIGHBORS`` and ``CLOSEST_NEIGHBOR1_DIST`` to an absolute 10\ :sup:`-9`;
   ``PERCENT_TOUCHING`` exactly, on a scene of five ROIs with ``--pixelDistance=1``.
 - **scikit-image**: ``DIAMETER_EQUAL_AREA``, ``PERIMETER`` (on digital circles), ``ROI_RADIUS_MAX``,
@@ -1390,7 +1398,10 @@ The test suite checks the morphology features against six references:
   within a pixel of the diameter of digital disks, and ``MAXCHORDS_MAX`` between the bar's height and
   its diagonal.
 
-``COMPACTNESS``, ``EDGE_STDDEV_INTENSITY``, ``POLYGONALITY_AVE``, ``HEXAGONALITY_AVE``,
+``EDGE_STDDEV_INTENSITY`` divides by :math:`M - 1` where CellProfiler divides by :math:`M`, so it
+is checked through its relation to ``EDGE_STDDEV_INTENSITY_BIASED`` on the same contour, in memory
+and out of core, and by a regression value.
+``COMPACTNESS``, ``POLYGONALITY_AVE``, ``HEXAGONALITY_AVE``,
 ``HEXAGONALITY_STDDEV``, ``MAX_FERET_ANGLE``, the three ``*_DIAM_MODE``
 codes and every chord code except ``ALLCHORDS_MIN``, ``MAXCHORDS_MIN``, ``MAXCHORDS_MIN_ANG``
 and ``MAXCHORDS_MAX`` are regression-only. The

@@ -13,14 +13,15 @@ header would go unnoticed. The Nyxus stddev pin is bound the same way, out of
 test_2d_morphology_regression.h, so the divergence identity below is checked against the number the
 C++ side actually asserts.
 
-The six features map onto one module, one measurement each:
+The seven features map onto one module, one measurement each, with StdIntensityEdge read twice:
 
-  EDGE_INTEGRATED_INTENSITY  <- Intensity_IntegratedIntensityEdge_<image>
-  EDGE_MEAN_INTENSITY        <- Intensity_MeanIntensityEdge_<image>
-  EDGE_STDDEV_INTENSITY      <- Intensity_StdIntensityEdge_<image>
-  EDGE_MAX_INTENSITY         <- Intensity_MaxIntensityEdge_<image>
-  EDGE_MIN_INTENSITY         <- Intensity_MinIntensityEdge_<image>
-  MASS_DISPLACEMENT          <- Intensity_MassDisplacement_<image>
+  EDGE_INTEGRATED_INTENSITY      <- Intensity_IntegratedIntensityEdge_<image>
+  EDGE_MEAN_INTENSITY            <- Intensity_MeanIntensityEdge_<image>
+  EDGE_STDDEV_INTENSITY          <- Intensity_StdIntensityEdge_<image>   (N-1 vs N: identity only)
+  EDGE_STDDEV_INTENSITY_BIASED   <- Intensity_StdIntensityEdge_<image>   (both divide by N)
+  EDGE_MAX_INTENSITY             <- Intensity_MaxIntensityEdge_<image>
+  EDGE_MIN_INTENSITY             <- Intensity_MinIntensityEdge_<image>
+  MASS_DISPLACEMENT              <- Intensity_MassDisplacement_<image>
 
 Definitions that make the comparison exact:
 
@@ -83,25 +84,26 @@ SCALE = 255.0     # CP measures on [0,1]; the fixture's raw values are 8-bit
 IMAGE = "img"
 OBJECTS = "objs"
 
-# the five features CP and Nyxus compute the same way; the header pins CP's own digits for them
-CP_VETTED = ("MASS_DISPLACEMENT", "EDGE_MEAN_INTENSITY", "EDGE_MAX_INTENSITY",
-             "EDGE_MIN_INTENSITY", "EDGE_INTEGRATED_INTENSITY")
-# EDGE_STDDEV_INTENSITY is NOT among them: the two tools use different estimators over the
-# identical 18 pixels. Nyxus divides by n-1 (Moments4::std() is sqrt(M2/(n-1)), a shared
-# helper, so this is a house convention rather than a slip here); CellProfiler divides by n.
-# The ratio is therefore exactly sqrt(n/(n-1)) and the divergence is checked as that identity,
-# not waved through as "close enough". Its pin lives in the regression header and is read from
-# there, so an edit to that number fails this generator instead of quietly redefining the gap.
+# the six features CP and Nyxus compute the same way; the header pins CP's own digits for them
+CP_VETTED = ("MASS_DISPLACEMENT", "EDGE_MEAN_INTENSITY", "EDGE_STDDEV_INTENSITY_BIASED",
+             "EDGE_MAX_INTENSITY", "EDGE_MIN_INTENSITY", "EDGE_INTEGRATED_INTENSITY")
+# EDGE_STDDEV_INTENSITY is NOT among them: over the identical 18 pixels it divides by n-1
+# (Moments4::std() is sqrt(M2/(n-1))), the sample convention of Nyxus's default dispersion names,
+# while CellProfiler divides by n -- which is what EDGE_STDDEV_INTENSITY_BIASED does, and why that
+# one is vetted above. The ratio is exactly sqrt(n/(n-1)) and the divergence is checked as that
+# identity, not waved through as "close enough". Its pin lives in the regression header and is read
+# from there, so an edit to that number fails this generator instead of quietly redefining the gap.
 STDDEV_FEATURE = "EDGE_STDDEV_INTENSITY"
 
 # measurement name and whether the value carries the image's intensity scale
 MEASUREMENTS = {
-    "MASS_DISPLACEMENT":         (moi.MASS_DISPLACEMENT,         False),
-    "EDGE_MEAN_INTENSITY":       (moi.MEAN_INTENSITY_EDGE,       True),
-    "EDGE_STDDEV_INTENSITY":     (moi.STD_INTENSITY_EDGE,        True),
-    "EDGE_MAX_INTENSITY":        (moi.MAX_INTENSITY_EDGE,        True),
-    "EDGE_MIN_INTENSITY":        (moi.MIN_INTENSITY_EDGE,        True),
-    "EDGE_INTEGRATED_INTENSITY": (moi.INTEGRATED_INTENSITY_EDGE, True),
+    "MASS_DISPLACEMENT":            (moi.MASS_DISPLACEMENT,         False),
+    "EDGE_MEAN_INTENSITY":          (moi.MEAN_INTENSITY_EDGE,       True),
+    "EDGE_STDDEV_INTENSITY":        (moi.STD_INTENSITY_EDGE,        True),
+    "EDGE_STDDEV_INTENSITY_BIASED": (moi.STD_INTENSITY_EDGE,        True),
+    "EDGE_MAX_INTENSITY":           (moi.MAX_INTENSITY_EDGE,        True),
+    "EDGE_MIN_INTENSITY":           (moi.MIN_INTENSITY_EDGE,        True),
+    "EDGE_INTEGRATED_INTENSITY":    (moi.INTEGRATED_INTENSITY_EDGE, True),
 }
 # Relative band. The two tools do the same arithmetic on the same 18 pixels, so the only
 # residual is CellProfiler storing the image as float32: Image(float64).pixel_data.dtype is

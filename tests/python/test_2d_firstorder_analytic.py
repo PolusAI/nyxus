@@ -179,4 +179,3 @@ def test_2d_firstorder_histogram_bin_edge_analytic(tmp_path, levels):
         row = df.iloc[0]
         assert float(row["ENTROPY"]) == pytest.approx(2.0, abs=1e-12), side
         assert float(row["UNIFORMITY"]) == pytest.approx(0.25, abs=1e-12), side
-

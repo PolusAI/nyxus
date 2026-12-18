@@ -139,7 +139,8 @@ NGTDM_CONTRAST = { name = "Contrast", ibsi = "65HE", example = 0.146 }
 NGTDM_STRENGTH = { name = "Strength", ibsi = "1X9X", example = 1.373 }
 
 [intensity]
-COV = { name = "Coefficient of variation", ibsi = "7TET", example = 0.4374 }
+COV = { name = "Coefficient of variation", ibsi = "", example = 0.4374 }
+COV_BIASED = { name = "Biased coefficient of variation", ibsi = "7TET", example = 0.4286 }
 COVERED_IMAGE_INTENSITY_RANGE = { name = "Covered image intensity range", ibsi = "", example = 1.0 }
 ENERGY = { name = "Energy", ibsi = "N8CA", example = 232.0 }
 ENTROPY = { name = "Entropy", ibsi = "", example = 2.182 }
@@ -401,6 +402,7 @@ PERIMETER = { name = "Perimeter", ibsi = "", example = 48.14 }
 DIAMETER_EQUAL_PERIMETER = { name = "Equal-perimeter diameter", ibsi = "", example = 15.32 }
 EDGE_MEAN_INTENSITY = { name = "Edge mean intensity", ibsi = "", example = 5.182 }
 EDGE_STDDEV_INTENSITY = { name = "Edge intensity standard deviation", ibsi = "", example = 2.644 }
+EDGE_STDDEV_INTENSITY_BIASED = { name = "Biased edge intensity standard deviation", ibsi = "", example = 2.614 }
 EDGE_MAX_INTENSITY = { name = "Edge maximum intensity", ibsi = "", example = 9 }
 EDGE_MIN_INTENSITY = { name = "Edge minimum intensity", ibsi = "", example = 1 }
 EDGE_INTEGRATED_INTENSITY = { name = "Edge integrated intensity", ibsi = "", example = 228 }
@@ -587,7 +589,8 @@ EROSIONS_2_VANISH_COMPLEMENT = { name = "Erosions to vanish, complement", ibsi =
 3GLCM_VARIANCE = { name = "Variance", ibsi = "", example = 1.194 }
 
 [intensity_3d]
-3COV = { name = "Coefficient of variation", ibsi = "7TET", example = 0.2821 }
+3COV = { name = "Coefficient of variation", ibsi = "", example = 0.2821 }
+3COV_BIASED = { name = "Biased coefficient of variation", ibsi = "7TET", example = 0.2756 }
 3COVERED_IMAGE_INTENSITY_RANGE = { name = "Covered image intensity range", ibsi = "", example = 0.666667 }
 3ENERGY = { name = "Energy", ibsi = "N8CA", example = 423.0 }
 3ENTROPY = { name = "Entropy", ibsi = "", example = 2.158 }

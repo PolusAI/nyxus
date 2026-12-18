@@ -29,6 +29,7 @@ roi_max = max(intensities);
 
 matlab_values = containers.Map('KeyType', 'char', 'ValueType', 'double');
 matlab_values('COV') = sample_std / sample_mean;
+matlab_values('COV_BIASED') = std(intensities, 1) / sample_mean;
 matlab_values('COVERED_IMAGE_INTENSITY_RANGE') = range(intensities) / 65535;
 matlab_values('ENERGY') = dot(intensities, intensities);
 matlab_values('EXCESS_KURTOSIS') = kurtosis(intensities, 1) - 3;
@@ -78,7 +79,11 @@ if ~isequal(matlab_names, pinned_names)
         strjoin(missing_from_matlab, ', '), strjoin(missing_from_header, ', '));
 end
 
-percentile_names = {'INTERQUARTILE_RANGE', 'P01', 'P10', 'P25', 'P75', 'P90', 'P99', 'QCOD'};
+% the percentiles, the n-1 and n dispersion pairs (3.3e-3 or more apart here) and STANDARD_ERROR,
+% which is built on the n-1 standard deviation, take the tight band
+tight_band_names = {'INTERQUARTILE_RANGE', 'P01', 'P10', 'P25', 'P75', 'P90', 'P99', 'QCOD', ...
+    'COV', 'COV_BIASED', 'STANDARD_DEVIATION', 'STANDARD_DEVIATION_BIASED', 'STANDARD_ERROR', ...
+    'VARIANCE', 'VARIANCE_BIASED'};
 failures = 0;
 fprintf('\nGenerated values vs pinned C++ oracle goldens\n');
 fprintf('%-32s %22s %22s %12s %10s\n', ...
@@ -89,7 +94,7 @@ for name_index = 1:numel(matlab_names)
     pinned_value = pinned_values(name);
     relative_error = abs(matlab_value - pinned_value) / max(abs(pinned_value), 1e-12);
     % the bands of firstorder_2d_matlab_rel_tol() in test_2d_firstorder_matlab.h
-    if ismember(name, percentile_names)
+    if ismember(name, tight_band_names)
         relative_tolerance = 1e-9;
     else
         relative_tolerance = 1e-3;

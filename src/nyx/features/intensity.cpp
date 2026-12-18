@@ -11,6 +11,7 @@ bool PixelIntensityFeatures::required(const FeatureSet& fs)
 	return fs.anyEnabled(
 		{
 			Feature2D::COV,
+			Feature2D::COV_BIASED,
 			Feature2D::COVERED_IMAGE_INTENSITY_RANGE,
 			Feature2D::ENERGY,
 			Feature2D::ENTROPY,
@@ -116,16 +117,17 @@ void PixelIntensityFeatures::report_in_source_domain (const LR& r, const Dataset
 	// Ratios: same definitions as above, recomputed from the mapped parts. None of them is
 	// invariant, and QCOD and PIU are not even meaningful once intensities can be negative --
 	// which is a property of the measure, not something the domain should hide.
-	// All three take the same zero-denominator convention the grey-level pass takes, so neither
+	// All four take the same zero-denominator convention the grey-level pass takes, so neither
 	// path can hand out a NaN. They need not arrive at the same number, and should not: an ROI of
 	// one intensity is degenerate in grey levels -- MIN, MAX, the mean and both quartiles all land
 	// on 0, which is what trips the guards -- and perfectly ordinary in the slide's own domain,
 	// where those parts sit at the offset and each ratio is defined. PIU there reads 100, which is
 	// the honest answer for a uniform ROI.
 	// Each guard tests its denominator rather than degeneracy, so a signed ROI whose parts cancel
-	// takes it too. None of the three is defined on signed intensities anyway, and 0 is a better
+	// takes it too. None of the four is defined on signed intensities anyway, and 0 is a better
 	// answer than the infinity or NaN the division would produce.
 	val_COV = val_MEAN != 0.0 ? val_STANDARD_DEVIATION / val_MEAN : 0.0;
+	val_COV_BIASED = val_MEAN != 0.0 ? val_STANDARD_DEVIATION_BIASED / val_MEAN : 0.0;
 	val_QCOD = (val_P75 + val_P25) != 0.0 ? (val_P75 - val_P25) / (val_P75 + val_P25) : 0.0;
 	val_UNIFORMITY_PIU = (val_MAX + val_MIN) != 0.0 ? (1.0 - (val_MAX - val_MIN) / (val_MAX + val_MIN)) * 100.0 : 0.0;
 }
@@ -189,6 +191,9 @@ void PixelIntensityFeatures::calculate_grey_levels (LR& r, const Fsettings & fse
 	// any ROI that is uniformly 0. The quotient says what a zero denominator means rather than
 	// emitting a NaN the output sanitizer would silently turn into the no-value substitute.
 	val_COV = mean_ != 0.0 ? val_STANDARD_DEVIATION / mean_ : 0.0;
+	// The IBSI coefficient of variation (7TET): the population (N) standard deviation over the mean,
+	// as MIRP computes it (stat_cov). COV above keeps the sample (N-1) one.
+	val_COV_BIASED = mean_ != 0.0 ? val_STANDARD_DEVIATION_BIASED / mean_ : 0.0;
 
 	// --Standard error
 	val_STANDARD_ERROR = val_STANDARD_DEVIATION / sqrt(n);
@@ -340,6 +345,8 @@ void PixelIntensityFeatures::osized_calculate_grey_levels (LR& r, const Fsetting
 	// any ROI that is uniformly 0. The quotient says what a zero denominator means rather than
 	// emitting a NaN the output sanitizer would silently turn into the no-value substitute.
 	val_COV = mean_ != 0.0 ? val_STANDARD_DEVIATION / mean_ : 0.0;
+	// IBSI coefficient of variation, as in the in-RAM path above.
+	val_COV_BIASED = mean_ != 0.0 ? val_STANDARD_DEVIATION_BIASED / mean_ : 0.0;
 
 	// --Standard error
 	val_STANDARD_ERROR = val_STANDARD_DEVIATION / sqrt(n);
@@ -469,6 +476,7 @@ void PixelIntensityFeatures::save_value(std::vector<std::vector<double>>& fvals)
 	fvals[(int)Feature2D::ROBUST_MEAN][0] = val_ROBUST_MEAN;
 	fvals[(int)Feature2D::ROBUST_MEAN_ABSOLUTE_DEVIATION][0] = val_ROBUST_MEAN_ABSOLUTE_DEVIATION;
 	fvals[(int)Feature2D::COV][0] = val_COV;
+	fvals[(int)Feature2D::COV_BIASED][0] = val_COV_BIASED;
 	fvals[(int)Feature2D::STANDARD_DEVIATION_BIASED][0] = val_STANDARD_DEVIATION_BIASED;
 	fvals[(int)Feature2D::VARIANCE][0] = val_VARIANCE;
 	fvals[(int)Feature2D::VARIANCE_BIASED][0] = val_VARIANCE_BIASED;
@@ -537,6 +545,7 @@ void PixelIntensityFeatures::cleanup_instance()
 	val_ROBUST_MEAN = 0;
 	val_ROBUST_MEAN_ABSOLUTE_DEVIATION = 0;
 	val_COV = 0;
+	val_COV_BIASED = 0;
 	val_STANDARD_DEVIATION_BIASED = 0;
 	val_VARIANCE = 0;
 	val_VARIANCE_BIASED = 0;

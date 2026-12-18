@@ -8,6 +8,7 @@ public:
 	const constexpr static std::initializer_list<Nyxus::Feature2D> featureset =
 	{
 		Nyxus::Feature2D::COV,
+		Nyxus::Feature2D::COV_BIASED,
 		Nyxus::Feature2D::COVERED_IMAGE_INTENSITY_RANGE,
 		Nyxus::Feature2D::ENERGY,
 		Nyxus::Feature2D::ENTROPY,
@@ -95,6 +96,7 @@ private:
 		val_ROBUST_MEAN = 0, 
 		val_ROBUST_MEAN_ABSOLUTE_DEVIATION = 0,
 		val_COV = 0,
+		val_COV_BIASED = 0,
 		val_STANDARD_DEVIATION_BIASED = 0,
 		val_VARIANCE = 0,
 		val_VARIANCE_BIASED = 0;

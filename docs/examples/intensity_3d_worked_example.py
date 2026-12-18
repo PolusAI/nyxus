@@ -40,7 +40,7 @@ print(features[["3MEAN", "3MEDIAN", "3MODE", "3P10", "3P90", "3ROBUST_MEAN", "3E
 
 # Every value in the page's feature index, as recorded in docs/feature_extras.toml
 extras = json.loads(Path(os.environ["NYXUS_DOCS_EXTRAS"]).read_text(encoding="utf-8"))["intensity_3d"]
-assert len(extras) == 36, len(extras)
+assert len(extras) == 37, len(extras)
 for code, facts in extras.items():
     got = features[code][0]
     assert math.isclose(got, facts["example"], rel_tol=5e-4, abs_tol=1e-12), \
@@ -126,8 +126,9 @@ big = run(img.astype(np.uint32) * 20000, seg, "big").iloc[0]
 assert big["3ENERGY"] == float((x * 20000) @ (x * 20000)) and math.isclose(big["3ENERGY"], 1.692e11)
 check(big, {"3MEAN": 84545.45, "3ROOT_MEAN_SQUARED": 87697.8}, "x 20000")
 
-# IBSI's coefficient of variation divides sigma_b by the mean
+# IBSI's coefficient of variation divides sigma_b by the mean; that is 3COV_BIASED
 assert round(one["3STANDARD_DEVIATION_BIASED"] / one["3MEAN"], 4) == 0.2756
+assert math.isclose(one["3COV_BIASED"], one["3STANDARD_DEVIATION_BIASED"] / one["3MEAN"], rel_tol=1e-12)
 # The percentiles and quartiles the page quotes
 check(one, {"3P01": 2.21, "3P25": 3.0, "3P75": 5.0, "3P99": 6.0, "3INTERQUARTILE_RANGE": 2.0,
             "3QCOD": 0.25, "3ROBUST_MEAN_ABSOLUTE_DEVIATION": 0.952381}, "percentiles")

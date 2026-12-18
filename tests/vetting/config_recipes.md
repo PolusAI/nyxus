@@ -73,7 +73,9 @@ chosen reference tool (SPEC 5). Oracle tests reference a recipe by id; this file
   default `'linear'` ranks i/(n-1), the rule Nyxus takes, and INTERQUARTILE_RANGE is P75 - P25.
   P01 to P99, IQR and QCOD use `rel=1e-9`: both sides
   interpolate between the same two pixels by the same fraction, and a percentile read off a 100-bin
-  histogram misses these goldens by 1.6e-3 to 5.0e-2. All other comparisons use `rel=1e-3`.
+  histogram misses these goldens by 1.6e-3 to 5.0e-2. The n-1 and n forms of the dispersion pairs (COV, STANDARD_DEVIATION and VARIANCE and their
+  _BIASED codes), 3.3e-3 or more apart on this ROI, and STANDARD_ERROR, which is built on the
+  n-1 standard deviation, also use `rel=1e-9`. All other comparisons use `rel=1e-3`.
 - Used by: `test_2d_firstorder_matlab.h`. Generator:
   `oracles/gen_firstorder2d_matlab.m`.
 
@@ -112,6 +114,17 @@ chosen reference tool (SPEC 5). Oracle tests reference a recipe by id; this file
   intensity-histogram family's analytic tests.
 - Used by: `test_2d_firstorder_analytic.h`, `python/test_2d_firstorder_analytic.py`.
 
+## firstorder2d.cov_analytic
+- `bench_cov_estimator_rois`: COV and COV_BIASED under default settings, on the one-row set
+  {2, 4, 4, 4, 5, 5, 7, 9} through `PixelIntensityFeatures` in RAM and out of core, as grey levels
+  and, scaled by 1000, on the quantized slide of `covered_range_quantized_slide()`.
+- Oracle: `analytic`. COV is the sample (n-1) standard deviation over the mean and COV_BIASED the
+  population (n) one, in the slide's own units. The closed forms are worked by hand: 2/5 for the n
+  form and sqrt(32/7)/5 for the n-1 form as grey levels, 7% apart, and 10/49.5 and
+  5 sqrt(32/7)/49.5 on the quantized slide, whose ratios are recomputed from the parts mapped back
+  to the slide's own values. Both are asserted at `rel=1e-12`.
+- Used by: `test_2d_firstorder_analytic.h`.
+
 ## firstorder2d.ibsi_digital_phantom
 - The four-slice IBSI digital phantom is treated as one ROI under default 2D first-order settings.
   The assertions compare with the published three-significant-figure IBSI reference values at
@@ -138,9 +151,10 @@ chosen reference tool (SPEC 5). Oracle tests reference a recipe by id; this file
   `Uniformity` use the discretized histogram, so the bin count affects those two features.
 - Used by: `test_3d_firstorder_pyradiomics.h`. Generator:
   `oracles/gen_firstorder3d_pyradiomics.py`.
-- The measured bands are `rel=1e-9` for the 16 same-definition statistics, the four
-  percentile-derived values among them (both sides take numpy's default linear percentiles), and
-  `rel=1e-3` for the population-versus-sample variance comparison.
+- The measured band is `rel=1e-9` for all 17 same-definition statistics, the four
+  percentile-derived values among them (both sides take numpy's default linear percentiles).
+  PyRadiomics `Variance` is the population (N) variance, so it is compared with 3VARIANCE_BIASED;
+  3VARIANCE, the sample (N-1) variance, is not compared with PyRadiomics.
   See `audit/firstorder_3d_pyradiomics_vetting_report.md`.
 
 ## firstorder3d.matlab_native
@@ -152,7 +166,10 @@ chosen reference tool (SPEC 5). Oracle tests reference a recipe by id; this file
   normalization to those results. `prctile(..., Method="inclusive")` interpolates at numpy's
   default `'linear'` ranks i/(n-1), the rule Nyxus takes, and IQR is P75 - P25. The six
   percentiles, IQR and QCOD use `rel=1e-9`: both sides interpolate between the same two voxels by the same fraction, and a
-  percentile read off a 100-bin histogram misses these goldens by 1.3e-4 to 1.8e-1. All other
+  percentile read off a 100-bin histogram misses these goldens by 1.3e-4 to 1.8e-1. The n-1 and
+  n forms of the dispersion pairs (3COV, 3STANDARD_DEVIATION and 3VARIANCE and their _BIASED codes)
+  are 1.8e-6 or more apart on these 274432 voxels, inside `rel=1e-3`, so they use `rel=1e-9`, as
+  does 3STANDARD_ERROR, which is built on the n-1 standard deviation. All other
   comparisons use `rel=1e-3`, except the zero references (MIN and UNIFORMITY_PIU), whose residual
   is taken on the 2000-wide voxel range.
 - Used by: `test_3d_firstorder_matlab.h`. Generator:
@@ -184,6 +201,12 @@ chosen reference tool (SPEC 5). Oracle tests reference a recipe by id; this file
   band of `firstorder2d.bin_edge_analytic`, in RAM and out of core, and through the Python API from
   OME-TIFF files in RAM and out of core.
 - Used by: `test_3d_firstorder_analytic.h`, `python/test_3d_firstorder_analytic.py`.
+
+## firstorder3d.cov_analytic
+- `bench_cov_estimator_rois` as voxels: 3COV and 3COV_BIASED on the one-row set through
+  `D3_VoxelIntensityFeatures` in RAM and out of core, as grey levels and on the quantized slide,
+  with the hand-worked values and band of `firstorder2d.cov_analytic`.
+- Used by: `test_3d_firstorder_analytic.h`.
 
 ## firstorder3d.regression_ut_phantom
 - `bench_ut57_3d`, label 57, with the same default settings. Snapshot-only coverage for first-order
@@ -444,9 +467,19 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   measures on [0,1] and stores the image as float32, which is the whole of the 5.2e-8 residual.
   `MASS_DISPLACEMENT` is a pixel distance and takes no rescaling. Pad the fixture with background so
   that "outside is background" does not depend on either tool's array-border handling.
-- Caveat: `EDGE_STDDEV_INTENSITY` is **not** comparable at this recipe. Over the identical 18 pixels
-  CellProfiler divides the variance by n and Nyxus by n-1, so the two differ by exactly
-  `sqrt(n/(n-1))` = 1.0289915 at n=18. Its row stays `regression`.
+- `StdIntensityEdge` divides the variance by n, so it is compared with
+  `EDGE_STDDEV_INTENSITY_BIASED`. `EDGE_STDDEV_INTENSITY` divides the same 18 pixels' variance by
+  n-1 and differs by exactly `sqrt(n/(n-1))` = 1.0289915 at n=18; its row stays `regression`.
+
+## morphology.edge_stddev_estimators
+- `bench_edge_two_pixel_contour` under default settings, in memory, and read from files in RAM and
+  out of core.
+- Invariant: EDGE_STDDEV_INTENSITY_BIASED and EDGE_STDDEV_INTENSITY are the n and n-1 standard
+  deviations of the same contour pixels, so `biased^2 * n == sample^2 * (n - 1)`. The two-pixel
+  contour is the smallest on which the n-1 form is defined, where it must be non-zero, and there the
+  two differ by a factor sqrt(2). The relation is asserted at `rel=1e-12`. No external tool is
+  involved.
+- Used by: `python/test_2d_morphology_invariant.py`.
 
 ## morphology.perimeter_circles
 - The `roiDataForPerimeterTest` fixture (`test_data.h`), a single 14309-pixel object, `PIXELSIZEUM=100`,

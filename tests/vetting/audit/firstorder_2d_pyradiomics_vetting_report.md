@@ -1,6 +1,6 @@
 # Audit: `test_2d_firstorder_pyradiomics.h` goldens vs. a fresh PyRadiomics run
 
-**Verdict: all 18 mapped goldens reproduce exactly.** No drift, no tolerance-tier violations.
+**Verdict: all 17 compared goldens reproduce exactly;** `VARIANCE` is deliberately not compared (PyRadiomics `Variance` is `VARIANCE_BIASED`). No drift, no tolerance-tier violations.
 
 ## Provenance confirmed
 
@@ -63,7 +63,7 @@ fixture/recipe, compared against the literals hardcoded in
 | MAX | 64090.0 | 64090.0 | 0.0 | yes (exact) | |
 | RANGE | 53011.0 | 53011.0 | 0.0 | yes (exact) | |
 | VARIANCE_BIASED | 215592327.38067126 | 215592327.38067126 | 0.0 | yes (exact) | PyRadiomics `Variance` is population (`/N`); matches Nyxus `VARIANCE_BIASED` definition directly. |
-| VARIANCE | 215592327.38067126 | 215592327.38067126 | 0.0 | yes (well within the 1e-2 tier reserved for the Bessel gap) | Golden itself is just the PyRadiomics population-variance number reused as VARIANCE's reference; the ~6.54e-03 divergence documented in the header is a Nyxus `VARIANCE` (sample, `/N-1`) vs. this golden difference, checked at Nyxus-test time, not part of this oracle-reproduction audit. |
+| VARIANCE | 215592327.38067126 | — | — | not compared | PyRadiomics `Variance` divides by N; Nyxus `VARIANCE` divides by N−1, 6.5e-3 away on this fixture, so only `VARIANCE_BIASED` is compared with it. |
 | SKEWNESS | 0.45025675970449414 | 0.45025675970449414 | 0.0 | yes (exact) | |
 | KURTOSIS | 1.9278887207100905 | 1.9278887207100905 | 0.0 | yes (exact) | PyRadiomics `Kurtosis` is non-excess (+3), matching Nyxus `KURTOSIS` convention as documented. |
 | ENERGY | 196528957184.0 | 196528957184.0 | 0.0 | yes (exact) | |

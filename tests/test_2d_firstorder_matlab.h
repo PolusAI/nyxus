@@ -10,6 +10,9 @@
 //               Method="inclusive", numpy.percentile's default 'linear' rule
 //   functions = dot, kurtosis, mad, max, mean, median, min, mode, moment,
 //               numel, prctile, range, rms, skewness, sqrt, std, sum, var
+//               (COV_BIASED = std(x,1)/mean(x) was computed on GNU Octave 11.3.0, not on
+//               MATLAB; the same run reproduced COV and STANDARD_DEVIATION_BIASED to all 17
+//               digits as a control)
 //   fixture   = pixelIntensityFeaturesTestData in tests/test_data.h
 //   config    = default first-order settings; slide range 0..65535 for
 //               COVERED_IMAGE_INTENSITY_RANGE
@@ -19,6 +22,7 @@
 static const ref_vals_map<double> firstorder_2d_matlab_ref_vals
 {
 	{ "COV", 0.45233654983996341 },
+	{ "COV_BIASED", 0.45086553277414304 },
 	{ "COVERED_IMAGE_INTENSITY_RANGE", 0.80889600976577403 },
 	{ "ENERGY", 196528957184.0 },
 	{ "EXCESS_KURTOSIS", -1.0721112792899095 },
@@ -66,6 +70,18 @@ static double firstorder_2d_matlab_rel_tol(Nyxus::Feature2D feature)
 	case Nyxus::Feature2D::P90:
 	case Nyxus::Feature2D::P99:
 	case Nyxus::Feature2D::QCOD:
+		return 1.0e-9;
+	// The n-1 and n forms of each dispersion pair differ by 6.5e-3 (the variances) or 3.3e-3 (the rest)
+	// on these 154 pixels, and STANDARD_ERROR is built on the n-1 standard deviation. Both sides take
+	// the same double arithmetic over the same integers, so a band far below those gaps holds each one
+	// to its own estimator.
+	case Nyxus::Feature2D::COV:
+	case Nyxus::Feature2D::COV_BIASED:
+	case Nyxus::Feature2D::STANDARD_DEVIATION:
+	case Nyxus::Feature2D::STANDARD_DEVIATION_BIASED:
+	case Nyxus::Feature2D::STANDARD_ERROR:
+	case Nyxus::Feature2D::VARIANCE:
+	case Nyxus::Feature2D::VARIANCE_BIASED:
 		return 1.0e-9;
 	default:
 		// 0.1%: same native statistic on the same integer pixel vector (SPEC 7).

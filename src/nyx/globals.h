@@ -161,7 +161,8 @@ namespace Nyxus
 	// The as-acquired features (see split_2d_selection) of the contour and basic-morphology methods;
 	// the moment, radial and Zernike methods' features are all as-acquired.
 	constexpr std::initializer_list<Feature2D> as_acquired_contour_2d = { Feature2D::EDGE_INTEGRATED_INTENSITY,
-		Feature2D::EDGE_MAX_INTENSITY, Feature2D::EDGE_MIN_INTENSITY, Feature2D::EDGE_MEAN_INTENSITY, Feature2D::EDGE_STDDEV_INTENSITY };
+		Feature2D::EDGE_MAX_INTENSITY, Feature2D::EDGE_MIN_INTENSITY, Feature2D::EDGE_MEAN_INTENSITY, Feature2D::EDGE_STDDEV_INTENSITY,
+		Feature2D::EDGE_STDDEV_INTENSITY_BIASED };
 	constexpr std::initializer_list<Feature2D> as_acquired_basic_morphology_2d = { Feature2D::WEIGHTED_CENTROID_X,
 		Feature2D::WEIGHTED_CENTROID_Y, Feature2D::MASS_DISPLACEMENT };
 	// The values of the features 'as_acquired' enables. The geometric pass runs the methods that

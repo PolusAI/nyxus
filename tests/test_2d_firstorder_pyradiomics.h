@@ -7,8 +7,7 @@
 // fixture pixelIntensityFeaturesTestData (tests/test_data.h).
 // Full vetting history: tests/vetting/audit/firstorder_2d_pyradiomics_vetting_report.md.
 //
-// Tolerance tiers (agrees_gt frac_tolerance = 1/rel_bar): exact rel<=1e-6 -> 1e6,
-// definitional rel<=1e-2 -> 100, approx rel<=5e-2 -> 20.
+// Tolerance (agrees_gt frac_tolerance = 1/rel_bar): every feature here is exact, rel<=1e-6 -> 1e6.
 
 #include <string>
 #include <vector>
@@ -18,17 +17,16 @@
 
 using namespace Nyxus;
 
-// Pinned PyRadiomics firstorder goldens (all 18 mapped features agreed; 0 flags).
+// Pinned PyRadiomics firstorder goldens (all 17 mapped features agreed; 0 flags).
 static const ref_vals_map<double> firstorder_2d_pyradiomics_ref_vals = {
     {"MEAN", 32566.38961038961},
     {"MEDIAN", 29803.5},
     {"MIN", 11079.0},
     {"MAX", 64090.0},
     {"RANGE", 53011.0},
-    // PyRadiomics Variance is population (/N) = Nyxus VARIANCE_BIASED exactly; Nyxus VARIANCE (/(N-1))
-    // differs by the Bessel factor (~6.54e-03 on this fixture).
+    // PyRadiomics Variance is population (/N) = Nyxus VARIANCE_BIASED exactly. Nyxus VARIANCE (/(N-1))
+    // is a different estimator, 6.5e-3 away on this fixture, so it is not compared with PyRadiomics.
     {"VARIANCE_BIASED", 215592327.38067126},
-    {"VARIANCE", 215592327.38067126},
     {"SKEWNESS", 0.45025675970449414},
     {"KURTOSIS", 1.9278887207100905},                 // pyradiomics Kurtosis is non-excess (includes +3)
     {"ENERGY", 196528957184.0},
@@ -42,10 +40,10 @@ static const ref_vals_map<double> firstorder_2d_pyradiomics_ref_vals = {
     {"UNIFORMITY", 0.0252993759487266},
 };
 
-// Per-feature agrees_gt frac_tolerance (see tier definitions above).
+// Per-feature agrees_gt frac_tolerance: the one exact band, 1e6, for each.
 static const ref_vals_map<double> firstorder_2d_pyradiomics_ref_tols = {
     {"MEAN", 1e6}, {"MEDIAN", 1e6}, {"MIN", 1e6}, {"MAX", 1e6}, {"RANGE", 1e6},
-    {"VARIANCE_BIASED", 1e6}, {"VARIANCE", 100.0}, {"SKEWNESS", 1e6}, {"KURTOSIS", 1e6}, {"ENERGY", 1e6},
+    {"VARIANCE_BIASED", 1e6}, {"SKEWNESS", 1e6}, {"KURTOSIS", 1e6}, {"ENERGY", 1e6},
     {"ROOT_MEAN_SQUARED", 1e6}, {"MEAN_ABSOLUTE_DEVIATION", 1e6},
     {"ROBUST_MEAN_ABSOLUTE_DEVIATION", 1e6}, {"INTERQUARTILE_RANGE", 1e6},
     {"P10", 1e6}, {"P90", 1e6}, {"ENTROPY", 1e6}, {"UNIFORMITY", 1e6},
@@ -94,9 +92,7 @@ void test_2d_firstorder_pyradiomics()
     assert_fo_pyradiomics(fvals, Nyxus::Feature2D::MIN, "MIN");
     assert_fo_pyradiomics(fvals, Nyxus::Feature2D::MAX, "MAX");
     assert_fo_pyradiomics(fvals, Nyxus::Feature2D::RANGE, "RANGE");
-    // Both denominators against the one PyRadiomics number: var/N exactly, var/(N-1) within Bessel.
     assert_fo_pyradiomics(fvals, Nyxus::Feature2D::VARIANCE_BIASED, "VARIANCE_BIASED");
-    assert_fo_pyradiomics(fvals, Nyxus::Feature2D::VARIANCE, "VARIANCE");
     assert_fo_pyradiomics(fvals, Nyxus::Feature2D::SKEWNESS, "SKEWNESS");
     assert_fo_pyradiomics(fvals, Nyxus::Feature2D::KURTOSIS, "KURTOSIS");
     assert_fo_pyradiomics(fvals, Nyxus::Feature2D::ENERGY, "ENERGY");

@@ -13,8 +13,8 @@
 // Degenerate-ROI mechanics for the 3D intensity family (SPEC.md 2: plumbing, no
 // correctness claim). The 3D twin of test_2d_intensity_degenerate_roi_mechanics.h.
 //
-// QCOD, UNIFORMITY_PIU and COV are quotients whose denominators -- p75 + p25,
-// aux_max + aux_min, and the mean -- a populated ROI sitting entirely at grey level 0
+// QCOD, UNIFORMITY_PIU, COV and COV_BIASED are quotients whose denominators -- p75 + p25,
+// aux_max + aux_min, and the mean twice -- a populated ROI sitting entirely at grey level 0
 // leaves at 0. The offset map puts a volume's own minimum on grey level 0, so an all-air
 // CT ROI reaches the 3D family in exactly that state.
 //
@@ -55,7 +55,7 @@ static std::vector<std::vector<double>> calculate_3d_intensity (LR& r)
     return r.fvals;
 }
 
-// All three quotients come back as 0 rather than NaN on an ROI of one grey level at 0.
+// All four quotients come back as 0 rather than NaN on an ROI of one grey level at 0.
 void test_3d_intensity_zero_valued_roi_ratios_mechanics()
 {
     LR r (100);
@@ -65,14 +65,17 @@ void test_3d_intensity_zero_valued_roi_ratios_mechanics()
     auto v = calculate_3d_intensity (r);
     double qcod = v[(int)Feature3D::QCOD][0],
         piu = v[(int)Feature3D::UNIFORMITY_PIU][0],
-        cov = v[(int)Feature3D::COV][0];
+        cov = v[(int)Feature3D::COV][0],
+        cov_biased = v[(int)Feature3D::COV_BIASED][0];
 
     ASSERT_FALSE (std::isnan(qcod)) << "3QCOD is NaN before the output sanitizer";
     ASSERT_FALSE (std::isnan(piu)) << "3UNIFORMITY_PIU is NaN before the output sanitizer";
     ASSERT_FALSE (std::isnan(cov)) << "3COV is NaN before the output sanitizer";
+    ASSERT_FALSE (std::isnan(cov_biased)) << "3COV_BIASED is NaN before the output sanitizer";
     ASSERT_DOUBLE_EQ (qcod, 0.0);
     ASSERT_DOUBLE_EQ (piu, 0.0);
     ASSERT_DOUBLE_EQ (cov, 0.0);
+    ASSERT_DOUBLE_EQ (cov_biased, 0.0);
 
     // the distribution is still described
     ASSERT_DOUBLE_EQ (v[(int)Feature3D::MIN][0], 0.0);
@@ -94,12 +97,15 @@ void test_3d_intensity_nonzero_roi_ratios_unaffected_mechanics()
     auto v = calculate_3d_intensity (r);
     double qcod = v[(int)Feature3D::QCOD][0],
         piu = v[(int)Feature3D::UNIFORMITY_PIU][0],
-        cov = v[(int)Feature3D::COV][0];
+        cov = v[(int)Feature3D::COV][0],
+        cov_biased = v[(int)Feature3D::COV_BIASED][0];
 
     ASSERT_FALSE (std::isnan(qcod));
     ASSERT_FALSE (std::isnan(piu));
     ASSERT_FALSE (std::isnan(cov));
+    ASSERT_FALSE (std::isnan(cov_biased));
     // the guards must not have collapsed a live denominator to the degenerate answer
     ASSERT_NE (piu, 0.0);
     ASSERT_NE (cov, 0.0);
+    ASSERT_NE (cov_biased, 0.0);
 }

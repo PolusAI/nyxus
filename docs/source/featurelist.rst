@@ -4,7 +4,7 @@
 Feature list
 ============
 
-Nyxus computes 540 features for 2D images, 214 for 3D volumes and 6 image quality features. Request a feature by its code, or a family of features by its group (see :doc:`featuregroups`).
+Nyxus computes 542 features for 2D images, 215 for 3D volumes and 6 image quality features. Request a feature by its code, or a family of features by its group (see :doc:`featuregroups`).
 
 The *Validation* column says how each feature is tested:
 
@@ -38,7 +38,10 @@ Definitions, formulas and settings: :doc:`/Math/f_pixel_intensity`.
      - Validation
    * - ``COV``
      - Coefficient of variation: the unbiased (n-1) standard deviation of the ROI's pixel intensities divided by their mean; 0 when the mean is 0.
-     - vetted: MATLAB
+     - vetted: analytic, MATLAB
+   * - ``COV_BIASED``
+     - Coefficient of variation as IBSI defines it: the biased (population, n) standard deviation of the ROI's pixel intensities divided by their mean; 0 when the mean is 0.
+     - vetted: analytic, MATLAB
    * - ``COVERED_IMAGE_INTENSITY_RANGE``
      - Ratio of the ROI's intensity range (MAX minus MIN) to the intensity range of every pixel of the image, inside a ROI or not.
      - vetted: analytic, MATLAB
@@ -134,7 +137,7 @@ Definitions, formulas and settings: :doc:`/Math/f_pixel_intensity`.
      - vetted: MATLAB
    * - ``VARIANCE``
      - Unbiased variance of the ROI's pixel intensities, with n-1 in the denominator.
-     - vetted: MATLAB, PyRadiomics
+     - vetted: MATLAB
    * - ``VARIANCE_BIASED``
      - Biased (population) variance of the ROI's pixel intensities, with n in the denominator.
      - vetted: MATLAB, PyRadiomics
@@ -389,6 +392,9 @@ Definitions, formulas and settings: :doc:`/Math/f_morphology`.
    * - ``EDGE_STDDEV_INTENSITY``
      - Unbiased (n-1) standard deviation of the intensities of the ROI's contour pixels.
      - invariant
+   * - ``EDGE_STDDEV_INTENSITY_BIASED``
+     - Biased (population, n) standard deviation of the intensities of the ROI's contour pixels, as CellProfiler's StdIntensityEdge.
+     - vetted: CellProfiler
    * - ``EDGE_MAX_INTENSITY``
      - Maximum intensity of ROI's contour pixels
      - vetted: CellProfiler
@@ -2137,7 +2143,10 @@ Definitions, formulas and settings: :doc:`/Math/f_intensity_3d`.
      - Validation
    * - ``3COV``
      - Coefficient of variation: the unbiased (n-1) standard deviation of the ROI's voxel intensities divided by their mean; 0 when the mean is 0.
-     - vetted: MATLAB
+     - vetted: analytic, MATLAB
+   * - ``3COV_BIASED``
+     - Coefficient of variation as IBSI defines it: the biased (population, n) standard deviation of the ROI's voxel intensities divided by their mean; 0 when the mean is 0.
+     - vetted: analytic, MATLAB
    * - ``3COVERED_IMAGE_INTENSITY_RANGE``
      - Ratio of the ROI's intensity range (3MAX minus 3MIN) to the intensity range of every voxel of the volume, inside a ROI or not.
      - vetted: analytic
@@ -2233,10 +2242,10 @@ Definitions, formulas and settings: :doc:`/Math/f_intensity_3d`.
      - vetted: MATLAB
    * - ``3VARIANCE``
      - Unbiased variance of the ROI's voxel intensities, with n-1 in the denominator.
-     - vetted: MATLAB, PyRadiomics
+     - vetted: MATLAB
    * - ``3VARIANCE_BIASED``
      - Biased (population) variance of the ROI's voxel intensities, with n in the denominator.
-     - vetted: MATLAB
+     - vetted: MATLAB, PyRadiomics
    * - ``3UNIFORMITY``
      - Sum of the squared bin probabilities of the ROI's intensity histogram, binned into \|``--coarseGrayDepth``\| equal-width bins (default 64) spanning the ROI's minimum to maximum intensity.
      - vetted: analytic, PyRadiomics

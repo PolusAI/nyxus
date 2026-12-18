@@ -9,10 +9,10 @@ built-in oracle evidence under the strict convention used here.
 
 | | Count |
 |---|---:|
-| Nyxus 3D first-order features | 36 |
-| Vetted by at least one oracle | 33 |
+| Nyxus 3D first-order features | 37 |
+| Vetted by at least one oracle | 34 |
 | Regression-only | 3 |
-| MATLAB R2026a assertions | 29 |
+| MATLAB R2026a assertions | 30 |
 | PyRadiomics 3.0.1 assertions | 17 |
 | Features covered by both tools | 13 |
 
@@ -46,9 +46,10 @@ significant digits on the old domain first as a control.
 
 Twenty-one features use a matching MATLAB function directly: `sum`, `kurtosis`, `max`, `mean`,
 `mad`, `median`, `min`, `mode`, `prctile(..., Method="inclusive")`, `range`, `rms`, `skewness`,
-`std`, or `var`. Eight use only the feature's defining arithmetic over those built-ins:
+`std`, or `var`. Nine use only the feature's defining arithmetic over those built-ins:
 
 - `3COV`: `std / mean`
+- `3COV_BIASED`: `std(x,1) / mean`
 - `3INTERQUARTILE_RANGE`: `P75 - P25`
 - `3STANDARD_ERROR`: `std / sqrt(n)`
 - `3EXCESS_KURTOSIS`: `kurtosis - 3`
@@ -65,6 +66,7 @@ inside the MATLAB generator.
 |---|---:|---|
 | Same-definition native statistics | `rel=1e-3` | SPEC §7 tier for the same statistic on the same integer voxel vector |
 | Percentiles, `3INTERQUARTILE_RANGE` and `3QCOD` | `rel=1e-9` | MATLAB `prctile(..., Method="inclusive")` and Nyxus take the same numpy-linear ranks; agreement to rounding |
+| Dispersion pairs (`3COV`, `3STANDARD_DEVIATION`, `3VARIANCE` and their `_BIASED` codes) and `3STANDARD_ERROR` | `rel=1e-9` | the n-1 and n forms are 1.8e-6 to 3.6e-6 apart on these 274432 voxels, inside `rel=1e-3`; both sides take the same double arithmetic, so the tight band holds each to its own estimator. `3STANDARD_ERROR` is built on the n-1 standard deviation |
 | Zero reference (`3MIN`, `3UNIFORMITY_PIU`) | `1e-3` of the voxel range | a zero reference has no relative error to take |
 
 Both sides take sample percentiles of the same voxel vector at numpy's default `'linear'` ranks

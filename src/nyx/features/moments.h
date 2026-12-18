@@ -77,8 +77,10 @@ public:
     double min__()       const { return _min; }
     double max__()       const { return _max; }
     double mean()      const { return _mean; }
-    double std()      const { return (_n > 2 ? sqrt(M2 / (_n - 1)) : 0.0); }
-    double var()      const { return (_n > 2 ? M2 / (_n - 1) : 0.0); }
+    /// @brief Sample standard deviation, with n - 1: defined from two values, 0 for one
+    double std()      const { return (_n > 1 ? sqrt(M2 / (_n - 1)) : 0.0); }
+    /// @brief Population standard deviation, sqrt(M2 / n): CellProfiler's and numpy's default
+    double std_biased() const { return (_n > 0 ? sqrt(M2 / _n) : 0.0); }
     double skewness() const 
     { 
         // Intercept an overflow result

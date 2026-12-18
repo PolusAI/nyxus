@@ -23,7 +23,7 @@ python tests/vetting/oracles/gen_morphology_cellprofiler.py
 ```
 
 Verifies every golden pinned in the test header and exits non-zero on mismatch.
-Current run: **5 verified, 0 failed, 0 unproducible, 0 unpinned**, identity holds.
+Current run: **6 verified, 0 failed, 0 unproducible, 0 unpinned**, identity holds.
 
 ## Results
 
@@ -34,6 +34,7 @@ Current run: **5 verified, 0 failed, 0 unproducible, 0 unpinned**, identity hold
 | EDGE_MAX_INTENSITY | 68.0 | 68.00000354647636 | 5.2e-08 | `Intensity_MaxIntensityEdge` |
 | EDGE_MIN_INTENSITY | 12.0 | 12.000000234693289 | 2.0e-08 | `Intensity_MinIntensityEdge` |
 | EDGE_INTEGRATED_INTENSITY | 753.0 | 753.0000159144402 | 2.1e-08 | `Intensity_IntegratedIntensityEdge` |
+| EDGE_STDDEV_INTENSITY_BIASED | 16.296727687892847 | 16.296727949274324 | 1.6e-08 | `Intensity_StdIntensityEdge` |
 | EDGE_STDDEV_INTENSITY | 16.7691944455582 | 16.296727949274324 | **2.9e-02** | `Intensity_StdIntensityEdge` — see below |
 
 **The agreement is exact rather than approximate, because both tools select the same pixels.**
@@ -50,8 +51,8 @@ Mutation-checked — an 8.8e-6 perturbation of the mean fails.
 ## EDGE_STDDEV_INTENSITY: a definitional gap, demoted to regression
 
 Over the **identical 18 pixels** the two tools use different estimators. Nyxus divides the variance
-by n-1 (`Moments4::std()` returns `sqrt(M2/(n-1))`, a helper shared across features, so this is a
-house convention rather than a local slip); CellProfiler divides by n. The values therefore differ
+by n-1 (`Moments4::std()` returns `sqrt(M2/(n-1))`, the sample convention of Nyxus's default
+dispersion names); CellProfiler divides by n. The values therefore differ
 by exactly `sqrt(n/(n-1))`:
 
 | quantity | value |
@@ -69,8 +70,10 @@ snapshot lives in `test_2d_morphology_regression.h` — the `_cellprofiler` file
 CellProfiler actually backs. The generator checks the relationship as an **identity** rather than
 printing it, so it cannot drift unnoticed in either direction.
 
-Which estimator Nyxus means to report is a `src/nyx` question and is left open; see
-`not_covered.md` §C.
+Nyxus has since settled the estimator: the default names keep n-1, and
+`EDGE_STDDEV_INTENSITY_BIASED` divides the same pixels by n (`Moments4::std_biased()`). That code is
+CellProfiler's `StdIntensityEdge`, agrees to 1.6e-8, and is pinned in
+`test_2d_morphology_cellprofiler.h` at the family's 1e-6 band; see `not_covered.md` §C.
 
 ## The band was not what let the old assertion pass
 
