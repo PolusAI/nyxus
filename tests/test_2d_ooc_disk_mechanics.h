@@ -20,7 +20,13 @@
 #include <cstdint>
 #include <cstdio>
 #include <stdexcept>
+#include <string>
 #include <vector>
+#ifdef _WIN32
+	#include <process.h>	// _getpid
+#else
+	#include <unistd.h>		// getpid
+#endif
 #include "../src/nyx/features/image_matrix_nontriv.h"
 #include "../src/nyx/helpers/fsystem.h"
 #include "../src/nyx/helpers/helpers.h"	// Nyxus::seek_record
@@ -48,12 +54,22 @@ public:
 	void place_next (size_t idx) { Nyxus::seek_record (pF, idx * item_size); }
 };
 
-// A temp file that is closed and removed however the test leaves
+// A temp file that is closed and removed however the test leaves. Its name carries the process id,
+// so test runs sharing the temp directory each have their own file.
+inline std::string ooc_disk_temp_name (const char* name)
+{
+#ifdef _WIN32
+	return std::string (name) + "." + std::to_string (_getpid());
+#else
+	return std::string (name) + "." + std::to_string (getpid());
+#endif
+}
+
 struct OocDiskTempFile
 {
 	fs::path path;
 	FILE* f = nullptr;
-	explicit OocDiskTempFile (const char* name) : path (fs::temp_directory_path() / name)
+	explicit OocDiskTempFile (const char* name) : path (fs::temp_directory_path() / ooc_disk_temp_name (name))
 	{
 		std::error_code ec;
 		fs::remove (path, ec);
