@@ -44,9 +44,10 @@ void test_2d_intensity_histogram_required_predicate_mechanics()
 //   mean 0    counts 2, 1, 4, 1   mean (-60 - 10 + 40 + 30) / 8 = 0, P25 -20, P75 15
 //   P25 = -P75  counts 2, 1, 3, 2   mean 2.5, P25 -20, P75 20
 //
-// The other ratio of each ROI has a denominator away from 0, and the guard leaves it a finite quotient. A third ROI is
-// symmetric about 0 on a fractional map, value = 0.1 * level - 1.3, 5 bins over -1.3..1.3 with counts
-// 1, 2, 4, 2, 1: its mean and P75 + P25 are 0 up to rounding of the order of 1e-17, a 0 all the same.
+// The other ratio of each ROI has a denominator away from 0, and the guard leaves it a finite
+// quotient. A third ROI is symmetric about 0 on a fractional map, value = 0.1 * level - 1.3, 5 bins
+// over -1.3..1.3 with counts 1, 2, 4, 2, 1: its mean and P75 + P25 are 0 up to rounding of the order
+// of 1e-17, a 0 all the same.
 void test_2d_intensity_histogram_zero_denominator_mechanics()
 {
     const double substitute = -7777.0;

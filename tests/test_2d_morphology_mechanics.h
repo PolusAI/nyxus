@@ -652,21 +652,13 @@ inline void test_2d_morphology_area_um2_cmdline_no_resolution_mechanics()
 // which checks the circle. The fit takes the contour in a fixed pseudo-random order, so its expected
 // cost is linear in the contour length: about 0.1 s on this ROI in an optimised build, and the
 // 2-second bound leaves a CI runner room. Unoptimised and sanitizer builds run the fit many times
-// slower and do not check the time.
-#if defined(__has_feature)
-#if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer) || __has_feature(memory_sanitizer)
-#define NYX_TEST_INSTRUMENTED_BUILD
-#endif
-#endif
-#if defined(__SANITIZE_ADDRESS__) || defined(__SANITIZE_THREAD__)
-#define NYX_TEST_INSTRUMENTED_BUILD
-#endif
-#if defined(__OPTIMIZE__) || (defined(_MSC_VER) && !defined(_DEBUG))
-#define NYX_TEST_OPTIMISED_BUILD
-#endif
+// slower and do not check the time, nor does a run with NYXUS_SKIP_TIMING_TESTS set, for tools that
+// slow a build down unseen, such as a coverage run.
 inline void test_2d_morphology_min_enclosing_circle_large_contour_time_mechanics()
 {
 #if defined(NYX_TEST_OPTIMISED_BUILD) && !defined(NYX_TEST_INSTRUMENTED_BUILD)
+	if (std::getenv ("NYXUS_SKIP_TIMING_TESTS"))
+		GTEST_SKIP() << "NYXUS_SKIP_TIMING_TESTS is set";
 	std::vector<std::vector<double>> fvals;
 	double seconds = 0;
 	calculate_three_arm_circle_values (3000, 2000, 2500, fvals, seconds);

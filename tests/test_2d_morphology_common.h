@@ -4,6 +4,7 @@
 
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <set>
 #include <string>
 #include <unordered_map>
@@ -317,6 +318,20 @@ static void calculate_drawn_roi_shape_values (const std::vector<std::string>& ro
 
 	fvals = roi.fvals;
 }
+
+// Optimised builds, and builds instrumented by a sanitizer, which run many times slower. The tests
+// that build very large ROIs run in an optimised, uninstrumented build only.
+#if defined(__has_feature)
+#if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer) || __has_feature(memory_sanitizer)
+#define NYX_TEST_INSTRUMENTED_BUILD
+#endif
+#endif
+#if defined(__SANITIZE_ADDRESS__) || defined(__SANITIZE_THREAD__)
+#define NYX_TEST_INSTRUMENTED_BUILD
+#endif
+#if defined(__OPTIMIZE__) || (defined(_MSC_VER) && !defined(_DEBUG))
+#define NYX_TEST_OPTIMISED_BUILD
+#endif
 
 // DIAMETER_MIN_ENCLOSING_CIRCLE of three one-pixel-wide arms from the pixel (c + 20, c + 20): along x
 // to the tip (+a, 0), and along the diagonals to (-b, +b) and (-c, -c), relative to that pixel, with

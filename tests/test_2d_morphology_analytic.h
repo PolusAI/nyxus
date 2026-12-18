@@ -171,10 +171,16 @@ void test_2d_morphology_min_enclosing_circle_notched_analytic()
 // on a segment inside it, so the smallest enclosing circle is ABC's circumcircle. Its centre solves
 // 2 (B - A) . P = |B|^2 - |A|^2 and 2 (C - A) . P = |C|^2 - |A|^2, and the fit adds 1e-4 to the
 // radius. The arms 600/400/500 give a contour of about 3,000 pixels and the arms 3000/2000/2500 one
-// of about 15,000; with coordinates of a few thousand pixels the fit agrees to 1e-7.
+// of about 15,000; with coordinates of a few thousand pixels the fit agrees to 1e-7. The longer arms
+// span a 5,500 x 4,500 raster and are measured in optimised, uninstrumented builds only.
 void test_2d_morphology_min_enclosing_circle_large_three_point_analytic()
 {
-	for (int scale : { 1, 5 })
+#if defined(NYX_TEST_OPTIMISED_BUILD) && !defined(NYX_TEST_INSTRUMENTED_BUILD)
+	const std::vector<int> scales = { 1, 5 };
+#else
+	const std::vector<int> scales = { 1 };
+#endif
+	for (int scale : scales)
 	{
 		SCOPED_TRACE("ANALYTIC_ORACLE__MIN_ENCLOSING_CIRCLE__THREE_ARMS_x" + std::to_string(scale));
 		const int a = 600 * scale, b = 400 * scale, c = 500 * scale;
