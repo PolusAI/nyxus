@@ -102,6 +102,8 @@ std::optional<std::string> Environment::set_metaparam (const std::string & p_val
 				int n_greys;
 				if (auto err = parse_greydepth_metaparam (eq_sides[1], "glcm/greydepth", n_greys))
 					return err;
+				if (auto err = check_roi_zeros_as_data (n_greys, "glcm/greydepth"))
+					return "error: " + *err;
 				STNGS_GLCM_GREYDEPTH(fsett_GLCM) = n_greys;
 			}
 			else if (ppath[1] == "offset")

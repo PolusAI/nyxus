@@ -108,6 +108,10 @@ Features
      - no
      - ``false``
      - Turns on IBSI compliance mode: texture families skip grey-level binning and follow IBSI definitions, and the Intensity Histogram family becomes available. Values: true \| 1 \| on (case-insensitive); any other value means false. Invalid values are not reported; they silently mean false.
+   * - ``--roiZerosAsData``
+     - no
+     - ``false``
+     - Makes the 2D texture families read ROI membership from the mask, so a ROI pixel of intensity 0 is a grey level, as in PyRadiomics and MIRP, rather than background. Values: true \| 1 \| on (case-insensitive); any other value means false. Applies to GLCM, GLRLM, GLSZM, GLDM, NGTDM, GLDZM and NGLDM in 2D; the 3D families read the mask already, and a 3D or image-quality run ignores the option. Under a positive ``--coarseGrayDepth`` it also stops GLRLM, GLSZM, NGTDM and GLDZM reading the cells of the bounding box outside the mask as grey level 1, so it changes them even on a ROI with no pixel of intensity 0. Every pixel of the mask, intensity 0 included, is binned into a grey level of 1 or more and only the pixels of the bounding box outside the mask are background; the exception is NGLDM under a positive ``--coarseGrayDepth``, whose own scheme keeps a pixel of intensity 0 at level 0. Refused, and the run stopped with an error, together with ``--coarseGrayDepth=0`` or ``--ibsi=true``: raw grey levels keep a pixel of intensity 0 at level 0, the level of the background.
    * - ``--mergerois``
      - no
      - ``false``

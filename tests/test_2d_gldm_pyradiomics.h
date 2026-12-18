@@ -205,3 +205,65 @@ void test_2d_gldm_ldhgle_pyradiomics()
 {
     assert_gldm_feature_pyradiomics (Nyxus::Feature2D::GLDM_LDHGLE, "GLDM_LDHGLE");
 }
+
+// ---------------------------------------------------------------------------------------------------
+// roi_zeros_as_data, recipe gldm.pyradiomics_roi_zeros_bincount8: ROI membership is read from the mask, so a ROI pixel
+// of intensity 0 is binned into a grey level like any other, as PyRadiomics does. Fixture bench_square8_inroi_zeros_holed
+// (test_main_nyxus.h): an 8x8 ROI with 8 pixels of intensity 0 inside the mask and 3 pixels of nonzero
+// intensity left out of it. GREYDEPTH=-8 bins the ROI into 8 PyRadiomics-style bins over its own
+// [min, max], which includes 0, and the tool bins it the same way for itself.
+//
+// Provenance (SPEC 6.4): tool=pyradiomics 3.0.1, binCount=8, distances=[1], force2D, no resampling, gldm_a=0;
+// generator=tests/vetting/oracles/gen_texture_roi_zeros_pyradiomics.py (re-verifies every pin).
+// Asserted at rel=1e-9, and at rel=2.5e-3 for GLDM_DE, the band this family's
+// logarithms carry against the reference elsewhere in the registry.
+static const ref_vals_map<double> gldm_2d_pyradiomics_roi_zeros_ref_vals {
+	{ "GLDM_DE", 3.7921377584030327 },
+	{ "GLDM_DN", 22.737704918032787 },
+	{ "GLDM_DNN", 0.37274926095135719 },
+	{ "GLDM_DV", 0.79064767535608704 },
+	{ "GLDM_GLN", 8.5081967213114762 },
+	{ "GLDM_GLV", 4.9013705993012628 },
+	{ "GLDM_HGLE", 20.770491803278688 },
+	{ "GLDM_LDE", 3.9836065573770494 },
+	{ "GLDM_LDHGLE", 54.83606557377049 },
+	{ "GLDM_LDLGLE", 0.60887594792015165 },
+	{ "GLDM_LGLE", 0.21475026486004237 },
+	{ "GLDM_SDE", 0.59164389799635697 },
+	{ "GLDM_SDHGLE", 15.965960837887067 },
+	{ "GLDM_SDLGLE", 0.16042801227959308 }
+};
+
+void test_2d_gldm_roi_zeros_pyradiomics()
+{
+	std::vector<NyxusPixel> intensity, mask;
+	Nyxus::make_2d_square8_inroi_zeros_phantom (intensity, mask, true);
+
+	Fsettings s = make_gldm2d_settings (false);
+	s[(int)NyxSetting::GREYDEPTH].ival = -8;
+	s[(int)NyxSetting::ROI_ZEROS_AS_DATA].bval = true;
+
+	LR roidata;
+	Nyxus::load_masked_test_roi_data (roidata, intensity.data(), mask.data(), intensity.size());
+	GLDMFeature f;
+	f.calculate (roidata, s);
+	roidata.initialize_fvals();
+	f.save_value (roidata.fvals);
+
+	// one assertion line per feature, so the family's coverage scan reads each of them; every pin of the
+	// table is asserted, GLDM_DE in the family's logarithm band
+	ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::Feature2D::GLDM_SDE][0], gldm_2d_pyradiomics_roi_zeros_ref_vals.at("GLDM_SDE"), 1e9)) << "GLDM_SDE";
+	ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::Feature2D::GLDM_LDE][0], gldm_2d_pyradiomics_roi_zeros_ref_vals.at("GLDM_LDE"), 1e9)) << "GLDM_LDE";
+	ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::Feature2D::GLDM_GLN][0], gldm_2d_pyradiomics_roi_zeros_ref_vals.at("GLDM_GLN"), 1e9)) << "GLDM_GLN";
+	ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::Feature2D::GLDM_DN][0], gldm_2d_pyradiomics_roi_zeros_ref_vals.at("GLDM_DN"), 1e9)) << "GLDM_DN";
+	ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::Feature2D::GLDM_DNN][0], gldm_2d_pyradiomics_roi_zeros_ref_vals.at("GLDM_DNN"), 1e9)) << "GLDM_DNN";
+	ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::Feature2D::GLDM_GLV][0], gldm_2d_pyradiomics_roi_zeros_ref_vals.at("GLDM_GLV"), 1e9)) << "GLDM_GLV";
+	ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::Feature2D::GLDM_DV][0], gldm_2d_pyradiomics_roi_zeros_ref_vals.at("GLDM_DV"), 1e9)) << "GLDM_DV";
+	ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::Feature2D::GLDM_DE][0], gldm_2d_pyradiomics_roi_zeros_ref_vals.at("GLDM_DE"), 400)) << "GLDM_DE";
+	ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::Feature2D::GLDM_LGLE][0], gldm_2d_pyradiomics_roi_zeros_ref_vals.at("GLDM_LGLE"), 1e9)) << "GLDM_LGLE";
+	ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::Feature2D::GLDM_HGLE][0], gldm_2d_pyradiomics_roi_zeros_ref_vals.at("GLDM_HGLE"), 1e9)) << "GLDM_HGLE";
+	ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::Feature2D::GLDM_SDLGLE][0], gldm_2d_pyradiomics_roi_zeros_ref_vals.at("GLDM_SDLGLE"), 1e9)) << "GLDM_SDLGLE";
+	ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::Feature2D::GLDM_SDHGLE][0], gldm_2d_pyradiomics_roi_zeros_ref_vals.at("GLDM_SDHGLE"), 1e9)) << "GLDM_SDHGLE";
+	ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::Feature2D::GLDM_LDLGLE][0], gldm_2d_pyradiomics_roi_zeros_ref_vals.at("GLDM_LDLGLE"), 1e9)) << "GLDM_LDLGLE";
+	ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::Feature2D::GLDM_LDHGLE][0], gldm_2d_pyradiomics_roi_zeros_ref_vals.at("GLDM_LDHGLE"), 1e9)) << "GLDM_LDHGLE";
+}

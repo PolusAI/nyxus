@@ -9,11 +9,19 @@ and the two are coupled — `calculate()` forces `greyInfo = 0` when `IBSI=true`
 `GREYDEPTH` carries the binning scheme in its sign (`texture_feature.h:101-103`): `0` = no binning
 (IBSI), `> 0` = MATLAB binning at that level count, `< 0` = radiomics binning at `abs()` bins.
 
+`calculate()` also reads `STNGS_ROI_ZEROS_AS_DATA`, the `roi_zeros_as_data` setting: off, ROI
+membership is the intensity, so a ROI pixel of intensity 0 is background; on, it is the mask, so that pixel is a grey
+level, as in PyRadiomics and MIRP, and the cells of the bounding box outside the mask are left out
+under MATLAB binning too. It changes nothing on a ROI that fills its bounding box with nonzero
+intensities. The rows that name it are its points; every other row is measured with it off.
+
 | ibsi | binning | levels | verdict | recipe / oracle |
 |---|---|---|---|---|
 | True | none (identity on an already-discrete fixture) | phantom's own 1..6 | VALID | `gldm.ibsi_phantom_2d` — pyradiomics + ibsi |
 | False | MATLAB | any (64 and 128 both exercised) | VALID-prod-only | no tool reproduces the re-binning — `test_2d_gldm_regression.h` (cat2500, 128) |
-| False | radiomics (`GREYDEPTH < 0`) | any | NOT MEASURED | see below |
+| False, `roi_zeros_as_data` off | radiomics (`GREYDEPTH < 0`) | any | NOT MEASURED | see below |
+| False, `roi_zeros_as_data` on | radiomics (`GREYDEPTH = -8`) | 8 bins | VALID, all 14 (`GLDM_DE` at `rel=2.5e-3`) | `gldm.pyradiomics_roi_zeros_bincount8` — pyradiomics on `bench_square8_inroi_zeros_holed` |
+| True, or `GREYDEPTH = 0`, with `roi_zeros_as_data` | none | any | INVALID | refused: raw levels keep a ROI pixel of intensity 0 at level 0, the level of the background -- `test_2d_roi_zeros_as_data_refusal_mechanics` |
 | any | any | ROI with `Nz == 0` | INVALID | degenerate, no dependence zones — guarded in code, not an oracle point |
 
 ## Why the production point is prod-only, measured

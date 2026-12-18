@@ -51,7 +51,12 @@ void GLDMFeature::calculate (LR& r, const Fsettings& s)
 	if (STNGS_IBSI(s))	// Nyxus::theEnvironment.ibsi_compliance
 		greyInfo = 0;
 	auto& imR = r.aux_image_matrix.ReadablePixels();
-	bin_intensities (D, imR, r.aux_min, r.aux_max, greyInfo);
+	bool zeros_as_data = STNGS_ROI_ZEROS_AS_DATA(s);
+	bin_roi_matrix (D, r, greyInfo, zeros_as_data);
+
+	// The ROI's cells: by default those of nonzero original intensity, with roi_zeros_as_data those of
+	// a nonzero level, which is every pixel of the mask
+	const pixData& member = zeros_as_data ? D : imR;
 
 	// allocate intensities matrix
 	if (ibsi_grey_binning(greyInfo))
@@ -76,19 +81,20 @@ void GLDMFeature::calculate (LR& r, const Fsettings& s)
 		{
 			PixIntens pi = D.yx(row, col);
 
-			// Skip background by the ORIGINAL intensity: matlab grey binning maps
-			// off-ROI background (0) to level 1, so the binned value 'pi' is no longer
-			// 0 and a 'pi==0' guard would let background pollute the dependence matrix
-			// (inflating Nz and every count feature). Test on imR like GLCM does.
-			if (imR.yx(row, col) == 0)
+			// Skip background by 'member': by default the ORIGINAL intensity, because matlab
+			// grey binning maps off-ROI background (0) to level 1, so the binned value 'pi' is
+			// no longer 0 and a 'pi==0' guard would let background pollute the dependence
+			// matrix (inflating Nz and every count feature). With roi_zeros_as_data only the
+			// off-mask cells have level 0.
+			if (member.yx(row, col) == 0)
 				continue;
 
 			// Count dependencies. A neighbour is only a valid dependence candidate if it
-			// is itself an ROI pixel (original intensity != 0) -- otherwise a background
+			// is itself an ROI pixel ('member' nonzero) -- otherwise a background
 			// neighbour binned to level 1 would spuriously match a level-1 ROI centre.
 			int nd = 1;	// Number of dependencies
 			PixIntens piQ; // Pixel intensity of questionn
-			if (D.safe(row - 1, col) && imR.yx(row - 1, col) != 0)
+			if (D.safe(row - 1, col) && member.yx(row - 1, col) != 0)
 			{
 
 				piQ = D.yx(row - 1, col);	 // North
@@ -97,7 +103,7 @@ void GLDMFeature::calculate (LR& r, const Fsettings& s)
 					nd++;
 			}
 
-			if (D.safe(row - 1, col + 1) && imR.yx(row - 1, col + 1) != 0)
+			if (D.safe(row - 1, col + 1) && member.yx(row - 1, col + 1) != 0)
 			{
 
 				piQ = D.yx(row - 1, col + 1);	// North-East
@@ -106,7 +112,7 @@ void GLDMFeature::calculate (LR& r, const Fsettings& s)
 					nd++;
 			}
 
-			if (D.safe(row, col + 1) && imR.yx(row, col + 1) != 0)
+			if (D.safe(row, col + 1) && member.yx(row, col + 1) != 0)
 			{
 
 				piQ = D.yx(row, col + 1);	// East
@@ -115,7 +121,7 @@ void GLDMFeature::calculate (LR& r, const Fsettings& s)
 					nd++;
 			}
 
-			if (D.safe(row + 1, col + 1) && imR.yx(row + 1, col + 1) != 0)
+			if (D.safe(row + 1, col + 1) && member.yx(row + 1, col + 1) != 0)
 			{
 
 				piQ = D.yx(row + 1, col + 1);	// South-East
@@ -124,7 +130,7 @@ void GLDMFeature::calculate (LR& r, const Fsettings& s)
 					nd++;
 			}
 
-			if (D.safe(row + 1, col) && imR.yx(row + 1, col) != 0)
+			if (D.safe(row + 1, col) && member.yx(row + 1, col) != 0)
 			{
 
 				piQ = D.yx(row + 1, col);		// South
@@ -133,7 +139,7 @@ void GLDMFeature::calculate (LR& r, const Fsettings& s)
 					nd++;
 			}
 
-			if (D.safe(row + 1, col - 1) && imR.yx(row + 1, col - 1) != 0)
+			if (D.safe(row + 1, col - 1) && member.yx(row + 1, col - 1) != 0)
 			{
 
 				piQ = D.yx(row + 1, col - 1);	// South-West
@@ -142,7 +148,7 @@ void GLDMFeature::calculate (LR& r, const Fsettings& s)
 					nd++;
 			}
 
-			if (D.safe(row, col - 1) && imR.yx(row, col - 1) != 0)
+			if (D.safe(row, col - 1) && member.yx(row, col - 1) != 0)
 			{
 
 				piQ = D.yx(row, col - 1);		// West
@@ -151,7 +157,7 @@ void GLDMFeature::calculate (LR& r, const Fsettings& s)
 					nd++;
 			}
 
-			if (D.safe(row - 1, col - 1) && imR.yx(row - 1, col - 1) != 0)
+			if (D.safe(row - 1, col - 1) && member.yx(row - 1, col - 1) != 0)
 			{
 
 				piQ = D.yx(row - 1, col - 1);	// North-West

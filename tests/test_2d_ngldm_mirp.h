@@ -129,3 +129,58 @@ void test_2d_ngldm_negative_greydepth_mirp()
 		ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::UserFacingFeatureNames.at(name)][0], golden, frac)) << name;
 	}
 }
+
+// ---------------------------------------------------------------------------------------------------
+// roi_zeros_as_data, recipe ngldm.mirp_roi_zeros_fbn8: ROI membership is read from the mask, so a ROI pixel
+// of intensity 0 is binned into a grey level like any other, as MIRP does. Fixture bench_square8_inroi_zeros_holed
+// (test_main_nyxus.h): an 8x8 ROI with 8 pixels of intensity 0 inside the mask and 3 pixels of nonzero
+// intensity left out of it. GREYDEPTH=-8 bins the ROI into 8 PyRadiomics-style bins over its own
+// [min, max], which includes 0, and the tool bins it the same way for itself.
+//
+// Provenance (SPEC 6.4): tool=mirp 2.6.0, base_discretisation_method="fixed_bin_number", n_bins=8, by_slice=True, distance 1, difference level 0;
+// generator=tests/vetting/oracles/gen_texture_roi_zeros_mirp.py (re-verifies every pin).
+// Asserted at rel=1e-9, and at rel=1e-6 for NGLDM_DCENT, the band this family's
+// logarithms carry against the reference elsewhere in the registry.
+static const ref_vals_map<double> ngldm_2d_mirp_roi_zeros_ref_vals {
+	{ "NGLDM_DCENE", 0.079817253426498258 },
+	{ "NGLDM_DCENT", 3.7921377584030371 },
+	{ "NGLDM_DCNU", 22.737704918032787 },
+	{ "NGLDM_DCNUN", 0.37274926095135719 },
+	{ "NGLDM_DCP", 1 },
+	{ "NGLDM_DCV", 0.79064767535608704 },
+	{ "NGLDM_GLNU", 8.5081967213114762 },
+	{ "NGLDM_GLNUN", 0.13947863477559796 },
+	{ "NGLDM_GLV", 4.9013705993012628 },
+	{ "NGLDM_HDE", 3.9836065573770494 },
+	{ "NGLDM_HDHGLE", 54.83606557377049 },
+	{ "NGLDM_HDLGLE", 0.60887594792015165 },
+	{ "NGLDM_HGLCE", 20.770491803278688 },
+	{ "NGLDM_LDE", 0.59164389799635697 },
+	{ "NGLDM_LDHGLE", 15.965960837887067 },
+	{ "NGLDM_LDLGLE", 0.16042801227959305 },
+	{ "NGLDM_LGLCE", 0.21475026486004237 }
+};
+
+void test_2d_ngldm_roi_zeros_mirp()
+{
+	std::vector<NyxusPixel> intensity, mask;
+	Nyxus::make_2d_square8_inroi_zeros_phantom (intensity, mask, true);
+
+	Fsettings s = make_ngldm2d_settings (false);
+	s[(int)NyxSetting::GREYDEPTH].ival = -8;
+	s[(int)NyxSetting::ROI_ZEROS_AS_DATA].bval = true;
+
+	LR roidata;
+	Nyxus::load_masked_test_roi_data (roidata, intensity.data(), mask.data(), intensity.size());
+	NGLDMfeature f;
+	f.calculate (roidata, s);
+	roidata.initialize_fvals();
+	f.save_value (roidata.fvals);
+
+	for (const auto& [name, golden] : ngldm_2d_mirp_roi_zeros_ref_vals)
+	{
+		SCOPED_TRACE ("MIRP_ORACLE__" + name);
+		const double frac = (name == "NGLDM_DCENT") ? 1e6 : 1e9;
+		ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::UserFacingFeatureNames.at(name)][0], golden, frac)) << name;
+	}
+}

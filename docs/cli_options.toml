@@ -11,7 +11,7 @@ values = "no value"
 build = ""
 summary = "Prints the usage screen and exits."
 notes = "Running nyxus with no arguments also prints the usage screen."
-evidence = "environment.cpp:408-413, 421-425; main_nyxus.cpp:17-18"
+evidence = "environment.cpp:422-427, 435-439; main_nyxus.cpp:17-18"
 
 [[option]]
 name = "--intDir"
@@ -22,7 +22,7 @@ values = "path to an existing directory"
 build = ""
 summary = "Directory holding the intensity images."
 notes = "Required even when --intSegMapFile is used: mapped intensity file names are resolved relative to this directory. When it is the same directory as --segDir, Nyxus runs in whole-slide mode and treats each image as one ROI."
-evidence = "environment.cpp:562-566, 573-578; dirs_and_files.cpp:28-41, 83-84, 154"
+evidence = "environment.cpp:577-581, 588-593; dirs_and_files.cpp:28-41, 83-84, 154"
 
 [[option]]
 name = "--segDir"
@@ -33,7 +33,7 @@ values = "path to an existing directory"
 build = ""
 summary = "Directory holding the label (mask) images that define the ROIs."
 notes = "Set it to the same directory as --intDir for whole-slide mode, where each intensity image is a single ROI and no mask is read. Required even with --intSegMapFile: mapped mask file names are resolved relative to this directory."
-evidence = "environment.cpp:557-561, 573-578; main_nyxus.cpp:83-91, 147-168; dirs_and_files.cpp:28-41, 88-105, 158"
+evidence = "environment.cpp:572-576, 588-593; main_nyxus.cpp:83-91, 147-168; dirs_and_files.cpp:28-41, 88-105, 158"
 
 [[option]]
 name = "--filePattern"
@@ -45,7 +45,7 @@ values = "regular expression (2D); regular expression or file pattern with `{d+}
 build = ""
 summary = "Selects which files in the input directories are processed. In 2D the pattern must match the whole file name."
 notes = "A regular expression, so use `.*\\.tif` rather than `*.tif`. In 3D a pattern containing `{set d+}` is read as a z-slice file pattern, for example `BRATS_{d+}_z{set d+}_t{d+}.ome.tif`. Such a pattern currently matches no files and the run stops with 'No intensity and/or label file pairs to process'. Not applied to pairs listed in an --intSegMapFile."
-evidence = "environment_basic.h:27; environment.cpp:344-345, 518-522, 537-553; environment_basic.cpp:19-55; strpat.cpp:9-35; dirs_and_files.cpp:43-61"
+evidence = "environment_basic.h:27; environment.cpp:358-359, 533-537, 552-568; environment_basic.cpp:19-55; strpat.cpp:9-35; dirs_and_files.cpp:43-61"
 
 [[option]]
 name = "--intSegMapFile"
@@ -56,7 +56,7 @@ values = "file name inside --intSegMapDir"
 build = ""
 summary = "Names a text file that lists explicit intensity/mask pairs, one pair per line, instead of matching files by name."
 notes = "Each line holds an intensity file name and then a mask file name, separated by whitespace. Intensity names are relative to --intDir and mask names to --segDir. Requires --intSegMapDir. --filePattern is not applied to listed pairs. 2D only."
-evidence = "dirs_and_files.cpp:86, 132-168; environment.cpp:432; main_nyxus.cpp:62-71, 174-183"
+evidence = "dirs_and_files.cpp:86, 132-168; environment.cpp:446; main_nyxus.cpp:62-71, 174-183"
 
 [[option]]
 name = "--intSegMapDir"
@@ -67,7 +67,7 @@ values = "path to an existing directory"
 build = ""
 summary = "Directory that contains the --intSegMapFile pairing file."
 notes = "Has no effect unless --intSegMapFile is also given."
-evidence = "dirs_and_files.cpp:86, 132-139; environment.cpp:431"
+evidence = "dirs_and_files.cpp:86, 132-139; environment.cpp:445"
 
 [[option]]
 name = "--dim"
@@ -79,7 +79,7 @@ values = "2 | 3"
 build = ""
 summary = "Sets whether the dataset is processed as 2D images or as 3D volumes."
 notes = "In 3D the default feature set is *3D_ALL*, the Gabor and nested-ROI options are rejected, and --intSegMapFile is ignored."
-evidence = "environment.cpp:123, 526-536, 589-592, 999-1003, 1048-1052; main_nyxus.cpp:58, 145"
+evidence = "environment.cpp:123, 541-551, 604-607, 1030-1034, 1079-1083; main_nyxus.cpp:58, 145"
 
 [[option]]
 name = "--outDir"
@@ -90,7 +90,7 @@ values = "path to an existing directory"
 build = ""
 summary = "Directory where result files are written."
 notes = "The directory must already exist."
-evidence = "environment.cpp:567-571; dirs_and_files.cpp:77-78, 290-291"
+evidence = "environment.cpp:582-586; dirs_and_files.cpp:77-78, 290-291"
 
 [[option]]
 name = "--outputType"
@@ -101,7 +101,7 @@ values = "separatecsv | singlecsv | arrowipc | parquet (case-insensitive)"
 build = ""
 summary = "Selects the result format: one CSV per image pair, one combined CSV, an Arrow IPC file, or a Parquet file."
 notes = "There is no default. arrowipc and parquet need a build with Arrow support."
-evidence = "environment.cpp:93-94, 581-585, 604-641"
+evidence = "environment.cpp:93-94, 596-600, 619-656"
 
 [[option]]
 name = "--resultFname"
@@ -113,7 +113,7 @@ values = "non-empty file name without extension"
 build = ""
 summary = "Base name of the result file for singlecsv, arrowipc and parquet output."
 notes = "Ignored with separatecsv, which names each file after its image pair."
-evidence = "environment.cpp:76, 344-345, 597-601; output_2_csv.cpp:212-219; workflow_2d_segmented.cpp:277"
+evidence = "environment.cpp:76, 358-359, 612-616; output_2_csv.cpp:212-219; workflow_2d_segmented.cpp:277"
 
 [[option]]
 name = "--noval"
@@ -184,7 +184,7 @@ values = "comma-separated feature and group names (case-insensitive), or the pat
 build = ""
 summary = "Selects the features or feature groups to compute."
 notes = "If omitted, *ALL* (2D) or *3D_ALL* (3D) is computed; in 2D the IH_* features are then left out unless --ibsi=true. If the value is the path of an existing file, the names are read from it: one or more per line, and `#` starts a comment. Names are case-insensitive. An unknown name stops the run and lists the valid names. Image-quality names cannot be mixed with other features. Intensity Histogram (IH_*) features need --ibsi=true."
-evidence = "environment.cpp:587-594, 845-907; env_features.cpp:71-182, 459-529; featureset.cpp:650, 940"
+evidence = "environment.cpp:602-609, 860-927; env_features.cpp:71-182, 459-529; featureset.cpp:650, 940"
 
 [[option]]
 name = "--ibsi"
@@ -196,7 +196,19 @@ values = "true | 1 | on (case-insensitive); any other value means false"
 build = ""
 summary = "Turns on IBSI compliance mode: texture families skip grey-level binning and follow IBSI definitions, and the Intensity Histogram family becomes available."
 notes = "Invalid values are not reported; they silently mean false."
-evidence = "environment.cpp:119, 884-885; env_features.cpp:515-528; features/glcm.cpp:356; features/glrlm.cpp:85; features/ngtdm.cpp:48"
+evidence = "environment.cpp:119, 899-900; env_features.cpp:515-528; features/glcm.cpp:389; features/glrlm.cpp:66; features/ngtdm.cpp:47"
+
+[[option]]
+name = "--roiZerosAsData"
+group = "Features"
+required = false
+default = "false"
+default_at = "environment.h:roi_zeros_as_data"
+values = "true | 1 | on (case-insensitive); any other value means false"
+build = ""
+summary = "Makes the 2D texture families read ROI membership from the mask, so a ROI pixel of intensity 0 is a grey level, as in PyRadiomics and MIRP, rather than background."
+notes = "Applies to GLCM, GLRLM, GLSZM, GLDM, NGTDM, GLDZM and NGLDM in 2D; the 3D families read the mask already, and a 3D or image-quality run ignores the option. Under a positive --coarseGrayDepth it also stops GLRLM, GLSZM, NGTDM and GLDZM reading the cells of the bounding box outside the mask as grey level 1, so it changes them even on a ROI with no pixel of intensity 0. Every pixel of the mask, intensity 0 included, is binned into a grey level of 1 or more and only the pixels of the bounding box outside the mask are background; the exception is NGLDM under a positive --coarseGrayDepth, whose own scheme keeps a pixel of intensity 0 at level 0. Refused, and the run stopped with an error, together with --coarseGrayDepth=0 or --ibsi=true: raw grey levels keep a pixel of intensity 0 at level 0, the level of the background."
+evidence = "environment.h:127-136; environment.cpp:164-173, 459, 902-905, 929-938; env_features.cpp:732; env_metaparams.cpp:105-106; features/texture_feature.h:81-120"
 
 [[option]]
 name = "--mergerois"
@@ -208,7 +220,7 @@ values = "true | 1 | on (case-insensitive); any other value means false"
 build = ""
 summary = "Merges all nonzero mask labels into one ROI covering the whole foreground, instead of one ROI per label."
 notes = "Background (label 0) is still excluded. Invalid values are not reported; they silently mean false."
-evidence = "environment.h:61-62; environment.cpp:888-889; phase1.cpp:76, 330; phase2_2d.cpp:165, 289"
+evidence = "environment.h:62-63; environment.cpp:908-909; phase1.cpp:76, 330; phase2_2d.cpp:165, 289"
 
 [[option]]
 name = "--skiproi"
@@ -219,7 +231,7 @@ values = "label[,label...]  or  maskfile:label[,label...][;maskfile:label...]"
 build = ""
 summary = "Leaves ROIs with the listed labels out of feature calculation and output, either in every image or only in named mask files."
 notes = "File names are mask file names without directories. A plain label list applies to every image and takes precedence over file-specific lists. Not used in whole-slide mode."
-evidence = "environment.cpp:729-737; roi_blacklist.cpp:7-75, 77-135, 147-169; workflow_2d_segmented.cpp:105-120; workflow_3d_segmented.cpp:94"
+evidence = "environment.cpp:744-752; roi_blacklist.cpp:7-75, 77-135, 147-169; workflow_2d_segmented.cpp:105-120; workflow_3d_segmented.cpp:94"
 
 [[option]]
 name = "--pixelDistance"
@@ -231,7 +243,7 @@ values = "integer >= 1"
 build = ""
 summary = "Distance in pixels within which two ROIs count as neighbors, for the neighbor features."
 notes = ""
-evidence = "environment.cpp:86, 655-663; env_features.cpp:728"
+evidence = "environment.cpp:86, 670-678; env_features.cpp:728"
 
 [[option]]
 name = "--pixelsPerCentimeter"
@@ -276,7 +288,7 @@ values = "integer: > 0 MATLAB-style bins from 0 to the ROI maximum, < 0 |n| PyRa
 build = ""
 summary = "Grey depth used to bin intensities for every 2D and 3D texture family, and the bin count of the ENTROPY, UNIFORMITY and HISTOGRAM histograms and of the Intensity Histogram (IH_*) family."
 notes = "A family's own greydepth metaparameter (set_metaparam in Python) overrides it for that family. NGLDM bins a positive value its own way, to levels 0 to n. The histograms use |n| bins, and 24 at 0; HISTOGRAM writes one column per bin, and the IH_* features return the --noval substitute with a single bin. --ibsi=true makes every texture family skip binning, except the 2D GLCM test for a constant ROI. A value that is not an integer, or whose magnitude is past 2147483647, stops the run with an error."
-evidence = "environment.cpp:105, 664-679; env_features.cpp:726, 736, 741-744; helpers/helpers.h:129; features/texture_feature.h:79-99, 141-157; constants.h:10-15; features/intensity_histogram.cpp:311"
+evidence = "environment.cpp:105, 679-694; env_features.cpp:726, 737, 742-745; helpers/helpers.h:129; features/texture_feature.h:121-141, 183-199; constants.h:10-15; features/intensity_histogram.cpp:311"
 
 [[option]]
 name = "--glcmAngles"
@@ -288,7 +300,7 @@ values = "comma-separated integers from {0, 45, 90, 135}"
 build = ""
 summary = "Directions, in degrees, at which 2D GLCM co-occurrence matrices are computed. GLCM output has one column per angle."
 notes = "2D GLCM only: 3D GLCM always uses its own fixed directions. Other integers pass parsing, but the calculation reports 'unsupported angle' for them and their columns hold 0. A non-integer list stops the run with an error."
-evidence = "cli_glcm_options.h:20-21; cli_glcm_options.cpp:7-24; features/glcm.cpp:9, 229-256; features/3d_glcm.cpp:11; output_2_csv.cpp:116"
+evidence = "cli_glcm_options.h:20-21; cli_glcm_options.cpp:7-24; features/glcm.cpp:9, 253-280; features/3d_glcm.cpp:11; output_2_csv.cpp:116"
 
 [[option]]
 name = "--glcmOff"
@@ -311,7 +323,7 @@ values = "comma-separated real numbers; same count as --gabortheta"
 build = ""
 summary = "Frequencies of the Gabor high-pass filters. A value f gives a wavelength of 2*pi/f pixels. GABOR output has one column per frequency/orientation pair."
 notes = "Give --gaborfreqs and --gabortheta together, with the same number of values: value i of one pairs with value i of the other. Without both, the command line uses its built-in pairs: frequencies 0, pi/4, pi/2 and 3*pi/4 at orientations 4, 16, 32 and 64 radians. The Python API's default set is frequencies 4, 16, 32, 64 at 0, 45, 90, 135 degrees; to compute that set from the command line, pass --gaborfreqs=4,16,32,64 --gabortheta=0,45,90,135. 2D only."
-evidence = "cli_gabor_options.cpp:7-47; features/gabor.cpp:19-25, 107-112, 395 (lambda = 2*pi/f0); features/gabor.h:62-63; python/nyxus/nyxus.py:355-356; environment.cpp:999-1003"
+evidence = "cli_gabor_options.cpp:7-47; features/gabor.cpp:19-25, 107-112, 395 (lambda = 2*pi/f0); features/gabor.h:62-63; python/nyxus/nyxus.py:403-404; environment.cpp:1030-1034"
 
 [[option]]
 name = "--gabortheta"
@@ -393,7 +405,7 @@ values = "real number, less than --fpimgmax"
 build = ""
 summary = "Lower end of the intensity range that floating-point images are rescaled from before conversion to integer grey levels."
 notes = "Giving any of --fpimgmin, --fpimgmax or --fpimgdr switches every float image from its own scanned min/max to the fixed range [--fpimgmin, --fpimgmax]. Unset ends then default to 0 and 1. A min that is not below the max stops the run with an error. Integer images are not affected."
-evidence = "cli_fpimage_options.h:65-67; cli_fpimage_options.cpp:7-41, 73-78; slideprops.cpp:585-602; environment.cpp:766-774"
+evidence = "cli_fpimage_options.h:65-67; cli_fpimage_options.cpp:7-41, 73-78; slideprops.cpp:585-602; environment.cpp:781-789"
 
 [[option]]
 name = "--fpimgmax"
@@ -428,7 +440,7 @@ values = "true | false | t | f (case-insensitive)"
 build = ""
 summary = "Loads floating-point and rescaled DICOM/NIfTI images with one grey level per intensity unit (offset by the image minimum) instead of min-max rescaling or the stored-integer map."
 notes = "Not needed to get Hounsfield units in the output: intensity features are reported in the image's own units either way. '1', 'on' and 'yes' are rejected with an error. Shape and texture features are unaffected."
-evidence = "cli_fpimage_options.h:68; cli_fpimage_options.cpp:58-68; environment.cpp:762-774; slideprops.cpp:585-636; helpers/helpers.h:143-152"
+evidence = "cli_fpimage_options.h:68; cli_fpimage_options.cpp:58-68; environment.cpp:777-789; slideprops.cpp:585-636; helpers/helpers.h:143-152"
 
 [[option]]
 name = "--anisox"
@@ -476,7 +488,7 @@ values = "true | t | 1 | on | yes (case-insensitive); any other value means fals
 build = ""
 summary = "In 3D, uses each volume's OME PhysicalSize values, scaled so the smallest axis is 1, as the voxel spacing by which the shape features scale their coordinates."
 notes = "3D only. Any --aniso* value other than 1 replaces the physical spacing on all three axes. Invalid values are not reported; they silently mean false. Physical spacing columns are written to the output whether or not this is on."
-evidence = "environment.h:104-110; environment.cpp:810-815; phase2_3d.cpp:29-66; slideprops.cpp:325-327, 506"
+evidence = "environment.h:105-111; environment.cpp:825-830; phase2_3d.cpp:29-66; slideprops.cpp:325-327, 506"
 
 [[option]]
 name = "--reduceThreads"
@@ -488,7 +500,7 @@ values = "integer >= 1"
 build = ""
 summary = "Number of CPU threads used to calculate features."
 notes = ""
-evidence = "environment.cpp:83, 645-653; main_nyxus.cpp:88, 98, 162, 194; reduce_trivial_rois.cpp:775-785"
+evidence = "environment.cpp:83, 660-668; main_nyxus.cpp:88, 98, 162, 194; reduce_trivial_rois.cpp:775-785"
 
 [[option]]
 name = "--ramLimit"
@@ -499,7 +511,7 @@ values = "integer megabytes >= 0, not above available RAM"
 build = ""
 summary = "Memory budget in megabytes. ROIs whose estimated footprint reaches it are processed out of core, and the rest are batched to fit within it."
 notes = "The value is read as its leading integer: 100.5 and 100MB both run as 100. A value above available RAM, a negative value, or a value that does not start with an integer stops the run with an error."
-evidence = "environment.cpp:136-137, 693-712, 944-960; workflow_2d_segmented.cpp:123-148; workflow_3d_segmented.cpp:103-133"
+evidence = "environment.cpp:136-137, 708-727, 975-991; workflow_2d_segmented.cpp:123-148; workflow_3d_segmented.cpp:103-133"
 
 [[option]]
 name = "--tempDir"
@@ -510,7 +522,7 @@ values = "path to an existing directory"
 build = ""
 summary = "Directory for the temporary files of out-of-core ROIs."
 notes = "The directory must exist and is shown in the run summary, but out-of-core temporary files are written to the system temporary directory regardless."
-evidence = "environment.cpp:715-726; helpers/fsystem.h:25-35; features/image_matrix_nontriv.cpp:36, 102; features/voxel_cloud_nontriv.cpp:67"
+evidence = "environment.cpp:730-741; helpers/fsystem.h:25-35; features/image_matrix_nontriv.cpp:36, 102; features/voxel_cloud_nontriv.cpp:67"
 
 [[option]]
 name = "--hsig"
@@ -521,7 +533,7 @@ values = "string (channel marker in file names, e.g. _c)"
 build = ""
 summary = "Text that marks the channel number in mask file names (for example '_c' in p0_y1_r1_c1.ome.tiff). Nested-ROI analysis uses it to find the parent and child masks of the same image."
 notes = "Nested-ROI analysis runs only when all four of --hsig, --hpar, --hchi and --hag are given. If any is missing, the others are silently ignored. 2D only. The analysis reads back the per-image CSV files, so use --outputType=separatecsv: with singlecsv each parent's row is taken from the first row with its label in the combined file, which can belong to another image. It writes <stem>_nested_features.csv and a relations CSV to --outDir."
-evidence = "cli_nested_roi_options.cpp:15-21, 23-29, 156-183, 447, 700-816; output_2_csv.cpp:212-219; environment.cpp:799-807, 1046-1060; main_nyxus.cpp:125-135"
+evidence = "cli_nested_roi_options.cpp:15-21, 23-29, 156-183, 447, 700-816; output_2_csv.cpp:212-219; environment.cpp:814-822, 1077-1091; main_nyxus.cpp:125-135"
 
 [[option]]
 name = "--hpar"
@@ -566,7 +578,7 @@ values = "integer >= 0"
 build = ""
 summary = "Amount of console output. The version banner, the list of recognized arguments, and errors and warnings are printed at every level; 1 adds the run summary, and higher levels add timing, per-ROI and diagnostic detail."
 notes = "At level 2 and above, ROI metric files are also written to the output directory."
-evidence = "environment_basic.h:28; environment.cpp:499-503, 682-690; main_nyxus.cpp:15, 20; workflow_2d_segmented.cpp:101; environment.h:302-306"
+evidence = "environment_basic.h:28; environment.cpp:514-518, 697-705; main_nyxus.cpp:15, 20; workflow_2d_segmented.cpp:101; environment.h:314-318"
 
 [[option]]
 name = "--exclusivetiming"
@@ -578,7 +590,7 @@ values = "true | 1 | on (case-insensitive); any other value means false"
 build = "CHECKTIMING builds"
 summary = "In timing builds, true measures time per image pair (exclusive) and false measures the whole collection (inclusive)."
 notes = "Rejected as unrecognized in builds without CHECKTIMING."
-evidence = "cli_option_constants.h:27-29; environment.cpp:479-481, 818-827; helpers/timing.cpp:10"
+evidence = "cli_option_constants.h:28-30; environment.cpp:494-496, 833-842; helpers/timing.cpp:10"
 
 [[option]]
 name = "--useGpu"
@@ -590,7 +602,7 @@ values = "true | false (case-insensitive)"
 build = "GPU builds"
 summary = "Runs supported feature calculations on a CUDA GPU."
 notes = "Other values stop the run with an error. If the chosen device cannot be initialized, the run stops and suggests --useGpu=false. Rejected as unrecognized in non-GPU builds."
-evidence = "cli_option_constants.h:31-34; cli_gpu_options.h:28; cli_gpu_options.cpp:76-94; environment.cpp:483-486, 831-839; main_nyxus.cpp:22-31"
+evidence = "cli_option_constants.h:32-35; cli_gpu_options.h:28; cli_gpu_options.cpp:76-94; environment.cpp:498-501, 846-854; main_nyxus.cpp:22-31"
 
 [[option]]
 name = "--gpuDeviceID"
@@ -602,4 +614,4 @@ values = "comma-separated integers >= 0"
 build = "GPU builds"
 summary = "GPU device IDs to choose from. Nyxus uses the listed device with the most free memory at startup."
 notes = "Ignored unless --useGpu=true. A value that does not start with a non-negative integer stops the run with an error. A listed device that cannot be used is skipped; if none of them can be used, the run stops with an error."
-evidence = "cli_gpu_options.cpp:68-106; gpu/gpu_helpers.cu:60-86; environment.cpp:485"
+evidence = "cli_gpu_options.cpp:68-106; gpu/gpu_helpers.cu:60-86; environment.cpp:500"

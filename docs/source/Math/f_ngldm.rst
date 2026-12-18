@@ -58,6 +58,12 @@ exactly the same grey level, and adds 1 for the pixel itself: that is the pixel'
   both modes. Levels with no pixel have no row.
 - **Background:** pixels outside the mask are neither centres nor neighbours, in every mode. ROI
   pixels of intensity 0 are centres with grey level 0 (see :ref:`ngldm-possible-issues`).
+- **roi_zeros_as_data:** NGLDM reads ROI membership from the mask with or without
+  ``roi_zeros_as_data``. With ``roi_zeros_as_data=True`` (``--roiZerosAsData=true``) and
+  PyRadiomics-style binning a ROI pixel of intensity 0 gets grey level 1 like the other pixels at
+  the bottom of the ROI's range, instead of 0, so the features match PyRadiomics and MIRP; NGLDM's
+  own positive scheme keeps it at level 0. The setting is refused with raw levels
+  (``--coarseGrayDepth=0`` or IBSI mode) (see :ref:`conventions-background`).
 
 
 Worked example
@@ -167,6 +173,11 @@ Settings
      - ``--ibsi=true``
      - ``Nyxus(..., ibsi=True)``
      - No conversion: each integer intensity is a grey level.
+   * - Mask membership
+     - ``--roiZerosAsData=true``
+     - ``Nyxus(..., roi_zeros_as_data=True)``
+     - Under PyRadiomics-style binning ROI pixels of intensity 0 get grey level 1 instead of 0. Not
+       with raw levels.
 
 The neighbourhood is fixed at the 8 neighbours with :math:`\alpha = 0`. The 2D family has no
 direction, distance or metaparameter settings. All options are listed in the :ref:`cli-reference`.
@@ -536,7 +547,8 @@ Grey level 0 is counted but not weighted
    ``LGLCE``, ``LDLGLE`` and ``HDLGLE`` divide by :math:`g_i^2`, so they skip the row of grey level
    0. Its pixels still count in :math:`N_s`, which lowers these three features instead of leaving
    them as if those pixels were absent. Grey level 0 comes from ROI pixels of intensity 0, in every
-   mode, and with the default conversion from every intensity below :math:`x_{\max}/N`. On the
+   mode except PyRadiomics-style binning with ``roi_zeros_as_data``, which gives them level 1, and
+   with the default conversion from every intensity below :math:`x_{\max}/N`. On the
    worked example with its centre pixel set to 0, IBSI mode gives ``LGLCE`` 0.2323; leaving that
    pixel out of :math:`N_s` too would give 0.2420. With intensities 20 to 100 and one pixel of
    intensity 1, which the default conversion maps to level 0, ``LGLCE`` is 0.00181 instead of

@@ -58,6 +58,13 @@ neighbour is left out of the matrix entirely.
   they lie outside the mask or inside it. With the default binning, intensity 0 becomes grey level 1,
   so the bounding-box pixels outside the mask are counted and are averaged into their neighbours'
   :math:`\bar{A}`.
+- **roi_zeros_as_data:** with ``roi_zeros_as_data=True`` (``--roiZerosAsData=true``) ROI membership
+  comes from the mask instead: every ROI pixel, intensity 0 included, gets a grey level of 1 or more,
+  and only the bounding-box pixels outside the mask are background, under PyRadiomics-style and
+  MATLAB-style binning alike. A pixel of intensity 0 is then counted and averaged into its neighbours' :math:`\bar{A}`. The setting is refused with raw levels (``--coarseGrayDepth=0``
+  or IBSI mode), where a pixel of intensity 0 keeps level 0. Under PyRadiomics-style binning the
+  features then match PyRadiomics on ROIs with pixels of intensity 0 (see
+  :ref:`conventions-background`).
 - **Probabilities:** :math:`p_i = n_i / N_{v,p}`, where :math:`N_{v,p}` is the number of valid
   pixels, not the number of ROI pixels. This is the IBSI definition.
 
@@ -173,6 +180,11 @@ Settings
      - ``--ibsi=true``
      - ``Nyxus(..., ibsi=True)``
      - No binning; pixels of intensity 0 are excluded, as pixels and as neighbours.
+   * - Mask membership
+     - ``--roiZerosAsData=true``
+     - ``Nyxus(..., roi_zeros_as_data=True)``
+     - ROI pixels of intensity 0 are grey levels, counted and used as neighbours. Not with raw
+       levels.
 
 The 2D family has no direction, distance or metaparameter settings. ``3ngtdm/greydepth`` and
 ``3ngtdm/radius`` apply to ``3NGTDM_*`` only. All options are listed in the :ref:`cli-reference`.
@@ -353,6 +365,8 @@ Constant ROI
 Pixels of intensity 0 inside the mask
    In IBSI mode a pixel of intensity 0 is not counted and is not used as a neighbour, even inside
    the mask.
+   With ``roi_zeros_as_data=True`` it is a ROI pixel with a grey level of its own, as in
+   PyRadiomics and MIRP.
 
 Run time with a wide intensity range in IBSI mode
    In IBSI mode the matrix has one row per integer from 0 to the ROI's largest grey level, which is

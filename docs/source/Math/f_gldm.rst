@@ -51,6 +51,13 @@ Nyxus visits every pixel of the ROI and counts its *dependence*: the pixel itsel
 - **Background:** pixels of intensity 0 are neither counted nor counted as neighbours, whatever the
   binning. This excludes pixels of the bounding box outside the mask, and also ROI pixels of
   intensity 0.
+- **roi_zeros_as_data:** with ``roi_zeros_as_data=True`` (``--roiZerosAsData=true``) ROI membership
+  comes from the mask instead: every ROI pixel, intensity 0 included, gets a grey level of 1 or more,
+  and only the bounding-box pixels outside the mask are background, under PyRadiomics-style and
+  MATLAB-style binning alike. A pixel of intensity 0 is then a centre and a neighbour like any other. The setting is refused with raw levels (``--coarseGrayDepth=0``
+  or IBSI mode), where a pixel of intensity 0 keeps level 0. Under PyRadiomics-style binning the
+  features then match PyRadiomics on ROIs with pixels of intensity 0 (see
+  :ref:`conventions-background`).
 
 
 Worked example
@@ -162,6 +169,10 @@ Settings
      - ``--ibsi=true``
      - ``Nyxus(..., ibsi=True)``
      - No binning: each integer intensity is a grey level.
+   * - Mask membership
+     - ``--roiZerosAsData=true``
+     - ``Nyxus(..., roi_zeros_as_data=True)``
+     - ROI pixels of intensity 0 are grey levels, centres and neighbours. Not with raw levels.
 
 The neighbourhood, the distance and :math:`\alpha` are fixed. No ``set_metaparam`` parameter
 changes the 2D matrix; ``3gldm/greydepth`` applies to the 3D family only. All options are listed in
@@ -440,10 +451,12 @@ Grey-level values depend on the binning
    ``GLN``, ``DN``, ``DNN``, ``DV``, ``DE``) change only when binning merges or splits levels.
 
 Pixels of intensity 0 inside the mask
-   A ROI pixel of intensity 0 is treated as background in every mode: it is not counted and does
+   By default a ROI pixel of intensity 0 is treated as background in every mode: it is not counted and does
    not count as a neighbour. PyRadiomics keeps it as a grey level. On the worked example with the
    centre pixel set to 0, Nyxus counts 24 pixels and returns small dependence emphasis 0.4282 and
    large dependence emphasis 4.583, while PyRadiomics returns 0.4511 and 4.44.
+   With ``roi_zeros_as_data=True`` it is a ROI pixel with a grey level of its own, as in
+   PyRadiomics and MIRP.
 
 Pixels outside the mask
    Pixels of the bounding box outside the mask are excluded in every mode, including the default

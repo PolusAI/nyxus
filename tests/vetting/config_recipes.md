@@ -1945,3 +1945,68 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   `find_boundaries(mode="inner")` set, so CellProfiler returns exactly 0 for each of them while
   Nyxus reports statistics of four synthesised corner pixels. A tool that emits a number under a
   matching name is not thereby an oracle for it.
+
+## glcm.pyradiomics_roi_zeros_bincount8
+- `roi_zeros_as_data=true`, `IBSI=false`, `GLCM_GREYDEPTH=-8`, `GLCM_OFFSET=1`, on
+  `bench_square8_inroi_zeros_holed` (`test_main_nyxus.h`). The setting makes the family read ROI
+  membership from the mask, so the 8 pixels of intensity 0 inside it are grey levels, and bins every
+  ROI pixel into 8 PyRadiomics-style bins over the ROI's own [min, max], which includes 0; the 3 holes
+  of nonzero intensity stay outside. Oracle: `pyradiomics` 3.0.1 with `binCount=8`,
+  `symmetricalGLCM=True`, `distances=[1]`, `force2D=True`, `weightingNorm=None`, no resampling.
+  PyRadiomics averages its 4 directions; Nyxus' `*_AVE` aggregate is what is compared, and each of
+  Nyxus' names for one PyRadiomics quantity is pinned to the same value.
+- Used by `test_2d_glcm_roi_zeros_pyradiomics` in `test_2d_glcm_pyradiomics.h`, at `rel=1e-9` and at
+  the family's logarithm band `rel=5e-3` for the entropy and information-measure features. Generator:
+  `oracles/gen_texture_roi_zeros_pyradiomics.py` (re-verifies every pin).
+
+## glrlm.pyradiomics_roi_zeros_bincount8
+- `roi_zeros_as_data=true`, `IBSI=false`, `GREYDEPTH=-8`, on `bench_square8_inroi_zeros_holed`, ROI
+  membership from the mask as in `glcm.pyradiomics_roi_zeros_bincount8`. Oracle: `pyradiomics` 3.0.1
+  with `binCount=8`, `distances=[1]`, `force2D=True`, `weightingNorm=None`; Nyxus' `*_AVE` aggregate
+  against PyRadiomics' mean over its 4 directions. The run percentage divides by the 61 pixels of the
+  mask, zeros included.
+- Used by `test_2d_glrlm_roi_zeros_pyradiomics` in `test_2d_glrlm_pyradiomics.h`, at `rel=1e-9` and
+  `rel=5e-3` for `GLRLM_RE_AVE`. Generator: `oracles/gen_texture_roi_zeros_pyradiomics.py`.
+
+## glszm.pyradiomics_roi_zeros_bincount8
+- `roi_zeros_as_data=true`, `IBSI=false`, `GREYDEPTH=-8`, on `bench_square8_inroi_zeros_holed`, ROI
+  membership from the mask as in `glcm.pyradiomics_roi_zeros_bincount8`. Oracle: `pyradiomics` 3.0.1
+  with `binCount=8`, `force2D=True`; zones are 8-connected in both tools.
+- Used by `test_2d_glszm_roi_zeros_pyradiomics` in `test_2d_glszm_pyradiomics.h`, at `rel=1e-9` and
+  `rel=4e-3` for `GLSZM_ZE`. Generator: `oracles/gen_texture_roi_zeros_pyradiomics.py`.
+
+## gldm.pyradiomics_roi_zeros_bincount8
+- `roi_zeros_as_data=true`, `IBSI=false`, `GREYDEPTH=-8`, on `bench_square8_inroi_zeros_holed`, ROI
+  membership from the mask as in `glcm.pyradiomics_roi_zeros_bincount8`: a pixel of intensity 0 is a
+  dependence centre and a neighbour like any other. Oracle: `pyradiomics` 3.0.1 with `binCount=8`,
+  `gldm_a=0`, `distances=[1]`, `force2D=True`.
+- Used by `test_2d_gldm_roi_zeros_pyradiomics` in `test_2d_gldm_pyradiomics.h`, at `rel=1e-9` and
+  `rel=2.5e-3` for `GLDM_DE`. Generator: `oracles/gen_texture_roi_zeros_pyradiomics.py`.
+
+## ngtdm.pyradiomics_roi_zeros_bincount8
+- `roi_zeros_as_data=true`, `IBSI=false`, `GREYDEPTH=-8`, on `bench_square8_inroi_zeros_holed`, ROI
+  membership from the mask as in `glcm.pyradiomics_roi_zeros_bincount8`: a pixel of intensity 0 is a
+  centre and enters its neighbours' averages. Oracle: `pyradiomics` 3.0.1 with `binCount=8`,
+  `distances=[1]`, `force2D=True`.
+- Used by `test_2d_ngtdm_roi_zeros_pyradiomics` in `test_2d_ngtdm_pyradiomics.h`, at `rel=1e-9`.
+  Generator: `oracles/gen_texture_roi_zeros_pyradiomics.py`.
+
+## ngldm.mirp_roi_zeros_fbn8
+- `roi_zeros_as_data=true`, `IBSI=false`, `GREYDEPTH=-8`, on `bench_square8_inroi_zeros_holed`.
+  NGLDM reads ROI membership from the mask with or without the setting; the setting puts a pixel of
+  intensity 0 into bin 1 of the 8 PyRadiomics-style bins over the ROI's own [min, max] instead of
+  leaving it at level 0. Oracle: `mirp` 2.6.0 with `base_discretisation_method="fixed_bin_number"`,
+  `base_discretisation_n_bins=8`, `by_slice=True`, distance 1, difference level 0.
+- Used by `test_2d_ngldm_roi_zeros_mirp` in `test_2d_ngldm_mirp.h`, at `rel=1e-9` and `rel=1e-6` for
+  `NGLDM_DCENT` as at `ngldm.mirp_fbn20_negdepth`. Generator: `oracles/gen_texture_roi_zeros_mirp.py`.
+
+## gldzm.mirp_roi_zeros_fbn8
+- `roi_zeros_as_data=true`, `IBSI=false`, `GREYDEPTH=-8`, on `bench_square8_inroi_zeros`, the variant
+  without holes, ROI membership from the mask as in `glcm.pyradiomics_roi_zeros_bincount8`. Oracle:
+  `mirp` 2.6.0 with `base_discretisation_method="fixed_bin_number"`, `base_discretisation_n_bins=8`,
+  `by_slice=True`.
+- The holed variant is not asserted: Nyxus measures a pixel's distance to the ROI border along its row
+  and column only, which a hole off those lines does not shorten, while MIRP measures it in every
+  direction. The pixels of intensity 0 are inside the ROI here, so they shorten no distance.
+- Used by `test_2d_gldzm_roi_zeros_mirp` in `test_2d_gldzm_mirp.h`, at `rel=1e-9`. Generator:
+  `oracles/gen_texture_roi_zeros_mirp.py`.

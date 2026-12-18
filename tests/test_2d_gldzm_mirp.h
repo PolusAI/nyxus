@@ -251,3 +251,61 @@ void test_2d_gldzm_negative_greydepth_mirp()
 		ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::UserFacingFeatureNames.at(name)][0], golden, 1e9)) << name;
 	}
 }
+
+// ---------------------------------------------------------------------------------------------------
+// roi_zeros_as_data, recipe gldzm.mirp_roi_zeros_fbn8: ROI membership is read from the mask, so a ROI pixel
+// of intensity 0 is binned into a grey level like any other, as MIRP does. Fixture bench_square8_inroi_zeros
+// (test_main_nyxus.h): an 8x8 ROI with 8 pixels of intensity 0 inside the mask, without holes.
+// GREYDEPTH=-8 bins the ROI into 8 PyRadiomics-style bins over its own [min, max], which includes 0,
+// and the tool bins it the same way for itself. The holed variant is not asserted here: Nyxus
+// measures a pixel's distance to the ROI border along its row and column only, which a hole off
+// those lines does not shorten, while MIRP measures it in every direction.
+//
+// Provenance (SPEC 6.4): tool=mirp 2.6.0, base_discretisation_method="fixed_bin_number", n_bins=8, by_slice=True;
+// generator=tests/vetting/oracles/gen_texture_roi_zeros_mirp.py (re-verifies every pin).
+// Asserted at rel=1e-9.
+static const ref_vals_map<double> gldzm_2d_mirp_roi_zeros_ref_vals {
+	{ "GLDZM_GLNU", 5.5853658536585362 },
+	{ "GLDZM_GLNUN", 0.13622843545508626 },
+	{ "GLDZM_GLV", 6.3438429506246292 },
+	{ "GLDZM_HGLZE", 26.048780487804876 },
+	{ "GLDZM_LDE", 3.3414634146341462 },
+	{ "GLDZM_LDHGLE", 77.219512195121951 },
+	{ "GLDZM_LDLGLE", 1.1325961644820528 },
+	{ "GLDZM_LGLZE", 0.25276170427520606 },
+	{ "GLDZM_SDE", 0.64583333333333337 },
+	{ "GLDZM_SDHGLE", 17.850440379403793 },
+	{ "GLDZM_SDLGLE", 0.13353893685974841 },
+	{ "GLDZM_ZDE", 4.0858699195591166 },
+	{ "GLDZM_ZDNU", 16.756097560975611 },
+	{ "GLDZM_ZDNUN", 0.40868530636525879 },
+	{ "GLDZM_ZDV", 0.67102914931588331 },
+	{ "GLDZM_ZP", 0.640625 }
+};
+
+void test_2d_gldzm_roi_zeros_mirp()
+{
+	std::vector<NyxusPixel> intensity, mask;
+	Nyxus::make_2d_square8_inroi_zeros_phantom (intensity, mask, false);
+
+	Fsettings s = make_gldzm2d_settings (false);
+	s[(int)NyxSetting::GREYDEPTH].ival = -8;
+	s[(int)NyxSetting::ROI_ZEROS_AS_DATA].bval = true;
+
+	LR roidata;
+	Nyxus::load_masked_test_roi_data (roidata, intensity.data(), mask.data(), intensity.size());
+	// the family's own depth, which other tests set, held at 0 and given back however the test ends
+	struct Restore { int n; ~Restore() { GLDZMFeature::n_levels = n; } } restore { GLDZMFeature::n_levels };
+	GLDZMFeature::n_levels = 0;
+	GLDZMFeature f;
+	f.calculate (roidata, s);
+	roidata.initialize_fvals();
+	f.save_value (roidata.fvals);
+
+	for (const auto& [name, golden] : gldzm_2d_mirp_roi_zeros_ref_vals)
+	{
+		SCOPED_TRACE ("MIRP_ORACLE__" + name);
+		const double frac = 1e9;
+		ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::UserFacingFeatureNames.at(name)][0], golden, frac)) << name;
+	}
+}

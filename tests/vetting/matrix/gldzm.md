@@ -19,11 +19,19 @@ parameter: it is the distance from a pixel to the nearest non-ROI pixel or image
 (`dist2border()`), a property of the mask rather than a setting. GLDZM therefore has no distance,
 angle or alpha axis at all, unlike GLCM, GLRLM or NGLDM.
 
+`calculate()` also reads `STNGS_ROI_ZEROS_AS_DATA`, the `roi_zeros_as_data` setting: off, ROI
+membership is the intensity, so a ROI pixel of intensity 0 is background; on, it is the mask, so that pixel is a grey
+level, as in PyRadiomics and MIRP, and the cells of the bounding box outside the mask are left out
+under MATLAB binning too. It changes nothing on a ROI that fills its bounding box with nonzero
+intensities. The rows that name it are its points; every other row is measured with it off.
+
 | ibsi | binning | levels | verdict | recipe / oracle |
 |---|---|---|---|---|
 | True | none (identity on an already-discrete fixture) | phantom's own 1..6 | VALID | `gldzm.ibsi_phantom_2d` — mirp + ibsi |
 | True | none | phantom's own 1..6 | VALID-prod-only, 2 features | `GLDZM_GLM`, `GLDZM_ZDM` — no oracle exposes either → `test_2d_gldzm_regression.h` |
 | False | MATLAB (`GREYDEPTH > 0`) | any | NOT MEASURED | see below |
+| False, `roi_zeros_as_data` on | radiomics (`GREYDEPTH = -8`) | 8 bins | VALID, all 16 | `gldzm.mirp_roi_zeros_fbn8` — mirp on `bench_square8_inroi_zeros`, without holes: on a holed ROI the row-and-column distance walk differs from MIRP's |
+| True, or `GREYDEPTH = 0`, with `roi_zeros_as_data` | none | any | INVALID | refused: raw levels keep a ROI pixel of intensity 0 at level 0, the level of the background -- `test_2d_roi_zeros_as_data_refusal_mechanics` |
 | False | radiomics (`GREYDEPTH < 0`) | 20 bins | VALID, 6 features | `gldzm.mirp_fbn20_negdepth` — mirp on `bench_square12_graded`, the six features that read no border distance; the other ten NOT MEASURED, see below |
 | any | any | ROI with `aux_min == aux_max` | INVALID | degenerate — a blank ROI has no zones; `calculate()` returns NaN before building a matrix, guarded in code rather than by an oracle |
 

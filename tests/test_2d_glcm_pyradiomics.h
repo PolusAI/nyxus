@@ -264,3 +264,73 @@ void test_2d_glcm_gap_levels_pyradiomics()
             << feature_name << ": nyxus " << value << ", pyradiomics " << golden;
     }
 }
+
+// ---------------------------------------------------------------------------------------------------
+// roi_zeros_as_data, recipe glcm.pyradiomics_roi_zeros_bincount8: ROI membership is read from the mask, so a ROI pixel
+// of intensity 0 is binned into a grey level like any other, as PyRadiomics does. Fixture bench_square8_inroi_zeros_holed
+// (test_main_nyxus.h): an 8x8 ROI with 8 pixels of intensity 0 inside the mask and 3 pixels of nonzero
+// intensity left out of it. GREYDEPTH=-8 bins the ROI into 8 PyRadiomics-style bins over its own
+// [min, max], which includes 0, and the tool bins it the same way for itself.
+//
+// Provenance (SPEC 6.4): tool=pyradiomics 3.0.1, binCount=8, distances=[1], force2D, no resampling, symmetricalGLCM=True, weightingNorm=None;
+// generator=tests/vetting/oracles/gen_texture_roi_zeros_pyradiomics.py (re-verifies every pin).
+// Asserted at rel=1e-9, and at rel=5e-3 for GLCM_DIFENTRO_AVE, GLCM_ENTROPY_AVE, GLCM_JE_AVE, GLCM_INFOMEAS1_AVE, GLCM_INFOMEAS2_AVE, GLCM_SUMENTROPY_AVE, the band this family's
+// logarithms carry against the reference elsewhere in the registry.
+static const ref_vals_map<double> glcm_2d_pyradiomics_roi_zeros_ref_vals {
+	{ "GLCM_ACOR_AVE", 14.541046511627911 },
+	{ "GLCM_ASM_AVE", 0.029977798810167655 },
+	{ "GLCM_CLUPROM_AVE", 162.56843551606016 },
+	{ "GLCM_CLUSHADE_AVE", 6.4546693111297957 },
+	{ "GLCM_CLUTEND_AVE", 8.2670501892915098 },
+	{ "GLCM_CONTRAST_AVE", 9.9176744186046513 },
+	{ "GLCM_CORRELATION_AVE", -0.091555620392623549 },
+	{ "GLCM_DIFAVE_AVE", 2.5593023255813954 },
+	{ "GLCM_DIFENTRO_AVE", 2.7088977600000295 },
+	{ "GLCM_DIFVAR_AVE", 3.3422164413196325 },
+	{ "GLCM_DIS_AVE", 2.5593023255813954 },
+	{ "GLCM_ENERGY_AVE", 0.029977798810167655 },
+	{ "GLCM_ENTROPY_AVE", 5.2631895725048903 },
+	{ "GLCM_HOM1_AVE", 0.39507281284606866 },
+	{ "GLCM_HOM2_AVE", 0.30598076624451453 },
+	{ "GLCM_IDMN_AVE", 0.88348475367060686 },
+	{ "GLCM_IDM_AVE", 0.30598076624451453 },
+	{ "GLCM_IDN_AVE", 0.78020195050427599 },
+	{ "GLCM_ID_AVE", 0.39507281284606866 },
+	{ "GLCM_INFOMEAS1_AVE", -0.16337245719013344 },
+	{ "GLCM_INFOMEAS2_AVE", 0.77725145362198611 },
+	{ "GLCM_IV_AVE", 0.2914094091124822 },
+	{ "GLCM_JAVE_AVE", 3.8668604651162797 },
+	{ "GLCM_JE_AVE", 5.2631895725048903 },
+	{ "GLCM_JMAX_AVE", 0.057790697674418606 },
+	{ "GLCM_JVAR_AVE", 4.5461811519740394 },
+	{ "GLCM_SUMAVERAGE_AVE", 7.7337209302325585 },
+	{ "GLCM_SUMENTROPY_AVE", 3.3241015880679372 },
+	{ "GLCM_SUMVARIANCE_AVE", 8.2670501892915098 },
+	{ "GLCM_VARIANCE_AVE", 4.5461811519740394 }
+};
+
+void test_2d_glcm_roi_zeros_pyradiomics()
+{
+	std::vector<NyxusPixel> intensity, mask;
+	Nyxus::make_2d_square8_inroi_zeros_phantom (intensity, mask, true);
+
+	Fsettings s = make_2d_glcm_dense_settings();
+	s[(int)NyxSetting::IBSI].bval = false;
+	s[(int)NyxSetting::GREYDEPTH].ival = -8;
+	s[(int)NyxSetting::GLCM_GREYDEPTH].ival = -8;
+	s[(int)NyxSetting::ROI_ZEROS_AS_DATA].bval = true;
+
+	LR roidata;
+	Nyxus::load_masked_test_roi_data (roidata, intensity.data(), mask.data(), intensity.size());
+	GLCMFeature f;
+	f.calculate (roidata, s);
+	roidata.initialize_fvals();
+	f.save_value (roidata.fvals);
+
+	for (const auto& [name, golden] : glcm_2d_pyradiomics_roi_zeros_ref_vals)
+	{
+		SCOPED_TRACE ("PYRADIOMICS_ORACLE__" + name);
+		const double frac = (name == "GLCM_DIFENTRO_AVE" || name == "GLCM_ENTROPY_AVE" || name == "GLCM_JE_AVE" || name == "GLCM_INFOMEAS1_AVE" || name == "GLCM_INFOMEAS2_AVE" || name == "GLCM_SUMENTROPY_AVE") ? 200 : 1e9;
+		ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::UserFacingFeatureNames.at(name)][0], golden, frac)) << name;
+	}
+}

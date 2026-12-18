@@ -79,6 +79,7 @@ def disagreements(fam, cov):
 FAMILY = scanlib.Family(
     dim="2D", family="ngtdm",
     sources=SOURCES,
+    table_owner={"ngtdm_2d_pyradiomics_roi_zeros_ref_vals": "test_2d_ngtdm_roi_zeros_pyradiomics"},
     oracle_suffix={"mirp": "mirp", "ibsi": "ibsi", "pyradiomics": "pyradiomics"},
     notes=scanlib.dual_oracle_notes({}, DUAL_ORACLE),
     # the mechanics guards are neither oracle nor regression, and this family names them in a

@@ -14,6 +14,7 @@ from .backend import (
     roi_blacklist_get_summary_imp,
     customize_gabor_feature_imp,
     set_if_ibsi_imp,
+    set_roi_zeros_as_data_imp,
     set_environment_params_imp,
     get_params_imp,
     arrow_is_enabled_imp,
@@ -150,6 +151,38 @@ def _set_params_pixels_per_micron(nyx, params):
     return value
 
 
+def _roi_zeros_as_data_flag(value):
+    """Returns roi_zeros_as_data as a bool, refusing a value that is not a boolean.
+
+    A bool, a numpy bool or the integer 0 or 1 (get_params reports the setting as an integer) is
+    accepted. Anything else, a string such as 'false' among them, raises TypeError instead of
+    being read through bool(), which would take every non-empty string as True.
+    """
+    if isinstance(value, (bool, np.bool_)):
+        return bool(value)
+    if isinstance(value, (int, np.integer)) and value in (0, 1):
+        return bool(value)
+    raise TypeError(
+        "roi_zeros_as_data must be a bool, got " + type(value).__name__ + " " + repr(value))
+
+
+def _without_roi_zeros_as_data(nyx, params):
+    """Returns 'params' without roi_zeros_as_data, refusing a value that differs from the object's.
+
+    Like coarse_gray_depth, the setting is copied into every feature family's settings when the
+    object is constructed, so only the value the object already has is let through, which keeps
+    set_params(**get_params()) working.
+    """
+    if 'roi_zeros_as_data' not in params:
+        return params
+    current = nyx.get_params('roi_zeros_as_data')['roi_zeros_as_data']
+    if _roi_zeros_as_data_flag(params['roi_zeros_as_data']) != bool(current):
+        raise ValueError(
+            "roi_zeros_as_data cannot be changed on a constructed object: pass it to the "
+            "constructor instead")
+    return {k: v for k, v in params.items() if k != 'roi_zeros_as_data'}
+
+
 class Nyxus:
     r"""Extract 2D features from images and their ROI masks.
 
@@ -217,6 +250,22 @@ class Nyxus:
         have one, and enable the Intensity Histogram (``IH_*``) family. The
         texture features then skip grey-level binning, whatever
         ``coarse_gray_depth`` is.
+    roi_zeros_as_data : bool, optional
+        Default False. How the 2D texture families (GLCM, GLRLM, GLSZM, GLDM,
+        NGTDM, GLDZM and NGLDM) treat a ROI pixel of intensity 0. By default
+        they read ROI membership from the intensity, so such a pixel is treated
+        like the cells of the ROI's bounding box outside the mask: background,
+        or, in GLRLM, GLSZM, NGTDM and GLDZM under a positive (MATLAB-style)
+        `coarse_gray_depth`, grey level 1. With True they read it from the
+        mask, as PyRadiomics and MIRP do: every pixel of the mask, intensity 0
+        included, is binned into a grey level, and only the cells outside the
+        mask are background, so under a positive `coarse_gray_depth` the
+        setting changes those four families even on a ROI with no pixel of
+        intensity 0.
+        Needs a nonzero `coarse_gray_depth` and `ibsi` False, because raw grey
+        levels keep intensity 0 at level 0, the level of the background;
+        otherwise ValueError is raised. The other families, and the 3D
+        families, already read membership from the mask.
     mergerois : bool, optional
         Default False. Merge all nonzero mask labels into one whole-foreground
         ROI (background excluded) instead of one ROI per label.
@@ -323,19 +372,23 @@ class Nyxus:
     ValueError
         If a feature name or group is not recognized, or a numeric parameter
         is out of range, or `use_gpu_device` is non-negative and no GPU is
-        available.
+        available, or `roi_zeros_as_data` is True with raw grey levels.
     RuntimeError
         If `use_gpu_device` is below -1 and this build has no GPU support.
+    TypeError
+        If `roi_zeros_as_data` is not a bool.
 
     Notes
     -----
     Unknown keyword arguments print a warning and are ignored.
 
     The enabled feature set and the per-feature settings derived from
-    `coarse_gray_depth` are fixed when the instance is constructed. Changing
-    `features` or `ibsi` afterwards updates what :meth:`get_params` reports
-    but not the features computed by this instance, and `coarse_gray_depth`
-    accepts only its current value; construct a new instance to change them.
+    `coarse_gray_depth` and `roi_zeros_as_data` are fixed when the instance
+    is constructed. Changing `features` or `ibsi` afterwards updates what
+    :meth:`get_params` reports but not the features computed by this
+    instance, and `coarse_gray_depth` and `roi_zeros_as_data` accept only
+    their current value; construct a new instance to change them. While
+    `roi_zeros_as_data` is on, `ibsi` cannot be set to True.
 
     Gabor parameters are process-wide, not per instance: every constructor
     call that accepts ``gabor_*`` arguments sets them (to the defaults when
@@ -367,6 +420,7 @@ class Nyxus:
     ...     n_feature_calc_threads=4,
     ...     use_gpu_device=-1,
     ...     ibsi=False,
+    ...     roi_zeros_as_data=False,
     ...     mergerois=False,
     ...     gabor_kersize=16,
     ...     gabor_gamma=0.1,
@@ -413,7 +467,7 @@ class Nyxus:
         ):
         valid_keys = {
             'neighbor_distance', 'pixels_per_micron', 'coarse_gray_depth',
-            'n_feature_calc_threads', 'use_gpu_device', 'ibsi',
+            'n_feature_calc_threads', 'use_gpu_device', 'ibsi', 'roi_zeros_as_data',
             'gabor_kersize', 'gabor_gamma', 'gabor_sig2lam', 'gabor_f0',
             'gabor_thold', 'gabor_thetas', 'gabor_freqs', 'channel_signature', 
             'parent_channel', 'child_channel', 'aggregate', 'dynamic_range', 'min_intensity',
@@ -473,6 +527,9 @@ class Nyxus:
 
         aniso_z = 1.0   # not used in 2D
         mergerois = kwargs.get('mergerois', False)
+
+        # read by initialize_environment(), which refuses it with raw grey levels
+        set_roi_zeros_as_data_imp(id(self), _roi_zeros_as_data_flag(kwargs.get('roi_zeros_as_data', False)))
 
         initialize_environment(
             id(self),
@@ -1307,17 +1364,19 @@ class Nyxus:
     def set_params(self, **params):
         r"""Change parameters of this instance.
 
-        Accepts the keywords of :meth:`set_environment_params`, plus `ibsi` and
-        the ``gabor_*`` keywords of the constructor, which are forwarded to
-        :meth:`set_gabor_feature_params` without the ``gabor_`` prefix.
+        Accepts the keywords of :meth:`set_environment_params`, plus `ibsi`,
+        `roi_zeros_as_data` at its current value, and the ``gabor_*`` keywords of
+        the constructor, which are forwarded to :meth:`set_gabor_feature_params`
+        without the ``gabor_`` prefix.
 
         Parameters
         ----------
         **params
             Any of `features`, `neighbor_distance`, `pixels_per_micron`,
             `coarse_gray_depth`, `n_feature_calc_threads`, `use_gpu_device`,
-            `ibsi` (bool), `dynamic_range`, `min_intensity`, `max_intensity`,
-            `ram_limit`, `verbose`, `gabor_kersize`, `gabor_gamma`,
+            `ibsi` (bool), `roi_zeros_as_data` (bool), `dynamic_range`,
+            `min_intensity`, `max_intensity`, `ram_limit`, `verbose`,
+            `gabor_kersize`, `gabor_gamma`,
             `gabor_sig2lam`, `gabor_f0`, `gabor_thold`, `gabor_thetas` (list) and
             `gabor_freqs` (list).
 
@@ -1325,9 +1384,12 @@ class Nyxus:
         ------
         ValueError
             If a keyword is not recognized, a Gabor value is invalid,
-            `coarse_gray_depth` differs from the current value, or
-            `pixels_per_micron` is neither a number from 1e-100 to 1e100 nor the
-            current value.
+            `coarse_gray_depth` or `roi_zeros_as_data` differs from the current
+            value, `pixels_per_micron` is neither a number from 1e-100 to 1e100
+            nor the current value, or `ibsi` is True while `roi_zeros_as_data`
+            is on.
+        TypeError
+            If `roi_zeros_as_data` is not a bool.
 
         Notes
         -----
@@ -1335,7 +1397,9 @@ class Nyxus:
         `coarse_gray_depth` are fixed when the instance is constructed. Changing
         `features` or `ibsi` afterwards updates what :meth:`get_params` reports
         but not the features computed by this instance, and `coarse_gray_depth`
-        accepts only its current value; construct a new instance to change them. Changing `ibsi` afterwards does not enable the
+        and `roi_zeros_as_data` accept only their current value; construct a new
+        instance to change them. While `roi_zeros_as_data` is on, `ibsi` cannot be
+        set to True. Changing `ibsi` afterwards does not enable the
         Intensity Histogram (``IH_*``) family.
 
         Gabor parameters are process-wide, not per instance: every constructor
@@ -1373,27 +1437,33 @@ class Nyxus:
         # before anything is applied, so a refused call changes nothing
         params = _without_coarse_gray_depth(self, params)
         _set_params_pixels_per_micron(self, params)
+        params = _without_roi_zeros_as_data(self, params)
+        if params.get('ibsi') and self.get_params('roi_zeros_as_data')['roi_zeros_as_data']:
+            raise ValueError(
+                "ibsi cannot be enabled while roi_zeros_as_data is on: IBSI mode reads the raw "
+                "grey levels, where a ROI pixel of intensity 0 keeps level 0, the level of the "
+                "background")
 
         environment_params = {}
-        
+
         gabor_params = {}
-        
+
         for key, value in params.items():
             if key.startswith("gabor_"):
                 gabor_params[key[len("gabor_"):]] = value
-            
+
             elif (key == "ibsi"):
                 set_if_ibsi_imp (id(self), value)
-            
+
             else:
                 if (key not in available_environment_params):
                     raise ValueError ("Invalid parameter: ", key)
                 else:
                     environment_params[key] = value
-                
+
         if (len(gabor_params) > 0):
             self.set_gabor_feature_params(**gabor_params)
-        
+
         if (len(environment_params) > 0):
             self.set_environment_params(**environment_params)
 
@@ -1407,15 +1477,17 @@ class Nyxus:
             Names of the parameters to return. With no names, all are returned.
             Unknown names are ignored. Available names: ``features``,
             ``neighbor_distance``, ``pixels_per_micron``, ``coarse_gray_depth``,
-            ``n_feature_calc_threads``, ``ibsi``, ``dynamic_range``,
-            ``min_intensity``, ``max_intensity``, ``ram_limit`` (megabytes),
+            ``n_feature_calc_threads``, ``ibsi``, ``roi_zeros_as_data``,
+            ``dynamic_range``, ``min_intensity``, ``max_intensity``,
+            ``ram_limit`` (megabytes),
             ``gabor_kersize``, ``gabor_gamma``, ``gabor_sig2lam``, ``gabor_f0``,
             ``gabor_thold``, ``gabor_thetas`` and ``gabor_freqs``.
 
         Returns
         -------
         dict
-            Parameter name to value. ``ibsi`` is reported as 0 or 1. The GPU
+            Parameter name to value. ``ibsi`` and ``roi_zeros_as_data`` are
+            reported as 0 or 1. The GPU
             settings and `verbose` are not reported.
 
         Examples

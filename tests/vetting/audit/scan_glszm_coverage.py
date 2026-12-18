@@ -36,6 +36,7 @@ NOTE = {
 FAMILY = scanlib.Family(
     dim="2D", family="glszm",
     sources=SOURCES,
+    table_owner={"glszm_2d_pyradiomics_roi_zeros_ref_vals": "test_2d_glszm_roi_zeros_pyradiomics"},
     oracle_suffix={"mirp": "mirp", "ibsi": "ibsi", "analytic": "analytic", "pyradiomics": "pyradiomics"},
     notes=scanlib.dual_oracle_notes(NOTE, DUAL_ORACLE),
 )

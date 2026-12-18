@@ -50,7 +50,7 @@ void GLDZMFeature::calc_gldzm_matrix (SimpleMatrix<unsigned int> & GLDZM, const 
 	}
 }
 
-void GLDZMFeature::prepare_GLDZM_matrix_kit (SimpleMatrix<unsigned int>& GLDZM, int& Ng, int& Nd, std::vector<PixIntens>& greysLUT, LR& r, int n_greys, bool ibsi)
+void GLDZMFeature::prepare_GLDZM_matrix_kit (SimpleMatrix<unsigned int>& GLDZM, int& Ng, int& Nd, std::vector<PixIntens>& greysLUT, LR& r, int n_greys, bool ibsi, bool zeros_as_data)
 {
 	//==== Compose the distance matrix
 
@@ -68,8 +68,7 @@ void GLDZMFeature::prepare_GLDZM_matrix_kit (SimpleMatrix<unsigned int>& GLDZM, 
 	if (ibsi)	// former Nyxus::theEnvironment.ibsi_compliance
 		greyInfo = 0;
 
-	auto& imR = r.aux_image_matrix.ReadablePixels();
-	bin_intensities (D, imR, r.aux_min, r.aux_max, greyInfo);
+	bin_roi_matrix (D, r, greyInfo, zeros_as_data);
 
 	// allocate intensities matrix
 	std::vector<PixIntens> I;
@@ -103,8 +102,9 @@ void GLDZMFeature::prepare_GLDZM_matrix_kit (SimpleMatrix<unsigned int>& GLDZM, 
 			// Skip 0-intensity pixels, the level the background outside the mask keeps under no
 			// binning and under PyRadiomics binning, and which is no row of the matrix. MATLAB binning
 			// sends 0 to level 1, so there the background is binned like a ROI pixel and its zones are
-			// counted at level 1.
-			if (ibsi_grey_binning(greyInfo) || radiomics_grey_binning(greyInfo))
+			// counted at level 1. With roi_zeros_as_data level 0 is the off-mask cells' alone, under
+			// every binning it allows.
+			if (zeros_as_data || ibsi_grey_binning(greyInfo) || radiomics_grey_binning(greyInfo))
 				if (inten == 0)
 					continue;
 
@@ -381,7 +381,7 @@ void GLDZMFeature::calculate (LR& r, const Fsettings& s)
 	SimpleMatrix<unsigned int> GLDZM;
 	int Ng,	// number of grey levels
 		Nd;	// maximum number of non-zero dependencies
-	prepare_GLDZM_matrix_kit (GLDZM, Ng, Nd, greyLevelsLUT, r, STNGS_NGREYS(s), STNGS_IBSI(s));
+	prepare_GLDZM_matrix_kit (GLDZM, Ng, Nd, greyLevelsLUT, r, STNGS_NGREYS(s), STNGS_IBSI(s), STNGS_ROI_ZEROS_AS_DATA(s));
 
 	//==== Calculate vectors of totals by intensity (Mx) and by distance (Md)
 	std::vector<double> Mx, Md;

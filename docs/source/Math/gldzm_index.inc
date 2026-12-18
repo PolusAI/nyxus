@@ -13,12 +13,12 @@
    * - :ref:`GLDZM_SDE <feature-gldzm-sde>`
      - Small distance emphasis
      - 0GBI
-     - MIRP (abs. 1e-9)
+     - MIRP (abs. 1e-9, rel. 1e-9)
      - 0.9
    * - :ref:`GLDZM_LDE <feature-gldzm-lde>`
      - Large distance emphasis
      - MB4I
-     - MIRP (abs. 1e-9)
+     - MIRP (abs. 1e-9, rel. 1e-9)
      - 1.4
    * - :ref:`GLDZM_LGLZE <feature-gldzm-lglze>`
      - Low grey level zone emphasis
@@ -33,22 +33,22 @@
    * - :ref:`GLDZM_SDLGLE <feature-gldzm-sdlgle>`
      - Small distance low grey level emphasis
      - RUVG
-     - MIRP (abs. 1e-9)
+     - MIRP (abs. 1e-9, rel. 1e-9)
      - 0.3157
    * - :ref:`GLDZM_SDHGLE <feature-gldzm-sdhgle>`
      - Small distance high grey level emphasis
      - DKNJ
-     - MIRP (abs. 1e-9)
+     - MIRP (abs. 1e-9, rel. 1e-9)
      - 7.9
    * - :ref:`GLDZM_LDLGLE <feature-gldzm-ldlgle>`
      - Large distance low grey level emphasis
      - A7WM
-     - MIRP (abs. 1e-9)
+     - MIRP (abs. 1e-9, rel. 1e-9)
      - 0.5757
    * - :ref:`GLDZM_LDHGLE <feature-gldzm-ldhgle>`
      - Large distance high grey level emphasis
      - KLTH
-     - MIRP (abs. 1e-9)
+     - MIRP (abs. 1e-9, rel. 1e-9)
      - 14.4
    * - :ref:`GLDZM_GLNU <feature-gldzm-glnu>`
      - Grey level non-uniformity
@@ -63,12 +63,12 @@
    * - :ref:`GLDZM_ZDNU <feature-gldzm-zdnu>`
      - Zone distance non-uniformity
      - V294
-     - MIRP (abs. 1e-9)
+     - MIRP (abs. 1e-9, rel. 1e-9)
      - 11.53
    * - :ref:`GLDZM_ZDNUN <feature-gldzm-zdnun>`
      - Zone distance non-uniformity normalized
      - IATH
-     - MIRP (abs. 1e-9)
+     - MIRP (abs. 1e-9, rel. 1e-9)
      - 0.7689
    * - :ref:`GLDZM_ZP <feature-gldzm-zp>`
      - Zone percentage
@@ -93,10 +93,10 @@
    * - :ref:`GLDZM_ZDV <feature-gldzm-zdv>`
      - Zone distance variance
      - 7WT1
-     - MIRP (abs. 1e-9)
+     - MIRP (abs. 1e-9, rel. 1e-9)
      - 0.1156
    * - :ref:`GLDZM_ZDE <feature-gldzm-zde>`
      - Zone distance entropy
      - GBDU
-     - MIRP (abs. 1e-9)
+     - MIRP (abs. 1e-9, rel. 1e-9)
      - 2.606

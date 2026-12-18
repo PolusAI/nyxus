@@ -30,6 +30,7 @@ FAMILY = scanlib.Family(
     # the two family-wide oracle tests loop a golden table keyed by feature name and never spell a
     # feature on an assertion line
     table_owner={
+        "glrlm_2d_pyradiomics_roi_zeros_ref_vals": "test_2d_glrlm_roi_zeros_pyradiomics",
         "glrlm_2d_mirp_ref_vals": "test_2d_glrlm_family_mirp",
         "glrlm_2d_pyradiomics_ref_vals": "test_2d_glrlm_family_pyradiomics",
     },

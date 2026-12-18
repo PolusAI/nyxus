@@ -58,6 +58,27 @@ void GLRLMFeature::calculate (LR& r, const Fsettings& s)
 	//==== While scanning clusters, learn unique intensities 
 	using AngleUniqInte = std::unordered_set<PixIntens>;
 
+	// Squeeze the intensity range
+	auto greyInfo = STNGS_NGREYS(s);	// former theEnvironment.get_coarse_gray_depth()
+	auto greyInfo_localFeature = GLRLMFeature::n_levels;
+	if (greyInfo_localFeature != 0 && greyInfo != greyInfo_localFeature)
+		greyInfo = greyInfo_localFeature;
+	if (STNGS_IBSI(s))	// former Nyxus::theEnvironment.ibsi_compliance
+		greyInfo = 0;
+
+	// With roi_zeros_as_data an out-of-core ROI's grey levels are binned once from its disk-backed
+	// pixel cloud and every angle scans a copy of them, which it marks as it goes, so the cloud is read
+	// once rather than once per angle. Any other ROI is binned by each angle into its own matrix, from
+	// pixels already in RAM, and no second matrix is held.
+	bool zeros_as_data = STNGS_ROI_ZEROS_AS_DATA(s);
+	bool bin_once = zeros_as_data && r.raw_pixels.empty();
+	ImageMatrix binned;
+	if (bin_once)
+	{
+		binned.allocate (r.aux_image_matrix.width, r.aux_image_matrix.height);
+		bin_roi_matrix (binned.WriteablePixels(), r, greyInfo, true);
+	}
+
 	//==== Iterate angles 0,45,90,135
 	for (int angleIdx = 0; angleIdx < Na; angleIdx++)
 	{
@@ -76,17 +97,10 @@ void GLRLMFeature::calculate (LR& r, const Fsettings& s)
 		M.allocate (r.aux_image_matrix.width, r.aux_image_matrix.height);
 
 		pixData & D = M.WriteablePixels();
-
-		// Squeeze the intensity range
-		auto greyInfo = STNGS_NGREYS(s);	// former theEnvironment.get_coarse_gray_depth()
-		auto greyInfo_localFeature = GLRLMFeature::n_levels;
-		if (greyInfo_localFeature != 0 && greyInfo != greyInfo_localFeature)
-			greyInfo = greyInfo_localFeature;
-		if (STNGS_IBSI(s))	// former Nyxus::theEnvironment.ibsi_compliance
-			greyInfo = 0;
-
-		auto& imR = r.aux_image_matrix.ReadablePixels();
-		bin_intensities (D, imR, r.aux_min, r.aux_max, greyInfo);
+		if (bin_once)
+			D = binned.ReadablePixels();
+		else
+			bin_roi_matrix (D, r, greyInfo, zeros_as_data);
 
 		// allocate intensities matrix
 		if (ibsi_grey_binning(greyInfo))
@@ -194,10 +208,11 @@ void GLRLMFeature::calculate (LR& r, const Fsettings& s)
 				Z.push_back(clu);
 			}
 
-		// count non-zero pixels
+		// count the ROI's pixels: by default those of nonzero intensity, with roi_zeros_as_data those of
+		// a nonzero level in D, which is every pixel of the mask (the scan marks them VISITED, never 0)
 		int count = 0;
 
-		for (const auto& px : r.aux_image_matrix.ReadablePixels())
+		for (const auto& px : zeros_as_data ? D : r.aux_image_matrix.ReadablePixels())
 		{
 			if (px != 0) 
 				++count;

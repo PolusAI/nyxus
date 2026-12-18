@@ -123,6 +123,11 @@ void initialize_environment(
     theEnvironment.ibsi_compliance = ibsi;
     theEnvironment.mergeLabels = merge_labels;
 
+    // A roi_zeros_as_data setting (set by set_roi_zeros_as_data_imp before this call) that the grey
+    // binning cannot carry is refused before any feature setting is derived from it
+    if (auto err = theEnvironment.check_roi_zeros_as_data (coarse_gray_depth, "coarse_gray_depth"))
+        throw std::invalid_argument (*err);
+
     // Real-valued range hints. Set BEFORE compile_feature_settings() so the FPIMG_*
     // feature settings (used by the IBSI Intensity Histogram float domain) capture the
     // requested values rather than defaults.
@@ -173,7 +178,21 @@ void initialize_environment(
 void set_if_ibsi_imp (uint64_t instid, bool ibsi)
 {
     Environment & env = Nyxus::findenv (instid);
+
+    // IBSI mode reads raw grey levels, which roi_zeros_as_data refuses at construction, so it is
+    // refused here too and get_params never reports a combination the constructor would reject
+    if (ibsi && env.roi_zeros_as_data)
+        throw std::invalid_argument ("ibsi cannot be enabled while roi_zeros_as_data is on: IBSI mode reads the raw grey levels, where a ROI pixel of intensity 0 keeps level 0, the level of the background");
+
     env.set_ibsi_compliance (ibsi);
+}
+
+// Whether the 2D texture families read ROI membership from the mask. Called before
+// initialize_environment(), which validates it and copies it into the feature settings.
+void set_roi_zeros_as_data_imp (uint64_t instid, bool zeros_as_data)
+{
+    Environment & env = Nyxus::findenv (instid);
+    env.roi_zeros_as_data = zeros_as_data;
 }
 
 void set_environment_params_imp (
@@ -1032,6 +1051,8 @@ std::map<std::string, ParameterTypes> get_params_imp (uint64_t instid, const std
     params["coarse_gray_depth"] = theEnvironment.get_coarse_gray_depth();
     params["n_feature_calc_threads"] = theEnvironment.n_reduce_threads;
     params["ibsi"] = theEnvironment.ibsi_compliance;
+    if (theEnvironment.dim() == 2 && ! theEnvironment.is_imq())
+        params["roi_zeros_as_data"] = theEnvironment.roi_zeros_as_data;	// a setting of the 2D texture families
 
     params["gabor_kersize"] = GaborFeature::n;
     params["gabor_gamma"] = GaborFeature::gamma;
@@ -1147,6 +1168,7 @@ PYBIND11_MODULE(backend, m)
     m.def("roi_blacklist_get_summary_imp",  &roi_blacklist_get_summary_imp, "Returns a summary of the ROI blacklist");
     m.def("customize_gabor_feature_imp",    &customize_gabor_feature_imp,   "Sets custom GABOR feature's parameters");
     m.def("set_if_ibsi_imp",            &set_if_ibsi_imp,           "Set if the features will be ibsi compliant");
+    m.def("set_roi_zeros_as_data_imp",  &set_roi_zeros_as_data_imp, "Set whether 2D texture features read ROI membership from the mask");
     m.def("set_environment_params_imp", &set_environment_params_imp,    "Set the environment variables of Nyxus");
     m.def("get_params_imp",             &get_params_imp,            "Get parameters of Nyxus");
     m.def("arrow_is_enabled_imp",       &arrow_is_enabled_imp,      "Check if arrow is enabled.");
