@@ -135,6 +135,7 @@
 #include "test_2d_anisotropy_mechanics.h"	// grid families on the pixels as acquired, geometric ones resampled
 #include "test_buffer_from_cloud_mechanics.h"	// a pixel outside the box that sizes its buffer is refused
 #include "test_matrix_index_mechanics.h"	// buffers past INT_MAX cells are sized and addressed whole
+#include "test_2d_ooc_disk_mechanics.h"	// the 2D out-of-core temp files past 2 GB and INT_MAX cells
 #include "test_3d_morphology_pyradiomics.h"
 #include "test_3d_ngldm_mirp.h"
 #include "test_3d_ngldm_regression.h"
@@ -1418,6 +1419,32 @@ TEST(TEST_NYXUS, TEST_MATRIX_INDEX_REFUSES_CELL_OUTSIDE_BUFFER_MECHANICS) {
 	ASSERT_NO_THROW(test_matrix_index_refuses_cell_outside_buffer_mechanics());
 }
 
+//***** 2D out-of-core disk structures past 2 GB and INT_MAX cells *****
+
+TEST(TEST_NYXUS, TEST_2D_OOC_DISK_SEEK_RECORD_PAST_2GB_MECHANICS) {
+	ASSERT_NO_THROW(test_2d_ooc_disk_seek_record_past_2gb_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_OOC_DISK_SEEK_RECORD_REFUSES_OFFSET_MECHANICS) {
+	ASSERT_NO_THROW(test_2d_ooc_disk_seek_record_refuses_offset_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_OOC_DISK_CLOUD_RECORD_PAST_2GB_MECHANICS) {
+	ASSERT_NO_THROW(test_2d_ooc_disk_cloud_record_past_2gb_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_OOC_DISK_MATRIX_CELL_PAST_2GB_MECHANICS) {
+	ASSERT_NO_THROW(test_2d_ooc_disk_matrix_cell_past_2gb_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_OOC_DISK_MATRIX_INDEX_PAST_INT_MAX_MECHANICS) {
+	ASSERT_NO_THROW(test_2d_ooc_disk_matrix_index_past_int_max_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_OOC_DISK_ORDINARY_SIZES_UNCHANGED_MECHANICS) {
+	ASSERT_NO_THROW(test_2d_ooc_disk_ordinary_sizes_unchanged_mechanics());
+}
+
 //***** 3D voxel spacing *****
 
 TEST(TEST_NYXUS, TEST_3D_ANISOTROPY_IN_RAM_LEAVES_INTENSITY_AND_TEXTURE_ALONE_MECHANICS) {
@@ -2264,6 +2291,11 @@ TEST(TEST_NYXUS, TEST_HU_SCANNED_RANGE_PASSTHROUGH_ANALYTIC)
 TEST(TEST_NYXUS, TEST_2D_INTENSITY_EMPTY_ROI_MECHANICS)
 {
 	ASSERT_NO_THROW(test_2d_intensity_empty_roi_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_INTENSITY_EMPTY_ROI_AFTER_ORDINARY_ROI_OOC_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_intensity_empty_roi_after_ordinary_roi_ooc_mechanics());
 }
 
 TEST(TEST_NYXUS, TEST_HU_DOMAIN_MAP_OFFSET_HAS_NO_UPPER_CLAMP_ANALYTIC)

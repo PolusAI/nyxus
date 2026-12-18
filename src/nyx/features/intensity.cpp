@@ -549,5 +549,6 @@ void PixelIntensityFeatures::cleanup_instance()
 	val_STANDARD_DEVIATION_BIASED = 0;
 	val_VARIANCE = 0;
 	val_VARIANCE_BIASED = 0;
+	val_HISTOGRAM.clear();
 }
 

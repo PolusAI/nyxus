@@ -64,7 +64,7 @@ public:
 		return iterator(*this, size());
 	}
 
-private:
+protected:	// a test fixture places records past 2 GB in a sparse file without writing what precedes them
 	size_t n_items = 0;
 	std::string filepath;
 	FILE* pF = nullptr;
@@ -151,11 +151,11 @@ public:
 	~WriteImageMatrix_nontriv();
 	
 	// Initialization
-	void allocate (int w, int h, double ini_value);
+	void allocate (size_t w, size_t h, double ini_value);
 	void allocate_from_cloud (const OutOfRamPixelCloud& cloud, const AABB& aabb, bool mask_image);
 	void allocate_from_cloud_coarser_grayscale (const OutOfRamPixelCloud& cloud, const AABB& aabb, PixIntens min_inten, PixIntens inten_range, unsigned int n_grays);
 	void copy (WriteImageMatrix_nontriv & other);
-	void set_at(int row, int col, double val);
+	void set_at(size_t row, size_t col, double val);
 	void set_at(size_t idx,  double val);
 	double yx (size_t row, size_t col);
 	void get_row (size_t row, std::vector<double>& out);	// the whole row in one read; out is resized to the width
@@ -173,7 +173,9 @@ protected:
 	std::string name;
 	std::string filepath;
 	FILE* pF = nullptr;
-	int width = 0, height = 0;
+	// size_t throughout, so that the cell index row * width + col and its byte offset hold a matrix
+	// past INT_MAX cells, which an oversized ROI's box reaches
+	size_t width = 0, height = 0;
 	size_t item_size = sizeof(double);
 	AABB original_aabb;
 };

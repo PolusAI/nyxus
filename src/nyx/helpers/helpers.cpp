@@ -1,5 +1,11 @@
+#include <cstdio>
 #include <numeric>
+#include <stdexcept>
+#include <string>
 #include <vector>
+#ifndef _WIN32
+	#include <sys/types.h>	// off_t
+#endif
 #include "helpers.h"
 #include "../3rdparty/dsyevj3.h"
 
@@ -80,6 +86,17 @@ namespace Nyxus
 		cswap(w[0], w[1]);
 
 		return code == 0;
+	}
+
+	void seek_record (FILE* f, size_t offset)
+	{
+	#ifdef _WIN32
+		int rc = _fseeki64 (f, (__int64) offset, SEEK_SET);
+	#else
+		int rc = fseeko (f, (off_t) offset, SEEK_SET);
+	#endif
+		if (rc != 0)
+			throw std::runtime_error ("ERROR: cannot seek an out-of-core temp file to byte " + std::to_string (offset));
 	}
 
 }

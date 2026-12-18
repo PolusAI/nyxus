@@ -185,8 +185,6 @@ volume. This holds for inputs Nyxus can stream; see the end of
 In 2D, every family matches the in-memory values, on tiled and striped TIFF files of any size, with
 these exceptions:
 
-* In IBSI mode 2D NGTDM matches only on the first ROI computed out of core, a known defect
-  (`#512 <https://github.com/PolusAI/nyxus/issues/512>`__; see :doc:`Math/f_ngtdm`).
 * NGLDM differs on a constant ROI (see :doc:`Math/f_ngldm`).
 * ``POWER_SPECTRUM_SLOPE`` and ``SHARPNESS`` are not computed, a known defect
   (`#508 <https://github.com/PolusAI/nyxus/issues/508>`__; see :doc:`Math/f_image_quality`).

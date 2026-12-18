@@ -17,10 +17,8 @@ neighbourhood averages. The features describe how coarse, busy or contrasted a t
    * - **GPU**
      - No; computed on the CPU in every build.
    * - **Out-of-core**
-     - Yes, with the same values as in memory, except in
-       IBSI mode: there only the first ROI that a ``Nyxus`` object or a command-line run computes
-       out of core matches, and the later ones are wrong, a known defect (`#512 <https://github.com/PolusAI/nyxus/issues/512>`__): the list
-       of grey levels is not cleared between out-of-core ROIs in IBSI mode.
+     - Yes, with the same values as in memory, in IBSI mode and with binning, for every ROI of a
+       run.
    * - **IBSI**
      - All 5 features have an IBSI identifier.
 
