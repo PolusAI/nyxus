@@ -8,6 +8,24 @@
 #include "../feature_method.h"
 #include "../feature_settings.h"
 
+namespace Nyxus
+{
+	/// @brief Whether a convex hull of pixel centres encloses an area: false for an empty hull and for
+	/// one whose vertices lie on one line, such as the hull of a one-pixel-wide bar. The shoelace sum is
+	/// exact in 64-bit integers.
+	inline bool convex_hull_has_area (const std::vector<Pixel2>& hull)
+	{
+		long long twice_area = 0;
+		for (size_t i = 0, n = hull.size(); i < n; i++)
+		{
+			const Pixel2& a = hull[i];
+			const Pixel2& b = hull[(i + 1) % n];
+			twice_area += (long long)a.x * (long long)b.y - (long long)b.x * (long long)a.y;
+		}
+		return twice_area != 0;
+	}
+}
+
 class CaliperNassensteinFeature : public FeatureMethod
 {
 public:

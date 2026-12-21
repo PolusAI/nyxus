@@ -51,8 +51,9 @@ CaliperNassensteinFeature::CaliperNassensteinFeature() : FeatureMethod("CaliperN
 
 void CaliperNassensteinFeature::calculate (LR& r, const Fsettings& settings)
 {
-	// intercept void ROIs
-	if (r.convHull_CH.size() == 0)
+	// A hull with no area -- empty, as for a single pixel, or a segment, as for a one-pixel-wide bar --
+	// has no chord to measure, and every statistic is the --noval substitute
+	if (! convex_hull_has_area (r.convHull_CH))
 	{
 		_min =
 		_max =
@@ -129,7 +130,7 @@ void CaliperNassensteinFeature::calculate_imp (const std::vector<Pixel2>& convex
 void CaliperNassensteinFeature::osized_calculate (LR& r, const Fsettings& settings, ImageLoader&)
 {
 	// The convex hull is in memory on both paths, so the out-of-core ROI takes the in-memory
-	// calculation, its guard for an empty hull (a one-pixel ROI) included
+	// calculation, its guard for a hull with no area included
 	calculate (r, settings);
 }
 

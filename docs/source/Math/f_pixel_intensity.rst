@@ -236,7 +236,8 @@ The value is 0 when :math:`\mu = 0`.
 **Possible issues.** :math:`\sigma` uses :math:`N_v - 1`; IBSI divides :math:`\sigma_b` by the
 mean, which is ``COV_BIASED``. On the worked example ``COV`` is 0.4374 and ``COV_BIASED`` 0.4286. On
 images with negative values, such as CT, the mean can be near 0 or negative and the ratio has no
-useful meaning.
+useful meaning. The value is 0 when :math:`\mu = 0`, where ``IH_COEFFICIENT_OF_VARIATION_VAL``
+reports the ``--noval`` substitute.
 
 
 .. _feature-cov-biased:
@@ -611,8 +612,9 @@ The interquartile range relative to the sum of the quartiles, a robust counterpa
 
    \mathrm{QCOD} = \frac{P_{75} - P_{25}}{P_{75} + P_{25}}
 
-The value is 0 when :math:`P_{75} + P_{25} = 0`. On images with negative values it has no
-useful meaning.
+The value is 0 when :math:`P_{75} + P_{25} = 0`, where
+``IH_QUANTILE_COEFFICIENT_OF_DISPERSION_VAL`` reports the ``--noval`` substitute. On images with
+negative values it has no useful meaning.
 
 
 .. _feature-range:

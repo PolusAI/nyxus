@@ -159,7 +159,7 @@ ORIENTATION = "Angle in degrees, from -90 to 90, between the x axis and the majo
 ROUNDNESS = "4 times the ROI's area divided by pi times the square of MAJOR_AXIS_LENGTH; 1 for a circle."
 
 [circles]
-DIAMETER_MIN_ENCLOSING_CIRCLE = "Diameter in pixels of the smallest circle that holds the centres of the ROI's contour pixels, found by Welzl's algorithm in double precision; it carries 2e-4 above the exact diameter."
+DIAMETER_MIN_ENCLOSING_CIRCLE = "Diameter in pixels of the smallest circle that holds the centres of the ROI's contour pixels, found by Welzl's algorithm in double precision; it is up to 2e-4 above the exact diameter."
 DIAMETER_CIRCUMSCRIBING_CIRCLE = "Twice the largest distance from the ROI's centroid to the pixels of its outer borders, in pixels; the borders of holes are left out."
 DIAMETER_INSCRIBING_CIRCLE = "Twice the smallest distance from the ROI's centroid to the pixels of its outer borders, in pixels; the borders of holes are left out."
 

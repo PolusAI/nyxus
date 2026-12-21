@@ -822,10 +822,11 @@ Minimum enclosing circle
 
 The diameter of the smallest circle that holds every contour pixel centre, found by Welzl's
 incremental algorithm in double precision on the contour taken relative to its first pixel, so the
-result does not depend on where the ROI lies or on its size. Each radius carries an extra
-:math:`10^{-4}`, so the
-diameter of an exact circle comes out :math:`2 \times 10^{-4}` larger: 4.4723 for ROI 2 of the
-worked example, whose exact value is :math:`2\sqrt{5} = 4.4721`.
+result does not depend on where the ROI lies or on its size. The contour pixels are taken in a fixed
+pseudo-random order, which keeps the algorithm's expected time linear in the contour length. The
+fit admits a point within :math:`10^{-4}` of its circle, so the diameter comes out up to
+:math:`2 \times 10^{-4}` above the exact one: 4.4723 for ROI 2 of the worked example, whose exact
+value is :math:`2\sqrt{5} = 4.4721`.
 
 The circle of ROI 1 passes through four of its hull pixels, :math:`(12,2)`, :math:`(11,1)`,
 :math:`(1,10)` and :math:`(3,12)`. Its centre :math:`(255/38, 239/38) = (6.71, 6.29)` falls
@@ -1077,7 +1078,8 @@ from the top, and
    m = \min\Bigl\{ i : \sum_{l \le i} w_l \ge \tfrac{1}{2}\sum_l w_l \Bigr\}
 
 The six codes are the statistics of the 18 values. ROI 1 of the worked example gives 11 at 0° and
-90° and 13.49 at 40° and 50°.
+90° and 13.49 at 40° and 50°. A hull with no area, such as that of a one-pixel-wide bar, has no
+chord to measure, and every statistic is the ``--noval`` substitute.
 
 
 .. _feature-stat-nassenstein-diam-min:
@@ -1103,6 +1105,8 @@ The Nassenstein diameter at angle :math:`\theta` is the vertical extent of the r
 its lowest point, the one with the largest :math:`Y'`, for :math:`\theta = 0°, 10°, \dots, 170°`.
 Vertices within :math:`10^{-3}` of the lowest :math:`Y'` share the contact, and the vertical line
 passes through the mean of their :math:`X'`. The six codes are the statistics of the 18 values.
+A hull with no area, such as that of a one-pixel-wide bar, has no chord to measure, and every
+statistic is the ``--noval`` substitute.
 
 
 Chords
@@ -1271,7 +1275,7 @@ Possible issues
 ---------------
 
 Minimum enclosing circle
-   Every diameter carries :math:`2 \times 10^{-4}` above the smallest circle's.
+   Every diameter is up to :math:`2 \times 10^{-4}` above the smallest circle's.
 
 Chords
    The rotated raster rounds the outline to whole pixels, so a chord can be a pixel longer or
@@ -1299,13 +1303,14 @@ Small ROIs
    A single pixel is its own contour: the ``EDGE_*`` features are its grey level (the standard
    deviation 0), ``PERIMETER``, ``CIRCULARITY``, the circumscribing and inscribing circles and
    ``ROI_RADIUS_*`` are 0, and the minimum enclosing circle is :math:`2 \times 10^{-4}`. A single
-   pixel has a hull area of 1, 0 for every caliper feature, and one chord of 1 at every rotation,
-   so the chord lengths are 1 and their standard deviations 0. A ROI of two pixels is
-   walked there and back, so ``PERIMETER`` is 2 and ``CIRCULARITY`` 2.507. A ROI whose pixel centres lie on one straight line, such
-   as a one-pixel-wide bar, has a hull of two vertices and gives 0 for every Nassenstein
-   statistic and Martin statistics of at most about 10\ :sup:`-6`, rounding residue of the
-   rotated hull (``STAT_MARTIN_DIAM_MAX`` 4.8 × 10\ :sup:`-7` on a 1 × 13 bar); angles at which
-   the rotated hull is flat are left out of the Martin values in general.
+   pixel has a hull area of 1 but no hull polygon to rotate, so every caliper feature is the
+   ``--noval`` substitute, 0 by default; it has one chord of 1 at every rotation, so the chord
+   lengths are 1 and their standard deviations 0. A ROI of two pixels is walked there and back, so
+   ``PERIMETER`` is 2 and ``CIRCULARITY`` 2.507. A ROI whose pixel centres lie on one straight line,
+   such as a one-pixel-wide bar, has a hull of two vertices and no area: it has no chord that halves
+   an area and no vertical chord through its lowest point, so every Martin and Nassenstein statistic
+   is the ``--noval`` substitute, 0 by default, as for an empty hull. Its Feret diameters are the
+   line's projections: ``STAT_FERET_DIAM_MAX`` is 12 on a 1 × 13 bar.
 
 Intensity-weighted features
    ``WEIGHTED_CENTROID_*``, ``MASS_DISPLACEMENT`` and the ``EDGE_*`` features use stored grey
@@ -1389,8 +1394,9 @@ The test suite checks the morphology features against six references:
   ``CLOSEST_NEIGHBOR2_DIST``, ``CLOSEST_NEIGHBOR2_ANG`` and the three ``ANG_BW_NEIGHBORS_*`` codes
   to an absolute 10\ :sup:`-9`; ``CIRCULARITY`` and ``ROUNDNESS`` against their formulas;
   ``DIAMETER_MIN_ENCLOSING_CIRCLE`` on ROI 1 of the worked example, a one-pixel-wide line and a
-  digital disk, to within its :math:`2 \times 10^{-4}`, and on a three-armed ROI a thousand pixels
-  across to :math:`10^{-7}` of its circumcircle plus that :math:`2 \times 10^{-4}`; the minimum, maximum, mean, median and
+  digital disk, to within its :math:`2 \times 10^{-4}`, and on three-armed ROIs a thousand pixels
+  across and, in optimised builds, five thousand pixels across, to :math:`10^{-7}` of their
+  circumcircles plus that :math:`2 \times 10^{-4}`; the minimum, maximum, mean, median and
   standard deviation of the Feret, Martin and Nassenstein diameters of a square, near the image
   origin and 50000 pixels out, to a relative 10\ :sup:`-6`, and their minima and ``MIN_FERET_ANGLE``
   on a 9 × 5 rectangle exactly; ``MAXCHORDS_MIN`` and ``MAXCHORDS_MIN_ANG`` exactly on a 3 × 5
