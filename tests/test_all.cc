@@ -2213,6 +2213,11 @@ TEST(TEST_NYXUS, TEST_2D_INTENSITY_HISTOGRAM_REQUIRED_PREDICATE_MECHANICS)
 	ASSERT_NO_THROW(test_2d_intensity_histogram_required_predicate_mechanics());
 }
 
+TEST(TEST_NYXUS, TEST_2D_INTENSITY_HISTOGRAM_ZERO_DENOMINATOR_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_intensity_histogram_zero_denominator_mechanics());
+}
+
 TEST(TEST_NYXUS, TEST_2D_INTENSITY_HISTOGRAM_DISPERSION_IBSI)
 {
 	ASSERT_NO_THROW(test_2d_intensity_histogram_dispersion_ibsi());
@@ -2606,9 +2611,19 @@ TEST(TEST_NYXUS, TEST_2D_MORPHOLOGY_CALIPER_ROTATION_RIGHT_ANGLE_MECHANICS)
 	ASSERT_NO_THROW(test_2d_morphology_caliper_rotation_right_angle_mechanics());
 }
 
+TEST(TEST_NYXUS, TEST_2D_MORPHOLOGY_CALIPER_ZERO_AREA_HULL_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_morphology_caliper_zero_area_hull_mechanics());
+}
+
 TEST(TEST_NYXUS, TEST_2D_MORPHOLOGY_MIN_ENCLOSING_CIRCLE_LARGE_THREE_POINT_ANALYTIC)
 {
 	ASSERT_NO_THROW(test_2d_morphology_min_enclosing_circle_large_three_point_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_2D_MORPHOLOGY_MIN_ENCLOSING_CIRCLE_LARGE_CONTOUR_TIME_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_morphology_min_enclosing_circle_large_contour_time_mechanics());
 }
 
 TEST(TEST_NYXUS, TEST_2D_MORPHOLOGY_CHORDS_RECTANGLE_ANALYTIC)

@@ -606,7 +606,8 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   20; a digital disk of radius 15, 30. The fit adds 1e-4 to each radius, hence `abs=2.5e-4`. A ROI
   of three one-pixel-wide arms to (+600, 0), (-400, +400) and (-500, -500) from one pixel, whose
   tips form an acute triangle, has the tips' circumcircle as its smallest circle; the fit, in double
-  precision, gives its diameter plus 2e-4 to 1e-7.
+  precision, gives its diameter plus 2e-4 to 1e-7. In optimised builds the same holds for the arms
+  five times as long, a contour of about 15,000 pixels.
 - Feret, Martin and Nassenstein MIN/MAX/MEAN/MEDIAN/STDDEV: a 9x9 square, whose hull of pixel centres
   has side a = 8. Turned by theta, the Feret diameter is `a(|cos| + |sin|)` and the Martin and
   Nassenstein diameters are `a / max(|cos|, |sin|)`, over theta = 0, 10, ..., 170. A sample at 180

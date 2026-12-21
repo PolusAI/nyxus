@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -69,26 +70,26 @@ void IntensityHistogramFeatures::compute (const Pixelcloud& pixels, double greyM
 	// is the one the walk stops in, except that a quantile exactly on that bin's upper edge names the
 	// next bin, as a value on an edge does. It is decided from the walk's own cumulative shares
 	// rather than by binning the interpolated value, which is rebuilt in floating point and can come
-	// out on either side of the edge.
+	// out on either side of the edge. The position within the bin is taken from pixel counts, which
+	// are exact, so its rounding error does not grow when the bin holds a small share of the ROI.
 	struct Quantile { double value; int index; };
 	auto quantile = [&](double p) -> Quantile
 	{
-		double cumulated = 0.0, p_n_prev = 0.0, p_n, f_n = 0.0, binProportion, mn, mx, interval;
+		double cumulated = 0.0, cumulated_prev = 0.0, p_n, f_n = 0.0, mn, mx, interval;
 		if (p < 0.5)
 		{
 			int n = 0; p_n = 0.0;
 			do
 			{
 				f_n = freq[(size_t)n];
+				cumulated_prev = cumulated;
 				cumulated += f_n;
-				p_n_prev = p_n;
 				p_n = cumulated / totalFrequency;
 				++n;
 			} while (n < N && p_n < p);
-			binProportion = f_n / totalFrequency;
 			mn = binMin (n - 1); mx = binMax (n - 1); interval = mx - mn;
 			const int bin = (p_n == p && n < N) ? n : n - 1;
-			return { mn + ((p - p_n_prev) / binProportion) * interval, bin };
+			return { mn + ((p * totalFrequency - cumulated_prev) / f_n) * interval, bin };
 		}
 		else
 		{
@@ -96,16 +97,15 @@ void IntensityHistogramFeatures::compute (const Pixelcloud& pixels, double greyM
 			do
 			{
 				f_n = freq[(size_t)n];
+				cumulated_prev = cumulated;
 				cumulated += f_n;
-				p_n_prev = p_n;
 				p_n = 1.0 - cumulated / totalFrequency;
 				--n; ++m;
 			} while (m < N && p_n > p);
-			binProportion = f_n / totalFrequency;
 			mn = binMin (n + 1); mx = binMax (n + 1); interval = mx - mn;
 			// the walk stops at the first bin whose lower edge is at or below p, so the quantile is
 			// inside that bin or on its lower edge, which the bin owns
-			return { mx - ((p_n_prev - p) / binProportion) * interval, n + 1 };
+			return { mx - ((totalFrequency - p * totalFrequency - cumulated_prev) / f_n) * interval, n + 1 };
 		}
 	};
 
@@ -240,9 +240,26 @@ void IntensityHistogramFeatures::compute (const Pixelcloud& pixels, double greyM
 	skewnessIndex = skewnessIndex / (varianceIndex * std::sqrt (varianceIndex));
 	kurtosisValue = kurtosisValue / (varianceValue * varianceValue) - 3;	// excess kurtosis
 	kurtosisIndex = kurtosisIndex / (varianceIndex * varianceIndex) - 3;
-	double coefficientOfVariationValue = std::sqrt (varianceValue) / meanValue;
+	// The _VAL ratios are in the slide's own domain, where intensities can be negative (Hounsfield
+	// units, a signed float range): the mean, or P75 + P25, can be 0, and a 0 denominator reports
+	// the --noval substitute. On a fractional map a 0 comes out as a rounding residue. The quartiles
+	// carry a few rounding units of the largest term of the map: either range end, or the map's
+	// offset, which every bin edge carries. The mean sums N rounded products of a share and a bin
+	// centre, so its residue grows with N, to the order of N of those units. A denominator within
+	// 16 (N + 1) of those units is that 0. The band is capped at a millionth of a bin and at a
+	// quarter of a bin over the pixel count, so that it stays narrow on a fine histogram over a wide
+	// range and on a very large ROI. Within the band rounding and a real value cannot be told apart:
+	// a real mean or quartile sum smaller than the band reports the --noval substitute, and, once
+	// the cap applies, a rounded 0 larger than the band reports a ratio. The band reaches a cap
+	// only on a map whose offset is more than about min (3e8, 7e13 / T) / N^2 times the ROI's range,
+	// T the pixel count: far beyond a CT's -1024 or a float slide's scaling unless the ROI has
+	// billions of pixels. The _IDX ratios divide by 1-based bin indices, at least 1.
+	const double zeroBand = std::min (16.0 * double(N + 1) * std::numeric_limits<double>::epsilon()
+		* std::max ({ std::abs (minVal), std::abs (maxVal), std::abs (poffset) }),
+		std::min (1e-6, 0.25 / totalFrequency) * binWidth);
+	double coefficientOfVariationValue = std::abs (meanValue) > zeroBand ? std::sqrt (varianceValue) / meanValue : nan_val;
 	double coefficientOfVariationIndex = std::sqrt (varianceIndex) / (meanIndex + 1);
-	double quantileCoefficientOfDispersionValue = (p75Value - p25Value) / (p75Value + p25Value);
+	double quantileCoefficientOfDispersionValue = std::abs (p75Value + p25Value) > zeroBand ? (p75Value - p25Value) / (p75Value + p25Value) : nan_val;
 	double quantileCoefficientOfDispersionIndex = (double(p75Index) - double(p25Index)) / (double(p75Index) + 1.0 + double(p25Index) + 1.0);
 	robustMeanAbsoluteDeviationValue /= robustCount;
 	robustMeanAbsoluteDeviationIndex /= robustCount;

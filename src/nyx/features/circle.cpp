@@ -1,5 +1,7 @@
 #include <algorithm>
 #include <cmath>
+#include <random>
+#include <utility>
 #include "circle.h"
 
 using namespace Nyxus;
@@ -47,6 +49,19 @@ double EnclosingInscribingCircumscribingCircleFeature::calculate_min_enclosing_c
     local.reserve (Contour.size());
     for (auto& p : Contour)
         local.push_back ({ double(p.x - Contour[0].x), double(p.y - Contour[0].y) });
+
+    // Welzl's incremental fit takes expected linear time when the points come in random order. In
+    // the tracer's order nearly every point of a long convex stretch falls outside the circle so
+    // far and restarts the inner loops, and the cost approaches cubic in the contour length. The
+    // points are therefore taken in a pseudo-random order: a Fisher-Yates shuffle driven by a
+    // fixed-seed std::mt19937, whose output the standard defines, so every run and every platform
+    // takes the same order. The smallest enclosing circle does not depend on the order; the fit's
+    // 1e-4 slack on the radius can settle on a circle up to that much larger in one order than in
+    // another.
+    std::mt19937 rng (5489u);
+    for (size_t i = local.size(); i > 1; i--)
+        std::swap (local[i - 1], local[rng() % i]);
+
     CirclePoint center;
     double radius = 0;
     minEnclosingCircle(local, center, radius);
