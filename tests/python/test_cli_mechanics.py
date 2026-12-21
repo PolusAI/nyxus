@@ -12,6 +12,9 @@ NYXUS_CLI to point at it, or build it into one of the usual locations.
 --pixelsPerCentimeter is checked here too, through AREA_UM2. The gtest suite drives its parsing and
 the settings it reaches; what only a run of the binary shows is the value in the written CSV, and the
 exit status and message of a refused value.
+
+--glcmAngles is checked for the same reason: the exit status and message of a refused list, and the
+written GLCM columns, each of which holds the value of the angle it is named by.
 """
 import csv
 import os
@@ -277,3 +280,99 @@ def test_cli_area_um2_from_pixels_per_centimeter_mechanics(tmp_path):
     for bad in ("0", "-5000", "10,000", "20000px", "inf", "0x2710", " 20000", "+20000"):
         stderr = areas(["--pixelsPerCentimeter=" + bad])
         assert isinstance(stderr, str) and "--pixelsPerCentimeter=" + bad + ":" in stderr, (bad, stderr)
+
+
+def _glcm_pair(tmp_path):
+    """A 2D intensity/mask pair whose texture differs along each GLCM direction."""
+    intdir, segdir = tmp_path / "gint", tmp_path / "gseg"
+    intdir.mkdir()
+    segdir.mkdir()
+    yy, xx = np.mgrid[0:24, 0:24]
+    img = (100 + 40 * (xx % 2) + 25 * (yy % 3) + 10 * ((xx + yy) % 4)).astype(np.uint16)
+    mask = np.zeros((24, 24), np.uint16)
+    mask[2:22, 2:22] = 1
+    tifffile.imwrite(str(intdir / "a.tif"), img)
+    tifffile.imwrite(str(segdir / "a.tif"), mask)
+    return intdir, segdir
+
+
+def _run_glcm(tmp_path, intdir, segdir, angles, features="*ALL_GLCM*"):
+    """Runs the CLI with --glcmAngles=angles; returns the process and the CSV rows it wrote."""
+    outdir = tmp_path / ("out_" + angles.replace(",", "_"))
+    outdir.mkdir()
+    cmd = [CLI, "--intDir=" + str(intdir), "--segDir=" + str(segdir), "--outDir=" + str(outdir),
+           "--features=" + features, "--filePattern=.*", "--outputType=singlecsv",
+           "--glcmAngles=" + angles]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+    rows = []
+    for p in outdir.glob("*.csv"):
+        with open(p, newline="") as f:
+            rows += list(csv.DictReader(f))
+    return r, rows
+
+
+@needs_cli
+@pytest.mark.parametrize("angles, features, message", [
+    ("0,30,90", "*ALL_GLCM*", "unsupported GLCM angle 30:"),
+    ("30", "*ALL_GLCM*", "unsupported GLCM angle 30:"),
+    ("0,45,90,180", "*ALL_GLCM*", "unsupported GLCM angle 180:"),
+    ("0,0,90", "*ALL_GLCM*", "GLCM angle 0 is listed more than once"),
+    ("0,30", "*ALL_INTENSITY*", "unsupported GLCM angle 30:"),
+])
+def test_cli_glcm_angles_refused_list_fails_the_run_mechanics(tmp_path, angles, features, message):
+    """--glcmAngles with an angle outside {0, 45, 90, 135}, or a repeated one, stops the run.
+
+    Every GLCM column is named by an entry of the list and has to hold that angle's value. The matrix
+    has no value at any other angle, and a repeated one would name two columns the same and count
+    twice in _AVE, so the run exits non-zero, names the angle and writes no row. The list is checked
+    whether or not a GLCM feature is requested.
+    """
+    intdir, segdir = _glcm_pair(tmp_path)
+    r, rows = _run_glcm(tmp_path, intdir, segdir, angles, features)
+    assert r.returncode != 0, "exit 0 for --glcmAngles=%s:\n%s" % (angles, r.stdout[-2000:])
+    assert message in r.stderr, r.stderr[-2000:]
+    assert "{0, 45, 90, 135}" in r.stderr, r.stderr[-2000:]
+    assert rows == [], "a refused run writes no row"
+
+
+@needs_cli
+def test_cli_glcm_angle_columns_hold_their_own_angle_mechanics(tmp_path):
+    """Any order of the four angles gives each GLCM column the value of the angle it is named by.
+
+    Each column is compared with a run of its angle alone. The texture differs along each direction,
+    so a value placed under another angle's name cannot pass.
+    """
+    intdir, segdir = _glcm_pair(tmp_path)
+    single = {}
+    for a in ("0", "45", "90", "135"):
+        r, rows = _run_glcm(tmp_path, intdir, segdir, a)
+        assert r.returncode == 0, r.stderr[-2000:]
+        assert len(rows) == 1
+        single[a] = rows[0]
+    assert len({single[a]["GLCM_CONTRAST_" + a] for a in single}) == 4, "the fixture must tell the angles apart"
+
+    for order in ("0,45,90,135", "135,90,45,0", "90,0,135,45"):
+        r, rows = _run_glcm(tmp_path, intdir, segdir, order)
+        assert r.returncode == 0, r.stderr[-2000:]
+        assert len(rows) == 1
+        checked = 0
+        for col, val in rows[0].items():
+            if not col.startswith("GLCM_") or col.endswith("_AVE"):
+                continue
+            angle = col.rsplit("_", 1)[1]
+            assert val == single[angle][col], "%s under --glcmAngles=%s" % (col, order)
+            checked += 1
+        assert checked == 4 * 30, "every angled GLCM column is compared"
+
+
+@needs_cli
+def test_cli_glcm_angles_empty_value_keeps_the_default_mechanics(tmp_path):
+    """--glcmAngles= writes the columns and values of the default list, 0, 45, 90 and 135."""
+    intdir, segdir = _glcm_pair(tmp_path)
+    r, rows = _run_glcm(tmp_path, intdir, segdir, "")
+    assert r.returncode == 0, r.stderr[-2000:]
+    r, default = _run_glcm(tmp_path, intdir, segdir, "0,45,90,135")
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert len(rows) == 1
+    assert rows == default
+    assert list(rows[0]) == list(default[0]), "in the same column order"

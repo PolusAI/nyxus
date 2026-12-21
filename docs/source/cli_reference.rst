@@ -155,7 +155,7 @@ Texture settings
    * - ``--glcmAngles``
      - no
      - ``0,45,90,135``
-     - Directions, in degrees, at which 2D GLCM co-occurrence matrices are computed. GLCM output has one column per angle. Values: comma-separated integers from {0, 45, 90, 135}. 2D GLCM only: 3D GLCM always uses its own fixed directions. Other integers pass parsing, but the calculation reports 'unsupported angle' for them and their columns hold 0. A non-integer list stops the run with an error.
+     - Directions, in degrees, at which 2D GLCM co-occurrence matrices are computed. GLCM output has one column per angle. Values: comma-separated integers from {0, 45, 90, 135}. 2D GLCM only: 3D GLCM always uses its own fixed directions. Columns follow the order of the list. Any other angle, or an angle listed twice, stops the run with an error that names the angle, and a list that is not integers, an entry past the int range included, stops it with an error that names the list; either way the exit code is non-zero. The list is checked also when no 2D GLCM feature is requested. An empty value keeps the default.
    * - ``--glcmOff``
      - no
      - ``1``
