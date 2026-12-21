@@ -18,6 +18,7 @@
 #include "../src/nyx/features/voxel_cloud_nontriv.h"
 #include "../src/nyx/tiff_sample.h"
 #include "../src/nyx/helpers/fsystem.h"
+#include "../src/nyx/helpers/helpers.h"	// Nyxus::seek_record
 
 // OocBinnedVolume's two guards. Neither fires on any parity fixture: every family that builds the
 // volume with a mask asks for the mask, and every family walks planes inside the ROI's own depth.
