@@ -11,20 +11,6 @@
 #include "../helpers/helpers.h"
 #include "voxel_cloud_nontriv.h"
 
-// The 64-bit seek of each platform: fseek takes a long offset, which is 32 bits on Windows, and a
-// cloud file passes 2 GB at about 134M voxels. Declared in the header so the offset it computes can
-// be asserted without a 2 GB fixture.
-void Nyxus::seek_record (FILE* f, size_t offset)
-{
-#ifdef _WIN32
-	int rc = _fseeki64 (f, (__int64) offset, SEEK_SET);
-#else
-	int rc = fseeko (f, (off_t) offset, SEEK_SET);
-#endif
-	if (rc != 0)
-		throw std::runtime_error ("ERROR in OutOfRamVoxelCloud - cannot seek to byte " + std::to_string (offset));
-}
-
 OutOfRamVoxelCloud::OutOfRamVoxelCloud() {}
 
 OutOfRamVoxelCloud::~OutOfRamVoxelCloud()

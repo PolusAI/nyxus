@@ -112,6 +112,47 @@ void test_2d_intensity_empty_roi_mechanics()
     ASSERT_TRUE (roidata.fvals[(int)Feature2D::HISTOGRAM].empty());
 }
 
+// The empty-ROI guard out of core, on an instance that measured an ordinary ROI first. The
+// out-of-core path keeps one instance for every ROI of a run and calls cleanup_instance() between
+// them, so the empty ROI's HISTOGRAM must come out empty, not as the previous ROI's bins.
+void test_2d_intensity_empty_roi_after_ordinary_roi_ooc_mechanics()
+{
+    Dataset ds;
+    ds.dataset_props.push_back (SlideProps("", ""));
+    // the out-of-core body bins the histogram at GREYDEPTH, so the settings are given in full
+    Fsettings s ((int) NyxSetting::__COUNT__);
+    s[(int) NyxSetting::GREYDEPTH].ival = 100;
+    s[(int) NyxSetting::SOFTNAN].rval = 0.0;
+    PixelIntensityFeatures f;
+    ImageLoader unused;	// osized_calculate reads its pixels from the cloud, not the loader
+
+    LR ordinary (100);
+    ordinary.slide_idx = -1;
+    load_test_roi_data (ordinary, pixelIntensityFeaturesTestData,
+        sizeof(pixelIntensityFeaturesTestData) / sizeof(NyxusPixel));
+    ordinary.make_nonanisotropic_aabb();
+    ordinary.raw_pixels_NT.init (ordinary.label, "nyxus_ut_intensity_ooc_ordinary");
+    for (const Pixel2& p : ordinary.raw_pixels)
+        ordinary.raw_pixels_NT.add_pixel (p);
+    ASSERT_NO_THROW (f.osized_calculate (ordinary, s, ds, unused));
+    ordinary.initialize_fvals();
+    f.save_value (ordinary.fvals);
+    ordinary.raw_pixels_NT.clear();
+    ASSERT_FALSE (ordinary.fvals[(int)Feature2D::HISTOGRAM].empty()) << "the ordinary ROI must have bins to carry over";
+    f.cleanup_instance();
+
+    LR empty (101);
+    empty.slide_idx = -1;
+    empty.raw_pixels_NT.init (empty.label, "nyxus_ut_intensity_ooc_empty");
+    ASSERT_EQ (empty.raw_pixels_NT.size(), 0u);
+    ASSERT_NO_THROW (f.osized_calculate (empty, s, ds, unused));
+    empty.initialize_fvals();
+    f.save_value (empty.fvals);
+    empty.raw_pixels_NT.clear();
+    EXPECT_TRUE (empty.fvals[(int)Feature2D::HISTOGRAM].empty())
+        << "the empty ROI reports " << empty.fvals[(int)Feature2D::HISTOGRAM].size() << " bins";
+}
+
 // A non-degenerate ROI is unaffected: every quotient keeps its ordinary definition.
 void test_2d_intensity_nonzero_roi_ratios_unaffected_mechanics()
 {

@@ -4,6 +4,7 @@
 #include <climits>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>	// FILE
 #include <cstdlib>
 #include <ctime>
 #include <iostream>
@@ -551,4 +552,9 @@ namespace Nyxus
 	void calc_cov_matrix (double Sigma[3][3], const std::vector<std::vector<double>>& table_N_by_3);
 
 	bool calc_eigvals (double w[3], const double A[3][3]);
+
+	/// @brief Seek 'f' to byte 'offset' from the start through the 64-bit seek of the platform. fseek
+	/// takes a long, which is 32 bits on Windows, and the disk-backed pixel and voxel clouds and image
+	/// matrices of an oversized ROI pass 2 GB. Throws when the seek fails.
+	void seek_record (FILE* f, size_t offset);
 }
