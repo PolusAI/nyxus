@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+#include <string>
 #include <unordered_map>
 #include "../dataset.h"
 #include "../roi_cache.h"
@@ -127,6 +129,16 @@ public:
 
 	static bool symmetric_glcm;	// default value: false
 	static std::vector<int> angles;	// default value: {0,45,90,135} (the supreset)
+
+	/// @brief The angles, in degrees, at which Extract_Texture_Features2() defines the co-occurrence shift
+	static constexpr int supported_angles[] = { 0, 45, 90, 135 };
+
+	/// @brief Checks an angle list before it becomes GLCMFeature::angles. The output has one column
+	/// per entry, named by the angle, so every entry has to be one of supported_angles and none may
+	/// repeat.
+	/// @return An error naming the first angle refused, or nothing when the list is valid
+	static std::optional<std::string> check_angles (const std::vector<int>& candidate);
+
 	double sum_p = 0; // sum of P matrix for normalization
 
 	static bool required(const FeatureSet& fs)

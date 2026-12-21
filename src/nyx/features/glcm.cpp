@@ -1,4 +1,6 @@
+#include <algorithm>
 #include <iostream>
+#include <iterator>
 #include <new>
 #include <numeric>
 #include <stdexcept>
@@ -11,6 +13,36 @@ using namespace Nyxus;
 
 bool GLCMFeature::symmetric_glcm = false;
 std::vector<int> GLCMFeature::angles = { 0, 45, 90, 135 };
+
+namespace
+{
+	std::string supported_angles_text()
+	{
+		std::string s = "{";
+		for (int a : GLCMFeature::supported_angles)
+			s += (s.size() > 1 ? ", " : "") + std::to_string(a);
+		return s + "}";
+	}
+
+	// Raised by Extract_Texture_Features2() for any other angle, and caught by calculate() alone
+	struct UnsupportedAngle : std::invalid_argument
+	{
+		using std::invalid_argument::invalid_argument;
+	};
+}
+
+std::optional<std::string> GLCMFeature::check_angles (const std::vector<int>& candidate)
+{
+	for (size_t i = 0; i < candidate.size(); i++)
+	{
+		int a = candidate[i];
+		if (std::find (std::begin(supported_angles), std::end(supported_angles), a) == std::end(supported_angles))
+			return "unsupported GLCM angle " + std::to_string(a) + ": expecting angles from " + supported_angles_text();
+		if (std::find (candidate.begin(), candidate.begin() + i, a) != candidate.begin() + i)
+			return "GLCM angle " + std::to_string(a) + " is listed more than once: each angle can be listed once, from " + supported_angles_text();
+	}
+	return std::nullopt;
+}
 
 GLCMFeature::GLCMFeature() : FeatureMethod("GLCMFeature")
 {
@@ -29,7 +61,7 @@ void GLCMFeature::calculate (LR& r, const Fsettings& s)
 	double softNAN = s[(int)NyxSetting::SOFTNAN].rval;
 
 	// The _AVE codes take the substitute when no angle has pairs, also when no angle is
-	// computed at all (an empty or unsupported angle list) and push_noval() never runs
+	// computed at all (an empty angle list) and push_noval() never runs
 	noval = softNAN;
 
 	// The ROI's grey levels that roi_zeros_as_data bins below are freed however calculate() ends, an
@@ -84,6 +116,11 @@ void GLCMFeature::calculate (LR& r, const Fsettings& s)
 	}
 	catch (const std::length_error& e)
 	{
+		refuse_roi (r.label, softNAN, e.what());
+	}
+	catch (const UnsupportedAngle& e)
+	{
+		// every angle reports the substitute, so each column still belongs to its own angle
 		refuse_roi (r.label, softNAN, e.what());
 	}
 	catch (const std::bad_alloc& e)
@@ -252,8 +289,9 @@ void GLCMFeature::Extract_Texture_Features2 (const Fsettings& s, int angle, cons
 		dy = offset;
 		break;
 	default:
-		std::cerr << "Cannot create co-occurence matrix for angle " << angle << ": unsupported angle\n";
-		return;
+		// check_angles() refuses any other angle where the list is set, so this is an internal error;
+		// calculate() reports it and refuses the ROI
+		throw UnsupportedAngle ("GLCM co-occurrence matrix requested for unsupported angle " + std::to_string(angle));
 	}
 
 	calculateCoocMatAtAngle (P_matrix, s, dx, dy, grays, min_val, max_val);
