@@ -132,8 +132,8 @@ reading the dataset:``. Other dataset messages are:
 
 .. warning::
 
-   In whole-slide mode (no label directory in Python, or ``--segDir`` equal to ``--intDir``), a
-   pattern that matches nothing is not reported. ``featurize_directory("int",
+   In whole-slide mode (no label directory in Python, or ``--segDir`` equal to ``--intDir``
+   without ``--intSegMapFile``), a pattern that matches nothing is not reported. ``featurize_directory("int",
    file_pattern=r".*\.tiff")`` returns one row of placeholder columns ``column1`` to
    ``column4`` holding ``blank``, ``blank``, ``0.0`` and ``0.0``. Check the row count of the result.
 

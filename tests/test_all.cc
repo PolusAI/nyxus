@@ -2144,6 +2144,14 @@ TEST(TEST_NYXUS, TEST_WHOLESLIDE_DIRS_CLI_ANY_SPELLING_IS_WHOLESLIDE_MECHANICS) 
 	ASSERT_NO_FATAL_FAILURE(test_wholeslide_dirs_cli_any_spelling_is_wholeslide_mechanics());
 }
 
+TEST(TEST_NYXUS, TEST_WHOLESLIDE_DIRS_CLI_MAPPING_FILE_SELECTS_SEGMENTED_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE(test_wholeslide_dirs_cli_mapping_file_selects_segmented_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_WHOLESLIDE_DIRS_CLI_MAPPING_FILE_LIMITS_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE(test_wholeslide_dirs_cli_mapping_file_limits_mechanics());
+}
+
 TEST(TEST_NYXUS, TEST_WHOLESLIDE_DIRS_CLI_CASE_DIFFERING_DIRS_STAY_SEGMENTED_MECHANICS) {
 	ASSERT_NO_FATAL_FAILURE(test_wholeslide_dirs_cli_case_differing_dirs_stay_segmented_mechanics());
 }
@@ -6983,6 +6991,9 @@ TEST(TEST_NYXUS, TEST_2D_WHOLESLIDE_NONSQUARE_TILE_GRID_MECHANICS) {
 // The 2.5D (layoutA) path: both passes over a stack of per-Z slice files.
 TEST(TEST_NYXUS, TEST_3D_LAYOUTA_SEGMENTED_PASSES_MECHANICS) {
 	ASSERT_NO_THROW (test_3d_layouta_segmented_passes_mechanics());
+}
+TEST(TEST_NYXUS, TEST_3D_LAYOUTA_FILE_NAME_SPLIT_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE(test_3d_layouta_file_name_split_mechanics());
 }
 TEST(TEST_NYXUS, TEST_3D_LAYOUTA_NONSQUARE_TILE_GRID_MECHANICS) {
 	ASSERT_NO_THROW (test_3d_layouta_nonsquare_tile_grid_mechanics());

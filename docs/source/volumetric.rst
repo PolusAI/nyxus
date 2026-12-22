@@ -56,12 +56,6 @@ Featurize a volume
 ``Nyxus3D`` reads files only. It has no ``featurize`` method for numpy arrays. To featurize an
 array, write it to an OME-TIFF file as in the example, with ``metadata={"axes": "ZYX"}``.
 
-.. note::
-
-   Give ``Nyxus3D.featurize_files`` paths that have a directory part, such as
-   ``volumes/cells.ome.tif`` or ``./cells.ome.tif``. A bare file name such as ``cells.ome.tif`` is
-   refused with ``File does not exist: /cells.ome.tif``.
-
 ``featurize_files`` needs a list of label files even with ``single_roi=True``. Passing the
 intensity list twice, ``featurize_files(volumes, volumes, single_roi=True)``, makes each volume
 one ROI of its nonzero voxels: zero voxels are left out. The 3D shape features of such a ROI

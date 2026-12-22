@@ -11,7 +11,8 @@ NYXUS_CLI to point at it, or build it into one of the usual locations.
 
 --pixelsPerCentimeter is checked here too, through AREA_UM2. The gtest suite drives its parsing and
 the settings it reaches; what only a run of the binary shows is the value in the written CSV, and the
-exit status and message of a refused value.
+exit status and message of a refused value. So is --intSegMapFile, which the Python API does not have:
+the rows a run writes for images and masks that share one directory.
 
 --glcmAngles is checked for the same reason: the exit status and message of a refused list, and the
 written GLCM columns, each of which holds the value of the angle it is named by.
@@ -201,6 +202,52 @@ def test_cli_wholeslide_any_spelling_of_the_dir_is_one_roi_mechanics(tmp_path):
             for p in outdir.glob("*.csv")
         )
         assert rows == 1, "%r: %d rows, not one whole-slide row" % (seg, rows)
+
+
+@needs_cli
+def test_cli_mapping_file_pairs_images_of_one_directory_mechanics(tmp_path):
+    """--intSegMapFile with the masks beside the intensity images measures the mapped ROIs.
+
+    One directory for both is also how whole-slide mode is asked for. What this discriminates:
+    choosing whole-slide from the directories alone, which drops the listed pairs and writes one row.
+    An image listed as its own mask is read as a label image, like any other mask. A mapping file
+    that is not there is refused, not replaced by a whole-slide run.
+    """
+    shared, apart = tmp_path / "shared", tmp_path / "apart"
+    shared.mkdir()
+    apart.mkdir()
+    img = (1 + np.arange(32 * 32, dtype=np.uint16).reshape(32, 32) % 200)
+    mask = np.zeros((32, 32), np.uint16)
+    mask[4:12, 4:12] = 1
+    mask[20:28, 20:28] = 2
+    tifffile.imwrite(str(shared / "int.tif"), img)
+    tifffile.imwrite(str(shared / "msk.tif"), mask)
+    tifffile.imwrite(str(apart / "msk.tif"), mask)
+    (tmp_path / "map.txt").write_text("int.tif msk.tif\n")
+
+    def rows(segdir, out, mapfile="map.txt"):
+        outdir = tmp_path / out
+        outdir.mkdir()
+        r = _run_2d(shared, segdir, outdir, extra=["--intSegMapDir=" + str(tmp_path), "--intSegMapFile=" + mapfile])
+        table = [row for p in outdir.glob("*.csv") for row in csv.DictReader(p.open(newline=""))]
+        return r, table
+
+    r, ref = rows(apart, "out_apart")
+    assert r.returncode == 0, "%s\n%s" % (r.stdout[-1500:], r.stderr[-1500:])
+    assert [int(row["ROI_label"]) for row in ref] == [1, 2], "the control: masks in their own directory"
+
+    r, got = rows(shared, "out_shared")
+    assert r.returncode == 0, "%s\n%s" % (r.stdout[-1500:], r.stderr[-1500:])
+    assert got == ref
+
+    (tmp_path / "self.txt").write_text("msk.tif msk.tif\n")
+    r, got = rows(shared, "out_self", mapfile="self.txt")
+    assert r.returncode == 0, "%s\n%s" % (r.stdout[-1500:], r.stderr[-1500:])
+    assert [(int(row["ROI_label"]), float(row["MEAN"])) for row in got] == [(1, 1.0), (2, 2.0)]
+
+    r, got = rows(shared, "out_missing", mapfile="nosuch.txt")
+    assert r.returncode == 1 and got == []
+    assert "cannot access file" in r.stderr and "nosuch.txt" in r.stderr, r.stderr[-1500:]
 
 
 @needs_cli

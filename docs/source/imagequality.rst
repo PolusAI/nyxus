@@ -5,7 +5,7 @@ Image quality features measure focus, sharpness and saturation, for example to f
 overexposed fields of view before analysis. They are 2D features, computed per ROI on the ROI's
 bounding box with pixels outside the ROI set to 0 (``POWER_SPECTRUM_SLOPE`` sets them to the mean of
 the ROI's pixels, as CellProfiler does). In whole-image mode (the intensity directory
-given as the label directory) the ROI is the whole image plus one row and one column of 0
+given as the label directory, without ``--intSegMapFile``) the ROI is the whole image plus one row and one column of 0
 (``POWER_SPECTRUM_SLOPE`` gives them the image's mean), a known defect (`#493 <https://github.com/PolusAI/nyxus/issues/493>`__; see
 :ref:`imq-possible-issues`).
 

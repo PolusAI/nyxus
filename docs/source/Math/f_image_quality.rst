@@ -43,7 +43,7 @@ which pixels of :math:`I` belong to the ROI.
 - **Which pixels:** with a label image, :math:`I` is the ROI's bounding box. Pixels of the box that
   lie outside the mask are set to 0 and take part like any other pixel; ``POWER_SPECTRUM_SLOPE``
   alone sets them to the mean of the ROI's pixels instead. In whole-image mode, where
-  the intensity directory is also given as the label directory, :math:`I` is the whole image plus
+  the intensity directory is also given as the label directory without ``--intSegMapFile``, :math:`I` is the whole image plus
   one row of 0 below it and one column of 0 to its right, so a 5 × 5 image is scored as 6 × 6;
   ``POWER_SPECTRUM_SLOPE`` gives that row and column the image's mean instead.
   ``ImageQuality.featurize`` on in-memory arrays uses the bounding box of the mask, with no added

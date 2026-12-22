@@ -45,8 +45,8 @@ image as one ROI with label 1 that covers every pixel, including zero-intensity 
 
    .. tab-item:: Command line
 
-      Give the intensity directory as the label directory too. The two paths are compared as
-      text, ignoring case:
+      Give the intensity directory as the label directory too, written in any way that names the
+      same directory. A 2D run with ``--intSegMapFile`` uses the label images listed there instead.
 
       .. code-block:: bash
 

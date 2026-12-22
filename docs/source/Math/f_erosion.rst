@@ -133,8 +133,8 @@ changes the values (see :ref:`conventions-units`). ``--useGpu`` moves the ``EROS
 computation to the GPU (see :ref:`erosion-possible-issues`). All options are listed in the
 :ref:`cli-reference`.
 
-In whole-slide mode (``--segDir`` equal to ``--intDir``, or ``featurize_files(...,
-single_roi=True)`` in Python) the ROI is the whole image, background included, so
+In whole-slide mode (``--segDir`` equal to ``--intDir`` without ``--intSegMapFile``, or
+``featurize_files(..., single_roi=True)`` in Python) the ROI is the whole image, background included, so
 ``EROSIONS_2_VANISH`` is the image's smaller side halved, rounded up: 5 for a 10 × 10 image, 10 for
 a 20 × 40 image. The image is its own hull, so ``EROSIONS_2_VANISH_COMPLEMENT`` is 0.
 

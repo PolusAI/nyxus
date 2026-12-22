@@ -23,11 +23,11 @@ Input
    * - ``--intDir``
      - yes
      - —
-     - Directory holding the intensity images. Values: path to an existing directory. Required even when ``--intSegMapFile`` is used: mapped intensity file names are resolved relative to this directory. When it is the same directory as ``--segDir``, Nyxus runs in whole-slide mode and treats each image as one ROI.
+     - Directory holding the intensity images. Values: path to an existing directory. Required even when ``--intSegMapFile`` is used: mapped intensity file names are resolved relative to this directory. When it is the same directory as ``--segDir``, Nyxus runs in whole-slide mode and treats each image as one ROI, unless ``--intSegMapFile`` pairs 2D images with masks in that directory.
    * - ``--segDir``
      - yes
      - —
-     - Directory holding the label (mask) images that define the ROIs. Values: path to an existing directory. Set it to the same directory as ``--intDir`` for whole-slide mode, where each intensity image is a single ROI and no mask is read. Required even with ``--intSegMapFile``: mapped mask file names are resolved relative to this directory.
+     - Directory holding the label (mask) images that define the ROIs. Values: path to an existing directory. Set it to the same directory as ``--intDir`` for whole-slide mode, where each intensity image is a single ROI and no mask is read. Required even with ``--intSegMapFile``: mapped mask file names are resolved relative to this directory, which in 2D may then be the ``--intDir`` directory without selecting whole-slide mode.
    * - ``--filePattern``
      - no
      - ``.*``
@@ -35,7 +35,7 @@ Input
    * - ``--intSegMapFile``
      - no
      - —
-     - Names a text file that lists explicit intensity/mask pairs, one pair per line, instead of matching files by name. Values: file name inside ``--intSegMapDir``. Each line holds an intensity file name and then a mask file name, separated by whitespace. Intensity names are relative to ``--intDir`` and mask names to ``--segDir``. Requires ``--intSegMapDir``. ``--filePattern`` is not applied to listed pairs. 2D only.
+     - Names a text file that lists explicit intensity/mask pairs, one pair per line, instead of matching files by name. Values: file name inside ``--intSegMapDir``. Each line holds an intensity file name and then a mask file name, separated by whitespace. Intensity names are relative to ``--intDir`` and mask names to ``--segDir``. Requires ``--intSegMapDir``. ``--filePattern`` is not applied to listed pairs. The images and masks may share one directory: the listed masks are used, not whole-slide mode, and an image listed as its own mask is read as a label image. 2D only.
    * - ``--intSegMapDir``
      - no
      - —

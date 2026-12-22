@@ -54,7 +54,7 @@ public:
 	bool is_imq() {return is_imq_;};
 	void set_imq(bool is_imq) {is_imq_ = is_imq;}
 
-	bool singleROI; //= false; // Whole-slide (2D) or whole-volume (3D) mode: parse_cmdline() and featurize_directory set it when labels_dir names the same directory as intensity_dir; featurize_files and featurize_montage take it from their caller
+	bool singleROI; //= false; // Whole-slide (2D) or whole-volume (3D) mode: parse_cmdline() and featurize_directory set it when labels_dir names the same directory as intensity_dir, except that a 2D command line with a mapping file (intSegMapFile) is always segmented; featurize_files and featurize_montage take it from their caller
 
 	// --mergerois: merge all nonzero mask labels into a single whole-foreground ROI
 	// (background label 0 is still excluded). Unlike singleROI/wholeslide, the mask is

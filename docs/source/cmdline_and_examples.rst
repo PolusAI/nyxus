@@ -146,7 +146,10 @@ and ``--segDir``. For a file ``mapping.txt``:
    image_3.ome.tif       image_B.ome.tif
 
 pass the directory that holds it with ``--intSegMapDir`` and its name with ``--intSegMapFile``.
-``--filePattern`` is not applied to the listed pairs. This option is available for 2D data.
+``--filePattern`` is not applied to the listed pairs. The intensity and label images may share one
+directory: give it as both ``--intDir`` and ``--segDir``, and the listed label images are used
+instead of whole-image mode. An image listed as its own label image is read as one: each distinct
+nonzero value in it is a ROI. This option is available for 2D data.
 
 .. code-block:: bash
 

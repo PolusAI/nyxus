@@ -55,6 +55,8 @@ namespace Nyxus
 		Imgfile3D_layoutA (const std::string& possibly_full_path);
 		Imgfile3D_layoutA();
 
+		// Made from a path or by read_3D_dataset(), fdir + fname is the path of the volume or, when
+		// z_indices is not empty, of its planes with a '*' for the z index. A bare name has a blank fdir.
 		std::string fname, fdir;
 		std::vector<std::string> z_indices;
 	};

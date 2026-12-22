@@ -594,7 +594,10 @@ bool Environment::parse_cmdline(int argc, char** argv)
 		std::cerr << "Error: " << *ermsg << "\n";
 		return false;
 	}
-
+	// A mapping file pairs 2D images with masks that may share their directory, so it selects the
+	// segmented workflow. The 3D workflows read no mapping file.
+	if (dim() == 2 && !intSegMapFile.empty())
+		singleROI = false;
 
 	if (rawOutpType == "")
 	{

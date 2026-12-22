@@ -89,8 +89,8 @@ How the distance to the contour is found
 
 A single-pixel ROI is its own contour, so its pixel has :math:`d_i = 0`.
 
-In whole-slide mode (``--segDir`` equal to ``--intDir``, or ``single_roi=True`` in Python) the
-contour is the four corners of the image, at :math:`(0, 0)`, :math:`(W, 0)`, :math:`(W, H)` and
+In whole-slide mode (``--segDir`` equal to ``--intDir`` without ``--intSegMapFile``, or
+``single_roi=True`` in Python) the contour is the four corners of the image, at :math:`(0, 0)`, :math:`(W, 0)`, :math:`(W, H)` and
 :math:`(0, H)` for an image of :math:`W \times H` pixels. A pixel in row 0 or column 0 gets the
 weight 0.001, whatever its intensity. Every other pixel gets :math:`I_i \ln(d_i + 0.001)` with
 :math:`d_i = \min(x_i, y_i, W - x_i, H - y_i)`, the distance to the nearest edge line.
@@ -207,7 +207,7 @@ Settings
      - Python
      - Effect
    * - Whole-slide mode
-     - ``--segDir`` equal to ``--intDir``
+     - ``--segDir`` equal to ``--intDir`` without ``--intSegMapFile``
      - ``featurize_files(..., single_roi=True)``
      - The image is one ROI, and the weighted moments measure distance to the image's edges (see
        above).
