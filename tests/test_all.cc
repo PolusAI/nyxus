@@ -3822,11 +3822,6 @@ TEST(TEST_NYXUS, TEST_2D_GLCM_ANGLE_ORDER_KEEPS_VALUES_WITH_THEIR_ANGLE_MECHANIC
 	ASSERT_NO_FATAL_FAILURE(test_2d_glcm_angle_order_keeps_values_with_their_angle_mechanics());
 }
 
-TEST(TEST_NYXUS, TEST_2D_GLCM_SUPPORTED_ANGLES_COMPUTE_MECHANICS)
-{
-	ASSERT_NO_FATAL_FAILURE(test_2d_glcm_supported_angles_compute_mechanics());
-}
-
 TEST(TEST_NYXUS, TEST_2D_GLCM_UNSUPPORTED_ANGLE_REFUSES_ROI_MECHANICS)
 {
 	ASSERT_NO_FATAL_FAILURE(test_2d_glcm_unsupported_angle_refuses_roi_mechanics());

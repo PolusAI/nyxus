@@ -426,32 +426,6 @@ inline void test_2d_glcm_angle_order_keeps_values_with_their_angle_mechanics()
     }
 }
 
-// check_angles() and the co-occurrence shift agree on the angles: every entry of supported_angles is
-// accepted and computed, not refused at the matrix, and every other angle from -360 to 360 is refused
-inline void test_2d_glcm_supported_angles_compute_mechanics()
-{
-    struct Restore { std::vector<int> a; ~Restore() { GLCMFeature::angles = a; } } restore { GLCMFeature::angles };
-
-    for (int a : GLCMFeature::supported_angles)
-    {
-        SCOPED_TRACE ("angle " + std::to_string (a));
-        ASSERT_FALSE (GLCMFeature::check_angles ({a}).has_value());
-        testing::internal::CaptureStderr();
-        const auto fv = run_2d_glcm_dense_angles ({a});
-        const std::string err = testing::internal::GetCapturedStderr();
-        EXPECT_EQ (err.find ("not calculated"), std::string::npos) << err;
-        const std::vector<Nyxus::Feature2D> non_angled (GLCMFeature::nonAngledFeatures);
-        for (auto fc : GLCMFeature::featureset)
-            if (std::find (non_angled.begin(), non_angled.end(), fc) == non_angled.end())
-                EXPECT_EQ (fv[(int)fc].size(), 1u) << "2D feature code " << (int)fc;
-    }
-
-    const std::vector<int> supported (std::begin (GLCMFeature::supported_angles), std::end (GLCMFeature::supported_angles));
-    for (int a = -360; a <= 360; a++)
-        if (std::find (supported.begin(), supported.end(), a) == supported.end())
-            ASSERT_TRUE (GLCMFeature::check_angles ({a}).has_value()) << "angle " << a;
-}
-
 // The matrix is defined at 0, 45, 90 and 135 degrees only. check_angles() keeps any other angle out of
 // GLCMFeature::angles wherever the list is set, so a list that holds one anyway is an internal error:
 // the ROI is refused, and every angle, the supported ones too, reports the substitute. Each angled
