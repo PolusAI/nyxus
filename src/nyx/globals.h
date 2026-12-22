@@ -364,6 +364,6 @@ namespace Nyxus
 
 	/// @brief Writes the nested feature table of parents 'P' and their children 'C' to
 	/// 'outdir'/'parentFname'_nested_features.csv, reading each ROI's record from its feature CSV.
-	bool aggregate_features2 (Environment& env, const FeatureSet& fset, NestableRois& P, NestableRois& C, const std::string& outdir, const std::string& parentFname, const NestedRoiOptions::Aggregations& aggr, int verbose_level);
+	bool aggregate_features2 (Environment& env, NestableRois& P, NestableRois& C, const std::string& outdir, const std::string& parentFname, const NestedRoiOptions::Aggregations& aggr, int verbose_level);
 
 } // namespace Nyxus

@@ -14,7 +14,7 @@ orientation.
      - ``GABOR``: one feature with one column per filter, ``GABOR_0`` to ``GABOR_N-1``
    * - **Group**
      - No group of its own; request it by its code, ``GABOR``. ``*ALL*`` and ``*WHOLESLIDE*``
-       include it. ``*ALL_BUT_GABOR*`` is listed as a group name but is rejected when used (see
+       include it, and ``*ALL_BUT_GABOR*`` requests every 2D feature except it (see
        :doc:`/featuregroups`).
    * - **Dimensions**
      - 2D only. There is no 3D Gabor feature, and in 3D the Gabor options are rejected.

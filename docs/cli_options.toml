@@ -125,7 +125,7 @@ values = "real number"
 build = ""
 summary = "Value reported in place of a feature that cannot be computed (NaN or undefined)."
 notes = "In Arrow and Parquet output, values that are still NaN or infinite when they are written become -0.0 instead, whatever --noval is. A non-numeric value stops the run with an error."
-evidence = "cli_result_options.h:31-37, 75-76; env_features.cpp:723; output_writers.h:19"
+evidence = "cli_result_options.h:31-37, 75-76; env_features.cpp:742; output_writers.h:19"
 
 [[option]]
 name = "--tinyval"
@@ -137,7 +137,7 @@ values = "real number"
 build = ""
 summary = "Accepted and validated, but no feature reads it."
 notes = "Intended as the small constant feature formulas use to avoid division by zero; the stored value is not used by any feature. A non-numeric value stops the run with an error."
-evidence = "cli_result_options.h:39-44, 75-76; env_features.cpp:724"
+evidence = "cli_result_options.h:39-44, 75-76; env_features.cpp:743"
 
 [[option]]
 name = "--aggr"
@@ -149,7 +149,7 @@ values = "true | false | t | f (case-insensitive)"
 build = ""
 summary = "When true, writes one row per image holding the mean of each feature over that image's ROIs, labelled ROI -1, instead of one row per ROI."
 notes = "Applies only to CSV output (separatecsv or singlecsv) for images with masks. Arrow, Parquet and whole-slide output ignore it. Values the features substituted with --noval enter the mean at that value. A value still NaN at output time contributes the full --noval rather than --noval divided by the number of ROIs, and an infinite value is not replaced, so the aggregated cell can be inf."
-evidence = "cli_result_options.h:46-52, 77; output_2_csv.cpp:505-557; workflow_2d_segmented.cpp:334-336; workflow_3d_segmented.cpp:261-263"
+evidence = "cli_result_options.h:46-52, 77; output_2_csv.cpp:522-574; workflow_2d_segmented.cpp:334-336; workflow_3d_segmented.cpp:261-263"
 
 [[option]]
 name = "--annot"
@@ -161,7 +161,7 @@ values = "true | false | t | f (case-insensitive)"
 build = ""
 summary = "When true, adds annotation columns (anno0, anno1, ...) to CSV output. Their values come from the mask file name split at underscores."
 notes = "Only the part of the mask file name before the first dot is used, and empty pieces are dropped. Annotation columns appear in CSV output only. With Arrow IPC or Parquet output, --annot=true currently stops the run with a crash and leaves an unreadable file (known defect, https://github.com/PolusAI/nyxus/issues/517)."
-evidence = "cli_result_options.h:54-60, 78; slideprops.cpp:518-537; output_2_csv.cpp:71-79, 586-590"
+evidence = "cli_result_options.h:54-60, 78; slideprops.cpp:518-537; output_2_csv.cpp:71-79, 603-607"
 
 [[option]]
 name = "--annotsep"
@@ -184,7 +184,7 @@ values = "comma-separated feature and group names (case-insensitive), or the pat
 build = ""
 summary = "Selects the features or feature groups to compute."
 notes = "If omitted, *ALL* (2D) or *3D_ALL* (3D) is computed; in 2D the IH_* features are then left out unless --ibsi=true. If the value is the path of an existing file, the names are read from it: one or more per line, and `#` starts a comment. Names are case-insensitive. An unknown name stops the run and lists the valid names. Image-quality names cannot be mixed with other features. Intensity Histogram (IH_*) features need --ibsi=true."
-evidence = "environment.cpp:605-612, 863-930; env_features.cpp:71-182, 459-529; featureset.cpp:650, 940"
+evidence = "environment.cpp:605-612, 863-930; env_features.cpp:71-182, 475-548; featureset.cpp:646, 938"
 
 [[option]]
 name = "--ibsi"
@@ -196,7 +196,7 @@ values = "true | 1 | on (case-insensitive); any other value means false"
 build = ""
 summary = "Turns on IBSI compliance mode: texture families skip grey-level binning and follow IBSI definitions, and the Intensity Histogram family becomes available."
 notes = "Invalid values are not reported; they silently mean false."
-evidence = "environment.cpp:122, 902-903; env_features.cpp:515-528; features/glcm.cpp:405; features/glrlm.cpp:63; features/ngtdm.cpp:48"
+evidence = "environment.cpp:122, 902-903; env_features.cpp:534-547; features/glcm.cpp:405; features/glrlm.cpp:63; features/ngtdm.cpp:48"
 
 [[option]]
 name = "--roiZerosAsData"
@@ -208,7 +208,7 @@ values = "true | 1 | on (case-insensitive); any other value means false"
 build = ""
 summary = "Makes the 2D texture families read ROI membership from the mask, so a ROI pixel of intensity 0 is a grey level, as in PyRadiomics and MIRP, rather than background."
 notes = "Applies to GLCM, GLRLM, GLSZM, GLDM, NGTDM, GLDZM and NGLDM in 2D; the 3D families read the mask already, and a 3D or image-quality run ignores the option. By default those families treat a ROI pixel of intensity 0 as background under every binning, as CellProfiler does, so the option changes nothing on a ROI with no pixel of intensity 0. Intensity 0 is the stored grey level: an image with negative values is shifted up by its minimum, so the option keeps the ROI pixels of that minimum, as in a CT image. With it every pixel of the mask, intensity 0 included, is binned into a grey level of 1 or more and only the pixels of the bounding box outside the mask are background; the exception is NGLDM under a positive --coarseGrayDepth, whose own scheme keeps a pixel of intensity 0 at level 0. Refused, and the run stopped with an error, together with --coarseGrayDepth=0 or --ibsi=true: raw grey levels keep a pixel of intensity 0 at level 0, the level of the background."
-evidence = "environment.h:133-142; environment.cpp:167-176, 462, 905-908, 932-941; env_features.cpp:731; env_metaparams.cpp:105-106; features/texture_feature.h:81-116"
+evidence = "environment.h:133-142; environment.cpp:167-176, 462, 905-908, 932-941; env_features.cpp:750; env_metaparams.cpp:105-106; features/texture_feature.h:81-116"
 
 [[option]]
 name = "--mergerois"
@@ -243,7 +243,7 @@ values = "integer >= 1"
 build = ""
 summary = "Distance in pixels within which two ROIs count as neighbors, for the neighbor features."
 notes = ""
-evidence = "environment.cpp:89, 673-681; env_features.cpp:727"
+evidence = "environment.cpp:89, 673-681; env_features.cpp:746"
 
 [[option]]
 name = "--pixelsPerCentimeter"
@@ -254,7 +254,7 @@ values = "real number from 1e-96 to 1e104"
 build = ""
 summary = "Image resolution in pixels per centimetre, for reporting area in square micrometres (AREA_UM2)."
 notes = "The pixel size is 1e4 / value micrometres, and AREA_UM2 is AREA_PIXELS_COUNT times its square. Without this option AREA_UM2 cannot be computed and is the --noval substitute. No other feature uses it."
-evidence = "environment.cpp:943-963; env_features.cpp:772-784; features/basic_morphology.cpp:25-29, 101-105"
+evidence = "environment.cpp:943-963; env_features.cpp:791-803; features/basic_morphology.cpp:25-29, 101-105"
 
 [[option]]
 name = "--embeddedpixelsize"
@@ -287,8 +287,8 @@ default_at = "environment.cpp:coarse_grayscale_depth"
 values = "integer: > 0 MATLAB-style bins from 0 to the ROI maximum, < 0 |n| PyRadiomics-style bins over the ROI range, 0 no binning"
 build = ""
 summary = "Grey depth used to bin intensities for every 2D and 3D texture family, and the bin count of the ENTROPY, UNIFORMITY and HISTOGRAM histograms and of the Intensity Histogram (IH_*) family."
-notes = "A family's own greydepth metaparameter (set_metaparam in Python) overrides it for that family. NGLDM bins a positive value its own way, to levels 0 to n. The histograms use |n| bins, and 24 at 0; HISTOGRAM writes one column per bin, and the IH_* features return the --noval substitute with a single bin. --ibsi=true makes every texture family skip binning, except the 2D GLCM test for a constant ROI. A value that is not an integer, or whose magnitude is past 2147483647, stops the run with an error."
-evidence = "environment.cpp:108, 682-697; env_features.cpp:726, 736, 741-744; helpers/helpers.h:129; features/texture_feature.h:117-137, 179-195; constants.h:10-15; features/intensity_histogram.cpp:311"
+notes = "A family's own greydepth metaparameter (set_metaparam in Python) overrides it for that family. NGLDM bins a positive value its own way, to levels 0 to n. The histograms use |n| bins, and 24 at 0; HISTOGRAM writes one column per bin, also through the groups that include it, such as *ALL_INTENSITY* (leave it out with -HISTOGRAM), and the IH_* features return the --noval substitute with a single bin. --ibsi=true makes every texture family skip binning, except the 2D GLCM test for a constant ROI. A value that is not an integer, or whose magnitude is past 2147483647, stops the run with an error."
+evidence = "environment.cpp:108, 682-697; env_features.cpp:745, 755, 760-763; helpers/helpers.h:129; features/texture_feature.h:117-137, 179-195; constants.h:10-15; features/intensity_histogram.cpp:311"
 
 [[option]]
 name = "--glcmAngles"
@@ -312,7 +312,7 @@ values = "integer >= 1"
 build = ""
 summary = "GLCM co-occurrence distance in pixels."
 notes = "The value is validated but does not reach the GLCM calculation, which always uses an offset of 1."
-evidence = "cli_glcm_options.cpp:43-56 (stores offset_, never read); env_features.cpp:735 (GLCM_OFFSET fixed to 1); features/glcm.cpp:60"
+evidence = "cli_glcm_options.cpp:43-56 (stores offset_, never read); env_features.cpp:754 (GLCM_OFFSET fixed to 1); features/glcm.cpp:60"
 
 [[option]]
 name = "--gaborfreqs"
@@ -323,7 +323,7 @@ values = "comma-separated real numbers; same count as --gabortheta"
 build = ""
 summary = "Frequencies of the Gabor high-pass filters. A value f gives a wavelength of 2*pi/f pixels. GABOR output has one column per frequency/orientation pair."
 notes = "Give --gaborfreqs and --gabortheta together, with the same number of values: value i of one pairs with value i of the other. Without both, the command line uses its built-in pairs: frequencies 0, pi/4, pi/2 and 3*pi/4 at orientations 4, 16, 32 and 64 radians. The Python API's default set is frequencies 4, 16, 32, 64 at 0, 45, 90, 135 degrees; to compute that set from the command line, pass --gaborfreqs=4,16,32,64 --gabortheta=0,45,90,135. 2D only."
-evidence = "cli_gabor_options.cpp:7-47; features/gabor.cpp:19-25, 107-112, 395 (lambda = 2*pi/f0); features/gabor.h:62-63; python/nyxus/nyxus.py:496-497; environment.cpp:1042-1046"
+evidence = "cli_gabor_options.cpp:7-47; features/gabor.cpp:19-25, 107-112, 395 (lambda = 2*pi/f0); features/gabor.h:62-63; python/nyxus/nyxus.py:498-499; environment.cpp:1042-1046"
 
 [[option]]
 name = "--gabortheta"
@@ -450,9 +450,9 @@ default = "1"
 default_at = "cli_anisotropy_options.h:aniso_x"
 values = "real number"
 build = ""
-summary = "Size of a pixel or voxel along x relative to the other axes. Geometric features use it: a volume (3D or 2.5D) is featurized on its voxels as acquired and the shape features scale their coordinates by the anisotropy, and a 2D slide's geometric features are computed on its pixels resampled by the anisotropy. Intensity and texture features are computed on the pixels or voxels as acquired, so they report the same values with or without anisotropy. On a 2D slide the intensity-weighted geometric features (EDGE_*, WEIGHTED_CENTROID_X/Y, MASS_DISPLACEMENT, IMOM_*, the radial distribution and ZERNIKE2D) are computed on the pixels as acquired, each at its position scaled by the anisotropy. Of the image quality features only POWER_SPECTRUM_SLOPE changes: it is computed on the resampled ROI (known defect, https://github.com/PolusAI/nyxus/issues/519)."
+summary = "Size of a pixel or voxel along x relative to the other axes. Geometric features use it: a volume (3D or 2.5D) is featurized on its voxels as acquired and the shape features scale their coordinates by the anisotropy, and a 2D slide's geometric features are computed on its pixels resampled by the anisotropy. Intensity and texture features are computed on the pixels or voxels as acquired, so they report the same values with or without anisotropy. On a 2D slide the intensity-weighted geometric features (EDGE_*, WEIGHTED_CENTROID_X/Y, MASS_DISPLACEMENT, IMOM_*, the radial distribution and ZERNIKE2D) are computed on the pixels as acquired, each at its position scaled by the anisotropy. Image quality features are computed on the pixels as acquired too."
 notes = "A value of 1 counts as unset. No positivity check is made. A value other than 1 in any --aniso* option replaces the physical spacing of --use-physical-spacing on all three axes; the axes not given then use 1. A non-numeric value stops the run with an error."
-evidence = "cli_anisotropy_options.h:21-29; cli_anisotropy_options.cpp:4-30; phase2_3d.cpp:29-66; phase2_2d.cpp:716-727"
+evidence = "cli_anisotropy_options.h:21-29; cli_anisotropy_options.cpp:4-30; phase2_3d.cpp:29-66; phase2_2d.cpp:713-724"
 
 [[option]]
 name = "--anisoy"
@@ -476,7 +476,7 @@ values = "real number"
 build = ""
 summary = "Voxel scale factor along z for 3D volumes; same behavior as --anisox."
 notes = "Only 3D processing uses it. A value of 1 counts as unset."
-evidence = "cli_anisotropy_options.cpp:20-26; phase2_3d.cpp:29-66; phase2_2d.cpp:726-727 (x and y only)"
+evidence = "cli_anisotropy_options.cpp:20-26; phase2_3d.cpp:29-66; phase2_2d.cpp:723-724 (x and y only)"
 
 [[option]]
 name = "--use-physical-spacing"
@@ -500,7 +500,7 @@ values = "integer >= 1"
 build = ""
 summary = "Number of CPU threads used to calculate features."
 notes = ""
-evidence = "environment.cpp:86, 663-671; main_nyxus.cpp:88, 98, 162, 194; reduce_trivial_rois.cpp:775-785"
+evidence = "environment.cpp:86, 663-671; main_nyxus.cpp:88, 98, 162, 194; reduce_trivial_rois.cpp:777-787"
 
 [[option]]
 name = "--ramLimit"
@@ -533,7 +533,7 @@ values = "string (channel marker in file names, e.g. _c)"
 build = ""
 summary = "Text that marks the channel number in mask file names (for example '_c' in p0_y1_r1_c1.ome.tiff). Nested-ROI analysis uses it to find the parent and child masks of the same image."
 notes = "Nested-ROI analysis runs only when all four of --hsig, --hpar, --hchi and --hag are given. If any is missing, the others are silently ignored. 2D only. The analysis reads back the per-image CSV files, so use --outputType=separatecsv: with singlecsv each parent's row is taken from the first row with its label in the combined file, which can belong to another image. It writes <stem>_nested_features.csv and a relations CSV to --outDir."
-evidence = "cli_nested_roi_options.cpp:15-21, 23-29, 156-183, 447, 700-816; output_2_csv.cpp:212-219; environment.cpp:817-825, 1089-1103; main_nyxus.cpp:125-135"
+evidence = "cli_nested_roi_options.cpp:15-21, 23-29, 156-183, 454, 693-809; output_2_csv.cpp:212-219; environment.cpp:817-825, 1089-1103; main_nyxus.cpp:125-135"
 
 [[option]]
 name = "--hpar"
@@ -555,7 +555,7 @@ values = "integer"
 build = ""
 summary = "Channel number of the masks that provide child ROIs. A child is a ROI whose bounding box lies inside a parent's bounding box."
 notes = "Needs --hsig, --hpar and --hag as well. A non-integer value stops the run with an error."
-evidence = "cli_nested_roi_options.cpp:46-59, 805-812"
+evidence = "cli_nested_roi_options.cpp:46-59, 798-805"
 
 [[option]]
 name = "--hag"
@@ -566,7 +566,7 @@ values = "SUM | MEAN | MIN | MAX | WMA | NONE (uppercase only)"
 build = ""
 summary = "How the features of a parent's children are combined into the parent's row. NONE lists every child's features side by side."
 notes = "Uppercase only. WMA is the mean of the children's values weighted by their pixel counts, sum(w * f) / sum(w), so a larger child counts for more; with one child it equals MEAN. There is no default: nested-ROI analysis runs only when all four nested options are given."
-evidence = "cli_nested_roi_options.cpp:61-91, 192-205, 650-677; roi_cache.h:108-119; workflow_2d_segmented.cpp:93-96"
+evidence = "cli_nested_roi_options.cpp:61-91, 200-213, 644-671; roi_cache.h:108-119; workflow_2d_segmented.cpp:93-96"
 
 [[option]]
 name = "--verbose"

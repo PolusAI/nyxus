@@ -12,7 +12,7 @@ lies.
      - 37 single-value features, from ``COV`` to ``VARIANCE_BIASED``, and ``HISTOGRAM``, which has
        one column per histogram bin
    * - **Group**
-     - ``*ALL_INTENSITY*``, which does not include ``HISTOGRAM``. ``*ALL*`` includes both.
+     - ``*ALL_INTENSITY*``, which includes ``HISTOGRAM``. ``*ALL*`` includes them too.
    * - **Dimensions**
      - 2D. The 3D family, ``3MEAN``, ``3MEDIAN`` and so on, has its own page,
        :doc:`f_intensity_3d`.
@@ -27,10 +27,9 @@ lies.
 
 .. tip::
 
-   To get ``HISTOGRAM``, request it together with at least one other intensity feature, for
-   example ``["*ALL_INTENSITY*", "HISTOGRAM"]``. Requested on its own, every bin is 0, a known defect
-   (`#489 <https://github.com/PolusAI/nyxus/issues/489>`__; see :ref:`intensity-possible-issues`). The IBSI intensity-histogram features, ``IH_*``, are a
-   separate family with its own page, :doc:`f_intensity_histogram`.
+   ``HISTOGRAM`` adds one column per bin, so leave it out with ``["*ALL_INTENSITY*", "-HISTOGRAM"]``
+   when the bins are not needed. The IBSI intensity-histogram features, ``IH_*``, are a separate
+   family with its own page, :doc:`f_intensity_histogram`.
 
 
 How the features are computed
@@ -114,7 +113,7 @@ every one of them.
 
       .. code-block:: console
 
-         $ nyxus --features="*ALL_INTENSITY*,HISTOGRAM" \
+         $ nyxus --features="*ALL_INTENSITY*" \
                  --intDir=int/ --segDir=seg/ --outDir=out/ --outputType=singlecsv
 
 
@@ -366,10 +365,6 @@ in bin :math:`j`, for :math:`j = 0, \dots, N_b - 1`. The columns sum to :math:`N
 .. math::
 
    \mathrm{HISTOGRAM\_BIN\_}j = h_j
-
-**Possible issues.** ``HISTOGRAM`` is computed only when another intensity feature is computed
-too. Requested alone, as ``["HISTOGRAM"]``, all :math:`N_b` columns are 0. This is a known
-defect (`#489 <https://github.com/PolusAI/nyxus/issues/489>`__).
 
 
 .. _feature-hyperflatness:
@@ -901,12 +896,6 @@ Constant ROI
    ``HISTOGRAM_BIN_0`` holds every pixel. The dispersions, both coefficients of variation,
    ``QCOD``, the moments and entropy are 0; entropy can print as a tiny negative number, about
    :math:`-3 \times 10^{-16}`.
-
-``HISTOGRAM`` requested alone
-   ``HISTOGRAM`` is not part of ``*ALL_INTENSITY*``, and requesting it does not by itself start the
-   intensity computation. Requested alone, all its columns are 0, a known defect
-   (`#489 <https://github.com/PolusAI/nyxus/issues/489>`__). Request it with ``*ALL_INTENSITY*``
-   or any other intensity feature, or use ``*ALL*``.
 
 Covered range and the image's background
    ``COVERED_IMAGE_INTENSITY_RANGE`` divides by the range of every pixel of the image, background

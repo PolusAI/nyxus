@@ -413,6 +413,13 @@ def test_perfsuite_groups_time_every_documented_group_token_mechanics():
     assert documented <= timed
 
 
+def test_perfsuite_groups_keep_the_gabor_subtraction_case_mechanics():
+    # compare() reports a case a saved baseline has and a new run lacks as missing, and fails
+    for tier in ("smoke", "large"):
+        cases = [c["features"] for c in presets.group_cases(tier)]
+        assert cases.count(["*ALL*", "-GABOR"]) == 1 and cases.count(["*ALL_BUT_GABOR*"]) == 1
+
+
 def test_perfsuite_provenance_names_the_checkout_of_the_timed_module_mechanics(tmp_path):
     import shutil
     import subprocess

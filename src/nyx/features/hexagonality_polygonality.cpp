@@ -7,7 +7,7 @@ using namespace Nyxus;
 
 HexagonalityPolygonalityFeature::HexagonalityPolygonalityFeature() : FeatureMethod("HexagonalityPolygonalityFeature")
 {
-    provide_features({ Feature2D::POLYGONALITY_AVE, Feature2D::HEXAGONALITY_AVE, Feature2D::HEXAGONALITY_STDDEV });
+    provide_features (HexagonalityPolygonalityFeature::featureset);
     add_dependencies({ Feature2D::NUM_NEIGHBORS, Feature2D::PERIMETER, Feature2D::CONVEX_HULL_AREA, Feature2D::STAT_FERET_DIAM_MAX, Feature2D::STAT_FERET_DIAM_MIN });
 }
 

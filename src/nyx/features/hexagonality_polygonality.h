@@ -12,6 +12,13 @@
 class HexagonalityPolygonalityFeature: public FeatureMethod
 {
 public:
+	const constexpr static std::initializer_list<Nyxus::Feature2D> featureset =
+	{
+		Nyxus::Feature2D::POLYGONALITY_AVE,
+		Nyxus::Feature2D::HEXAGONALITY_AVE,
+		Nyxus::Feature2D::HEXAGONALITY_STDDEV
+	};
+
 	HexagonalityPolygonalityFeature();
 
 	void calculate (LR& r, const Fsettings& s);
@@ -21,7 +28,7 @@ public:
 	static void parallel_process_1_batch (size_t start, size_t end, std::vector<int>* ptrLabels, std::unordered_map <int, LR>* ptrLabelData, const Fsettings & s, const Dataset & ds);
 
 	// Compatibility with manual reduce
-	static bool required (const FeatureSet& fs) { return fs.anyEnabled({ Nyxus::Feature2D::POLYGONALITY_AVE, Nyxus::Feature2D::HEXAGONALITY_AVE, Nyxus::Feature2D::HEXAGONALITY_STDDEV }); }
+	static bool required (const FeatureSet& fs) { return fs.anyEnabled (featureset); }
 
 private:
 	double polyAve = 0, hexAve = 0, hexSd = 0;

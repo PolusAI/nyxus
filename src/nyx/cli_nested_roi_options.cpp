@@ -183,6 +183,14 @@ namespace Nyxus
 		return false;
 	}
 
+	// the record's i-th feature cell, empty when the record is shorter than the header
+	static const std::string& feature_cell (const std::vector<std::string>& fields, const CsvLayout& layout, size_t i)
+	{
+		static const std::string none;
+		size_t col = (size_t) layout.first_feature + i;
+		return col < fields.size() ? fields[col] : none;
+	}
+
 	double weighted_mean (const std::vector<std::vector<double>>& rows, const std::vector<double>& weights, size_t col)
 	{
 		// a child whose value is NaN carries no weight (an undefined feature reads as NaN under
@@ -409,7 +417,6 @@ namespace Nyxus
 	/// according to aggregation "aggrs". The result goes to directory "outdir" 
 	bool aggregate_features2 (
 		Environment& env,
-		const FeatureSet & fset,
 		Nyxus::NestableRois& P, 
 		Nyxus::NestableRois& C, 
 		const std::string& outdir, 
@@ -447,18 +454,16 @@ namespace Nyxus
 
 		// *** Columns of the parent
 		// the non-feature columns every feature table of this run leads with
-		const std::vector<std::string> parentColumns = leading_columns (get_header (env));
+		const std::vector<std::string> head = get_header (env);
+		const std::vector<std::string> parentColumns = leading_columns (head);
 		for (const auto& s : parentColumns)
 			ofile << s << ",";
 
-		// User feature selection
-		std::vector<std::tuple<std::string, int>> F = fset.getEnabledFeatures();
-		for (auto& f : F)
-		{
-			auto fn = std::get<0>(f);	// feature name
-			auto fc = std::get<1>(f);	// feature code
+		// The feature columns as the feature CSV has them: a feature with several values (the
+		// HISTOGRAM bins, an angled GLCM feature, the Zernike moments, ...) has one column per value
+		const std::vector<std::string> F (head.begin() + parentColumns.size(), head.end());
+		for (const auto& fn : F)
 			ofile << fn << ",";
-		}
 
 		//--no line break now--	ofile << "\n";
 		
@@ -467,22 +472,14 @@ namespace Nyxus
 		{
 			// No aggregation scenario, so the output is the full set of selected features times the number of child segments
 			for (int iCh = 1; iCh <= n_childSets; iCh++)
-				for (auto& enabdF : F)
-				{
-					auto fn = std::get<0>(enabdF);	// feature name
-					auto fc = std::get<1>(enabdF);	// feature code
+				for (const auto& fn : F)
 					ofile << "child" << iCh << "_" << fn << ",";
-				}
 		}
 		else
 		{
 			// Aggregation scenario
-			for (auto& enabdF : F)
-			{
-				auto fn = std::get<0>(enabdF);	// feature name
-				auto fc = std::get<1>(enabdF);	// feature code
+			for (const auto& fn : F)
 				ofile << "aggr_" << fn << ",";
-			}
 		}
 
 		// End of the header line
@@ -535,8 +532,8 @@ namespace Nyxus
 					ofile << csvFields[col];
 				ofile << ",";
 			}
-			for (int i=0; i < F.size(); i++)
-				ofile << csvFields [layout.first_feature + i] << ",";
+			for (size_t i = 0; i < F.size(); i++)
+				ofile << feature_cell (csvFields, layout, i) << ",";
 
 			// Don't break the line here (ofile << "\n")! Children features may follow
 
@@ -564,8 +561,8 @@ namespace Nyxus
 					}
 
 					// write features 
-					for (int i=0; i < F.size(); i++)
-						ofile << csvFields [layout.first_feature + i] << ",";
+					for (size_t i = 0; i < F.size(); i++)
+						ofile << feature_cell (csvFields, layout, i) << ",";
 
 					// don't break the line either! More children features may follow-- ofile << "\n";
 
@@ -606,14 +603,11 @@ namespace Nyxus
 
 					// Accumulate child's features
 					std::vector<double> childRow;
-					for (int i=0; i<F.size(); i++)
+					for (size_t i = 0; i < F.size(); i++)
 					{
-						auto & f = F[i];
-						auto fn = std::get<0>(f);	// feature name
-						
 						// Parse a feature value. (Nans, infs, etc. need to be handled.)
 						float val = 0.0f;
-						parse_as_float (csvFields[layout.first_feature+i], val);
+						parse_as_float (feature_cell (csvFields, layout, i), val);
 						childRow.push_back (val);
 					}
 					aggrBuf.push_back (childRow);
@@ -691,7 +685,6 @@ namespace Nyxus
 /// @brief Finds related (nested) segments and sets global variables 'pyHeader', 'pyStrData', and 'pyNumData' consumed by Python binding function findrelations_imp()
 bool mine_segment_relations2 (Environment& env, const std::vector <std::string>& seg_files)
 {
-	const FeatureSet& fset = env.theFeatureSet;
 	const std::string& file_pattern = env.get_file_pattern();
 	const std::string& channel_signature = env.nestedOptions.rawChannelSignature;
 	const int parent_channel = env.nestedOptions.parent_channel_number();
@@ -811,7 +804,7 @@ bool mine_segment_relations2 (Environment& env, const std::vector <std::string>&
 
 		// Aggregate features
 		VERBOSLVL2(verbosity_level, std::cout << "Aggregating nested ROI in " + parFname + " : " + std::to_string(pData.size()) + " parents\n");
-		bool ok = aggregate_features2 (env, fset, pData, cData, outdir, purePrntFname, aggr, verbosity_level);
+		bool ok = aggregate_features2 (env, pData, cData, outdir, purePrntFname, aggr, verbosity_level);
 		if (!ok)
 			throw std::runtime_error("Error aggregating features");
 	} //- stems

@@ -148,10 +148,6 @@ namespace Nyxus
 		{ "SOLIDITY", Feature2D::SOLIDITY},
 
 		{ "PERIMETER", Feature2D::PERIMETER},
-		{ "EDGE_MEAN_INTENSITY", Feature2D::PERIMETER},
-		{ "EDGE_STDDEV_INTENSITY", Feature2D::PERIMETER},
-		{ "EDGE_MAX_INTENSITY", Feature2D::PERIMETER},
-		{ "EDGE_MIN_INTENSITY", Feature2D::PERIMETER},
 		{ "EDGE_INTEGRATED_INTENSITY", Feature2D::EDGE_INTEGRATED_INTENSITY},
 
 		{ "CIRCULARITY", Feature2D::CIRCULARITY},	// alternatively called 'form factor'
@@ -301,7 +297,6 @@ namespace Nyxus
 		{ "GLCM_SUMAVERAGE_AVE", Feature2D::GLCM_SUMAVERAGE_AVE },
 		{ "GLCM_SUMVARIANCE_AVE", Feature2D::GLCM_SUMVARIANCE_AVE },
 		{ "GLCM_SUMENTROPY_AVE", Feature2D::GLCM_SUMENTROPY_AVE },
-		{ "GLCM_VARIANCE_AVE", Feature2D::GLCM_VARIANCE_AVE },
 
 		{ "GLRLM_SRE", Feature2D::GLRLM_SRE },
 		{ "GLRLM_LRE", Feature2D::GLRLM_LRE },
@@ -966,152 +961,67 @@ FeatureSet::FeatureSet()
 	enableAll(true);
 }
 
-bool FeatureSet::find_2D_FeatureByString (
-	// [in]
-	const std::string & name, 
-	// [out]
-	int & f)		// signed Feature2D
+// Splits a requested name into its optional leading '+' or '-' and the name proper. The direction
+// is returned apart from the code because a code can be 0 (Feature2D::COV, Fgroup2D::FG2_ALL),
+// which a sign cannot mark.
+static std::string strip_request_sign (const std::string & name, bool & enable)
 {
-	int enable = 1;
-
-	// strip possible set operation '+' or '-'
-	std::string s = name;
-
-	// digest optional unary operator (sign)
-	if (std::ispunct(name[0]))
-		if (name[0] == '-' || name[0] == '+')
-		{
-			s = name.substr(1);
-			enable = name[0] == '+' ? 1 : -1;
-		}
-		else
-			return false; // invalid unary operator
-
-	// search
-	auto it_f = Nyxus::UserFacingFeatureNames.find (s);
-
-	if (it_f == Nyxus::UserFacingFeatureNames.end())
-		return false;
-
-	f = enable * (int) it_f->second;
-
-	return true;
-}
-
-bool FeatureSet::find_2D_GroupByString (
-	const std::string & name, 
-	int & grpCode)		// signed Fgroup2D
-{
-	int enable = 1;
-
-	// strip possible set operation '+' or '-'
-	std::string s = name;
-
-	// digest optional unary operator (sign)
-	if (name[0] == '-' || name[0] == '+')
+	enable = true;
+	if (!name.empty() && (name[0] == '-' || name[0] == '+'))
 	{
-		s = name.substr(1);
-		enable = name[0] == '+' ? 1 : -1;
+		enable = name[0] == '+';
+		return name.substr(1);
 	}
+	return name;
+}
 
-	// search
-	auto itr = Nyxus::UserFacing2dFeaturegroupNames.find (s);
-
-	if (itr == Nyxus::UserFacing2dFeaturegroupNames.end())
+// Looks 'name' up in one of the name maps, accepting a leading '+' or '-'
+template <class Map>
+static bool find_requested (const Map & names, const std::string & name, int & code, bool & enable)
+{
+	auto it = names.find (strip_request_sign (name, enable));
+	if (it == names.end())
 		return false;
-
-	grpCode = enable * (int) itr->second;
-
+	code = (int) it->second;
 	return true;
 }
 
-bool FeatureSet::find_3D_FeatureByString (const std::string & name, int & f)
+bool FeatureSet::find_2D_FeatureByString (const std::string & name, int & f, bool & enable)
 {
-	int enable = 1;
-
-	// strip possible set operation '+' or '-'
-	std::string s = name;
-
-	// digest optional unary operator (sign)
-	if (std::ispunct(name[0]))
-		if (name[0] == '-' || name[0] == '+')
-		{
-			s = name.substr(1);
-			enable = name[0] == '+' ? 1 : -1;
-		}
-		else
-			return false; // invalid unary operator
-
-	// search
-	auto it_f = Nyxus::UserFacing_3D_featureNames.find(s);
-
-	if (it_f == Nyxus::UserFacing_3D_featureNames.end())
-		return false;
-
-	f = enable * (int)it_f->second;
-
-	return true;
+	return find_requested (Nyxus::UserFacingFeatureNames, name, f, enable);
 }
 
-bool FeatureSet::find_3D_GroupByString (const std::string & name, int & grpCode)
+bool FeatureSet::find_2D_GroupByString (const std::string & name, int & grpCode, bool & enable)
 {
-	int enable = 1;
-
-	// strip possible set operation '+' or '-'
-	std::string s = name;
-
-	// digest optional unary operator (sign)
-	if (name[0] == '-' || name[0] == '+')
-	{
-		s = name.substr(1);
-		enable = name[0] == '+' ? 1 : -1;
-	}
-
-	// search
-	auto itr = Nyxus::UserFacing3dFeaturegroupNames.find(s);
-
-	if (itr == Nyxus::UserFacing3dFeaturegroupNames.end())
-		return false;
-
-	grpCode = enable * (int)itr->second;
-
-	return true;
+	return find_requested (Nyxus::UserFacing2dFeaturegroupNames, name, grpCode, enable);
 }
 
-bool FeatureSet::find_IMQ_FeatureByString (const std::string & name, int & f)
+bool FeatureSet::find_3D_FeatureByString (const std::string & name, int & f, bool & enable)
 {
-	// strip possible set operation '+' or '-'
-	std::string s = name;
-
-	if (name[0] == '-' || name[0] == '+')
-		s = name.substr(1);
-
-	// search
-	auto it_f = Nyxus::UserFacingIMQFeatureNames.find (s);
-
-	if (it_f == Nyxus::UserFacingIMQFeatureNames.end())
-		return false;
-
-	f = (int) it_f->second;
-	return true;
+	return find_requested (Nyxus::UserFacing_3D_featureNames, name, f, enable);
 }
 
-bool FeatureSet::find_IMQ_GroupByString (const std::string & name, int & grpCode)
+bool FeatureSet::find_3D_GroupByString (const std::string & name, int & grpCode, bool & enable)
 {
-	// strip possible set operation '+' or '-'
-	std::string s = name;
+	return find_requested (Nyxus::UserFacing3dFeaturegroupNames, name, grpCode, enable);
+}
 
-	if (name[0] == '-' || name[0] == '+')
-		s = name.substr(1);
+bool FeatureSet::find_IMQ_FeatureByString (const std::string & name, int & f, bool & enable)
+{
+	return find_requested (Nyxus::UserFacingIMQFeatureNames, name, f, enable);
+}
 
-	// search
-	auto itr = Nyxus::UserFacingIMQFeaturegroupNames.find (s);
+bool FeatureSet::find_IMQ_GroupByString (const std::string & name, int & grpCode, bool & enable)
+{
+	return find_requested (Nyxus::UserFacingIMQFeaturegroupNames, name, grpCode, enable);
+}
 
-	if (itr == Nyxus::UserFacingIMQFeaturegroupNames.end())
-		return false;
-
-	grpCode = (int) itr->second;
-	return true;
+std::string FeatureSet::findFeatureNameByCode (FeatureIMQ fcode)
+{
+	for (const auto & finfo : Nyxus::UserFacingIMQFeatureNames)
+		if (finfo.second == fcode)
+			return finfo.first;
+	return "[UNNAMED IMAGE QUALITY FEATURE]";
 }
 
 std::string FeatureSet::findFeatureNameByCode (Feature2D fcode)

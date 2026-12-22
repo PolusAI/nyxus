@@ -211,3 +211,47 @@ def test_imq_no_resolution_round_trip_mechanics():
     imq.set_params(pixels_per_micron=None)
     imq.set_environment_params(pixels_per_micron=0)
     assert imq.get_params("pixels_per_micron")["pixels_per_micron"] == 0.0
+
+
+def _pair_files(tmp_path, roi_h, roi_w):
+    """A 100 x 100 random uint16 image and a mask with one roi_h x roi_w ROI, written as files."""
+    tifffile = pytest.importorskip("tifffile")
+    rng = np.random.default_rng(11)
+    img = rng.integers(0, 4000, (100, 100)).astype(np.uint16)
+    mask = np.zeros((100, 100), np.uint16)
+    mask[10:10 + roi_h, 20:20 + roi_w] = 1
+    dirs = []
+    for name, a in (("int", img), ("seg", mask)):
+        d = tmp_path / name
+        d.mkdir()
+        tifffile.imwrite(str(d / "a.tif"), a)
+        dirs.append(str(d) + os.sep)
+    return dirs
+
+
+def _slopes_by_anisotropy(dirs, factors):
+    out = []
+    for ax in factors:
+        df = nyxus.ImageQuality(["POWER_SPECTRUM_SLOPE"], anisotropy_x=ax).featurize_directory(dirs[0], dirs[1])
+        out.append(float(df["POWER_SPECTRUM_SLOPE"].iloc[0]))
+    return out
+
+
+def test_imq_power_spectrum_slope_unchanged_by_anisotropy_mechanics(tmp_path):
+    """POWER_SPECTRUM_SLOPE is computed on the pixels as acquired, as the other image quality
+    features are: anisotropy_x=2 leaves it as it is, rather than giving the slope of the ROI made
+    twice as wide."""
+    a1, a2 = _slopes_by_anisotropy(_pair_files(tmp_path, 65, 61), (1.0, 2.0))
+    assert a1 != 0.0
+    assert a2 == a1
+
+
+def test_imq_power_spectrum_slope_small_roi_zero_anisotropy_mechanics(tmp_path):
+    """A ROI whose short side is under 32 pixels reports 0, with or without anisotropy, and one of
+    32 pixels has a slope."""
+    for side in (31, 32):
+        root = tmp_path / str(side)
+        root.mkdir()
+        slopes = _slopes_by_anisotropy(_pair_files(root, side, 61), (1.0, 2.0))
+        assert slopes[0] == slopes[1]
+        assert (slopes[0] != 0.0) == (side == 32), (side, slopes)

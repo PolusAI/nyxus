@@ -148,7 +148,7 @@ Definitions, formulas and settings: :doc:`/Math/f_pixel_intensity`.
      - Percent image uniformity: (1 minus (MAX minus MIN) divided by (MAX plus MIN)) times 100; 0 when MAX plus MIN is 0.
      - vetted: MATLAB
    * - ``HISTOGRAM``
-     - Multi-column feature HISTOGRAM_BIN_0 to HISTOGRAM_BIN_N-1: the number of ROI pixels in each of N equal-width bins spanning the ROI's minimum to maximum intensity, where N is \|``--coarseGrayDepth``\| (default 64), or 24 at 0. It is not part of ``*ALL_INTENSITY*``; it is computed only together with another intensity feature or with ``*ALL*``, and requested on its own every column is 0 (known defect, https://github.com/PolusAI/nyxus/issues/489).
+     - Multi-column feature HISTOGRAM_BIN_0 to HISTOGRAM_BIN_N-1: the number of ROI pixels in each of N equal-width bins spanning the ROI's minimum to maximum intensity, where N is \|``--coarseGrayDepth``\| (default 64), or 24 at 0. It is part of ``*ALL_INTENSITY*``.
      - vetted: analytic
 
 .. _features-intensity-histogram:

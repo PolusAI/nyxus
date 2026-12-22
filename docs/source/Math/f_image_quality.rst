@@ -37,8 +37,8 @@ How the features are computed
 -----------------------------
 
 Every feature reads one rectangular image, the *image matrix* :math:`I`, of :math:`H` rows and
-:math:`W` columns, and nothing else, with two exceptions: anisotropy (see `Settings`_), and
-``POWER_SPECTRUM_SLOPE``, which also reads which pixels of :math:`I` belong to the ROI.
+:math:`W` columns, and nothing else, with one exception: ``POWER_SPECTRUM_SLOPE`` also reads
+which pixels of :math:`I` belong to the ROI.
 
 - **Which pixels:** with a label image, :math:`I` is the ROI's bounding box. Pixels of the box that
   lie outside the mask are set to 0 and take part like any other pixel; ``POWER_SPECTRUM_SLOPE``
@@ -165,11 +165,7 @@ Settings
    * - Anisotropy
      - ``--anisox``, ``--anisoy``
      - ``ImageQuality(..., anisotropy_x=..., anisotropy_y=...)``
-     - With files, ``POWER_SPECTRUM_SLOPE`` is computed on the ROI resampled by the factors: with
-       ``anisotropy_x=2`` it has the value of the ROI made twice as wide, a known defect
-       (`#519 <https://github.com/PolusAI/nyxus/issues/519>`__). The other
-       five features are computed on the pixels as acquired and do not change. In-memory arrays are
-       not affected.
+     - None. All six features are computed on the pixels as acquired and do not change.
    * - Memory limit
      - ``--ramLimit``
      - ``ImageQuality(..., ram_limit=...)``

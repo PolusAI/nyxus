@@ -63,11 +63,10 @@ file (see :ref:`below <feature-list-file>`). All intensity features except ``MEA
 
    nyxus --features="*all_intensity*,-mean" --intDir=/data/int --segDir=/data/seg --outDir=/data/out --outputType=singlecsv
 
-The same works in Python, for example ``Nyxus(["*ALL_INTENSITY*", "-MEAN"])``. ``-COV`` and
-``-*ALL*`` add instead of removing: ``["MEAN", "-COV"]`` gives ``COV`` and ``MEAN``, and
-``["*ALL_INTENSITY*", "-*ALL*"]`` gives every feature that ``*ALL*`` selects. On an image quality
-name a ``-`` or ``+`` prefix is ignored: ``ImageQuality(["FOCUS_SCORE", "-SHARPNESS"])`` computes
-both features.
+The same works in Python, for example ``Nyxus(["*ALL_INTENSITY*", "-MEAN"])``, and for 3D and
+image quality names: ``ImageQuality(["*ALL_IMQ*", "-SHARPNESS"])`` computes every image quality
+feature except ``SHARPNESS``. Every name in the list is checked, so a name that is not valid for
+the class stops the request wherever it is in the list.
 
 Requesting the IBSI intensity histogram features
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -157,8 +156,10 @@ Python examples
 ---------------
 
 The examples below are run by the test suite exactly as shown. Each prints part of the feature
-table; the full table has one column per feature after nine description columns
-(``intensity_image, mask_image, phys_unit, ROI_label, t_index, c_index, phys_x, phys_y, phys_z``).
+table; the full table has nine description columns
+(``intensity_image, mask_image, phys_unit, ROI_label, t_index, c_index, phys_x, phys_y, phys_z``)
+and then the feature columns: one per feature, or one per value for a feature with several values,
+such as ``HISTOGRAM`` in ``*ALL_INTENSITY*`` (see :doc:`output`).
 
 Image files listed explicitly
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -230,7 +231,7 @@ Output:
 
 .. code-block:: text
 
-   (4, 194)
+   (4, 260)
    {'coarse_gray_depth': 64, 'n_feature_calc_threads': 4}
    {'coarse_gray_depth': 64, 'n_feature_calc_threads': 2}
 

@@ -31,6 +31,7 @@ GROUPS_2D = [
     "*ALL_INTENSITY*", "*ALL_MORPHOLOGY*", "*BASIC_MORPHOLOGY*", "*ALL_GLCM*", "*ALL_GLRLM*",
     "*ALL_GLDZM*", "*ALL_GLSZM*", "*ALL_GLDM*", "*ALL_NGLDM*", "*ALL_NGTDM*", "*ALL_NEIGHBOR*",
     "*ALL_IH*", "*GEOMOMS*", "*IGEOMOMS*", "*SGEOMOMS*", "GABOR", "*WHOLESLIDE*", "*ALL*",
+    "*ALL_BUT_GABOR*", "*ALL_BUT_GLCM*",
 ]
 GROUPS_3D = [
     "*3D_ALL_INTENSITY*", "*3D_ALL_MORPHOLOGY*", "*3D_GLCM*", "*3D_GLDM*", "*3D_GLDZM*",
@@ -190,8 +191,8 @@ def group_cases(tier):
           "large": "3d-256x512x512-grid64-uint16-s0"}[tier]
     ds2, ds3 = D(d2), D(d3)
     out = [case("groups", "2d", ds2, "tiff-tiled", [g], tier) for g in GROUPS_2D]
-    # *ALL_BUT_GABOR* is a listed group name that the parser rejects (docs/source/troubleshooting.rst);
-    # set subtraction gives the same selection
+    # the selection of *ALL_BUT_GABOR* spelled as a subtraction: saved baselines hold this case, and
+    # compare() fails a run that lacks one of theirs
     out.append(case("groups", "2d", ds2, "tiff-tiled", ["*ALL*", "-GABOR"], tier))
     out += [case("groups", "3d", ds3, "ome-tiff", [g], tier) for g in GROUPS_3D]
     out += [case("groups", "imq", ds2, "tiff-tiled", [g], tier) for g in GROUPS_IMQ]

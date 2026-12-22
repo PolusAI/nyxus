@@ -65,7 +65,7 @@ VARIANCE = "Unbiased variance of the ROI's pixel intensities, with n-1 in the de
 VARIANCE_BIASED = "Biased (population) variance of the ROI's pixel intensities, with n in the denominator."
 UNIFORMITY = "Sum of the squared bin probabilities of the ROI's intensity histogram, binned into |--coarseGrayDepth| equal-width bins (default 64) spanning the ROI's minimum to maximum intensity."
 UNIFORMITY_PIU = "Percent image uniformity: (1 minus (MAX minus MIN) divided by (MAX plus MIN)) times 100; 0 when MAX plus MIN is 0."
-HISTOGRAM = "Multi-column feature HISTOGRAM_BIN_0 to HISTOGRAM_BIN_N-1: the number of ROI pixels in each of N equal-width bins spanning the ROI's minimum to maximum intensity, where N is |--coarseGrayDepth| (default 64), or 24 at 0. It is not part of *ALL_INTENSITY*; it is computed only together with another intensity feature or with *ALL*, and requested on its own every column is 0 (known defect, https://github.com/PolusAI/nyxus/issues/489)."
+HISTOGRAM = "Multi-column feature HISTOGRAM_BIN_0 to HISTOGRAM_BIN_N-1: the number of ROI pixels in each of N equal-width bins spanning the ROI's minimum to maximum intensity, where N is |--coarseGrayDepth| (default 64), or 24 at 0. It is part of *ALL_INTENSITY*."
 
 [intensity_histogram]
 IH_MEAN_VAL = "Mean intensity read from the ROI's N-bin intensity histogram: the frequency-weighted mean of the bin centres. All IH_ features use N equal-width bins over the ROI's intensity range, N = |--coarseGrayDepth| (default 64), or 24 at 0, and are computed only in IBSI mode (--ibsi)."

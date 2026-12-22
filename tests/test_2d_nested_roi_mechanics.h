@@ -85,7 +85,7 @@ namespace nested_roi_test
 		/// @brief Runs the nested aggregation and returns the nested table's lines.
 		std::vector<std::string> nested_table (NestedRoiOptions::Aggregations aggr)
 		{
-			EXPECT_TRUE (Nyxus::aggregate_features2 (env, env.theFeatureSet, P, C, dir.string(), "par", aggr, 0));
+			EXPECT_TRUE (Nyxus::aggregate_features2 (env, P, C, dir.string(), "par", aggr, 0));
 			std::ifstream f (dir / "par_nested_features.csv");
 			std::vector<std::string> lines;
 			for (std::string line; std::getline (f, line); )
@@ -196,6 +196,53 @@ void test_2d_nested_roi_table_column_absent_from_source_is_blank_mechanics()
 	EXPECT_EQ (cell (h, row, "phys_x"), "0.5");
 	EXPECT_EQ (cell (h, row, "MEAN"), "10");
 	EXPECT_EQ (cell (h, row, "child1_MAX"), "21");
+}
+
+// A feature with several values -- the HISTOGRAM bins, an angled GLCM feature -- has one column per
+// value in the feature CSV, and the nested table has the same columns under the same names, each
+// holding its own value, for the parent, each child and the aggregate. MEAN comes before both in the
+// CSV and IH_MEAN_VAL after HISTOGRAM, so a table with one column per feature loses columns and
+// shifts the ones that follow.
+void test_2d_nested_roi_table_multi_value_feature_columns_mechanics()
+{
+	using namespace nested_roi_test;
+	NestedFixture fx ("multivalue");
+	fx.env.set_coarse_gray_depth (4);
+	fx.env.theFeatureSet.enableAll (false);
+	fx.env.theFeatureSet.enableFeatures ({ Nyxus::Feature2D::MEAN, Nyxus::Feature2D::GLCM_ASM,
+		Nyxus::Feature2D::HISTOGRAM, Nyxus::Feature2D::IH_MEAN_VAL });
+
+	const std::vector<std::string> head = Nyxus::get_header (fx.env);
+	const size_t n_leading = Nyxus::leading_columns (head).size();
+	const std::vector<std::string> features (head.begin() + n_leading, head.end());
+	ASSERT_EQ (std::count (features.begin(), features.end(), std::string ("HISTOGRAM_BIN_3")), 1);
+	ASSERT_GT (features.size(), 4u + 4u);	// GLCM_ASM has one column per angle
+
+	// every feature cell distinct: the parent's i-th feature column holds 1000 + i, the child's 2000 + i
+	auto row = [&] (int label, int base)
+	{
+		std::string r = "int_c1.tif,seg_c1.tif,um," + std::to_string (label) + ",0,0,1,1,1";
+		for (size_t i = 0; i < features.size(); i++)
+			r += "," + std::to_string (base + (int) i);
+		return r;
+	};
+	fx.write_features (head, { row (1, 1000), row (2, 2000) });
+
+	for (auto aggr : { NestedRoiOptions::Aggregations::aNONE, NestedRoiOptions::Aggregations::aSUM })
+	{
+		SCOPED_TRACE (aggr);
+		auto lines = fx.nested_table (aggr);
+		ASSERT_EQ (lines.size(), 2u);
+		auto h = split_csv (lines[0]), cells = split_csv (lines[1]);
+		ASSERT_EQ (h.size(), cells.size());
+		EXPECT_EQ (h.size(), n_leading + 2 * features.size());
+		const std::string child = aggr == NestedRoiOptions::Aggregations::aNONE ? "child1_" : "aggr_";
+		for (size_t i = 0; i < features.size(); i++)
+		{
+			EXPECT_EQ (cell (h, cells, features[i]), std::to_string (1000 + i)) << features[i];
+			EXPECT_EQ (cell (h, cells, child + features[i]), std::to_string (2000 + i)) << features[i];
+		}
+	}
 }
 
 // A header without phys_z has no recognisable non-feature prefix.

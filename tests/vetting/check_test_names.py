@@ -80,6 +80,8 @@ DIM_AGNOSTIC = {
     "test_initialization_mechanics.h": "environment init",
     "test_feature_manager_mechanics.h": "FeatureManager registration/dependency compile, both dims at once",
     "test_feature_settings_mechanics.h": "the Environment settings registry, every family of both dims at once",
+    "test_feature_selection_mechanics.h": "feature and group name selection, 2D, 3D and image quality names at once",
+    "test_feature_selection_mechanics.py": "feature and group name selection, 2D, 3D and image quality names at once",
     "test_roi_blacklist_mechanics.h": "ROI blacklist parsing",
     "test_hu_analytic.h": "closed form of the scalar load-time intensity map on SlideProps",
     "test_io_plumbing_mechanics.h":

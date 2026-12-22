@@ -13,7 +13,7 @@ class PowerSpectrumFeature: public FeatureMethod
 {
 public:
 
-    const constexpr static std::initializer_list<Nyxus::FeatureIMQ> featureset = { Nyxus::FeatureIMQ::FOCUS_SCORE };
+    const constexpr static std::initializer_list<Nyxus::FeatureIMQ> featureset = { Nyxus::FeatureIMQ::POWER_SPECTRUM_SLOPE };
 
     PowerSpectrumFeature();
 
