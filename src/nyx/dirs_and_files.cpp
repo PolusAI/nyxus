@@ -388,7 +388,9 @@ namespace Nyxus
 	{
 		auto p = fs::path(possibly_full_path);
 		fname = p.filename().string();
-		fdir = p.parent_path().string() + "/";
+		// the directory part as given, its last separator included; blank for a bare file name, which
+		// is relative to the working directory
+		fdir = p.remove_filename().string();
 	}
 
 	Imgfile3D_layoutA::Imgfile3D_layoutA()

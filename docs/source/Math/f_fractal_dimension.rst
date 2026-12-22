@@ -245,7 +245,7 @@ Settings
      - Python
      - Effect
    * - Whole-slide mode
-     - ``--segDir`` equal to ``--intDir``
+     - ``--segDir`` equal to ``--intDir`` without ``--intSegMapFile``
      - ``featurize_files(..., single_roi=True)``
      - The ROI is the whole image, but its bounding box is one pixel larger than the image in
        each direction, a known defect (`#493 <https://github.com/PolusAI/nyxus/issues/493>`__), and the canvas side :math:`S` is taken from that box. ``FRACT_DIM_BOXCOUNT``

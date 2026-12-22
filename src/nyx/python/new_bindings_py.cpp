@@ -847,7 +847,7 @@ py::tuple featurize_fname_lists_3D_imp (
         throw std::runtime_error("Imbalanced intensity and segmentation mask file lists");
     for (auto i = 0; i < ifiles.size(); i++)
     {
-        const std::string& i_fname = ifiles[i].fdir + ifiles[i].fname;		// .fdir ends with /
+        const std::string& i_fname = ifiles[i].fdir + ifiles[i].fname;		// .fdir keeps its last separator
         const std::string& s_fname = mfiles[i].fdir + mfiles[i].fname;
 
         if (!existsOnFilesystem(i_fname))

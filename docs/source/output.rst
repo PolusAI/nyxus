@@ -116,8 +116,8 @@ CSV files quote the column names. Feature values are written with 6 significant 
 ``MEAN`` of 39857.84117647059 in pandas reads 39857.8 in the CSV file. Use Arrow or Parquet output
 when you need full precision.
 
-In whole-slide mode (a label directory equal to the intensity directory, or ``single_roi=True``
-in Python) ``intensity_image`` holds the intensity path as given: the directory joined with the
+In whole-slide mode (a label directory equal to the intensity directory and no
+``--intSegMapFile``, or ``single_roi=True`` in Python) ``intensity_image`` holds the intensity path as given: the directory joined with the
 file name, or the path passed to ``featurize_files``. ``mask_image`` is empty.
 
 .. literalinclude:: ../examples/output_columns.py

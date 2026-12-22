@@ -1,7 +1,7 @@
 #pragma once
 
-// Mechanics of whole-slide detection: the label directory names the intensity directory. Asserts
-// which mode the directory arguments select, not any feature value. Claims no oracle (SPEC 2).
+// Mechanics of whole-slide detection: the label directory names the intensity directory, and no
+// mapping file pairs its images. Asserts which mode the arguments select, not any feature value. Claims no oracle (SPEC 2).
 
 #include <gtest/gtest.h>
 #include <chrono>
@@ -47,12 +47,15 @@ static std::vector<std::string> wholeslide_dirs_spellings (const WholeslideDirs&
 	return v;
 }
 
-// Parses a command line naming the two directories; the output directory is the temp directory
-static bool assert_wholeslide_dirs_parse (Environment& e, const std::string& intdir, const std::string& segdir, std::string* err = nullptr)
+// Parses a command line naming the two directories, plus any extra arguments; the output directory is
+// the temp directory
+static bool assert_wholeslide_dirs_parse (Environment& e, const std::string& intdir, const std::string& segdir, std::string* err = nullptr,
+	const std::vector<std::string>& extra = {})
 {
 	std::vector<std::string> args = { "nyxus", "--intDir=" + intdir, "--segDir=" + segdir,
 		"--outDir=" + fs::temp_directory_path().string(), "--features=MEAN", "--filePattern=.*\\.tif",
 		"--outputType=singlecsv" };
+	args.insert (args.end(), extra.begin(), extra.end());
 	std::vector<char*> argv;
 	for (auto& a : args)
 		argv.push_back (a.data());
@@ -107,6 +110,65 @@ void test_wholeslide_dirs_cli_any_spelling_is_wholeslide_mechanics()
 	std::string err;
 	ASSERT_TRUE (assert_wholeslide_dirs_parse (e, d, t.other.string(), &err)) << err;
 	ASSERT_FALSE (e.singleROI);
+}
+
+// A mapping file pairs intensity images with masks that share their directory, so the CLI selects
+// segmented mode for every spelling of that directory, and the dataset reader returns the listed pairs
+void test_wholeslide_dirs_cli_mapping_file_selects_segmented_mechanics()
+{
+	WholeslideDirs t;
+	const std::string d = t.wsi.string();
+	for (const char* f : { "int.tif", "msk.tif" })
+		std::ofstream (t.wsi / f) << "x";
+	std::ofstream (t.root / "map.txt") << "int.tif msk.tif\n";
+	const std::vector<std::string> mapping = { "--intSegMapDir=" + t.root.string(), "--intSegMapFile=map.txt" };
+
+	std::vector<std::string> segdirs = wholeslide_dirs_spellings (t);
+	segdirs.push_back (d);
+	for (const auto& s : segdirs)
+	{
+		SCOPED_TRACE (s);
+		Environment e;
+		std::string err;
+		ASSERT_TRUE (assert_wholeslide_dirs_parse (e, d, s, &err, mapping)) << err;
+		EXPECT_FALSE (e.singleROI);
+
+		std::vector<std::string> ints, segs;
+		auto ermsg = Nyxus::read_2D_dataset (e.intensity_dir, e.labels_dir, e.get_file_pattern(), e.output_dir,
+			e.intSegMapDir, e.intSegMapFile, true, ints, segs);
+		ASSERT_FALSE (ermsg.has_value()) << *ermsg;
+		ASSERT_EQ (ints, std::vector<std::string> ({ d + "/int.tif" }));
+		ASSERT_EQ (segs, std::vector<std::string> ({ s + "/msk.tif" }));
+	}
+}
+
+// What a mapping file does not change: --intSegMapDir alone names no pairs, and a 3D run reads no
+// mapping file, so one shared directory still selects whole-slide and whole-volume mode; a missing
+// directory is refused with a mapping file as without one
+void test_wholeslide_dirs_cli_mapping_file_limits_mechanics()
+{
+	WholeslideDirs t;
+	const std::string d = t.wsi.string(), missing = (t.root / "missing").string();
+	const std::string mapDir = "--intSegMapDir=" + t.root.string(), mapFile = "--intSegMapFile=map.txt";
+
+	{
+		Environment e;
+		std::string err;
+		ASSERT_TRUE (assert_wholeslide_dirs_parse (e, d, d, &err, { mapDir })) << err;
+		EXPECT_TRUE (e.singleROI);
+	}
+	{
+		Environment e;
+		std::string err;
+		ASSERT_TRUE (assert_wholeslide_dirs_parse (e, d, d, &err, { mapDir, mapFile, "--dim=3", "--features=3MEAN" })) << err;
+		EXPECT_TRUE (e.singleROI);
+	}
+	{
+		Environment e;
+		std::string err;
+		ASSERT_FALSE (assert_wholeslide_dirs_parse (e, d, missing, &err, { mapDir, mapFile }));
+		EXPECT_NE (err.find ("cannot access directory " + missing), std::string::npos) << err;
+	}
 }
 
 // Two directories whose names differ only in case are two directories on a case-sensitive

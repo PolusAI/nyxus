@@ -120,6 +120,31 @@ void test_3d_layouta_segmented_passes_mechanics()
     fs::remove_all (s.dir);
 }
 
+// A volume's path is split into directory and name that rejoin to the path as given: a bare name has
+// no directory, so it stays relative to the working directory, and a name in the root directory or, on
+// Windows, relative to a drive's working directory keeps its meaning too
+void test_3d_layouta_file_name_split_mechanics()
+{
+    struct { const char *path, *dir, *name; } cases[] = {
+#ifdef _WIN32
+        { "D:v.ome.tif", "D:", "v.ome.tif" },
+        { "D:\\a\\v.ome.tif", "D:\\a\\", "v.ome.tif" },
+#endif
+        { "/v.ome.tif", "/", "v.ome.tif" },
+        { "v.ome.tif", "", "v.ome.tif" },
+        { "./v.ome.tif", "./", "v.ome.tif" },
+        { "../v.ome.tif", "../", "v.ome.tif" },
+        { "a/b/v.ome.tif", "a/b/", "v.ome.tif" } };
+    for (const auto& c : cases)
+    {
+        SCOPED_TRACE (c.path);
+        Nyxus::Imgfile3D_layoutA f (c.path);
+        EXPECT_EQ (f.fdir, c.dir);
+        EXPECT_EQ (f.fname, c.name);
+        EXPECT_EQ (f.fdir + f.fname, c.path);
+    }
+}
+
 // Each 2.5D pass walks its plane's tile grid directly, bounding the row by the number of tile ROWS
 // and the column by the number of tile COLUMNS. What this discriminates: a walk that takes the two
 // counts the other way round asks for tiles that do not exist on a grid that is not square -- here
