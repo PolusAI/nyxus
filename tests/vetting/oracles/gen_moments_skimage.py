@@ -1,5 +1,5 @@
-"""OFFLINE golden generator for the Hu-invariant goldens in test_2d_moments_skimage.h /
-test_2d_moments_regression.h (SPEC 6.4), refreshed for the calcHu_imp h5/h6 formula fix.
+"""OFFLINE golden generator for the scikit-image moments goldens in test_2d_moments_skimage.h (SPEC 6.4),
+the Hu invariants h5/h6 and the distance-weighted moments included.
 
 Context. Nyxus's calcHu_imp had two formula defects (both also present in the _nt and CUDA
 twins, fixed together):
@@ -16,19 +16,20 @@ This generator:
      UNAFFECTED by the fix still match (validating that the oracle reproduces Nyxus's
      conventions), verifies the OLD h5/h6 goldens equal the buggy formulas (closing the loop
      that they encoded the defect), and prints the corrected goldens.
-  B. Recomputes the Nyxus-specific weighted Hu snapshot values (no external oracle for the
-     W-weighting itself) by feeding the PINNED weighted normalized central moments through
-     skimage.measure.moments_hu -- i.e., skimage executes the Hu formula on Nyxus's eta.
+  B. Emits the 62 distance-weighted moments on the holed disk of test_2d_moments_common.h: scipy's
+     exact Euclidean distance transform gives each pixel's distance d to the ROI's contour pixels, and
+     scikit-image takes the moments of the weighted image I * ln(1 + d). The same on the 48x40
+     rectangle gives the weighted values of test_2d_moments_regression.h.
   C. Emits goldens for a NEW asymmetric right-triangle fixture whose odd-order eta are large
      enough that the buggy h5/h6 formulas fail the gtest tolerance -- the regression-proof
      test the symmetric rectangle cannot provide -- and proves discriminance by printing
      |buggy - correct| against the gtest tolerance.
   D. Emits the normalized RAW moments (NORM_SPAT_MOMENT_pq, IMOM_NRM_pq), for which skimage has
      no native function, and guards that they are distinct from moments_normalized().
-  E. Re-verifies EVERY golden pinned in test_2d_moments_skimage.h against this run - all 142,
-     both fixtures - rather than a hand-picked subset that silently stops covering new entries.
+  E. Re-verifies EVERY golden pinned in test_2d_moments_skimage.h against this run - all 204,
+     three fixtures - rather than a hand-picked subset that silently stops covering new entries.
 
-Provenance: tool=scikit-image, version=0.26.0; numpy 2.4.6; env=nyxus_mirp (conda);
+Provenance: tool=scikit-image, version=0.26.0; scipy 1.17.1 (distance transform); numpy 2.4.6; env=nyxus_mirp (conda);
 generator=tests/vetting/oracles/gen_moments_skimage.py. Run offline; CI never invokes it.
 
 Coordinate convention: Nyxus m_pq has p on x, q on y. Arrays here are indexed A[x, y] so
@@ -39,6 +40,7 @@ import os
 import re
 
 import numpy as np
+from scipy.ndimage import distance_transform_edt
 from skimage.measure import moments, moments_central, moments_normalized, moments_hu
 
 W, H = 48, 40
@@ -78,6 +80,64 @@ def wedge_shape():
     return a
 
 
+HOLED_R = 30
+
+def holed_disk():
+    """test_2d_moments_common.h: a disk of radius 30 with an off-centre rectangular hole, so no moment
+    vanishes by symmetry; I(x,y) = 5 + x + 2y. Returns (mask, intensity), A[x, y] convention."""
+    n = 2 * HOLED_R + 1
+    x, y = np.mgrid[0:n, 0:n]
+    mask = (x - HOLED_R) ** 2 + (y - HOLED_R) ** 2 <= HOLED_R ** 2
+    mask &= ~((x >= 25) & (x < 45) & (y >= 22) & (y < 36))
+    return mask, np.where(mask, 5.0 + x + 2.0 * y, 0.0)
+
+
+def contour_distance(mask):
+    """Exact distance from every pixel to the nearest contour pixel, a contour pixel being a ROI pixel
+    with a 4-neighbour outside the ROI (the image's outside included)."""
+    p = np.pad(mask, 1)
+    interior = p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:]
+    return distance_transform_edt(~(mask & ~interior))
+
+
+def weighted_stacks(mask, inten):
+    """The moment stacks of the weighted shape and weighted intensity images of a ROI."""
+    w = np.log1p(contour_distance(mask))
+    return (full_stack(np.where(mask, w, 0.0)), full_stack(np.where(mask, inten * w, 0.0)))
+
+
+WEIGHTED_ORDERS = {
+    "raw": [(0, 0), (0, 1), (0, 2), (0, 3), (1, 0), (1, 1), (1, 2), (2, 0), (2, 1), (3, 0)],
+    "central": [(0, 2), (0, 3), (1, 1), (1, 2), (2, 0), (2, 1), (3, 0)],
+}
+
+
+def weighted_values(mask, inten):
+    """{Nyxus feature name: value} for all 62 distance-weighted moments of a ROI."""
+    out = {}
+    for (m, mu, nu, hu), raw, cen, norm, hun in zip(
+            weighted_stacks(mask, inten), ("WEIGHTED_SPAT_MOMENT", "IMOM_WRM"), ("WEIGHTED_CENTRAL_MOMENT", "IMOM_WCM"),
+            ("WT_NORM_CTR_MOM", "IMOM_WNCM"), ("WEIGHTED_HU_M", "IMOM_WHU")):
+        out.update({f"{raw}_{p}{q}": float(m[p, q]) for p, q in WEIGHTED_ORDERS["raw"]})
+        out.update({f"{cen}_{p}{q}": float(mu[p, q]) for p, q in WEIGHTED_ORDERS["central"]})
+        out.update({f"{norm}_{p}{q}": float(nu[p, q]) for p, q in WEIGHTED_ORDERS["central"]})
+        out.update({f"{hun}{k + 1}": float(hu[k]) for k in range(7)})
+    return out
+
+
+def rect_weighted_values():
+    """weighted_values() of the 48x40 rectangle. It is symmetric about both of its axes, so the shape
+    moments of odd order in x or y about its centroid, and the Hu invariants made of them, are 0 but for
+    rounding, and are given as 0."""
+    out = weighted_values(rect_shape().astype(bool), rect_intensity())
+    for name in out:
+        mm = re.fullmatch(r"(?:WEIGHTED_CENTRAL_MOMENT|WT_NORM_CTR_MOM)_(\d)(\d)", name)
+        if (mm and (int(mm[1]) % 2 or int(mm[2]) % 2)) or re.fullmatch(r"WEIGHTED_HU_M[3-7]", name):
+            assert abs(out[name]) < 1e-6, (name, out[name])
+            out[name] = 0.0
+    return out
+
+
 # ---------------------------------------------------------------- Hu formulas
 
 def hu_correct(nu):
@@ -94,15 +154,6 @@ def hu_buggy_h5_h6(nu):
     h6 = (_20 - _02) * ((_30 + _12) ** 2 - (_21 + _03) ** 2) + \
          (4 * _11 * (_30 + _12) * _21 + _03)
     return h5, h6
-
-
-def nu_matrix_from_pinned(vals):
-    """Build a nu matrix (nu[p, q]) from pinned Nyxus eta goldens {(p,q): value}."""
-    nu = np.zeros((4, 4), dtype=np.float64)
-    nu[0, 0] = 1.0
-    for (p, q), v in vals.items():
-        nu[p, q] = v
-    return nu
 
 
 def full_stack(a):
@@ -182,6 +233,7 @@ def verify_every_pinned_golden(path, shape_arr, inten_arr, wedge_arr, tol=1e-6):
     stack_shape = high_order_stack(shape_arr)
     stack_inten = high_order_stack(inten_arr)
     stack_wedge = high_order_stack(wedge_arr)
+    weighted = weighted_values(*holed_disk())
     text = open(path, encoding="utf-8").read()
     text = re.sub(r"//[^\n]*", "", text)
     ok = True
@@ -189,16 +241,19 @@ def verify_every_pinned_golden(path, shape_arr, inten_arr, wedge_arr, tol=1e-6):
     for tbl, body in re.findall(r"ref_vals_list<GeomomentGoldenValue>\s+(\w+)\s*\{(.*?)\n\};",
                                 text, re.S):
         wedge = "wedge" in tbl
+        holed = "weighted" in tbl
         for name, pinned in re.findall(r'\{\s*Nyxus::Feature2D::(\w+)\s*,\s*"\w+"\s*,\s*([-0-9.e+]+)\s*\}',
                                        body):
             skipped_fixture += wedge
-            got = (oracle_value(name, stack_wedge, stack_wedge) if wedge
+            got = (weighted.get(name) if holed
+                   else oracle_value(name, stack_wedge, stack_wedge) if wedge
                    else oracle_value(name, stack_shape, stack_inten))
             if got is None:
                 no_oracle += 1
                 continue
             got = float(np.nan_to_num(got))
-            scale = max(1.0, abs(float(pinned)), abs(got))
+            # the weighted tables are asserted relative to each value, however small
+            scale = abs(float(pinned)) if holed else max(1.0, abs(float(pinned)), abs(got))
             if abs(got - float(pinned)) > tol * scale:
                 print(f"  FAIL {tbl}:{name}: oracle={got!r} pinned={pinned}")
                 ok = False
@@ -269,54 +324,36 @@ def main():
     print(f"  IMOM_HU5 = {hu_i[4]!r}")
     print(f"  IMOM_HU6 = {hu_i[5]!r}")
 
-    # ---------------------------------------------------------------- B. weighted (regression)
-    print("\n=== B. weighted Hu snapshots from PINNED Nyxus eta (no external W-weighting oracle) ===")
-    # WT_NORM_CTR_MOM_* pinned in test_2d_moments_regression.h
-    nu_w = nu_matrix_from_pinned({
-        (0, 2): 0.017193451534902194,
-        (0, 3): 0.00465210928951103,
-        (1, 1): 0.0005158752090264311,
-        (1, 2): 0.0008429820076480387,
-        (2, 0): 0.032749715293974795,
-        (2, 1): 0.0011795045377311554,
-        (3, 0): 0.005694719149793572,
-    })
-    hu_w = hu_correct(nu_w)
-    b5_w, b6_w = hu_buggy_h5_h6(nu_w)
-    print("-- validation: unchanged weighted Hu 1-4,7 + old buggy 5,6 --")
-    all_ok &= check("WEIGHTED_HU_M1", hu_w[0], 0.04994316682887699, tol=1e-6)
-    all_ok &= check("WEIGHTED_HU_M2", hu_w[1], 0.00024306185106698786, tol=1e-6)
-    all_ok &= check("WEIGHTED_HU_M3", hu_w[2], 1.1262214820995351e-05, tol=1e-6)
-    all_ok &= check("WEIGHTED_HU_M4", hu_w[3], 7.674925625409561e-05, tol=1e-6)
-    all_ok &= check("WEIGHTED_HU_M7", hu_w[6], -1.3078000499389243e-09, tol=1e-6)
-    all_ok &= check("WEIGHTED_HU_M5(buggy)", b5_w, -4.0924793325555725e-09, tol=1e-6)
-    all_ok &= check("WEIGHTED_HU_M6(buggy)", b6_w, 0.004652261067232659, tol=1e-6)
-    print("-- corrected snapshots for test_2d_moments_regression.h --")
-    print(f"  WEIGHTED_HU_M5 = {hu_w[4]!r}")
-    print(f"  WEIGHTED_HU_M6 = {hu_w[5]!r}")
-
-    # IMOM_WNCM_* pinned in test_2d_moments_regression.h
-    nu_iw = nu_matrix_from_pinned({
-        (0, 2): 0.00011186764375543395,
-        (0, 3): 4.6265447913743816e-07,
-        (1, 1): 9.098620671498624e-06,
-        (1, 2): -4.1575256057220215e-08,
-        (2, 0): 0.0001835830638933708,
-        (2, 1): -1.4928319462526036e-08,
-        (3, 0): 7.484780551139263e-07,
-    })
-    hu_iw = hu_correct(nu_iw)
-    b5_iw, b6_iw = hu_buggy_h5_h6(nu_iw)
-    all_ok &= check("IMOM_WHU1", hu_iw[0], 0.00029545070764880473, tol=1e-6)
-    all_ok &= check("IMOM_WHU2", hu_iw[1], 5.6161730111679807e-09, tol=1e-6)
-    all_ok &= check("IMOM_WHU3", hu_iw[2], 1.1923046864432925e-12, tol=1e-6)
-    all_ok &= check("IMOM_WHU4", hu_iw[3], 3.1287168309169019e-12, tol=1e-6)
-    all_ok &= check("IMOM_WHU7", hu_iw[6], -5.6202519491182231e-24, tol=1e-6)
-    all_ok &= check("IMOM_WHU5(buggy)", b5_iw, -5.2494915279842729e-24, tol=1e-6)
-    all_ok &= check("IMOM_WHU6(buggy)", b6_iw, 4.6265447915851515e-07, tol=1e-6)
-    print("-- corrected snapshots for test_2d_moments_regression.h --")
-    print(f"  IMOM_WHU5 = {hu_iw[4]!r}")
-    print(f"  IMOM_WHU6 = {hu_iw[5]!r}")
+    # ---------------------------------------------------------------- B. weighted moments
+    print("\n=== B. distance-weighted moments on the holed disk: exact distance transform + skimage ===")
+    weighted = weighted_values(*holed_disk())
+    print("-- paste into moments_2d_skimage_weighted_shape_ref_vals / ..._weighted_intensity_ref_vals --")
+    for name, v in weighted.items():
+        print('\t{Nyxus::Feature2D::%s, "%s", %r},' % (name, name, v))
+    mask, _ = holed_disk()
+    print("-- guard: every weighted value is finite and non-zero, so a relative tolerance tests it --")
+    ok = all(np.isfinite(v) and v != 0 for v in weighted.values()) and weighted["WEIGHTED_SPAT_MOMENT_00"] > 0
+    print(f"  {'OK ' if ok else 'FAIL'} {len(weighted)} values, area={int(mask.sum())}, "
+          f"weight sum={weighted['WEIGHTED_SPAT_MOMENT_00']!r}")
+    all_ok &= ok
+    # on the full rectangle the distance to the outermost ring has a closed form, which the transform meets
+    x, y = np.mgrid[0:W, 0:H]
+    closed = np.minimum(np.minimum(x, W - 1 - x), np.minimum(y, H - 1 - y)).astype(float)
+    same = np.array_equal(contour_distance(rect_shape().astype(bool)), closed)
+    print(f"  {'OK ' if same else 'FAIL'} rectangle distances equal min(x, W-1-x, y, H-1-y)")
+    all_ok &= same
+    print("-- the same on the 48x40 rectangle: the weighted rows of test_2d_moments_regression.h --")
+    rect = rect_weighted_values()
+    for name, v in rect.items():
+        print('\t{Nyxus::Feature2D::%s, "%s", %r},' % (name, name, v))
+    all_ok &= check("rectangle WEIGHTED_SPAT_MOMENT_00 (closed form)", rect["WEIGHTED_SPAT_MOMENT_00"],
+                    float(np.log1p(closed).sum()), tol=1e-14)
+    reg = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
+                            "test_2d_moments_regression.h"), encoding="utf-8").read()
+    pins = {k: float(v) for k, v in re.findall(r'"(\w+)", ([-0-9.e+]+)\}', reg) if k in rect}
+    bad = [k for k in rect if k not in pins or abs(pins[k] - rect[k]) > 1e-6 * abs(rect[k])]
+    print(f"  {'OK ' if not bad else 'FAIL'} the {len(rect)} weighted values pinned there match {bad or ''}")
+    all_ok &= not bad
 
     # ---------------------------------------------------------------- C. asymmetric wedge
     print(f"\n=== C. thin right-wedge fixture (5*y <= x, {WEDGE_W}x{WEDGE_H}) for the new oracle test ===")

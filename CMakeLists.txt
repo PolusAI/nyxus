@@ -395,7 +395,6 @@ if(USEGPU)
 		src/nyx/gpu/geomoments_norm.cu
 		src/nyx/gpu/geomoments_origin.cu
 		src/nyx/gpu/geomoments_raw.cu
-		src/nyx/gpu/geomoments_weighting.cu
 		src/nyx/gpu/glszm.cu
 		src/nyx/gpu/gpucache.cu
 		src/nyx/gpu/reducers.cu

@@ -1,23 +1,23 @@
 {
  "counts": {
   "kernels/contour/side256": {
-   "instructions": 2208800,
-   "library_instructions": 300171,
+   "instructions": 2205405,
+   "library_instructions": 299974,
    "value": 810.5899705197362
   },
   "kernels/contour/side64": {
-   "instructions": 187293,
-   "library_instructions": 78461,
+   "instructions": 186331,
+   "library_instructions": 78264,
    "value": 204.7106781186549
   },
   "kernels/convex_hull/side256": {
    "instructions": 19636292,
-   "library_instructions": 4518,
+   "library_instructions": 4634,
    "value": 39603.0
   },
   "kernels/convex_hull/side64": {
    "instructions": 1027532,
-   "library_instructions": 3979,
+   "library_instructions": 4136,
    "value": 2507.0
   },
   "kernels/erosion/side256": {
@@ -81,13 +81,13 @@
    "value": 1457.4872318692544
   },
   "kernels/imoments/side256": {
-   "instructions": 203811446,
-   "library_instructions": 607746977,
+   "instructions": 162461472,
+   "library_instructions": 593606771,
    "value": 1110178144.0
   },
   "kernels/imoments/side64": {
-   "instructions": 12284137,
-   "library_instructions": 38314632,
+   "instructions": 10282684,
+   "library_instructions": 37571862,
    "value": 70896543.0
   },
   "kernels/ngldm/side256": {
@@ -101,13 +101,13 @@
    "value": 0.7799434002563005
   },
   "kernels/smoments/side256": {
-   "instructions": 206728505,
-   "library_instructions": 607746950,
+   "instructions": 165378531,
+   "library_instructions": 593606744,
    "value": 36925.0
   },
   "kernels/smoments/side64": {
-   "instructions": 12469060,
-   "library_instructions": 38314605,
+   "instructions": 10467607,
+   "library_instructions": 37571835,
    "value": 2341.0
   },
   "kernels/zernike/side256": {
@@ -122,17 +122,17 @@
   }
  },
  "meta": {
-  "finished": "2026-12-22T01:59:44",
+  "finished": "2026-12-24T18:30:31",
   "git_dirty": false,
-  "git_sha": "e64078ed7bfae57f83ad49b38ad69f02b0f6a82a",
+  "git_sha": "3f5ed49944bab28b1931db7ee5d4ac20f1fde3ae",
   "kind": "instructions",
   "method": "valgrind callgrind Ir inside bench_kernel(), one repetition, no warm-up, no timing; GLIBC_TUNABLES=glibc.cpu.hwcaps=-SSE3,-SSSE3,-SSE4_1,-SSE4_2,-POPCNT,-AVX,-AVX2,-AVX_VNNI,-FMA,-FMA4,-F16C,-BMI1,-BMI2,-LZCNT,-MOVBE,-ERMS,-FSRM,-RTM,-AVX512F,-AVX512CD,-AVX512BW,-AVX512DQ,-AVX512VL,-AVX512_VNNI,-AVX512_BF16,-AVX512_FP16,-Fast_Rep_String,-Fast_Copy_Backward,-Fast_Unaligned_Load,-Fast_Unaligned_Copy,-Prefer_PMINUB_for_stringop,-Prefer_No_VZEROUPPER,-Prefer_ERMS,-Prefer_FSRM,-Prefer_No_AVX512,-Avoid_Short_Distance_REP_MOVSB,-Slow_SSE4_2,-Slow_BSF:glibc.cpu.x86_data_cache_size=32768:glibc.cpu.x86_shared_cache_size=1048576:glibc.cpu.x86_non_temporal_threshold=786432:glibc.cpu.x86_rep_movsb_threshold=2048:glibc.cpu.x86_rep_stosb_threshold=2048",
   "sides": [
    64,
    256
   ],
-  "source_sha": "50980650bccfd59b37c7029862210e87e1e86df2",
-  "started": "2026-12-22T01:59:31",
+  "source_sha": "333a734e2628e9fbb90f1c11ccfb23b44d860663",
+  "started": "2026-12-24T18:30:22",
   "toolchain": {
    "build_type": "Release",
    "checktiming": "off",

@@ -31,15 +31,15 @@ on an empty table as well as on a wrong value. Current run: **6 verified, 0 fail
 `RoiRadiusFeature` (`src/nyx/features/roi_radius.cpp`) takes every ROI pixel, measures its distance
 to the nearest pixel of the ROI's own contour, and reports the mean, maximum and median of those
 distances. Both the in-RAM and the out-of-core path compute it the same way, through
-`Pixel2::exact_min_sqdist()` — a full linear scan of the contour, rather than the approximate
-hill-descent `min_sqdist()` beside it, which assumes a locally-unimodal ordered contour and can
-settle in the wrong basin on a closed one.
+`Pixel2::exact_min_sqdist()` — a full linear scan of the contour, which assumes nothing about the
+order of its pixels.
 
 ### What the exact scan buys, measured
 
-`min_sqdist()` is a coarse-to-fine hill descent that assumes a locally-unimodal ordered contour, and
-its own header says it can settle in the wrong basin on a closed one and overestimate. Per ROI pixel,
-`sqrt(min_sqdist(K))` against `sqrt(exact_min_sqdist(K))` on the same contour:
+The alternative is a coarse-to-fine descent along the contour: sample it at a stride of about
+n / ln n, then shrink the stride around the best sample. It assumes a locally-unimodal ordered
+contour, so on a closed one it can settle in the wrong basin and overestimate. No feature uses it.
+Per ROI pixel, its distance against `sqrt(exact_min_sqdist(K))` on the same contour:
 
 | fixture | pixels | contour | pixels overestimated | worst absolute | worst relative | on-contour pixels given a non-zero distance |
 |---|---:|---:|---:|---:|---:|---:|
@@ -67,9 +67,8 @@ Carried into the published statistics, exact → approximate:
 
 **This is why the two oracles are not redundant.** `MAX` on a disk is insensitive to the descent
 until R = 200, so the closed-form row alone would not detect it; the skimage `MEDIAN` pins at R = 20
-and R = 40 are the ones that fail (5.0 against 5.830952). `min_sqdist()` remains
-in use by other callers, so these numbers are a property of the tree and not
-only of this family.
+and R = 40 are the ones that fail (5.0 against 5.830952). The tree
+holds no such descent.
 
 ## The reference
 
@@ -159,8 +158,7 @@ one is a length.
 restores only the bounding-box origin, never the pad, so every contour pixel is reported one pixel
 right and one pixel down of where it is. `RoiRadiusFeature` therefore measures its pixels against a
 **shifted** boundary. This is a live defect in `contour.cpp`, not in this family, and it reaches
-`circle.cpp`, the 62 weighted moments in `2d_geomoments_basic.cpp` and the
-GPU rebasing in `cache.cpp` as well.
+`circle.cpp` and the 62 weighted moments in `2d_geomoments_basic.cpp` as well.
 
 Shifting the reference boundary by (+1, +1) reproduces every Nyxus value exactly, on the disks and on
 the 8×8 raster alike, which is what identifies the offset as the whole of the difference. The

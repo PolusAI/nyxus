@@ -151,15 +151,75 @@ static void calculate_2d_wedge_geomoment_feature_values(std::vector<std::vector<
 	fvals = roidata.fvals;
 }
 
+// A disk of radius 30 with a rectangular hole off its centre, I(x,y) = 5 + x + 2y. Its contour is two
+// borders, and no moment of it vanishes by symmetry, so all 62 distance-weighted moments are non-zero
+// and a tolerance relative to each value tests every one of them.
+static void load_holed_disk_fixture(LR& roidata)
+{
+	constexpr int R = 30;
+
+	for (int y = 0; y <= 2 * R; y++)
+		for (int x = 0; x <= 2 * R; x++)
+		{
+			const bool in_hole = x >= 25 && x < 45 && y >= 22 && y < 36;
+			if ((x - R) * (x - R) + (y - R) * (y - R) > R * R || in_hole)
+				continue;
+			const PixIntens intensity = 5 + x + 2 * y;
+			if (roidata.aux_area == 0)
+				Nyxus::init_label_record_3(roidata, x, y, intensity);
+			else
+				Nyxus::update_label_record_3(roidata, x, y, intensity);
+			roidata.raw_pixels.push_back(Pixel2(x, y, intensity));
+		}
+
+	roidata.make_nonanisotropic_aabb();
+	roidata.aux_image_matrix.allocate(
+		roidata.aabb.get_width(),
+		roidata.aabb.get_height());
+	roidata.aux_image_matrix.calculate_from_pixelcloud(roidata.raw_pixels, roidata.aabb);
+}
+
+static void calculate_2d_holed_disk_geomoment_feature_values(std::vector<std::vector<double>>& fvals)
+{
+	Fsettings s = make_2d_geomoment_settings();
+
+	LR roidata(1404);
+	load_holed_disk_fixture(roidata);
+	roidata.initialize_fvals();
+
+	ContourFeature contour;
+	contour.calculate(roidata, s);
+	contour.save_value(roidata.fvals);
+	ASSERT_EQ(roidata.multicontour_.size(), (size_t)2);
+
+	Smoms2D_feature shape_moments;
+	shape_moments.calculate(roidata, s);
+	shape_moments.save_value(roidata.fvals);
+
+	Imoms2D_feature intensity_moments;
+	intensity_moments.calculate(roidata, s);
+	intensity_moments.save_value(roidata.fvals);
+
+	fvals = roidata.fvals;
+}
+
+// The tolerance is 1e-6 of the largest of the golden, the actual value and 'scale_floor'; a floor of 0
+// makes it relative to the value however small that is. A golden of 0 is a moment that vanishes by symmetry
+// but for rounding, which grows with the size of its terms: a central moment is held to 1e-6, a normalized
+// one or a Hu invariant, whose terms are of order 1 or less, to 1e-12.
 static void assert_2d_geomoment_features(
 	const std::vector<std::vector<double>>& fvals,
 	const std::vector<GeomomentGoldenValue>& golden_values,
-	const std::string& trace_prefix)
+	const std::string& trace_prefix,
+	double scale_floor = 1.0)
 {
 	for (const auto& item : golden_values)
 	{
 		const double actual = fvals[static_cast<int>(item.feature)][0];
-		const double scale = std::max({1.0, std::abs(item.golden_value), std::abs(actual)});
+		const bool central = std::string(item.name).find("CENTRAL_MOMENT") != std::string::npos
+			&& std::string(item.name).find("NORM_") == std::string::npos;
+		const double floor = item.golden_value != 0.0 ? scale_floor : central ? 1.0 : 1e-6;
+		const double scale = std::max({floor, std::abs(item.golden_value), std::abs(actual)});
 		const double tolerance = 1e-6 * scale;
 		const std::string trace_name = trace_prefix + item.name;
 		SCOPED_TRACE(trace_name);

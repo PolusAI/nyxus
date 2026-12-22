@@ -405,8 +405,8 @@ void test_2d_morphology_gpu_erosion_mechanics()
 		gpu_test_roi (rois, 1, gpu_test_disk_rows (radius), 2, 2);
 		const size_t side = 2 * radius + 1;
 		GpuCacheTestRig cache;
-		ASSERT_FALSE(cache.allocate (1, 9, 3, 3, 6, true).has_value());
-		ASSERT_FALSE(cache.allocate (1, side * side, side, side, 2 * side, true).has_value());
+		ASSERT_FALSE(cache.allocate (1, 9, 3, 3, true).has_value());
+		ASSERT_FALSE(cache.allocate (1, side * side, side, side, true).has_value());
 		const std::vector<int> labels { 1 };
 		cache.send (labels, rois, 0, 1);
 		ErosionPixelsFeature::gpu_process_all_rois (labels, rois, 0, 1, cache.g);

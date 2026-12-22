@@ -71,7 +71,10 @@ Whole-slide features differ from those of an ordinary ROI in these ways:
 * **The contour is the bounding box.** Nyxus does not trace a contour. It uses the four corners of
   the image, so ``PERIMETER`` is 2 x (width + height): 224 for a 64 x 48 image. Every feature
   built on the contour describes this rectangle: circularity, the perimeter-equivalent diameter,
-  geodetic length and thickness, the ROI radii, fractal dimension and the weighted moments.
+  geodetic length and thickness, the ROI radii and fractal dimension.
+* **The weighted moments measure to the image's edge.** A pixel's distance is to the nearest of the
+  image's first and last columns and rows. A label image of ones gives the same distances, so the
+  weighted moments are the same (:doc:`Math/f_2dmoments`).
 * **Edge features are degenerate.** The edge is the four corners, and each corner carries the
   image's maximum grey level. ``EDGE_MIN_INTENSITY`` and ``EDGE_MAX_INTENSITY`` both equal
   ``MAX``, both edge standard deviations are 0 and ``EDGE_INTEGRATED_INTENSITY`` is 4 x ``MAX``.
@@ -83,9 +86,11 @@ Whole-slide features differ from those of an ordinary ROI in these ways:
   and ``BBOX_HEIGHT`` are 257 and ``EXTENT`` is 0.992.
 
 A whole-slide run is therefore not the same as a run with a label image of ones. On a 256 x 256
-test image the two agree on the intensity, GLCM and radial distribution features, but differ in 150
-of the 753 feature columns of ``*ALL*``, including contour, GLDZM, Gabor and Zernike features. For
-example, ``GLDZM_SDE`` is 0.0313 in whole-slide mode and 0.0425 with a label image of ones.
+image of random intensities from 1 to 255 the two agree on the intensity, GLCM and radial
+distribution features and on the weighted moments, but differ by more than a relative
+:math:`10^{-6}` in 79 of the 753 feature columns of ``*ALL*``, including contour, GLDZM, Gabor and
+Zernike features. For example, ``GLDZM_SDE`` is 0.0179 in whole-slide mode and 0.0259 with a label
+image of ones.
 
 A 2D image must fit in the memory budget described below. A larger image is refused with
 ``slide is non-trivial``, and the Python call raises ``RuntimeError``. A whole volume larger than

@@ -17,7 +17,7 @@ Regenerate by re-deriving both sets; keep this file in step with each reorg wave
 
 ---
 
-## A. Test files no registry row references — 38 files, 162 test functions
+## A. Test files no registry row references — 38 files, 183 test functions
 
 Both totals are the sum of the two tables below, counting each distinct file once and
 skipping any row struck through as closed, so they can be recomputed from the tables.
@@ -43,10 +43,10 @@ These assert no feature value, so they have no `(feature × config × oracle)` r
 | `test_3d_nifti_offset_map_mechanics.py` | 4 | the NIfTI load-time maps on a fractional `scl_slope` — rounded on the offset map under `--preserve-hu`, exact on the stored map without it — and a non-finite voxel taking grey level 0 either way; loader plumbing, no oracle |
 | `test_3d_nifti_float_mechanics.py` | 1 | random float32 and float64 NIfTI volumes over [0, 1) and [0, 1000) read back to within one quantization step of numpy; loader plumbing, no oracle |
 | `test_roi_blacklist_mechanics.h` | 1 | ROI blacklisting |
-| `test_2d_moments_mechanics.h` | 1 | the whole-slide weighting on a slide one pixel wide or high whose box ends on its last pixel, so its contour has fewer than 4 distinct corners; a degenerate-input guard that a file run, whose whole-slide box ends one past the last pixel, never reaches |
-| `test_2d_contour_mechanics.h` | 1 | `BorderedContour` refuses to bind a temporary pixel vector; a compile-time property of the type |
+| `test_2d_moments_mechanics.h` | 21 | the weighted moments of ROIs and slides all of whose pixels lie on the contour or the edge and weigh 0, degenerate inputs; whole-slide mode against a mask that covers the slide; the planned size of the GPU cache and a GPU batch's weights computed one group of ROIs at a time, in every build; and, in a GPU build, the moments' GPU cache (its reuse, clearing, freeing and errors), the batch upload, the batch's weights on several threads, and the GPU moments against the CPU's or a closed form, which compare implementations and not a reference |
+| `test_2d_contour_mechanics.h` | 1 | the merge of a ROI's borders skipping one whose pixels an earlier border holds |
 | `test_2d_tiff_loader_mechanics.h` | 1 | uint32 strip loader |
-| `test_2d_ooc_invariant.py` | 19 | out-of-core == in-RAM equality; spans all features, per-feature rows would be meaningless |
+| `test_2d_ooc_invariant.py` | 20 | out-of-core == in-RAM equality; spans all features, per-feature rows would be meaningless |
 | `test_2d_ooc_disk_mechanics.h` | 6 | the disk-backed temp files of the 2D out-of-core path: the 64-bit seek helper, a cloud record and a matrix cell past 2 GB, a cell index past `INT_MAX`, and ordinary sizes, in sparse temp files |
 | `test_2d_radial_mechanics.py` | 6 | the radial features of one ROI are the same from an array, a striped and a tiled file, in memory and out of core, and beside shape moments computed on a GPU, and the memory an out-of-core ROI takes does not follow its pixels, one in memory needs no temporary directory, and an out-of-core failure names the feature and the ROI; spans all three |
 | `test_2d_ooc_mechanics.py` | 1 | oversized-montage failure path |
@@ -55,10 +55,10 @@ These assert no feature value, so they have no `(feature × config × oracle)` r
 | `test_feature_calculation_common.h` | 0 | shared `test_feature` template helper |
 | `test_2d_ooc_disk_common.cc` | 0 | the sparse-file helper of `test_2d_ooc_disk_mechanics.h`, compiled on its own |
 
-`test_2d_contour_invariant.h` is credited on the `PERIMETER` and `EDGE_*` rows, and two of its
-functions sit outside them: the distance-search invariants, which assert `Pixel2::min_sqdist`
-against exhaustive scans rather than a feature value, and so have no row for the reason
-this table gives.
+`test_2d_moments_invariant.h` is credited on the weighted-moment rows, and one of its functions sits
+outside them: `test_2d_moments_site_distance_exact_invariant`, which asserts the distances of
+`Nyxus::exact_sqdists_to_sites()` against a scan over every site rather than a feature value, and so has
+no row for the reason this table gives.
 
 ### A.2 Assert feature values but no row lists them — real gaps (8 files)
 

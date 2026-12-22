@@ -7,9 +7,9 @@ covered at the end. Run everything offline - CI never invokes a reference tool.
 ## 1. Stand the tool up
 
 ```bash
-conda create -n nyxus_mirp -c conda-forge python=3.11 mirp numpy scikit-image
-conda run -n nyxus_mirp python -c "import skimage, numpy; print(skimage.__version__, numpy.__version__)"
-# -> 0.26.0 2.4.6
+conda create -n nyxus_mirp -c conda-forge python=3.11 mirp numpy scipy scikit-image
+conda run -n nyxus_mirp python -c "import skimage, scipy, numpy; print(skimage.__version__, scipy.__version__, numpy.__version__)"
+# -> 0.26.0 1.17.1 2.4.6
 ```
 
 Record what the solver resolved next to the goldens; the generator's provenance header names the
@@ -17,7 +17,7 @@ version it was last run at.
 
 ## 2. The fixtures
 
-Both are built in the generator, not read from disk, and mirror
+All three are built in the generator, not read from disk, and mirror
 `tests/test_2d_moments_common.h` exactly:
 
 - **48x40 rectangle** - `I(x,y) = 10 + 3x + 5y + (x*y)%7`, every pixel in the ROI. Used for the raw,
@@ -25,6 +25,8 @@ Both are built in the generator, not read from disk, and mirror
 - **Thin right wedge** - `0<=x<40`, `0<=y<8`, `5y <= x`. Elongated *and* skewed, so the odd-order
   etas are large; this is the fixture that can discriminate an h5/h6 formula slip, which the
   symmetric rectangle cannot (its odd etas vanish, so a wrong formula agrees there).
+- **Holed disk** - radius 30, a rectangular hole off the centre, `I(x,y) = 5 + x + 2y`. Used for the
+  distance-weighted moments, none of which is 0 on it.
 
 ## 3. Run the generator
 
@@ -38,10 +40,10 @@ table bodies. Sections:
 | section | what it emits |
 |---|---|
 | A | validation that the oracle reproduces every golden the tree already pins |
-| B | the weighted Hu snapshot values (skimage runs the Hu formula over Nyxus' pinned eta) |
+| B | the 62 distance-weighted moments of the holed disk and of the 48x40 rectangle: SciPy's exact distance transform, then skimage's moments |
 | C | the wedge-fixture goldens, with a discriminance print for h5/h6 |
 | D | the normalized **raw** moments: `NORM_SPAT_MOMENT_pq`, `IMOM_NRM_pq` |
-| E | re-verification of **every** golden pinned in `test_2d_moments_skimage.h` (142, both fixtures) against this run |
+| E | re-verification of **every** golden pinned in `test_2d_moments_skimage.h` (204, three fixtures) against this run |
 
 Paste a section's body into the matching `ref_vals_list` in `test_2d_moments_skimage.h`, keep the
 comment above it, rebuild `runAllTests`, run `--gtest_filter=*MOMENTS*`.
@@ -62,7 +64,7 @@ still look plausible and only the asymmetric fixture will catch it.
 | `NORM_CENTRAL_MOMENT_pq` / `IMOM_NCM_pq` | `moments_normalized(mu)[p, q]` |
 | `HU_M1..7` / `IMOM_HU1..7` | `moments_hu(nu)` |
 | `NORM_SPAT_MOMENT_pq` / `IMOM_NRM_pq` | **no native function** - `m[p,q] / m[0,0]**((p+q)/2+1)` |
-| `WEIGHTED_*`, `WT_NORM_CTR_MOM_*`, `IMOM_W*` | **none** - see section 7 |
+| `WEIGHTED_*`, `WT_NORM_CTR_MOM_*`, `IMOM_W*` | the same four functions over the image weighted by `I * ln(1 + d)`, `d` from `scipy.ndimage.distance_transform_edt` |
 
 ## 6. Convention differences to account for
 
@@ -87,10 +89,8 @@ still look plausible and only the asymmetric fixture will catch it.
 
 ## 7. The goldens no generator produces
 
-`tests/test_2d_moments_regression.h` pins the **weighted** (distance-to-contour) families. There is
-no oracle for them: the weighting uses an approximate distance that overestimates the true one by a
-measured 1.372x on this fixture, so no external tool reproduces the values - see
-`moments_2d_skimage_vetting_report.md`. They are drift guards. Section B of the generator does
-recompute the weighted *Hu* values, but only by running skimage's Hu formula over Nyxus' own pinned
-eta - that checks the Hu step, not the weighting, and must not be read as vetting the weighted
-family.
+`tests/test_2d_moments_regression.h` pins the normalized raw and the **weighted** (distance-to-contour)
+families on the 48x40 rectangle: a drift guard. The normalized raw values are as Nyxus computes them; to
+refresh them, print the features at full precision from a build and paste them. The weighted values are
+section B's, which also checks the pinned ones; those of the shape that vanish by the rectangle's
+symmetry are pinned as 0. The vetting of these families is in `tests/test_2d_moments_skimage.h`.

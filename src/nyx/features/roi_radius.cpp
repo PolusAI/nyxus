@@ -119,9 +119,6 @@ void RoiRadiusFeature::calculate (LR& r, const Fsettings& s)
 	}
 	else
 		for (auto& pxA : cloud)
-			// exact_min_sqdist() rather than min_sqdist(): the latter is an approximate hill-descent
-			// that assumes a locally-unimodal ordered contour and can settle in the wrong basin on a
-			// closed one, returning more than the true minimum.
 			dists.push_back (std::sqrt (pxA.exact_min_sqdist (K)));
 
 	radius_stats (dists, mean_r, max_r, median_r);

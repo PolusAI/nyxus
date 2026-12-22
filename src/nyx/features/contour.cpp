@@ -355,8 +355,7 @@ namespace
 
 			// 3.5: back at the start, about to repeat the first step. The walk ran counterclockwise on
 			// screen around an outer border; it is returned in the opposite direction, from the same
-			// start pixel, so an outer border runs clockwise on screen. The approximate distance
-			// searches (Pixel2::min_sqdist and co.) depend on that order.
+			// start pixel, so an outer border runs clockwise on screen.
 			if (x4 == x0 && y4 == y0 && x3 == x1 && y3 == y1)
 			{
 				std::reverse (walk.begin() + 1, walk.end());

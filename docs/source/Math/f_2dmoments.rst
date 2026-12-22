@@ -29,8 +29,9 @@ set again with every pixel also weighted by its distance to the ROI contour.
        CPU, and ``featurize`` on arrays must not be combined with the GPU (see :doc:`/gpu`). The
        GPU values differ from the CPU values: the GPU takes the central moments about the centroid
        rounded down to whole pixels, so the central, normalized central and Hu moments differ, and
-       with anisotropy the run can crash, a known defect (`#521 <https://github.com/PolusAI/nyxus/issues/521>`__). The GPU's distance search computes
-       the step with a single-precision logarithm.
+       with anisotropy the run can crash, a known defect
+       (`#521 <https://github.com/PolusAI/nyxus/issues/521>`__). The GPU stores the weights in
+       single precision.
    * - **Out-of-core**
      - Yes, all 180 moments, with or without anisotropy, with the same values as in memory: the
        weighted moments are measured against the same contour on both paths.
@@ -60,40 +61,32 @@ How the features are computed
   :doc:`/supported_formats`). A ROI pixel of intensity 0 adds nothing to an intensity moment and 1
   to a shape moment.
 - **Binning:** none; ``--coarseGrayDepth`` and ``--ibsi`` do not apply.
-- **Weighted moments:** each pixel gets the weight :math:`w_i = I_i \ln(d_i + 0.001)`, where
-  :math:`d_i` is its distance to the ROI contour. The weight is stored in single precision, then
-  summed in double precision. It is negative for :math:`d_i < 0.999`, about 0.001 for
-  :math:`d_i = 1` and positive beyond. A pixel at :math:`d_i = 0` gets :math:`I_i \ln 0.001 =
-  -6.908\,I_i`.
+- **Weighted moments:** each pixel gets the weight :math:`w_i = I_i \ln(1 + d_i)`, where
+  :math:`d_i` is its distance to the ROI contour. It is 0 for a pixel on the contour,
+  :math:`I_i \ln 2 = 0.6931\,I_i` one pixel away from it, and grows inwards.
 - **Missing values:** a result that is not a finite number, such as a division by
   :math:`m_{00} = 0`, is output as the ``--noval`` substitute, 0 by default (``-0.0`` in Arrow
   and Parquet files; see :ref:`conventions-missing`).
 
-How the distance to the contour is found
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+The distance to the contour
+^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 1. **Contour.** Nyxus traces every border of the ROI, the outer border of each separate part and
    the border of each hole, as a closed walk over the ROI pixels that have a 4-neighbour outside
    the ROI. Each border is a list of its pixels in walking order, every pixel listed once. The same
    contour gives ``PERIMETER``.
-2. **Search.** :math:`d_i^2` is the smallest squared distance from pixel :math:`i` to the contour
-   pixels that a search visits, taken over the borders one at a time. A border of at most 10
-   pixels is scanned in full. On a longer border of :math:`n` pixels the search is approximate: it
-   first visits every :math:`s`-th pixel of the list, :math:`s = \lfloor n / \ln n \rfloor`,
-   starting at the first. Around the nearest one it searches a window of :math:`\pm s` list
-   positions, then narrower windows (step :math:`\lfloor w / \ln w \rfloor` for a window of
-   :math:`w` positions, 1 once :math:`w \le 10`), until the window is 2 positions wide. The window
-   never wraps around the ends of the list, so the true nearest contour pixel can be missed, and
-   :math:`d_i` is then too large. It is never too small.
-3. **Weight.** :math:`d_i` is the square root, and the weight is :math:`I_i \ln(d_i + 0.001)`.
+2. **Distance.** :math:`d_i` is the exact Euclidean distance from pixel :math:`i` to the nearest of
+   the contour pixels, whichever border it lies on.
+3. **Weight.** The weight is :math:`I_i \ln(1 + d_i)`.
 
-A single-pixel ROI is its own contour, so its pixel has :math:`d_i = 0`.
+A ROI one or two pixels wide consists of contour pixels only, a single pixel included. All its
+weights are 0 (see :ref:`moments-possible-issues`).
 
 In whole-slide mode (``--segDir`` equal to ``--intDir`` without ``--intSegMapFile``, or
-``single_roi=True`` in Python) the contour is the four corners of the image, at :math:`(0, 0)`, :math:`(W, 0)`, :math:`(W, H)` and
-:math:`(0, H)` for an image of :math:`W \times H` pixels. A pixel in row 0 or column 0 gets the
-weight 0.001, whatever its intensity. Every other pixel gets :math:`I_i \ln(d_i + 0.001)` with
-:math:`d_i = \min(x_i, y_i, W - x_i, H - y_i)`, the distance to the nearest edge line.
+``single_roi=True`` in Python) the distance is measured to the image's edge pixels:
+:math:`d_i = \min(x_i, y_i, W - 1 - x_i, H - 1 - y_i)` for an image of :math:`W \times H` pixels.
+The weight is the same :math:`I_i \ln(1 + d_i)`. A mask that covers the whole image has these edge
+pixels as its contour, so it gives the same weighted moments.
 
 
 Worked example
@@ -117,30 +110,21 @@ The top-left entry is :math:`x = 0, y = 0`. The shape moments give :math:`m_{00}
 :math:`\bar{y} = 2.925`. The intensity moments give :math:`m_{00} = 150`, the sum of the
 intensities.
 
-The contour is one border of 17 pixels, the ROI pixels with a 4-neighbour outside the ROI,
-listed from :math:`(2, 0)` clockwise on screen. The distances :math:`d_i` that Nyxus uses are:
+The contour is one border of 17 pixels, the ROI pixels with a 4-neighbour outside the ROI. The
+distances :math:`d_i` from each pixel to the nearest of them are:
 
 .. math::
 
    \textbf{d} = \begin{bmatrix}
    \cdot & \cdot & 0 & 0 & 0 & \cdot & \cdot & \cdot\\
-   \cdot & 1.414 & 1 & 1 & 1 & 0 & 0 & \cdot\\
-   2.828 & 2.236 & 2 & 2 & 1.414 & 1 & 1 & 0\\
+   \cdot & 0 & 1 & 1 & 1 & 0 & 0 & \cdot\\
+   0 & 1 & 1.414 & 2 & 1.414 & 1 & 1 & 0\\
    0 & 1 & 2 & 2.828 & 2.236 & 1.414 & 1 & 0\\
    0 & 1 & 1.414 & 2 & 1.414 & 1 & 0 & \cdot\\
    \cdot & 0 & 1 & 1 & 1 & 0 & \cdot & \cdot\\
    \cdot & \cdot & 0 & 0 & 0 & \cdot & \cdot & \cdot \end{bmatrix}
 
-The left-hand pixel of row 2 and the second pixel of row 1 are contour pixels, but get
-:math:`d = 2.828` and :math:`d = 1.414`. For :math:`(x, y) = (0, 2)` the search visits list
-positions 0, 6 and 12 (:math:`s = \lfloor 17 / \ln 17 \rfloor = 6`), keeps position 0 at
-:math:`d^2 = 8`, and searches positions 0 to 5 around it. The pixel itself, position 15, lies
-outside that window. Four of the 40 pixels get a larger :math:`d` than their nearest contour
-pixel, by up to 2.83 pixels.
-
-The weights sum to :math:`m^w_{00} = -95.40` for the shape and :math:`-331.7` for the intensity.
-Both are negative, so every weighted normalized moment of odd order, and weighted Hu invariants 3
-to 7, are not real numbers and are output as 0 (see :ref:`moments-possible-issues`).
+The weights sum to :math:`m^w_{00} = 19.23` for the shape and :math:`75.11` for the intensity.
 
 The *Example* value of each feature in the :ref:`index <moments-index>` is what Nyxus returns for
 this ROI. The test suite runs this example and checks every one of them.
@@ -184,9 +168,9 @@ Notation
    * - :math:`\eta_{pq}`
      - Normalized central moment, :math:`\mu_{pq} / m_{00}^{(p+q)/2+1}`.
    * - :math:`d_i`
-     - Distance from pixel :math:`i` to the contour, as found by the search above.
+     - Distance from pixel :math:`i` to the nearest contour pixel.
    * - :math:`w_i`
-     - Weight of pixel :math:`i` in the weighted moments, :math:`I_i \ln(d_i + 0.001)`.
+     - Weight of pixel :math:`i` in the weighted moments, :math:`I_i \ln(1 + d_i)`.
    * - :math:`m^w_{pq}, \mu^w_{pq}, \eta^w_{pq}`
      - The same moments with :math:`w_i` in place of :math:`I_i`, about the weighted centroid
        :math:`\bar{x}_w = m^w_{10} / m^w_{00}`, :math:`\bar{y}_w = m^w_{01} / m^w_{00}`.
@@ -524,19 +508,18 @@ Weighted raw moments
 
 :Codes: ``WEIGHTED_SPAT_MOMENT_pq`` and ``IMOM_WRM_pq``, for :math:`pq` = 00, 01, 02, 03, 10, 11,
         12, 20, 21 and 30
-:Range: :math:`(-\infty, \infty)`
+:Range: :math:`[0, \infty)`
 
-The raw moments with each pixel weighted by :math:`w_i = I_i \ln(d_i + 0.001)`, where :math:`d_i`
-is its distance to the contour (see `How the distance to the contour is found`_). Pixels
-on the contour count negatively (:math:`-6.9\,I_i`), pixels one step from it about 0, and
-pixels deeper inside positively.
+The raw moments with each pixel weighted by :math:`w_i = I_i \ln(1 + d_i)`, where :math:`d_i`
+is its distance to the contour (see `The distance to the contour`_). Pixels on the contour do not
+count, and the deeper inside a pixel lies, the more it counts.
 
 .. math::
 
-   m^w_{pq} = \sum_i w_i\, x_i^p\, y_i^q, \qquad w_i = I_i \ln(d_i + 0.001)
+   m^w_{pq} = \sum_i w_i\, x_i^p\, y_i^q, \qquad w_i = I_i \ln(1 + d_i)
 
-**Possible issues.** :math:`d_i` comes from an approximate search, so these values differ from
-the same formula with the exact distance to the ROI border (see :ref:`moments-possible-issues`).
+**Possible issues.** They are all 0 for a ROI that consists of contour pixels only (see
+:ref:`moments-possible-issues`).
 
 
 .. _feature-weighted-central-moment-02:
@@ -559,7 +542,7 @@ Weighted central moments
 
 :Codes: ``WEIGHTED_CENTRAL_MOMENT_pq`` and ``IMOM_WCM_pq``, for :math:`pq` = 02, 03, 11, 12, 20,
         21 and 30
-:Range: :math:`(-\infty, \infty)`
+:Range: :math:`(-\infty, \infty)`; non-negative for 02 and 20
 
 The weighted moments taken about the weighted centroid.
 
@@ -568,8 +551,10 @@ The weighted moments taken about the weighted centroid.
    \mu^w_{pq} = \sum_i w_i\, (x_i - \bar{x}_w)^p\, (y_i - \bar{y}_w)^q,
    \qquad \bar{x}_w = \frac{m^w_{10}}{m^w_{00}},\quad \bar{y}_w = \frac{m^w_{01}}{m^w_{00}}
 
-When :math:`m^w_{00}` is close to 0 the weighted centroid can lie far outside the ROI, and these
-moments become very large.
+No weight is negative, so the weighted centroid lies within the ROI's bounding box.
+
+**Possible issues.** A ROI whose weights are all 0 has no weighted centroid, and these moments are
+output as the ``--noval`` substitute, 0 by default.
 
 
 .. _feature-wt-norm-ctr-mom-02:
@@ -592,7 +577,7 @@ Weighted normalized central moments
 
 :Codes: ``WT_NORM_CTR_MOM_pq`` and ``IMOM_WNCM_pq``, for :math:`pq` = 02, 03, 11, 12, 20, 21 and
         30
-:Range: :math:`(-\infty, \infty)`
+:Range: :math:`(-\infty, \infty)`; non-negative for 02 and 20
 
 The weighted central moments normalized by the sum of the weights.
 
@@ -600,10 +585,8 @@ The weighted central moments normalized by the sum of the weights.
 
    \eta^w_{pq} = \frac{\mu^w_{pq}}{\left(m^w_{00}\right)^{(p+q)/2+1}}
 
-**Possible issues.** When :math:`m^w_{00} < 0` the odd orders (03, 12, 21, 30) raise a negative
-number to a half-integer power. The result is not a real number and is output as the ``--noval``
-substitute, 0 by default. The second-order ones (02, 11, 20) are always computed: their
-denominator :math:`(m^w_{00})^2` is positive, so they take the sign of :math:`\mu^w_{pq}`.
+**Possible issues.** When :math:`m^w_{00} = 0` they are output as the ``--noval`` substitute, 0 by
+default.
 
 
 .. _feature-weighted-hu-m1:
@@ -625,15 +608,13 @@ Weighted Hu invariants
 ^^^^^^^^^^^^^^^^^^^^^^
 
 :Codes: ``WEIGHTED_HU_M1`` to ``WEIGHTED_HU_M7`` and ``IMOM_WHU1`` to ``IMOM_WHU7``
-:Range: :math:`(-\infty, \infty)`
+:Range: :math:`I_1, I_2, I_3, I_4 \ge 0`; :math:`I_5, I_6, I_7` of either sign
 
 Hu's formulas (see `Hu invariants`_) applied to :math:`\eta^w_{pq}` in place of
-:math:`\eta_{pq}`. Unlike :math:`I_1`, the weighted :math:`I_1` can be negative: it is
-:math:`-0.1100` on the worked example.
+:math:`\eta_{pq}`.
 
-**Possible issues.** Invariants 3 to 7 use the odd-order :math:`\eta^w_{pq}`, so they are output as
-the ``--noval`` substitute whenever :math:`m^w_{00} < 0`. Invariants 1 and 2 use only second-order
-moments and are always computed.
+**Possible issues.** When :math:`m^w_{00} = 0` they are output as the ``--noval`` substitute, 0 by
+default.
 
 
 .. _moments-possible-issues:
@@ -641,30 +622,22 @@ moments and are always computed.
 Possible issues
 ---------------
 
-The distance search is approximate
-   On a border of more than 10 pixels the search can miss the nearest contour pixel, so
-   :math:`d_i` can be too large, never too small. On a 48 × 40 rectangle, whose contour is its 172
-   border pixels, 118 of the 1920 pixels get too large a distance, by up to 12 pixels, and
-   ``WEIGHTED_SPAT_MOMENT_00`` is 1895.0 where the exact distance to the contour gives 1821.3,
-   4.0 % more. On the worked example 4 of the 40 pixels get too large a distance.
+ROI of contour pixels only
+   A single pixel, a line, a bar two pixels wide or a ring one pixel wide has no pixel off its
+   contour, so every weight is 0. The weighted raw moments are then 0. The weighted central and
+   normalized central moments and the weighted Hu invariants use the weighted centroid, which is
+   :math:`0/0`, and are output as the ``--noval`` substitute, 0 by default. The unweighted moments
+   are computed as usual.
 
-The sum of the weights is often negative
-   Every pixel at :math:`d_i < 0.999` has a negative weight, and a pixel at :math:`d_i = 0` weighs
-   :math:`-6.9\,I_i`. On small ROIs the sum :math:`m^w_{00}` is therefore negative, and all odd-order
-   weighted normalized moments and weighted Hu invariants 3 to 7 are output as the ``--noval``
-   substitute. On digital disks ``WEIGHTED_SPAT_MOMENT_00`` is -153.9 at radius 5, 2.195 at
-   radius 12 and 1211 at radius 20. Near the sign change the normalization divides by a number
-   close to 0: ``WT_NORM_CTR_MOM_30`` is -33355 at radius 12 and -0.001704 at radius 20.
+Values of earlier releases
+   Up to version 0.13.0 the weight was :math:`I_i \ln(d_i + 0.001)`, with a :math:`d_i` from an
+   approximate search that could be too large. All 62 weighted moments differ from those releases,
+   and the two sets of values must not be mixed. A contour pixel then weighed :math:`-6.9\,I_i`, so
+   the weights of a small ROI had a negative sum, and 18 of its 62 weighted moments had no value.
 
-Whole-slide mode
-   The image corners used as the contour lie one pixel past the last column and row, a known
-   defect (`#493 <https://github.com/PolusAI/nyxus/issues/493>`__). Row 0 and
-   column 0 get the weight 0.001 whatever their intensity, while the last row and column get
-   :math:`I_i \ln 1.001`, so the weighting is not symmetric.
-
-Weighted values carry single-precision rounding
-   The weights are stored as 32-bit floats. The weighted moments agree with a double-precision
-   computation of the same formula to about :math:`10^{-7}` relative.
+GPU
+   The GPU stores the weights as 32-bit floats, so its weighted raw moments carry single-precision
+   rounding, about :math:`10^{-7}` relative.
 
 Intensity moments depend on the intensity scale
    Multiplying every intensity by :math:`c` multiplies ``IMOM_NCM_pq`` by :math:`c^{-(p+q)/2}`,
@@ -680,8 +653,8 @@ ROI with all intensities 0
    output as the ``--noval`` substitute, 0 by default. The shape moments are computed as usual.
 
 Single-pixel ROI
-   The pixel is its own contour, so it has :math:`d = 0` and the weight :math:`\ln 0.001`.
-   ``WEIGHTED_SPAT_MOMENT_00`` is -6.908, and the central and normalized central moments are 0.
+   The unweighted central and normalized central moments of order 1 and more are 0. The pixel is its
+   own contour, so the weighted moments are those of a ROI of contour pixels only, described above.
 
 
 Validation
@@ -691,16 +664,20 @@ The test suite checks the 118 unweighted moments of both families (raw, central,
 normalized central and Hu) against scikit-image to a relative :math:`10^{-6}`. scikit-image has no
 function for the normalized raw moment, so ``NORM_SPAT_MOMENT_pq`` and ``IMOM_NRM_pq`` are
 checked against its raw moments divided by the same power of :math:`m_{00}`. The 62 weighted
-moments have no reference tool, since none computes the distance weight; they are covered by
-regression tests, and ``WEIGHTED_SPAT_MOMENT_00`` and ``IMOM_WRM_00`` also by an invariant: two
-separate copies of a disk under one label weigh exactly twice one copy, to a relative
-:math:`10^{-12}`.
+moments are checked against scikit-image as well, to a relative :math:`10^{-6}` of each value: the
+moments of the ROI image weighted by :math:`\ln(1 + d_i)`, with :math:`d_i` from SciPy's exact
+Euclidean distance transform, on a disk with an off-centre hole. Two invariants cover
+``WEIGHTED_SPAT_MOMENT_00`` and ``IMOM_WRM_00`` further: two separate copies of a disk under one
+label weigh exactly twice one copy, and in whole-slide mode an image turned by 180 degrees keeps
+these two. The turn also keeps the weighted central moments of even order and changes the sign of
+those of odd order. Further tests check that whole-slide mode and a mask covering the image give the
+same 62 values, and what ROIs of contour pixels only are given.
 The worked-example script asserts every feature value of the worked example and the feature values
 quoted under Possible issues, and that out of core every moment has its in-memory value, on
 ROIs away from the image origin and on a ROI with a hole. It does not assert the distance
-matrix of the worked example, the counts of pixels given too large a distance, the
-single-precision rounding of the weights or the comparison with OpenCV and scikit-image Hu
-invariants; these were measured separately. The script compares no value with a reference tool.
+matrix of the worked example, the single-precision rounding of the GPU's weights or the comparison
+with OpenCV and scikit-image Hu invariants; these were measured separately. The script compares no value
+with a reference tool.
 
 
 References

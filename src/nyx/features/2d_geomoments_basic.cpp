@@ -3,7 +3,9 @@
     #include "../cache.h"
     #include "../gpu/geomoments.cuh"
 #endif
+#include <future>
 #include "2d_geomoments.h"
+#include "edt.h"
 
 using namespace Nyxus;
 
@@ -18,92 +20,79 @@ using namespace Nyxus;
 
 #endif
 
-namespace Nyxus
-{
-    void copy_pixcloud_intensities(reintenvec& dst, const pixcloud& src)
-    {
-        dst.reserve(src.size());
-        for (auto pxl : src)
-            dst.push_back(RealPixIntens(pxl.inten));
-    }
-
-}
-
-/// @brief Applies to distance-to-contour weighting to intensities of pixel cloud. Saves the result in 'realintens' 
+/// @brief Weighs each pixel's intensity by its distance to the ROI's contour. Saves the result in 'realintens'
 void BasicGeomoms2D::apply_dist2contour_weighting(
-    // input & output
+    // output
     reintenvec& realintens,
     // input
     const pixcloud& cloud,
-    const BorderedContour& contour,
-    const double epsilon)
+    const pixcloud& contour)
 {
-    size_t n = cloud.size();
-    for (size_t i = 0; i < n; i++)
+    // the squared distances to the nearest contour pixel, in units of length, each then turned into its
+    // pixel's weight in place, as a large ROI's cloud leaves little memory for a second vector
+    Nyxus::exact_sqdists_to_sites (cloud, contour, pixel_w, pixel_h, realintens);
+    for (size_t i = 0; i < cloud.size(); i++)
+        realintens[i] = contour_weight (INTEN(double(cloud[i].inten)), std::sqrt(realintens[i]));
+}
+
+/// @brief Weighs each pixel's intensity by its distance to the slide's edge. Saves the result in 'realintens'
+void BasicGeomoms2D::apply_dist2contour_weighting_wholeslide(
+    // output
+    reintenvec& realintens,
+    // input
+    const pixcloud& cloud)
+{
+    // The slide's first and last columns and rows, from its pixels: a whole slide's cloud holds every
+    // pixel of the slide, while its box may end one past the last column and row (AABB::init_from_wh)
+    auto [xmin, ymin, xmax, ymax] = AABB::from_pixelcloud (cloud);
+
+    realintens.resize (cloud.size());
+    for (size_t i = 0; i < cloud.size(); i++)
     {
         auto& p = cloud[i];
 
-        // pixel distance, in units of length
-        double mind2 = p.min_sqdist(contour, pixel_w, pixel_h);
-        double dist = std::sqrt(mind2);
+        // distance to the nearest edge column or row, in units of length
+        double dist = std::min (
+            double(std::min (p.x - xmin, xmax - p.x)) * pixel_w,
+            double(std::min (p.y - ymin, ymax - p.y)) * pixel_h);
 
-        // weighted intensity
-        double I = INTEN(double(p.inten));
-        realintens[i] = I * std::log(dist + epsilon);
+        realintens[i] = contour_weight (INTEN(double(p.inten)), dist);
     }
 }
 
-/// @brief Applies to wholeslide distance-to-contour weighting to intensities of pixel cloud. Saves the result in 'realintens' 
-/// Elements of 'contour' are expected to be four connected vertices of a whole slide
-/// 
-void BasicGeomoms2D::apply_dist2contour_weighting_wholeslide(
-    // input & output
-    reintenvec& realintens,
-    // input
-    const pixcloud& cloud,
-    const pixcloud& contour,
-    const double epsilon)
+void BasicGeomoms2D::calc_weights (LR& r, bool wholeslide, reintenvec& realintens)
 {
-    size_t n = cloud.size();
+    if (wholeslide)
+        apply_dist2contour_weighting_wholeslide (realintens, r.raw_pixels);
+    else
+        apply_dist2contour_weighting (realintens, r.raw_pixels, r.contour_pixels_);
+}
 
-    // 'contour' holds the corners of the slide's box, each once. The whole-slide workflow's box ends
-    // one past the slide's last column and row (AABB::init_from_wh), so it always has 4. A box that
-    // ends on the last pixel, as LR::make_nonanisotropic_aabb() gives a ROI built directly, has fewer
-    // on a slide one pixel wide or high, and every pixel of such a slide lies on the box's edge.
-    if (contour.size() < 4)
+void BasicGeomoms2D::for_batch_weights (const std::vector<int>& labels, std::unordered_map <int, LR>& roidata,
+    size_t batch_offset, size_t batch_len, bool wholeslide, intenfunction ifun, int n_threads,
+    const std::function<bool (size_t, const reintenvec&)>& use)
+{
+    const size_t group = (std::max) (n_threads, 1);
+    for (size_t first = 0; first < batch_len; first += group)
     {
-        for (size_t i = 0; i < n; i++)
-            realintens[i] = epsilon;
-        return;
-    }
-
-    for (size_t i = 0; i < n; i++)
-    {
-        auto& p = cloud[i];
-
-        auto& c0 = contour[0],
-            & c1 = contour[1],
-            & c2 = contour[2],
-            & c3 = contour[3];
-
-        // skip contour pixels
-        if (p.aligned(c0) || p.aligned(c1) || p.aligned(c2) || p.aligned(c3))
+        // the group's ROIs, each on its own thread, this one included
+        std::vector<reintenvec> weights ((std::min) (group, batch_len - first));
+        auto weigh = [&] (size_t i)
         {
-            realintens[i] = epsilon;
-            continue;
-        }
+            BasicGeomoms2D m;
+            m.INTEN = ifun;
+            m.calc_weights (roidata.at (labels[batch_offset + first + i]), wholeslide, weights[i]);
+        };
+        std::vector<std::future<void>> others;
+        for (size_t i = 1; i < weights.size(); i++)
+            others.push_back (std::async (std::launch::async, weigh, i));
+        weigh (0);
+        for (auto& f : others)
+            f.get();
 
-        // min distance, in units of length
-        double d1 = p.dist_to_segment(c0, c1, pixel_w, pixel_h),
-            d2 = p.dist_to_segment(c1, c2, pixel_w, pixel_h),
-            d3 = p.dist_to_segment(c2, c3, pixel_w, pixel_h),
-            d4 = p.dist_to_segment(c3, c0, pixel_w, pixel_h);
-
-        double dist = std::min(std::min(d1, d2), std::min(d3, d4));
-
-        // weighted intensity
-        double I = INTEN(double(p.inten));
-        realintens[i] = I * std::log(dist + epsilon); 
+        for (size_t i = 0; i < weights.size(); i++)
+            if (! use (first + i, weights[i]))
+                return;
     }
 }
 
@@ -126,16 +115,9 @@ void BasicGeomoms2D::calculate(LR& r, const Fsettings& s, intenfunction ifun, do
     calcNormCentralMoments(c);
     calcHuInvariants(c);
 
-    // the ROI's contour pixels, each once
-    const std::vector<Pixel2>& K = r.contour_pixels_;
-
     // -- prepare weighted pixel cloud
-    std::vector<RealPixIntens> w;
-    Nyxus::copy_pixcloud_intensities(w, c);
-    if (STNGS_SINGLEROI(s))   // former theEnvironment.singleROI
-        apply_dist2contour_weighting_wholeslide (w, c, K, weighting_epsilon);
-    else
-        apply_dist2contour_weighting (w, c, BorderedContour (K, r.contour_border_ends_), weighting_epsilon);
+    reintenvec w;
+    calc_weights (r, STNGS_SINGLEROI(s), w);
 
     // -- weighted moments
     calcOrigins(c, w);

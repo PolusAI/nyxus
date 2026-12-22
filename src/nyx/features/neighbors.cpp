@@ -95,11 +95,11 @@ void parallel_process_1_batch_of_collision_pairs (
 			continue;
 
 		// Iterate r1's outer pixels
-		double mind = K1[0].exact_min_sqdist(K2);	// exact min distance (approximate min_sqdist overestimates -> missed real touches)
+		double mind = K1[0].exact_min_sqdist(K2);	// exact min distance
 		size_t n_touchingOuterPixels = 0;
 		for (auto& cp : K1)
 		{
-			double minD = cp.exact_min_sqdist(K2);	// exact min distance (was approximate min_sqdist)
+			double minD = cp.exact_min_sqdist(K2);	// exact min distance
 			mind = std::min(mind, minD);		//--We aren't interested in max distance-->	maxd = std::max(maxd, maxD);
 
 			// Maintain touching pixels stats
@@ -178,62 +178,7 @@ void NeighborsFeature::manual_reduce (
 		}
 	}
 
-	// Harvest collision pairs v #1
-#if 0
-	size_t radius2 = radius * radius;	// We will compare radius with L2 distances
-	for (size_t i1 = 0; i1 < nul; i1++) 
-	{
-		auto l1 = LabsVec[i1];
-		LR& r1 = roiData[l1];
-
-		for (size_t i2 = 0; i2 < nul; i2++) 
-		{
-			if (i1 == i2) 
-				continue;	// Trivial - diagonal element
-			if (i1 > i2) 
-				continue;	// No need to check the upper triangle
-
-			unsigned int idx = i1 * nul + i2; 
-			if (CM[idx] == true)
-			{
-				// Check if these labels are close enough
-				auto l2 = LabsVec[i2];
-				LR& r2 = roiData[l2];
-
-				// Iterate r1's contour pixels
-				double mind = r1.contour[0].min_sqdist (r2.contour);
-				size_t n_touchingOuterPixels = 0;
-				for (auto& cp : r1.contour)
-				{
-					double minD = cp.min_sqdist (r2.contour);
-					mind = std::min (mind, minD);		//--We aren't interested in max distance-->	maxd = std::max(maxd, maxD);
-
-					// Maintain touching pixels stats
-					if (minD == 0) // (minD <= radius2)
-						n_touchingOuterPixels++;
-				}
-
-				// Check versus the radius
-				if (mind > radius2)
-					continue;
-
-				// Save partial statis of r1's touching pixel stats
-				r1.fvals[PERCENT_TOUCHING][0] += n_touchingOuterPixels;
-
-				// Definitely neighbors
-				r1.fvals[NUM_NEIGHBORS][0]++;
-				r2.fvals[NUM_NEIGHBORS][0]++;
-				r1.aux_neighboring_labels.push_back (l2);
-				r2.aux_neighboring_labels.push_back (l1);
-			}
-		}
-
-		// Finalize the % touching calculation
-		r1.fvals[PERCENT_TOUCHING][0] = 100.0 * double(r1.fvals[PERCENT_TOUCHING][0]) / double(r1.contour.size());
-	}
-#endif
-
-	// Harvest collision pairs v #2
+	// Harvest collision pairs
 	
 	if (n_threads == 1)
 	{
@@ -263,19 +208,19 @@ void NeighborsFeature::manual_reduce (
 				// mark each contour pixel that is 8-adjacent to the other ROI (deduped per ROI). Done
 				// for every candidate pair BEFORE the radius gate so diagonal-only contacts still count
 				// even at pixel-distance 1.
-				double mind = K1[0].exact_min_sqdist(K2);	// exact min distance (approximate min_sqdist overestimates -> missed real touches)
+				double mind = K1[0].exact_min_sqdist(K2);	// exact min distance
 				auto& tm1 = touchMask[l1];
 				if (tm1.empty()) tm1.assign(K1.size(), 0);
 				for (size_t i = 0; i < K1.size(); i++)
 				{
-					double dq = K1[i].exact_min_sqdist(K2);	// exact adjacency test (was approximate min_sqdist)
+					double dq = K1[i].exact_min_sqdist(K2);	// exact adjacency test
 					mind = std::min(mind, dq);
 					if (dq <= touchThresh2) tm1[i] = 1;
 				}
 				auto& tm2 = touchMask[l2];
 				if (tm2.empty()) tm2.assign(K2.size(), 0);
 				for (size_t i = 0; i < K2.size(); i++)
-					if (K2[i].exact_min_sqdist(K1) <= touchThresh2) tm2[i] = 1;	// exact adjacency test (was approximate min_sqdist)
+					if (K2[i].exact_min_sqdist(K1) <= touchThresh2) tm2[i] = 1;	// exact adjacency test
 
 				// NUM_NEIGHBORS / closest-neighbor lists: only ROIs within the search radius
 				if (mind > radius2)

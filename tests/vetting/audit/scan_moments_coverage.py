@@ -40,8 +40,8 @@ def note(feature, cov):
         return ("normalized raw moment; skimage has no native function - moments_normalized() "
                 "is the central-moment quantity")
     if WEIGHTED.match(feature):
-        return ("distance-to-contour weighted; dist comes from the approximate min_sqdist, "
-                "measured 1.372x over the exact distance, so no tool reproduces it")
+        return ("distance-to-contour weighted; skimage moments of the image weighted by scipy's "
+                "exact distance transform")
     return ""
 
 

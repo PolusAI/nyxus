@@ -255,7 +255,7 @@ namespace Nyxus
 		//==== Erosion, moments, and Gabor selectively run CPU-side or on GPU
 #ifdef USE_GPU // Assuming GPU is available
 
-		//==== Share ROI data (clouds, contours) with GPU-enabled features
+		//==== Share ROI clouds with GPU-enabled features
 
 		bool doImoms = Imoms2D_feature::required(env.theFeatureSet),
 			doSmoms = Smoms2D_feature::required(env.theFeatureSet),
@@ -269,7 +269,7 @@ namespace Nyxus
 			if (env.using_gpu() && env.devCache.is_ready())
 			{
 				size_t gbl = env.devCache.gpu_batch_len;		// former NyxusGpu::gpu_batch_len
-				// Cache ROI clouds and contours
+				// Cache ROI clouds
 				size_t nrois = L.size();
 				int nb = std::ceil ((float)nrois / (float)gbl);	
 				for (int b = 0; b < nb; b++)
@@ -294,13 +294,13 @@ namespace Nyxus
 					if (doImoms)
 					{
 						STOPWATCH("GPU-I-moments/GPU-I-moments/GM/#FFFACD", "\t=");
-						Imoms2D_feature::gpu_process_all_rois (L, env.roiData, off_this_batch, actual_batch_len, env.singleROI, env.devCache);
+						Imoms2D_feature::gpu_process_all_rois (L, env.roiData, off_this_batch, actual_batch_len, env.singleROI, env.devCache, n_threads);
 					}
 					
 					if (doSmoms)
 					{
 						STOPWATCH("GPU-S-moments/GPU-S-moments/GM/#FFFACD", "\t=");
-						Smoms2D_feature::gpu_process_all_rois (L, env.roiData, off_this_batch, actual_batch_len, env.singleROI, env.devCache);
+						Smoms2D_feature::gpu_process_all_rois (L, env.roiData, off_this_batch, actual_batch_len, env.singleROI, env.devCache, n_threads);
 					}
 
 					if (doGabor)

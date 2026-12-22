@@ -370,52 +370,10 @@ static void run_3d_feature_on_volume (
 	fvals = r.fvals;
 }
 
-#ifdef USE_GPU
-#include "../src/nyx/environment.h"
 #include "../src/nyx/features/contour.h"
 
-// GPU-cache fixtures. They live here rather than in a family header because the moments,
-// morphology (erosion) and Gabor families each check their own GPU path through them (SPEC 6.3.1).
-
-// A GPU cache of its own, allocated the way the segmented workflow allocates GpusideCache: contour
-// and moments buffers unless told otherwise, erosion and Gabor (4 filters of 16 x 16 taps) if asked.
-// Freed when it goes out of scope.
-struct GpuCacheTestRig
-{
-	GpusideCache g;
-
-	// 'borders': the most contour borders the batch can have, the plan's bound on border ends
-	std::optional<std::string> allocate (size_t n_rois, size_t roi_area, size_t roi_w, size_t roi_h, size_t borders,
-		bool erosion = false, bool gabor = false, bool contour_and_moments = true)
-	{
-		return g.allocate_gpu_cache(
-			g.gpu_roiclouds_2d, g.gpu_roicontours_2d, g.gpu_roicontourborders_2d, &g.dev_realintens, &g.dev_prereduce,
-			g.gpu_featurestatebuf, g.devicereduce_temp_storage_szb, &g.dev_devicereduce_temp_storage, g.gpu_batch_len,
-			&g.dev_imat1, &g.dev_imat2, g.gabor_linear_image, g.gabor_result, g.gabor_linear_kernel, g.gabor_energy_image,
-			contour_and_moments, erosion, gabor, contour_and_moments,
-			roi_area * n_rois, roi_area * n_rois, borders, n_rois, roi_area, roi_w, roi_h, 4, 16);
-	}
-
-	bool free()
-	{
-		return g.free_gpu_cache(g.gpu_roiclouds_2d, g.gpu_roicontours_2d, g.gpu_roicontourborders_2d, g.dev_realintens, g.dev_prereduce,
-			g.gpu_featurestatebuf, g.dev_devicereduce_temp_storage, g.dev_imat1, g.dev_imat2,
-			g.gabor_linear_image, g.gabor_result, g.gabor_linear_kernel, g.gabor_energy_image);
-	}
-
-	// sends ROIs batch_offset .. batch_offset + batch_len - 1 of 'labels'
-	void send (const std::vector<int>& labels, std::unordered_map<int, LR>& rois, size_t batch_offset, size_t batch_len)
-	{
-		g.send_roi_batch_data_2_gpu(g.gpu_roiclouds_2d, g.gpu_roicontours_2d, g.gpu_roicontourborders_2d, &g.dev_realintens,
-			&g.dev_prereduce, g.gpu_featurestatebuf, g.devicereduce_temp_storage_szb, &g.dev_devicereduce_temp_storage,
-			labels, rois, batch_offset, batch_len);
-	}
-
-	~GpuCacheTestRig() { free(); }
-};
-
 // ROI 'label' over the pixels of 'rows' ('1' = ROI) placed at (x0, y0), with a non-constant intensity,
-// its contour traced: what the GPU upload reads
+// its contour traced: what the weighted moments and the GPU path read
 static LR& gpu_test_roi (std::unordered_map<int, LR>& rois, int label, const std::vector<std::string>& rows, int x0, int y0)
 {
 	LR& r = rois[label];
@@ -441,6 +399,48 @@ static LR& gpu_test_roi (std::unordered_map<int, LR>& rois, int label, const std
 	contour.calculate(r, make_shape2d_settings());
 	return r;
 }
+
+#ifdef USE_GPU
+#include "../src/nyx/environment.h"
+
+// GPU-cache fixtures. They live here rather than in a family header because the moments,
+// morphology (erosion) and Gabor families each check their own GPU path through them (SPEC 6.3.1).
+
+// A GPU cache of its own, allocated the way the segmented workflow allocates GpusideCache: the
+// moments buffers unless told otherwise, erosion and Gabor (4 filters of 16 x 16 taps) if asked.
+// Freed when it goes out of scope.
+struct GpuCacheTestRig
+{
+	GpusideCache g;
+
+	std::optional<std::string> allocate (size_t n_rois, size_t roi_area, size_t roi_w, size_t roi_h,
+		bool erosion = false, bool gabor = false, bool moments = true)
+	{
+		return g.allocate_gpu_cache(
+			g.gpu_roiclouds_2d, &g.dev_realintens, &g.dev_prereduce,
+			g.gpu_featurestatebuf, g.devicereduce_temp_storage_szb, &g.dev_devicereduce_temp_storage, g.gpu_batch_len,
+			&g.dev_imat1, &g.dev_imat2, g.gabor_linear_image, g.gabor_result, g.gabor_linear_kernel, g.gabor_energy_image,
+			erosion, gabor, moments,
+			roi_area * n_rois, n_rois, roi_area, roi_w, roi_h, 4, 16);
+	}
+
+	bool free()
+	{
+		return g.free_gpu_cache(g.gpu_roiclouds_2d, g.dev_realintens, g.dev_prereduce,
+			g.gpu_featurestatebuf, g.dev_devicereduce_temp_storage, g.dev_imat1, g.dev_imat2,
+			g.gabor_linear_image, g.gabor_result, g.gabor_linear_kernel, g.gabor_energy_image);
+	}
+
+	// sends ROIs batch_offset .. batch_offset + batch_len - 1 of 'labels'
+	void send (const std::vector<int>& labels, std::unordered_map<int, LR>& rois, size_t batch_offset, size_t batch_len)
+	{
+		g.send_roi_batch_data_2_gpu(g.gpu_roiclouds_2d, &g.dev_realintens,
+			&g.dev_prereduce, g.gpu_featurestatebuf, g.devicereduce_temp_storage_szb, &g.dev_devicereduce_temp_storage,
+			labels, rois, batch_offset, batch_len);
+	}
+
+	~GpuCacheTestRig() { free(); }
+};
 
 // a filled disk of radius 'r' as mask rows
 static std::vector<std::string> gpu_test_disk_rows (int r)
@@ -489,10 +489,10 @@ static void gpu_unready_vs_cpu (const std::initializer_list<Nyxus::Feature2D>& f
 		auto allocate = [&g] ()
 		{
 			return g.allocate_gpu_cache(
-				g.gpu_roiclouds_2d, g.gpu_roicontours_2d, g.gpu_roicontourborders_2d, &g.dev_realintens, &g.dev_prereduce,
+				g.gpu_roiclouds_2d, &g.dev_realintens, &g.dev_prereduce,
 				g.gpu_featurestatebuf, g.devicereduce_temp_storage_szb, &g.dev_devicereduce_temp_storage, g.gpu_batch_len,
 				&g.dev_imat1, &g.dev_imat2, g.gabor_linear_image, g.gabor_result, g.gabor_linear_kernel, g.gabor_energy_image,
-				true, true, true, true, 121, 121, 22, 1, 121, 11, 11, 4, 16);
+				true, true, true, 121, 1, 121, 11, 11, 4, 16);
 		};
 		if (on && why == GpuUnready::allocation_failed_part_way)
 		{
@@ -512,7 +512,7 @@ static void gpu_unready_vs_cpu (const std::initializer_list<Nyxus::Feature2D>& f
 			ASSERT_TRUE(GpusideCache::gpu_delete (g.gabor_result.devbuffer));
 			static cufftDoubleComplex not_on_device;
 			g.gabor_result.devbuffer = &not_on_device;
-			ASSERT_FALSE(g.free_gpu_cache(g.gpu_roiclouds_2d, g.gpu_roicontours_2d, g.gpu_roicontourborders_2d, g.dev_realintens,
+			ASSERT_FALSE(g.free_gpu_cache(g.gpu_roiclouds_2d, g.dev_realintens,
 				g.dev_prereduce, g.gpu_featurestatebuf, g.dev_devicereduce_temp_storage, g.dev_imat1, g.dev_imat2,
 				g.gabor_linear_image, g.gabor_result, g.gabor_linear_kernel, g.gabor_energy_image));
 			cudaGetLastError();	// the refused free is CUDA's last error, which a later CUB call would report

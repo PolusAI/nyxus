@@ -36,10 +36,10 @@ def test_2d_neighbor_distance_and_percent_touching_invariant():
 
 
 def test_2d_neighbor_percent_touching_fully_enclosed_invariant():
-    """exact_min_sqdist touch fix: a ROI completely surrounded by face-adjacent neighbors has
-    EVERY contour pixel 8-adjacent to a neighbor, so PERCENT_TOUCHING must be exactly 100. The approximate
-    min_sqdist v2 (hill-descent on the closed contour) overestimated some pixels min distance and reported
-    < 100. Center 3x3 (label 1) is boxed in on all four sides by directly-touching 3x3 blocks."""
+    """A ROI completely surrounded by face-adjacent neighbors has
+    EVERY contour pixel 8-adjacent to a neighbor, so PERCENT_TOUCHING must be exactly 100. A search that
+    overestimated a pixel's distance to the other contour would report less. Center 3x3 (label 1)
+    is boxed in on all four sides by directly-touching 3x3 blocks."""
     H, W = 12, 12
     inten = np.zeros((H, W), np.uint32)
     label = np.zeros((H, W), np.uint32)
@@ -51,4 +51,4 @@ def test_2d_neighbor_percent_touching_fully_enclosed_invariant():
     df = _run(["*ALL_NEIGHBOR*"], inten, label, neighbor_distance=2)
     center = df[df["label"] == 1] if "label" in df.columns else df.iloc[[0]]
     assert (df["PERCENT_TOUCHING"] <= 100.0).all()
-    assert center["PERCENT_TOUCHING"].iloc[0] == 100.0     # was < 100 (approximate min_sqdist missed touches)
+    assert center["PERCENT_TOUCHING"].iloc[0] == 100.0

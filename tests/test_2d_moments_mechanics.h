@@ -3,21 +3,15 @@
 #include <sstream>
 #include "test_2d_moments_common.h"
 
-// A whole slide's contour is the 4 corners of its bounding box (ContourFeature::buildWholeSlideContour),
-// kept on the ROI each once. The slides here have their pixels' own extent as the box, as a caller
-// building the ROI directly gives it (LR::make_nonanisotropic_aabb). That is not the production box:
-// the whole-slide workflow's box ends one past the slide's last column and row (AABB::init_from_wh),
-// so its 4 corners are always distinct and a file run never reaches the branch tested here. One
-// pixel wide or high, a box with the pixels' own extent has fewer than 4 distinct corners - 2 on a
-// 1xN or Nx1 slide, 1 on a 1x1 slide - and every one of its pixels lies on its edge, so every pixel takes
-// the edge weight, epsilon (BasicGeomoms2D::apply_dist2contour_weighting_wholeslide). The zeroth
-// weighted moments are then the pixel count times epsilon, as the weights are stored (float), and
-// EDGE_INTEGRATED_INTENSITY counts each distinct corner once at the slide's maximum intensity.
-// The weighting reads no corner past the contour's end, which a build with bounds-checked
-// std::vector access (_MSVC_STL_HARDENING=1 on MSVC, ASan elsewhere) verifies.
+// On a whole slide one pixel wide or high every pixel lies on the slide's edge, at distance 0, so every
+// pixel weighs 0 (BasicGeomoms2D::apply_dist2contour_weighting_wholeslide) and so do the zeroth weighted
+// moments. The slides here have their pixels' own extent as the box, as a caller building the ROI
+// directly gives it (LR::make_nonanisotropic_aabb), where the whole-slide workflow's box ends one past
+// the last column and row (AABB::init_from_wh). A slide's contour is the
+// distinct corners of its box (ContourFeature::buildWholeSlideContour): 2 on a 1xN or Nx1 slide, 1 on a
+// 1x1 slide, and EDGE_INTEGRATED_INTENSITY counts each once at the slide's maximum intensity.
 void test_2d_moments_wholeslide_thin_slide_mechanics()
 {
-	const double eps = double(RealPixIntens(0.001));
 	for (const auto& [w, h] : { std::pair<int, int>{ 1, 1 }, { 1, 7 }, { 7, 1 } })
 	{
 		SCOPED_TRACE(std::to_string(w) + " x " + std::to_string(h) + " slide");
@@ -57,12 +51,167 @@ void test_2d_moments_wholeslide_thin_slide_mechanics()
 		intensity_moments.calculate(roidata, s);
 		intensity_moments.save_value(roidata.fvals);
 
-		const double expected = double(w * h) * eps;
-		const double shapeSum = roidata.fvals[(int)Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_00][0],
-			intenSum = roidata.fvals[(int)Nyxus::Feature2D::IMOM_WRM_00][0];
-		ASSERT_NEAR(shapeSum, expected, 1e-12 * expected);
-		ASSERT_NEAR(intenSum, expected, 1e-12 * expected);
+		ASSERT_EQ(roidata.fvals[(int)Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_00][0], 0.0);
+		ASSERT_EQ(roidata.fvals[(int)Nyxus::Feature2D::IMOM_WRM_00][0], 0.0);
 	}
+}
+
+// The weighted features by what they are on a ROI whose weights sum to 0
+static const std::vector<Nyxus::Feature2D> moments_weighted_raw_features
+{
+	Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_00, Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_01, Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_02,
+	Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_03, Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_10, Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_11,
+	Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_12, Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_20, Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_21,
+	Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_30,
+	Nyxus::Feature2D::IMOM_WRM_00, Nyxus::Feature2D::IMOM_WRM_01, Nyxus::Feature2D::IMOM_WRM_02, Nyxus::Feature2D::IMOM_WRM_03,
+	Nyxus::Feature2D::IMOM_WRM_10, Nyxus::Feature2D::IMOM_WRM_11, Nyxus::Feature2D::IMOM_WRM_12, Nyxus::Feature2D::IMOM_WRM_20,
+	Nyxus::Feature2D::IMOM_WRM_21, Nyxus::Feature2D::IMOM_WRM_30
+};
+static const std::vector<Nyxus::Feature2D> moments_weighted_centroid_features
+{
+	Nyxus::Feature2D::WEIGHTED_CENTRAL_MOMENT_02, Nyxus::Feature2D::WEIGHTED_CENTRAL_MOMENT_03, Nyxus::Feature2D::WEIGHTED_CENTRAL_MOMENT_11,
+	Nyxus::Feature2D::WEIGHTED_CENTRAL_MOMENT_12, Nyxus::Feature2D::WEIGHTED_CENTRAL_MOMENT_20, Nyxus::Feature2D::WEIGHTED_CENTRAL_MOMENT_21,
+	Nyxus::Feature2D::WEIGHTED_CENTRAL_MOMENT_30,
+	Nyxus::Feature2D::WT_NORM_CTR_MOM_02, Nyxus::Feature2D::WT_NORM_CTR_MOM_03, Nyxus::Feature2D::WT_NORM_CTR_MOM_11,
+	Nyxus::Feature2D::WT_NORM_CTR_MOM_12, Nyxus::Feature2D::WT_NORM_CTR_MOM_20, Nyxus::Feature2D::WT_NORM_CTR_MOM_21,
+	Nyxus::Feature2D::WT_NORM_CTR_MOM_30,
+	Nyxus::Feature2D::WEIGHTED_HU_M1, Nyxus::Feature2D::WEIGHTED_HU_M2, Nyxus::Feature2D::WEIGHTED_HU_M3, Nyxus::Feature2D::WEIGHTED_HU_M4,
+	Nyxus::Feature2D::WEIGHTED_HU_M5, Nyxus::Feature2D::WEIGHTED_HU_M6, Nyxus::Feature2D::WEIGHTED_HU_M7,
+	Nyxus::Feature2D::IMOM_WCM_02, Nyxus::Feature2D::IMOM_WCM_03, Nyxus::Feature2D::IMOM_WCM_11, Nyxus::Feature2D::IMOM_WCM_12,
+	Nyxus::Feature2D::IMOM_WCM_20, Nyxus::Feature2D::IMOM_WCM_21, Nyxus::Feature2D::IMOM_WCM_30,
+	Nyxus::Feature2D::IMOM_WNCM_02, Nyxus::Feature2D::IMOM_WNCM_03, Nyxus::Feature2D::IMOM_WNCM_11, Nyxus::Feature2D::IMOM_WNCM_12,
+	Nyxus::Feature2D::IMOM_WNCM_20, Nyxus::Feature2D::IMOM_WNCM_21, Nyxus::Feature2D::IMOM_WNCM_30,
+	Nyxus::Feature2D::IMOM_WHU1, Nyxus::Feature2D::IMOM_WHU2, Nyxus::Feature2D::IMOM_WHU3, Nyxus::Feature2D::IMOM_WHU4,
+	Nyxus::Feature2D::IMOM_WHU5, Nyxus::Feature2D::IMOM_WHU6, Nyxus::Feature2D::IMOM_WHU7
+};
+
+// ROIs all of whose pixels lie on their contour: one pixel, lines one and two pixels wide, a diagonal, and
+// a ring one pixel wide around a hole
+static const std::vector<std::vector<std::string>> moments_all_contour_rois
+{
+	{ "1" }, { "11111" }, { "1", "1", "1" }, { "111111", "111111" }, { "100", "010", "001" }, { "111", "101", "111" }
+};
+
+// What the weighted moments of an all-contour ROI are: every weight is 0, so the raw ones are 0, and the
+// others, which take the centroid 0/0, are the output's missing value and no number of their own
+static void expect_all_contour_weighted_moments (const LR& r, const std::string& what)
+{
+	ASSERT_EQ(moments_weighted_raw_features.size() + moments_weighted_centroid_features.size(), (size_t)62);
+	const double noval = -12345.0;
+	for (auto f : moments_weighted_raw_features)
+		EXPECT_EQ(Nyxus::force_finite_number (r.fvals[(int)f][0], noval), 0.0) << what << " feature " << (int)f;
+	for (auto f : moments_weighted_centroid_features)
+		EXPECT_EQ(Nyxus::force_finite_number (r.fvals[(int)f][0], noval), noval) << what << " feature " << (int)f << " is " << r.fvals[(int)f][0];
+}
+
+// An all-contour ROI, in memory and out of core. The smallest ROI with a weight, the 3 x 3 square, whose
+// middle pixel alone lies off the contour at distance 1, has all 62: its weights sum to ln 2 (times the
+// pixel's intensity), and with all the weight at one point the central ones and those made of them are 0.
+void test_2d_moments_all_contour_roi_mechanics()
+{
+	const Fsettings s = make_2d_geomoment_settings();
+	ImageLoader ldr;
+	for (bool ooc : { false, true })
+	{
+		auto weigh = [&] (LR& r)
+		{
+			Smoms2D_feature shape;
+			Imoms2D_feature inten;
+			if (ooc)
+			{
+				// the disk-backed cloud is where the out-of-core path takes the pixels from
+				r.raw_pixels_NT.init (r.label, "nyxus_ut_moments_ooc");
+				for (const auto& p : r.raw_pixels)
+					r.raw_pixels_NT.add_pixel (p);
+				r.raw_pixels.clear();
+				shape.osized_calculate (r, s, ldr);
+				inten.osized_calculate (r, s, ldr);
+				r.raw_pixels_NT.clear();
+			}
+			else
+			{
+				shape.calculate (r, s);
+				inten.calculate (r, s);
+			}
+			shape.save_value (r.fvals);
+			inten.save_value (r.fvals);
+		};
+
+		for (size_t i = 0; i < moments_all_contour_rois.size(); i++)
+		{
+			std::unordered_map<int, LR> rois;
+			LR& r = gpu_test_roi (rois, 1, moments_all_contour_rois[i], 3, 4);
+			ASSERT_EQ(r.contour_pixels_.size(), r.raw_pixels.size());
+			weigh (r);
+			expect_all_contour_weighted_moments (r, "ROI #" + std::to_string (i) + (ooc ? " out of core" : " in memory"));
+		}
+
+		std::unordered_map<int, LR> rois;
+		LR& r = gpu_test_roi (rois, 1, { "111", "111", "111" }, 3, 4);
+		weigh (r);
+		const double I = r.raw_pixels[4].inten;
+		ASSERT_EQ(r.raw_pixels[4].x, 4);
+		ASSERT_EQ(r.raw_pixels[4].y, 5);
+		ASSERT_NEAR(r.fvals[(int)Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_00][0], std::log (2.0), 1e-15);
+		ASSERT_NEAR(r.fvals[(int)Nyxus::Feature2D::IMOM_WRM_00][0], I * std::log (2.0), 1e-15 * I);
+		for (auto f : moments_weighted_centroid_features)
+			ASSERT_NEAR(r.fvals[(int)f][0], 0.0, 1e-12) << "3 x 3 feature " << (int)f;
+	}
+}
+
+// An all-contour ROI on the GPU, whose central moments round the centroid down to whole pixels: with no
+// centroid they have no value either
+void test_2d_moments_gpu_all_contour_roi_mechanics()
+{
+#ifdef USE_GPU
+	std::unordered_map<int, LR> rois;
+	std::vector<int> labels;
+	for (size_t i = 0; i < moments_all_contour_rois.size(); i++)
+	{
+		labels.push_back ((int)i + 1);
+		gpu_test_roi (rois, labels.back(), moments_all_contour_rois[i], 3, 4);
+	}
+	GpuCacheTestRig cache;
+	auto err = cache.allocate (labels.size(), 12, 6, 6);
+	ASSERT_FALSE(err.has_value()) << err.value_or("");
+	cache.send (labels, rois, 0, labels.size());
+	Smoms2D_feature::gpu_process_all_rois (labels, rois, 0, labels.size(), false, cache.g);
+	Imoms2D_feature::gpu_process_all_rois (labels, rois, 0, labels.size(), false, cache.g);
+	for (int lab : labels)
+		expect_all_contour_weighted_moments (rois[lab], "ROI #" + std::to_string (lab - 1) + " on the GPU");
+#else
+	GTEST_SKIP() << "built without USE_GPU";
+#endif
+}
+
+// Whole-slide mode measures to the slide's edge without tracing a contour, and a ROI that covers the
+// slide has the slide's edge pixels as its contour, so the two give the same 62 weighted moments. The
+// slide's box ends one past its last column and row, as the whole-slide workflow's does.
+void test_2d_moments_wholeslide_full_mask_parity_mechanics()
+{
+	std::vector<std::vector<double>> mask;
+	calculate_2d_geomoment_feature_values (mask);
+
+	LR slide(1407);
+	load_geomoment_fixture (slide);
+	slide.aabb.init_from_wh (48, 40);
+	slide.initialize_fvals();
+	Fsettings s = make_2d_geomoment_settings();
+	s[static_cast<int>(NyxSetting::SINGLEROI)].bval = true;
+	ContourFeature contour;
+	contour.calculate (slide, s);
+	ASSERT_EQ(slide.contour_pixels_.size(), (size_t)4);
+	Smoms2D_feature shape;
+	shape.calculate (slide, s);
+	shape.save_value (slide.fvals);
+	Imoms2D_feature inten;
+	inten.calculate (slide, s);
+	inten.save_value (slide.fvals);
+
+	ASSERT_GT(mask[(int)Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_00][0], 0.0);
+	for (const auto* features : { &moments_weighted_raw_features, &moments_weighted_centroid_features })
+		for (auto f : *features)
+			ASSERT_EQ(slide.fvals[(int)f][0], mask[(int)f][0]) << "feature " << (int)f;
 }
 
 // GpuCache::clear() frees each buffer that is set on its own. The buffers are allocated device side
@@ -88,84 +237,42 @@ void test_2d_moments_gpu_cache_clear_mechanics()
 #endif
 }
 
-// The border buffer belongs to the GPU memory plan: allocate_gpu_cache() allocates as many borders as
-// the plan counts, the bound on the batch's borders it is given (the segmented workflow passes twice
-// the slides' row runs), so the plan and the allocation agree. A batch fills it for ROIs
-// batch_offset .. batch_offset + batch_len - 1, clouds and contours alike: the second batch of one
-// ROI each carries the second ROI's pixels, contour and borders. A batch with more borders than the
-// bound is refused.
-void test_2d_moments_gpu_border_upload_mechanics()
+// A batch fills the cloud buffer with ROIs batch_offset .. batch_offset + batch_len - 1: the second batch
+// of one ROI each carries the second ROI's pixels, in the ROI's frame. A batch with more pixels than the
+// buffer holds is refused.
+void test_2d_moments_gpu_batch_upload_mechanics()
 {
 #ifdef USE_GPU
 	std::unordered_map<int, LR> rois;
-	// ROI 1 a 3 x 3 square, 3 row runs; ROI 2 two 3 x 3 squares under one label, two borders, 6 row runs
 	gpu_test_roi (rois, 1, { "111", "111", "111" }, 2, 2);
 	LR& two = gpu_test_roi (rois, 2, { "111....111", "111....111", "111....111" }, 2, 10);
-	ASSERT_EQ(two.contour_border_ends_, (std::vector<size_t>{ 8, 16 }));
 	const std::vector<int> labels { 1, 2 };
-	const size_t borders = 2 * (3 + 6);
 
 	GpuCacheTestRig cache;
-	auto err = cache.allocate (2, 30, 10, 3, borders);
+	auto err = cache.allocate (2, 30, 10, 3);
 	ASSERT_FALSE(err.has_value()) << err.value_or("");
 	GpusideCache& g = cache.g;
-	ASSERT_NE(g.gpu_roicontourborders_2d.hobuffer, nullptr);
-	ASSERT_EQ(g.gpu_roicontourborders_2d.total_len, borders);
-	ASSERT_EQ(g.gpu_roicontourborders_2d.num_rois, g.gpu_roicontours_2d.num_rois);
-	const size_t planWith = g.ram_comsumption_szb(true, false, false, true, 60, 60, borders, 2, 10, 3, 1, 0),
-		planWithout = g.ram_comsumption_szb(false, false, false, true, 60, 60, borders, 2, 10, 3, 1, 0);
-	ASSERT_EQ(planWith - planWithout, GpuCache<Pixel2>::szb(60, 2) + GpuCache<GpuContourBorder>::szb(borders, 2));
-
-	// a bound above the contour buffer's capacity, as twice the row runs of a lattice of one-pixel
-	// ROIs can be, is capped at it in the plan and the allocation: every border holds a contour pixel
-	ASSERT_EQ(g.ram_comsumption_szb(true, false, false, true, 60, 60, 1000000, 2, 10, 3, 1, 0),
-		g.ram_comsumption_szb(true, false, false, true, 60, 60, 60, 2, 10, 3, 1, 0));
-	GpuCacheTestRig capped;
-	ASSERT_FALSE(capped.allocate (2, 30, 10, 3, 1000000).has_value());
-	ASSERT_EQ(capped.g.gpu_roicontourborders_2d.total_len, (size_t)60);
 	const size_t unset = 12345;
 	g.gpu_roiclouds_2d.ho_lengths[0] = unset;
 	g.gpu_roiclouds_2d.ho_offsets[0] = unset;
-	g.gpu_roicontours_2d.ho_lengths[0] = unset;
-	g.send_roi_batch_data_2_gpu(g.gpu_roiclouds_2d, g.gpu_roicontours_2d, g.gpu_roicontourborders_2d, &g.dev_realintens,
-		&g.dev_prereduce, g.gpu_featurestatebuf, g.devicereduce_temp_storage_szb, &g.dev_devicereduce_temp_storage,
-		labels, rois, 1, 1);
+	cache.send (labels, rois, 1, 1);
 	ASSERT_EQ(g.gpu_roiclouds_2d.ho_lengths[0], two.raw_pixels.size());
 	ASSERT_EQ(g.gpu_roiclouds_2d.ho_offsets[0], (size_t)0);
-	ASSERT_EQ(g.gpu_roicontours_2d.ho_lengths[0], two.contour_pixels_.size());
-	ASSERT_EQ(g.gpu_roicontourborders_2d.ho_lengths[0], (size_t)2);
-	ASSERT_EQ(g.gpu_roicontourborders_2d.ho_offsets[0], (size_t)0);
-	// each border's run of the contour and its box, in the ROI's frame (its box starts at (2, 10)):
-	// the squares span columns 0..2 and 7..9 and rows 0..2
-	const GpuContourBorder* B = g.gpu_roicontourborders_2d.hobuffer;
-	ASSERT_EQ(B[0].begin, (size_t)0);
-	ASSERT_EQ(B[0].end, (size_t)8);
-	ASSERT_EQ(B[1].begin, (size_t)8);
-	ASSERT_EQ(B[1].end, (size_t)16);
-	ASSERT_EQ((std::vector<StatsInt>{ B[0].xmin, B[0].xmax, B[0].ymin, B[0].ymax }), (std::vector<StatsInt>{ 0, 2, 0, 2 }));
-	ASSERT_EQ((std::vector<StatsInt>{ B[1].xmin, B[1].xmax, B[1].ymin, B[1].ymax }), (std::vector<StatsInt>{ 7, 9, 0, 2 }));
+	// the ROI's box starts at (2, 10)
+	for (size_t i = 0; i < two.raw_pixels.size(); i++)
+		ASSERT_EQ(g.gpu_roiclouds_2d.hobuffer[i], Pixel2(two.raw_pixels[i].x - 2, two.raw_pixels[i].y - 10, two.raw_pixels[i].inten)) << i;
 
-	// more borders than the plan's bound
 	GpuCacheTestRig small;
-	err = small.allocate (2, 30, 10, 3, 2);
+	err = small.allocate (2, 13, 10, 3);
 	ASSERT_FALSE(err.has_value()) << err.value_or("");
-	ASSERT_THROW(small.g.send_roi_batch_data_2_gpu(small.g.gpu_roiclouds_2d, small.g.gpu_roicontours_2d, small.g.gpu_roicontourborders_2d,
-		&small.g.dev_realintens, &small.g.dev_prereduce, small.g.gpu_featurestatebuf, small.g.devicereduce_temp_storage_szb,
-		&small.g.dev_devicereduce_temp_storage, labels, rois, 0, 2), std::runtime_error);
-
-	// a ROI whose border ends do not cover its contour is refused before anything is uploaded
-	two.contour_border_ends_ = { 8 };
-	ASSERT_THROW(g.send_roi_batch_data_2_gpu(g.gpu_roiclouds_2d, g.gpu_roicontours_2d, g.gpu_roicontourborders_2d, &g.dev_realintens,
-		&g.dev_prereduce, g.gpu_featurestatebuf, g.devicereduce_temp_storage_szb, &g.dev_devicereduce_temp_storage,
-		labels, rois, 1, 1), std::runtime_error);
+	ASSERT_THROW(small.send (labels, rois, 0, 2), std::runtime_error);	// 9 + 18 pixels into 26
 #else
 	GTEST_SKIP() << "built without USE_GPU";
 #endif
 }
 
-// The GPU's distance weighting reads the same borders as the CPU's: a ROI of two separate 3 x 3
-// squares, whose borders of 8 pixels both searches scan in full, and a 1 x 7 whole slide, whose two
-// distinct corners take the edge weight on both, give the CPU's zeroth weighted moments.
+// The GPU sums the CPU's weights: a ROI of two separate 3 x 3 squares and a 1 x 7 whole slide, every pixel
+// of which lies on the edge and weighs 0, give the CPU's zeroth weighted moments.
 void test_2d_moments_gpu_cpu_parity_mechanics()
 {
 #ifdef USE_GPU
@@ -214,12 +321,10 @@ void test_2d_moments_gpu_cpu_parity_mechanics()
 
 		LR& g = gpu[1];
 		GpuCacheTestRig cache;
-		auto err = cache.allocate (1, g.raw_pixels.size(), g.aabb.get_width(), g.aabb.get_height(), 2 * g.aabb.get_height());
+		auto err = cache.allocate (1, g.raw_pixels.size(), g.aabb.get_width(), g.aabb.get_height());
 		ASSERT_FALSE(err.has_value()) << err.value_or("");
 		const std::vector<int> labels { 1 };
-		cache.g.send_roi_batch_data_2_gpu(cache.g.gpu_roiclouds_2d, cache.g.gpu_roicontours_2d, cache.g.gpu_roicontourborders_2d,
-			&cache.g.dev_realintens, &cache.g.dev_prereduce, cache.g.gpu_featurestatebuf, cache.g.devicereduce_temp_storage_szb,
-			&cache.g.dev_devicereduce_temp_storage, labels, gpu, 0, 1);
+		cache.send (labels, gpu, 0, 1);
 		Smoms2D_feature::gpu_process_all_rois(labels, gpu, 0, 1, wholeslide, cache.g);
 		Imoms2D_feature::gpu_process_all_rois(labels, gpu, 0, 1, wholeslide, cache.g);
 
@@ -234,52 +339,157 @@ void test_2d_moments_gpu_cpu_parity_mechanics()
 #endif
 }
 
-// On a ROI of many borders the GPU skips, as the CPU does, every border whose box cannot beat the
-// distance found so far, and gets the CPU's weighted moments: a disk of radius 12 with a lattice of
-// 2 x 2 holes, each a border of its own beside the outer one.
-void test_2d_moments_gpu_many_borders_parity_mechanics()
+// A GPU batch's weights are computed for n_threads ROIs at a time and used before the next ROIs' are, so
+// a batch holds the weights of n_threads ROIs, not of all. Each ROI here is one pixel 3 pixels from the
+// one pixel given as its contour, and weighs I ln 4. While the first of 5 ROIs is used on 2 threads, the
+// intensities of the third to the fifth change, and their weights are those of the changed intensities.
+// The order is the batch's, which starts at the labels' second ROI, and a refusal to go on ends it.
+void test_2d_moments_batch_weights_by_groups_mechanics()
+{
+	struct Weigher : BasicGeomoms2D
+	{
+		static void run (const std::vector<int>& labels, std::unordered_map<int, LR>& rois, int n_threads,
+			const std::function<bool (size_t, const reintenvec&)>& use)
+		{
+			for_batch_weights (labels, rois, 1, 5, false, [] (double i) { return i; }, n_threads, use);
+		}
+	};
+
+	std::vector<int> labels { 20, 21, 22, 23, 24, 25 };
+	std::unordered_map<int, LR> rois;
+	for (int lab : labels)
+	{
+		rois[lab].raw_pixels = { Pixel2(lab, 0, lab) };
+		rois[lab].contour_pixels_ = { Pixel2(lab, 3, 1) };
+	}
+
+	std::vector<size_t> order;
+	std::vector<double> got;
+	Weigher::run (labels, rois, 2, [&] (size_t i, const reintenvec& w)
+	{
+		if (i == 0)
+			for (size_t k = 2; k < 5; k++)
+				rois[labels[1 + k]].raw_pixels[0].inten += 100;
+		order.push_back (i);
+		got.push_back (w.at (0));
+		return true;
+	});
+	ASSERT_EQ(order, (std::vector<size_t>{ 0, 1, 2, 3, 4 }));
+	const std::vector<double> intensities { 21, 22, 123, 124, 125 };
+	for (size_t i = 0; i < 5; i++)
+		ASSERT_DOUBLE_EQ(got[i], intensities[i] * std::log1p (3.0)) << "ROI " << i;
+
+	size_t n_used = 0;
+	Weigher::run (labels, rois, 2, [&] (size_t, const reintenvec&) { return ++n_used < 3; });
+	ASSERT_EQ(n_used, (size_t)3);
+}
+
+// The weights of a batch are computed on several host threads: each of 6 disks of different sizes, sent as
+// the second to the seventh ROI of the labels, gets its own CPU values.
+void test_2d_moments_gpu_batch_weights_threads_mechanics()
 {
 #ifdef USE_GPU
-	std::vector<std::string> rows = gpu_test_disk_rows (12);
-	size_t holes = 0;
-	for (int cy = 2; cy <= 20; cy += 4)
-		for (int cx = 2; cx <= 20; cx += 4)
-			if ((cx - 12) * (cx - 12) + (cy - 12) * (cy - 12) <= 8 * 8)
-			{
-				holes++;
-				for (int y = cy; y < cy + 2; y++)
-					for (int x = cx; x < cx + 2; x++)
-						rows[y][x] = '.';
-			}
-
 	std::unordered_map<int, LR> cpu, gpu;
-	LR& c = gpu_test_roi (cpu, 1, rows, 3, 4);
-	LR& g = gpu_test_roi (gpu, 1, rows, 3, 4);
-	ASSERT_GE(holes, (size_t)10);
-	ASSERT_EQ(c.contour_border_ends_.size(), holes + 1);
-
-	const Fsettings s = make_2d_geomoment_settings();
-	Smoms2D_feature shape;
-	shape.calculate(c, s);
-	shape.save_value(c.fvals);
-	Imoms2D_feature inten;
-	inten.calculate(c, s);
-	inten.save_value(c.fvals);
+	std::vector<int> labels;
+	size_t area = 0;
+	for (int k = 0; k < 7; k++)
+	{
+		const int label = 10 + k, radius = 14 + (k * 5) % 7;
+		labels.push_back (label);
+		gpu_test_roi (cpu, label, gpu_test_disk_rows (radius), 3 * k, k);
+		area = std::max (area, gpu_test_roi (gpu, label, gpu_test_disk_rows (radius), 3 * k, k).raw_pixels.size());
+	}
 
 	GpuCacheTestRig cache;
-	auto err = cache.allocate (1, g.raw_pixels.size(), g.aabb.get_width(), g.aabb.get_height(), 2 * g.aabb.get_height() * 8);
+	auto err = cache.allocate (6, area, 41, 41);
 	ASSERT_FALSE(err.has_value()) << err.value_or("");
-	const std::vector<int> labels { 1 };
-	cache.send (labels, gpu, 0, 1);
-	Smoms2D_feature::gpu_process_all_rois(labels, gpu, 0, 1, false, cache.g);
-	Imoms2D_feature::gpu_process_all_rois(labels, gpu, 0, 1, false, cache.g);
+	cache.send (labels, gpu, 1, 6);
+	Smoms2D_feature::gpu_process_all_rois(labels, gpu, 1, 6, false, cache.g, 4);
+	Imoms2D_feature::gpu_process_all_rois(labels, gpu, 1, 6, false, cache.g, 4);
 
-	for (auto f : { Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_00, Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_10,
-		Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_01, Nyxus::Feature2D::IMOM_WRM_00, Nyxus::Feature2D::IMOM_WRM_10 })
+	const Fsettings s = make_2d_geomoment_settings();
+	for (int k = 1; k < 7; k++)
 	{
-		const double cv = c.fvals[(int)f][0], gv = g.fvals[(int)f][0];
-		ASSERT_NE(cv, 0.0) << "feature " << (int)f;
-		ASSERT_NEAR(gv, cv, 1e-6 * std::abs(cv)) << "feature " << (int)f;
+		LR& c = cpu[labels[k]];
+		Smoms2D_feature shape;
+		shape.calculate(c, s);
+		shape.save_value(c.fvals);
+		Imoms2D_feature inten;
+		inten.calculate(c, s);
+		inten.save_value(c.fvals);
+		for (auto f : { Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_00, Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_10,
+			Nyxus::Feature2D::IMOM_WRM_00, Nyxus::Feature2D::IMOM_WRM_10 })
+		{
+			const double cv = c.fvals[(int)f][0], gv = gpu[labels[k]].fvals[(int)f][0];
+			ASSERT_NE(cv, 0.0) << "ROI " << k << " feature " << (int)f;
+			ASSERT_NEAR(gv, cv, 1e-5 * std::abs(cv)) << "ROI " << k << " feature " << (int)f;
+		}
+	}
+#else
+	GTEST_SKIP() << "built without USE_GPU";
+#endif
+}
+
+// The GPU path weighs a pixel by the CPU's exact distance to the contour, on the 48 x 40 rectangle, whose
+// border of 172 pixels is long enough that a search visiting only some of them misses the nearest one,
+// and by the CPU's distance to a whole slide's edges, on the whole-slide workflow's box, which ends one
+// past the last column and row. The distance of both is min(x, 47-x, y, 39-y), so the GPU's sum of the
+// shape weights is also compared with its closed form, which needs no search: ln(1 + d). The GPU stores
+// the weights as float.
+void test_2d_moments_gpu_weighted_distance_parity_mechanics()
+{
+#ifdef USE_GPU
+	for (bool wholeslide : { false, true })
+	{
+		SCOPED_TRACE(wholeslide ? "whole slide" : "rectangle");
+		Fsettings s = make_2d_geomoment_settings();
+		s[static_cast<int>(NyxSetting::SINGLEROI)].bval = wholeslide;
+		std::unordered_map<int, LR> cpu, gpu;
+		for (auto* rois : { &cpu, &gpu })
+		{
+			LR& r = (*rois)[1];
+			r.label = 1;
+			load_geomoment_fixture(r);
+			if (wholeslide)
+				r.aabb.init_from_wh(48, 40);
+			r.initialize_fvals();
+			ContourFeature contour;
+			contour.calculate(r, s);
+		}
+
+		LR& c = cpu[1];
+		Smoms2D_feature shape;
+		shape.calculate(c, s);
+		shape.save_value(c.fvals);
+		Imoms2D_feature inten;
+		inten.calculate(c, s);
+		inten.save_value(c.fvals);
+
+		LR& g = gpu[1];
+		GpuCacheTestRig cache;
+		auto err = cache.allocate (1, g.raw_pixels.size(), g.aabb.get_width(), g.aabb.get_height());
+		ASSERT_FALSE(err.has_value()) << err.value_or("");
+		const std::vector<int> labels { 1 };
+		cache.send (labels, gpu, 0, 1);
+		Smoms2D_feature::gpu_process_all_rois(labels, gpu, 0, 1, wholeslide, cache.g);
+		Imoms2D_feature::gpu_process_all_rois(labels, gpu, 0, 1, wholeslide, cache.g);
+
+		double expected = 0;
+		for (int y = 0; y < 40; y++)
+			for (int x = 0; x < 48; x++)
+			{
+				const int d = std::min({ x, 47 - x, y, 39 - y });
+				expected += std::log(1.0 + d);
+			}
+		ASSERT_NEAR(g.fvals[(int)Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_00][0], expected, 1e-6 * expected);
+
+		for (auto f : { Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_00, Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_10,
+			Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_03, Nyxus::Feature2D::IMOM_WRM_00, Nyxus::Feature2D::IMOM_WRM_21 })
+		{
+			const double cv = c.fvals[(int)f][0], gv = g.fvals[(int)f][0];
+			ASSERT_NE(cv, 0.0) << "feature " << (int)f;
+			ASSERT_NEAR(gv, cv, 1e-6 * std::abs(cv)) << "feature " << (int)f;
+		}
 	}
 #else
 	GTEST_SKIP() << "built without USE_GPU";
@@ -288,9 +498,8 @@ void test_2d_moments_gpu_many_borders_parity_mechanics()
 
 // gpu_cache_sizes() sizes the GPU cache for the ROIs as the trivial pipeline holds them. Custom
 // anisotropy resamples each pixel to at most ceil(ax) x ceil(ay) pixels, so the largest ROI and a
-// batch's pixels grow by that, and the borders, bounded by twice the row runs, by ceil(ay). A factor
-// below 1 adds no pixel. The physical pixel size does not resample a 2D ROI, so it changes nothing.
-// A whole slide's contour is its 4 corners, one border.
+// batch's pixels grow by that. A factor below 1 adds no pixel. The physical pixel size does not
+// resample a 2D ROI, so it changes nothing.
 void test_2d_moments_gpu_cache_sizes_mechanics()
 {
 	auto sizes = [] (bool whole, double ax, double ay, bool physical)
@@ -303,19 +512,18 @@ void test_2d_moments_gpu_cache_sizes_mechanics()
 		SlideProps& p = e.dataset.dataset_props.emplace_back ("i.tif", "m.tif");
 		p.max_roi_area = 100;
 		p.n_rois = 3;
-		p.n_row_runs = 20;
 		p.phys_x = 1.0;
 		p.phys_y = 3.0;
 		p.phys_z = 1.0;
 		e.dataset.update_dataset_props_extrema();
 		const Nyxus::GpuCacheSizes s = Nyxus::gpu_cache_sizes (e);
-		return std::vector<size_t>{ s.roi_area, s.roicloud_len, s.kontur_len, s.kontur_borders };
+		return std::vector<size_t>{ s.roi_area, s.roicloud_len };
 	};
-	ASSERT_EQ(sizes (false, 1.0, 1.0, false), (std::vector<size_t>{ 100, 300, 300, 40 }));
-	ASSERT_EQ(sizes (false, 2.0, 1.5, false), (std::vector<size_t>{ 400, 1200, 1200, 80 }));
-	ASSERT_EQ(sizes (false, 0.5, 0.5, false), (std::vector<size_t>{ 100, 300, 300, 40 }));
-	ASSERT_EQ(sizes (false, 1.0, 1.0, true), (std::vector<size_t>{ 100, 300, 300, 40 }));
-	ASSERT_EQ(sizes (true, 2.0, 1.5, false), (std::vector<size_t>{ 400, 1200, 4, 1 }));
+	ASSERT_EQ(sizes (false, 1.0, 1.0, false), (std::vector<size_t>{ 100, 300 }));
+	ASSERT_EQ(sizes (false, 2.0, 1.5, false), (std::vector<size_t>{ 400, 1200 }));
+	ASSERT_EQ(sizes (false, 0.5, 0.5, false), (std::vector<size_t>{ 100, 300 }));
+	ASSERT_EQ(sizes (false, 1.0, 1.0, true), (std::vector<size_t>{ 100, 300 }));
+	ASSERT_EQ(sizes (true, 2.0, 1.5, false), (std::vector<size_t>{ 400, 1200 }));
 }
 
 // A ROI resampled by the factors fits a cache sized for it, and overflows one sized for the ROI as
@@ -328,11 +536,11 @@ void test_2d_moments_gpu_anisotropic_batch_mechanics()
 	const std::vector<int> labels { 1 };
 
 	GpuCacheTestRig resampled;
-	ASSERT_FALSE(resampled.allocate (1, 9 * 2 * 2, 6, 6, 2 * 6 * 2).has_value());
+	ASSERT_FALSE(resampled.allocate (1, 9 * 2 * 2, 6, 6).has_value());
 	ASSERT_NO_THROW(resampled.send (labels, rois, 0, 1));
 
 	GpuCacheTestRig acquired;
-	ASSERT_FALSE(acquired.allocate (1, 9, 6, 6, 2 * 6 * 2).has_value());
+	ASSERT_FALSE(acquired.allocate (1, 9, 6, 6).has_value());
 	ASSERT_THROW(acquired.send (labels, rois, 0, 1), std::runtime_error);
 #else
 	GTEST_SKIP() << "built without USE_GPU";
@@ -352,13 +560,13 @@ void test_2d_moments_gpu_cache_reallocate_mechanics()
 	const size_t area = size_t(1) << 20;	// a moments buffer of this many pixels shows in the free memory
 
 	GpuCacheTestRig cache;
-	ASSERT_FALSE(cache.allocate (1, area, 1024, 1024, 6, true).has_value());
+	ASSERT_FALSE(cache.allocate (1, area, 1024, 1024, true).has_value());
 	size_t free1 = 0, free2 = 0;
 	ASSERT_TRUE(GpusideCache::gpu_get_free_mem (free1));
 
-	r.contour_border_ends_ = { 1 };	// does not cover the contour: the upload throws
+	r.raw_pixels.resize (area + 1, r.raw_pixels[0]);	// more than the cloud buffer holds: the upload throws
 	ASSERT_THROW(cache.send (labels, rois, 0, 1), std::runtime_error);
-	ASSERT_FALSE(cache.allocate (1, area, 1024, 1024, 6, true).has_value());
+	ASSERT_FALSE(cache.allocate (1, area, 1024, 1024, true).has_value());
 	ASSERT_TRUE(GpusideCache::gpu_get_free_mem (free2));
 	ASSERT_GE(free2 + (size_t(16) << 20), free1) << "the second allocation leaked " << (free1 - free2) << " bytes";
 
@@ -384,11 +592,10 @@ void test_2d_moments_gpu_upload_after_free_mechanics()
 	const std::vector<int> labels { 1 };
 
 	GpuCacheTestRig cache;
-	ASSERT_FALSE(cache.allocate (1, 9, 3, 3, 6).has_value());
+	ASSERT_FALSE(cache.allocate (1, 9, 3, 3).has_value());
 	ASSERT_NO_THROW(cache.send (labels, rois, 0, 1));
 	ASSERT_TRUE(cache.free());
 	ASSERT_EQ(cache.g.gpu_roiclouds_2d.total_len, (size_t)0);
-	ASSERT_EQ(cache.g.gpu_roicontourborders_2d.total_len, (size_t)0);
 	ASSERT_THROW(cache.send (labels, rois, 0, 1), std::runtime_error);
 #else
 	GTEST_SKIP() << "built without USE_GPU";
@@ -400,11 +607,10 @@ void test_2d_moments_gpu_cache_families_mechanics()
 {
 #ifdef USE_GPU
 	GpuCacheTestRig cache;
-	ASSERT_FALSE(cache.allocate (1, 121, 11, 11, 22, true, true).has_value());
+	ASSERT_FALSE(cache.allocate (1, 121, 11, 11, true, true).has_value());
 	GpusideCache& g = cache.g;
 	ASSERT_TRUE(g.is_ready());
-	for (const void* p : { (const void*) g.gpu_roiclouds_2d.devbuffer, (const void*) g.gpu_roicontours_2d.devbuffer,
-		(const void*) g.gpu_roicontourborders_2d.devbuffer, (const void*) g.dev_realintens, (const void*) g.dev_prereduce,
+	for (const void* p : { (const void*) g.gpu_roiclouds_2d.devbuffer, (const void*) g.dev_realintens, (const void*) g.dev_prereduce,
 		(const void*) g.gpu_featurestatebuf.devbuffer, (const void*) g.dev_devicereduce_temp_storage,
 		(const void*) g.dev_imat1, (const void*) g.dev_imat2, (const void*) g.gabor_linear_image.devbuffer,
 		(const void*) g.gabor_result.devbuffer, (const void*) g.gabor_linear_kernel.devbuffer, (const void*) g.gabor_energy_image.devbuffer })
@@ -420,8 +626,8 @@ void test_2d_moments_gpu_cache_regrow_mechanics()
 {
 #ifdef USE_GPU
 	GpuCacheTestRig cache;
-	ASSERT_FALSE(cache.allocate (1, 9, 3, 3, 6, true, true).has_value());
-	ASSERT_FALSE(cache.allocate (1, 41 * 41, 41, 41, 82, true, true).has_value());
+	ASSERT_FALSE(cache.allocate (1, 9, 3, 3, true, true).has_value());
+	ASSERT_FALSE(cache.allocate (1, 41 * 41, 41, 41, true, true).has_value());
 	ASSERT_EQ(cache.g.gabor_linear_image.total_len, (size_t)(41 + 16 - 1) * (41 + 16 - 1) * (4 + 1));
 #else
 	GTEST_SKIP() << "built without USE_GPU";
@@ -430,7 +636,7 @@ void test_2d_moments_gpu_cache_regrow_mechanics()
 
 // An allocation frees every buffer an earlier one left, whichever families the new one needs: after
 // an allocation with every family, one with none of them leaves only the clouds, which every
-// allocation has, and a free then leaves all 13 buffers null.
+// allocation has, and a free then leaves all 11 buffers null.
 void test_2d_moments_gpu_cache_drops_families_mechanics()
 {
 #ifdef USE_GPU
@@ -438,16 +644,15 @@ void test_2d_moments_gpu_cache_drops_families_mechanics()
 	GpusideCache& g = cache.g;
 	auto family_buffers = [&g] ()
 	{
-		return std::vector<const void*> { g.gpu_roicontours_2d.devbuffer,
-			g.gpu_roicontourborders_2d.devbuffer, g.dev_realintens, g.dev_prereduce,
+		return std::vector<const void*> { g.dev_realintens, g.dev_prereduce,
 			g.gpu_featurestatebuf.devbuffer, g.dev_devicereduce_temp_storage,
 			g.dev_imat1, g.dev_imat2, g.gabor_linear_image.devbuffer,
 			g.gabor_result.devbuffer, g.gabor_linear_kernel.devbuffer, g.gabor_energy_image.devbuffer };
 	};
-	ASSERT_FALSE(cache.allocate (1, 121, 11, 11, 22, true, true).has_value());
+	ASSERT_FALSE(cache.allocate (1, 121, 11, 11, true, true).has_value());
 	for (const void* p : family_buffers())
 		ASSERT_NE(p, nullptr);
-	ASSERT_FALSE(cache.allocate (1, 121, 11, 11, 22, false, false, false).has_value());
+	ASSERT_FALSE(cache.allocate (1, 121, 11, 11, false, false, false).has_value());
 	const std::vector<const void*> after_no_families = family_buffers();
 	ASSERT_TRUE(g.is_ready());
 	ASSERT_NE(g.gpu_roiclouds_2d.devbuffer, nullptr);

@@ -546,6 +546,33 @@ def _make_pair_2d_two_rois(tmp_path, size=128):
     return str(intdir) + os.sep, str(segdir) + os.sep
 
 
+def test_2d_ooc_2d_all_contour_roi_weighted_moments_match_in_ram_invariant(tmp_path):
+    """ROIs all of whose pixels lie on their contour, beside one that has a pixel off it: a single
+    pixel, a line, a bar two pixels wide and a ring. Every pixel of theirs weighs 0, so the raw
+    weighted moments are 0 and the others, which divide by their sum, are the missing value, 0 in
+    Python: on both paths, neither NaN nor infinite, nor the ordinary ROI's values. The 3 x 3 square
+    has one weight, its middle pixel's ln 2."""
+    mask = np.zeros((40, 40), np.uint32)
+    mask[2:14, 2:14] = 1
+    mask[20, 3] = 2
+    mask[24, 3:9] = 3
+    mask[28:30, 3:9] = 4
+    mask[20:23, 20:23] = 5
+    mask[21, 21] = 0
+    mask[30:33, 30:33] = 6
+    df_ram, df_ooc = _featurize_both_paths(tmp_path, mask, feats=("*GEOMOMS*",))
+    weighted = [c for c in df_ram.columns if c.startswith(("WEIGHTED_", "WT_NORM_", "IMOM_W"))]
+    assert len(weighted) == 62
+    for df in (df_ram, df_ooc):
+        assert df["ROI_label"].tolist() == [1, 2, 3, 4, 5, 6]
+        assert (df[weighted].iloc[1:5].to_numpy() == 0).all()
+        assert (df["SPAT_MOMENT_00"].iloc[1:5].to_numpy() == [1, 6, 12, 8]).all()
+        assert df["WEIGHTED_SPAT_MOMENT_00"].iloc[5] == pytest.approx(np.log(2), rel=1e-12)
+        assert df["WEIGHTED_SPAT_MOMENT_00"].iloc[0] > 0 and df["WT_NORM_CTR_MOM_20"].iloc[0] > 0
+    for c in weighted:
+        assert df_ooc[c].to_numpy() == pytest.approx(df_ram[c].to_numpy(), rel=1e-9, abs=1e-12), c
+
+
 def test_2d_ooc_2d_one_pixel_roi_after_ordinary_roi_matches_in_ram_invariant(tmp_path):
     """A one-pixel ROI computed after an ordinary ROI in the same out-of-core run. Its only chord is
     the pixel itself, 1 at every rotation, and its convex hull is empty, so the chord features must

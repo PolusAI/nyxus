@@ -48,8 +48,6 @@ using Point2i = Point2<StatsInt>;
 using Point2f = Point2<float>;
 inline float normL2(const Point2f& p) { return p.normL2(); }
 
-struct BorderedContour;
-
 /// @brief Class encapsulating a 2D pixel
 struct Pixel2 : public Point2i
 {
@@ -97,29 +95,17 @@ struct Pixel2 : public Point2i
 		return p; 
 	}
 
-	// vertically or horizontally aligned
-	bool aligned (const Pixel2 & p) const
-	{
-		return this->x == p.x || this->y == p.y;
-	}
-
-	// The distances below take the size of a pixel along X and Y, 'sx' and 'sy', and measure in units
-	// of length: (1, 1) measures in pixels.
-
 	/// @brief Returns squared distance between 'x' and 'y'
-	double sqdist(int x, int y, double sx = 1.0, double sy = 1.0) const;
+	double sqdist(int x, int y) const;
 
 	/// @brief Returns the squared distance between this pixel and 'px'
-	double sqdist(const Pixel2& px, double sx = 1.0, double sy = 1.0) const;
+	double sqdist(const Pixel2& px) const;
 
 	/// @brief Returns the sum of squared distances from this pixel to each pixel of 'cloud'
 	double sum_sqdist(const std::vector<Pixel2>& cloud) const;
 
 	/// @brief Returns the squared distance from this pixel to segment 'p1,p2'
 	double sqdist_to_segment(const Pixel2& p1, const Pixel2& p2) const;
-
-	/// @brief Returns the distance from this pixel to segment 'p1,p2'
-		double dist_to_segment (const Pixel2 & p1, const Pixel2 & p2, double sx = 1.0, double sy = 1.0) const;
 
 	/// @brief Returns true if this and 'other' pixels share the same location
 	bool colocating(const Pixel2& other) const
@@ -130,24 +116,8 @@ struct Pixel2 : public Point2i
 	/// @brief Returns true if this pixel belongs to 'cloud'
 	bool belongs_to(const std::vector<Pixel2>& cloud) const;
 
-	/// @brief Returns the minimum squared distance from <this> pixel to the <cloud>, read as one
-	/// ordered walk. Up to 10 points are scanned exhaustively; a longer walk is searched coarse to
-	/// fine around the best point found so far, which assumes the distance varies smoothly along the
-	/// walk and can return more than the true minimum where it does not.
-	double min_sqdist (const std::vector<Pixel2>& cloud, double sx = 1.0, double sy = 1.0) const;
-
-	/// @brief The same over a contour made of several borders: each border is searched on its own and
-	/// the smallest result is returned, so the search never steps from one border to another. A border
-	/// whose bounding box lies no nearer than the smallest distance found so far is not searched, as
-	/// it cannot return less.
-	double min_sqdist (const BorderedContour& contour, double sx = 1.0, double sy = 1.0) const;
-
 	/// @brief Exact minimum squared distance from <this> pixel to <cloud> via a full linear scan.
-	/// min_sqdist() is an approximate hill-descent (v2) that assumes a locally-unimodal
-	/// ordered contour and can settle in the wrong basin on a closed contour, OVERESTIMATING the
-	/// true minimum. That silently breaks the neighbor touch test (a real 8-adjacent contact is
-	/// missed) and the radius gate. Use this exact O(n) scan wherever correctness matters more than
-	/// per-pixel speed (neighbor touch/percent-touching, radius gate).
+	/// The order of <cloud> does not matter. An empty <cloud> gives 0.
 	double exact_min_sqdist (const std::vector<Pixel2>& cloud) const;
 
 	/// @brief Returns the angle in radians between this pixel and 'other' relative to the origin 
@@ -163,32 +133,6 @@ struct Pixel2 : public Point2i
 };
 
 bool operator == (const Pixel2& p1, const Pixel2& p2);
-
-/// @brief Whether 'ends' lays out a contour of 'n_pixels' pixels as borders the way
-/// LR::contour_border_ends_ does: border k is pixels [ends[k-1], ends[k]) (from 0 for k == 0), every
-/// border holds at least one pixel (the ends rise strictly), and the last end is n_pixels, so the
-/// borders cover the contour. No ends at all describes an empty contour. The CPU searches
-/// (BorderedContour) and the GPU upload (GpusideCache::send_roi_batch_data_2_gpu) both require it.
-bool border_ends_cover (size_t n_pixels, const std::vector<size_t>& ends);
-
-/// @brief A contour made of several borders, each an ordered walk (LR::contour_pixels_ and
-/// LR::contour_border_ends_), laid out as border_ends_cover() describes; any other layout throws
-/// std::invalid_argument. Keeps the bounding box of every border.
-struct BorderedContour
-{
-	BorderedContour (const std::vector<Pixel2>& pixels, const std::vector<size_t>& ends);
-	// 'pixels' is kept by reference, so it has to outlive the contour: a temporary does not
-	BorderedContour (const std::vector<Pixel2>&& pixels, const std::vector<size_t>& ends) = delete;
-
-	struct Border
-	{
-		size_t begin, end;
-		StatsInt xmin, xmax, ymin, ymax;
-	};
-
-	const std::vector<Pixel2>& pixels;
-	std::vector<Border> borders;
-};
 
 template <typename T>
 struct Point3
