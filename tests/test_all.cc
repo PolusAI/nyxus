@@ -65,6 +65,7 @@
 #include "test_2d_neighbor_invariant.h"
 #include "test_initialization_mechanics.h"
 #include "test_feature_manager_mechanics.h"
+#include "test_feature_selection_mechanics.h"
 #include "test_feature_settings_mechanics.h"
 #include "test_wholeslide_dirs_mechanics.h"
 #include "test_2d_glcm_ibsi.h"
@@ -2018,6 +2019,70 @@ TEST(TEST_NYXUS, TEST_INITIALIZATION_MECHANICS) {
 
 TEST(TEST_NYXUS, TEST_FEATURE_MANAGER_MECHANICS) {
 	test_feature_manager_mechanics();
+}
+
+TEST(TEST_NYXUS, TEST_FEATURE_MANAGER_IMQ_AMBIGUOUS_PROVIDER_REFUSED_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE(test_feature_manager_imq_ambiguous_provider_refused_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_FEATURE_MANAGER_FEATURESET_ONE_OWNER_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE(test_feature_manager_featureset_one_owner_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_FEATURE_MANAGER_DEPENDENCIES_TRANSITIVE_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE(test_feature_manager_dependencies_transitive_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_FEATURE_MANAGER_NO_DEPENDENCY_ADDS_NOTHING_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE(test_feature_manager_no_dependency_adds_nothing_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_FEATURE_MANAGER_CYCLE_REFUSED_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE(test_feature_manager_cycle_refused_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_FEATURE_MANAGER_SHARED_DEPENDENCY_ACCEPTED_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE(test_feature_manager_shared_dependency_accepted_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_FEATURE_SELECTION_HISTOGRAM_ALONE_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE(test_feature_selection_histogram_alone_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_FEATURE_SELECTION_ALL_INTENSITY_HISTOGRAM_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE(test_feature_selection_all_intensity_histogram_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_FEATURE_SELECTION_ALL_BUT_GLCM_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE(test_feature_selection_all_but_glcm_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_FEATURE_SELECTION_ALL_BUT_GABOR_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE(test_feature_selection_all_but_gabor_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_FEATURE_SELECTION_DISABLE_CODE_ZERO_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE(test_feature_selection_disable_code_zero_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_FEATURE_SELECTION_PREFIX_UNCHANGED_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE(test_feature_selection_prefix_unchanged_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_FEATURE_SELECTION_IMQ_DISABLE_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE(test_feature_selection_imq_disable_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_FEATURE_SELECTION_ALL_IMQ_NOT_LAST_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE(test_feature_selection_all_imq_not_last_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_FEATURE_SELECTION_EVERY_GROUP_EXPANDS_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE(test_feature_selection_every_group_expands_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_FEATURE_SELECTION_UNKNOWN_GROUP_REFUSED_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE(test_feature_selection_unknown_group_refused_mechanics());
 }
 
 TEST(TEST_NYXUS, TEST_FEATURE_SETTINGS_RESOLVE_TO_OWN_FAMILY_MECHANICS) {
@@ -5379,6 +5444,10 @@ TEST(TEST_NYXUS, TEST_2D_NESTED_ROI_TABLE_MISSING_PARENT_FILLS_WHOLE_ROW_MECHANI
 
 TEST(TEST_NYXUS, TEST_2D_NESTED_ROI_TABLE_COLUMN_ABSENT_FROM_SOURCE_IS_BLANK_MECHANICS) {
 	test_2d_nested_roi_table_column_absent_from_source_is_blank_mechanics();
+}
+
+TEST(TEST_NYXUS, TEST_2D_NESTED_ROI_TABLE_MULTI_VALUE_FEATURE_COLUMNS_MECHANICS) {
+	test_2d_nested_roi_table_multi_value_feature_columns_mechanics();
 }
 
 TEST(TEST_NYXUS, TEST_2D_NESTED_ROI_LEADING_COLUMNS_NEED_PHYS_Z_MECHANICS) {

@@ -59,9 +59,9 @@ void test_2d_intensity_histogram_dispersion_robust_analytic() {
 // Analytic vetting of Feature2D::HISTOGRAM -- the multi-valued (vector) per-ROI intensity
 // histogram computed by PixelIntensityFeatures (src/nyx/features/intensity.cpp:
 // val_HISTOGRAM = H.get_cust_frequencies(n_greybins), saved at fvals[(int)Feature2D::HISTOGRAM]
-// in intensity.cpp:402). This is a distinct feature class/registry family from the scalar
-// IntensityHistogramFeatures (IH_*) tested above; it is opt-in (in *ALL*, not *ALL_INTENSITY*,
-// see PixelIntensityFeatures::PixelIntensityFeatures()) and NOT IBSI-gated.
+// in PixelIntensityFeatures::save_value). This is a distinct feature class/registry family from the scalar
+// IntensityHistogramFeatures (IH_*) tested above; it is in PixelIntensityFeatures::featureset (so in
+// *ALL_INTENSITY* and *ALL*) and NOT IBSI-gated.
 //
 // Binning contract, read from src/nyx/features/histogram.h (TrivialHistogram::initialize /
 // get_cust_frequencies) and src/nyx/helpers/helpers.h (Nyxus::to_grayscale):
@@ -79,7 +79,7 @@ void test_2d_intensity_histogram_dispersion_robust_analytic() {
 //     fold-in above).
 //   - For a plain (non-IBSI) run, n_greybins = STNGS_NGREYS(settings) i.e. the GREYDEPTH
 //     setting (falling back to DEFAULT_NUM_HISTO_BINS=24 only when settings are entirely
-//     unpopulated) -- see intensity.cpp:157.
+//     unpopulated) -- see PixelIntensityFeatures::calculate_grey_levels.
 //
 // Fixture: intensityHistogramTestData = {1,1,3,5,7} (5 px), N=3 bins over [min=1,max=7]
 // (range=6, binWidth=2). Bin assignment via floor((i-1)/6*3):

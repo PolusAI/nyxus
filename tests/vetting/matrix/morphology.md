@@ -103,7 +103,7 @@ a squared distance would read the same; across three radii it would not.
 
 ### The whole-slide cell is reached, and it is a distance-to-corner map
 
-`reduce_trivial_2d_wholeslide()` (`reduce_trivial_rois.cpp:415`) calls `ContourFeature::extract()`
+`reduce_trivial_2d_wholeslide()` (`reduce_trivial_rois.cpp`) calls `ContourFeature::extract()`
 whenever `RoiRadiusFeature::required()` holds, and then `RoiRadiusFeature::extract()` — so this is
 production, not a configuration nobody reaches. What the feature is handed at `SINGLEROI=true` is
 `buildWholeSlideContour()`'s four AABB corners, so "distance to the nearest contour pixel" becomes

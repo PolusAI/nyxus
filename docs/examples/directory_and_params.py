@@ -29,7 +29,8 @@ nyx.set_params(n_feature_calc_threads=2)
 print(nyx.get_params("coarse_gray_depth", "n_feature_calc_threads"))
 # example-end
 
-assert features.shape[0] == 4
+# the shape the page prints
+assert features.shape == (4, 260), features.shape
 p = nyx.get_params()
 assert p["coarse_gray_depth"] == 64 and p["n_feature_calc_threads"] == 2
 assert {"gabor_freqs", "gabor_thetas", "dynamic_range", "ram_limit"} <= set(p)

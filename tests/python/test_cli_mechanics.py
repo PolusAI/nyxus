@@ -15,6 +15,9 @@ exit status and message of a refused value.
 
 --glcmAngles is checked for the same reason: the exit status and message of a refused list, and the
 written GLCM columns, each of which holds the value of the angle it is named by.
+
+The columns a --features list writes are checked here for the selection rules that
+test_feature_selection_mechanics.py checks through the Python API.
 """
 import csv
 import os
@@ -376,3 +379,122 @@ def test_cli_glcm_angles_empty_value_keeps_the_default_mechanics(tmp_path):
     assert len(rows) == 1
     assert rows == default
     assert list(rows[0]) == list(default[0]), "in the same column order"
+
+
+# ---- feature selection: the columns a --features list writes ----
+
+SELECTION_META = {"mask_image", "intensity_image", "ROI_label", "t_index", "c_index", "phys_unit",
+                  "phys_x", "phys_y", "phys_z"}
+
+
+@pytest.fixture(scope="module")
+def selection_pair(tmp_path_factory):
+    """A 32 x 32 random image and a mask with one 24 x 20 ROI, in two directories."""
+    root = tmp_path_factory.mktemp("selection")
+    intdir, segdir = root / "int", root / "seg"
+    intdir.mkdir()
+    segdir.mkdir()
+    seg = np.zeros((32, 32), np.uint16)
+    seg[4:28, 6:26] = 1
+    img = np.random.default_rng(3).integers(1, 200, (32, 32)).astype(np.uint16)
+    tifffile.imwrite(str(intdir / "a.tif"), img)
+    tifffile.imwrite(str(segdir / "a.tif"), seg)
+    return intdir, segdir
+
+
+def _select(pair, tmp_path, features):
+    """Runs --features on the pair; returns (exit code, set of feature columns, output)."""
+    outdir = tmp_path / ("out%d" % len(list(tmp_path.iterdir())))
+    outdir.mkdir()
+    r = subprocess.run(
+        [CLI, "--intDir=" + str(pair[0]), "--segDir=" + str(pair[1]), "--outDir=" + str(outdir),
+         "--features=" + ",".join(features), "--filePattern=.*", "--outputType=singlecsv"],
+        capture_output=True, text=True, timeout=600)
+    cols = set()
+    for p in outdir.glob("*.csv"):
+        with open(p, newline="") as f:
+            cols |= set(next(csv.reader(f)))
+    return r.returncode, cols - SELECTION_META, r.stdout + r.stderr
+
+
+def _hist_cols(cols):
+    return sorted(c for c in cols if c.startswith("HISTOGRAM"))
+
+
+@needs_cli
+def test_cli_feature_selection_histogram_mechanics(selection_pair, tmp_path):
+    rc, alone, _ = _select(selection_pair, tmp_path, ["HISTOGRAM"])
+    assert rc == 0
+    rc, inten, _ = _select(selection_pair, tmp_path, ["*ALL_INTENSITY*"])
+    assert rc == 0
+    assert len(_hist_cols(alone)) > 0 and _hist_cols(inten) == _hist_cols(alone)
+
+
+@needs_cli
+@pytest.mark.parametrize("output_type", ["singlecsv", "separatecsv"])
+def test_cli_wholeslide_histogram_columns_mechanics(output_type, tmp_path):
+    """A whole-slide CSV row has one cell per HISTOGRAM bin, as its header does: the bins and the
+    IH_* features, whose columns follow them, are those of one ROI covering the whole image."""
+    intdir, segdir = tmp_path / "int", tmp_path / "seg"
+    intdir.mkdir()
+    segdir.mkdir()
+    img = np.random.default_rng(3).integers(1, 200, (32, 32)).astype(np.uint16)
+    tifffile.imwrite(str(intdir / "a.tif"), img)
+    tifffile.imwrite(str(segdir / "a.tif"), np.ones_like(img))
+    rows = []
+    for k, labels in enumerate((intdir, segdir)):
+        outdir = tmp_path / ("out%d" % k)
+        outdir.mkdir()
+        r = subprocess.run(
+            [CLI, "--intDir=" + str(intdir), "--segDir=" + str(labels), "--outDir=" + str(outdir),
+             "--features=*ALL_INTENSITY*,*ALL_IH*", "--ibsi=true", "--filePattern=.*",
+             "--outputType=" + output_type],
+            capture_output=True, text=True, timeout=600)
+        assert r.returncode == 0, r.stdout + r.stderr
+        with open(next(outdir.glob("*.csv")), newline="") as f:
+            header, row = list(csv.reader(f))
+        assert len(row) == len(header)
+        rows.append({c: float(v) for c, v in zip(header, row) if c.startswith(("HISTOGRAM", "IH_"))})
+    slide, roi = rows
+    assert sum(v for c, v in slide.items() if c.startswith("HISTOGRAM")) == img.size
+    assert any(c.startswith("IH_") for c in slide)
+    assert slide == roi
+
+
+@needs_cli
+def test_cli_feature_selection_all_but_glcm_mechanics(selection_pair, tmp_path):
+    rc, every, _ = _select(selection_pair, tmp_path, ["*ALL*"])
+    assert rc == 0
+    rc, but, out = _select(selection_pair, tmp_path, ["*ALL_BUT_GLCM*"])
+    assert rc == 0, out
+    assert but == {c for c in every if not c.startswith("GLCM_")}
+
+
+@needs_cli
+def test_cli_feature_selection_disable_code_zero_mechanics(selection_pair, tmp_path):
+    rc, cols, out = _select(selection_pair, tmp_path, ["*ALL*", "-COV"])
+    assert rc == 0, out
+    assert "COV" not in cols and "MEAN" in cols
+    # nothing is left selected, which the command line refuses
+    rc, _, out = _select(selection_pair, tmp_path, ["MEAN", "-*ALL*"])
+    assert rc != 0 and "no features are selected" in out
+
+
+@needs_cli
+def test_cli_feature_selection_imq_disable_mechanics(selection_pair, tmp_path):
+    rc, cols, out = _select(selection_pair, tmp_path, ["FOCUS_SCORE", "-SHARPNESS"])
+    assert rc == 0, out
+    assert "FOCUS_SCORE" in cols and "SHARPNESS" not in cols
+
+
+@needs_cli
+def test_cli_feature_selection_all_imq_not_last_mechanics(selection_pair, tmp_path):
+    for features in (["*ALL_IMQ*", "MEAN"], ["MEAN", "*ALL_IMQ*"]):
+        rc, _, out = _select(selection_pair, tmp_path, features)
+        assert rc != 0 and "not a valid Image Quality feature name" in out, features
+
+
+@needs_cli
+def test_cli_feature_selection_unknown_group_refused_mechanics(selection_pair, tmp_path):
+    rc, _, _ = _select(selection_pair, tmp_path, ["*ALL_NOT_A_GROUP*"])
+    assert rc != 0

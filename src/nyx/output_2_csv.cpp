@@ -383,6 +383,23 @@ namespace Nyxus
 					continue;
 				}
 
+				// --Intensity histogram values, one per bin as in the header; a slide with no
+				// histogram (e.g. a blank one) has zeros
+				if (fc == (int)Feature2D::HISTOGRAM)
+				{
+					int nbins = histogram_bin_count (env.get_coarse_gray_depth());
+					if ((int)vv.size() < nbins)
+						vv.resize(nbins, 0.0);
+					for (int i = 0; i < nbins; i++)
+					{
+						double fv = Nyxus::force_finite_number(vv[i], env.resultOptions.noval());	// safe feature value (no NAN, no inf)
+						snprintf(rvbuf, VAL_BUF_LEN, rvfmt, fv);
+						ssVals << "," << rvbuf;
+					}
+					// Proceed with other features
+					continue;
+				}
+
 				// --Radial distribution features
 				if (fc == (int)Feature2D::FRAC_AT_D)
 				{

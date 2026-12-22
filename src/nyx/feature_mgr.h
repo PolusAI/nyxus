@@ -41,10 +41,11 @@ private:
 	// This test checks for cyclic feature dependencies and populates 'xdeps' 
 	bool gather_dependencies ();
 
-	int get_num_fmethods_dependencies (const FeatureMethod* fm, std::vector<int> & parent_dependencies);
+	int get_num_fmethods_dependencies (const FeatureMethod* fm, std::vector<int> & all_dependencies, std::vector<const FeatureMethod*> & path);
 
-	// Builds the requested set by copying items of 'featureset' requested via the command line into 'user_requested_features' along with their depended feature methods
+	// Builds the requested set by copying items of 'featureset' requested via the command line into 'user_requested_features' along with the feature methods they depend on, directly or transitively
 	void build_user_requested_set (FeatureSet & fset);
+	void add_with_dependencies (FeatureMethod* fm, std::vector<FeatureMethod*> & visiting);
 
 	void external_test_init();
 	std::vector<FeatureMethod*> full_featureset;

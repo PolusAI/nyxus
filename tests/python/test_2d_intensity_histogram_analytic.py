@@ -107,8 +107,7 @@ class TestMergeRois:
 def test_2d_intensity_histogram_bin_counts_edge_analytic(levels, bins):
     inten = np.array([[list(levels)]], dtype=np.uint32)
     seg = np.ones_like(inten)
-    # with *ALL_INTENSITY*, as the docs request it: on its own HISTOGRAM is not computed (PN-165)
-    df = nyxus.Nyxus(["*ALL_INTENSITY*", "HISTOGRAM"], coarse_gray_depth=100).featurize(inten, seg)
+    df = nyxus.Nyxus(["HISTOGRAM"], coarse_gray_depth=100).featurize(inten, seg)
     row = df.iloc[0]
     hist = [float(row[c]) for c in df.columns if c.startswith("HISTOGRAM")]
     assert len(hist) == 100

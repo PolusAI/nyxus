@@ -74,7 +74,7 @@ NOTE = {
     "IH_VARIANCE_VAL": "bin-centre domain, squared scale: VAL = binWidth^2 * IDX",
     "IH_COEFFICIENT_OF_VARIATION_VAL": ("ratio of differently-scaled quantities; not an image of "
                                         "COEFFICIENT_OF_VARIATION_IDX"),
-    "HISTOGRAM": ("PixelIntensityFeatures, not the scalar IH_* class; opt-in via *ALL* and not "
+    "HISTOGRAM": ("PixelIntensityFeatures, not the scalar IH_* class; in *ALL_INTENSITY* and not "
                   "IBSI-gated, so it sits outside recipe ih.ibsi_fbn"),
 }
 for _f in ["IH_P10_VAL", "IH_P90_VAL", "IH_INTERQUANTILE_RANGE_VAL",
