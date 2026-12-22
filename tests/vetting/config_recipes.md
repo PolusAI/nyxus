@@ -899,7 +899,7 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
 ## ngtdm.default_fbn100
 - The same four IBSI digital-phantom slices, through `NGTDMFeature` in Nyxus' **default** mode:
   `IBSI=false`, `GREYDEPTH=128` and `NGTDMFeature::n_levels=100`. The static wins over `GREYDEPTH`
-  when the two differ (`ngtdm.cpp:44-49`), so the fixed bin number this recipe is named for is 100,
+  when the two differ (`ngtdm.cpp:45-50`), so the fixed bin number this recipe is named for is 100,
   assigned by MATLAB binning because the count is positive (`texture_feature.h:101-103`). **No
   oracle** -- pinned Nyxus output as drift guards in `test_2d_ngtdm_regression.h` at `rel=1e-3`.
   Config matrix: `matrix/ngtdm.md`.

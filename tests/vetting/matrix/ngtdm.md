@@ -2,7 +2,7 @@
 
 Axes = the settings `NGTDMFeature::calculate()` actually reads; verdicts are measured, not assigned
 (SPEC §5.1). Three of them bin the grey levels, and they collapse to two: `calculate()` reads `STNGS_NGREYS`,
-`NGTDMFeature::n_levels` and `STNGS_IBSI` (`ngtdm.cpp:44-49`). The static wins over `GREYDEPTH`
+`NGTDMFeature::n_levels` and `STNGS_IBSI` (`ngtdm.cpp:45-50`). The static wins over `GREYDEPTH`
 whenever it is non-zero and differs, so the two grey-count knobs are one axis with a precedence rule
 rather than two; and `ibsi=true` overwrites the result with `0`, which collapses that whole half of
 the cross-product to a single point.

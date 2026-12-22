@@ -1,7 +1,6 @@
 #include <algorithm>
 #include <iostream>
 #include <iomanip>
-#include <numeric>
 #include <sstream>
 #include <unordered_set>
 #include "ngtdm.h"
@@ -30,7 +29,7 @@ void NGTDMFeature::clear_buffers()
 	P.clear();
 	S.clear();
 	N.clear();
-	I.clear();
+	I.clear();	// calculate() appends to this list in IBSI mode, and the out-of-core path keeps one instance for every ROI of a run
 }
 
 void NGTDMFeature::calculate (LR& r, const Fsettings& s)
@@ -91,11 +90,9 @@ void NGTDMFeature::calculate (LR& r, const Fsettings& s)
 		// levels start at 1, so row 0 stays empty and adds nothing to any feature; the 3D family builds
 		// 1..max and looks rows up instead. Starting this list at 1 needs that lookup (or row = inten - 1)
 		// too, or the largest level lands past the end of N, S and P.
-		// The out-of-core path keeps one instance for every ROI of a run, so the list is assigned
-		// this ROI's levels alone.
 		auto max_I = *std::max_element(U.begin(), U.end());
-		I.assign ((size_t) max_I + 1, 0);
-		std::iota (I.begin(), I.end(), (PixIntens) 0);
+		for (PixIntens i = 0; i <= max_I; i++)
+			I.push_back (i);
 	}
 	else
 		// only unique intensities
