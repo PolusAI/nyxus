@@ -100,9 +100,11 @@ namespace NyxusGpu
         if (tid >= cloudlen)
             return;
 
+        // A ROI whose pixels all lie on its contour has weights that sum to 0 and no weighted centroid. Its
+        // NaN origin is kept, as a cast to int would make it 0 and the central moments 0, not missing.
         float I = d_realintens[tid],
-            OX = (int) *origin_x,
-            OY = (int) *origin_y,
+            OX = isnan(*origin_x) ? *origin_x : (int) *origin_x,
+            OY = isnan(*origin_y) ? *origin_y : (int) *origin_y,
             X = d_roicloud[tid].x - OX,
             Y = d_roicloud[tid].y - OY;
 

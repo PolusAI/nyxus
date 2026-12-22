@@ -238,37 +238,37 @@ SPAT_MOMENT_21 = { name = "Raw moment (2, 1)", ibsi = "", example = 1604.0 }
 SPAT_MOMENT_22 = { name = "Raw moment (2, 2)", ibsi = "", example = 5786.0 }
 SPAT_MOMENT_23 = { name = "Raw moment (2, 3)", ibsi = "", example = 23950.0 }
 SPAT_MOMENT_30 = { name = "Raw moment (3, 0)", ibsi = "", example = 2873.0 }
-WEIGHTED_CENTRAL_MOMENT_02 = { name = "Weighted central moment (0, 2)", ibsi = "", example = -496.9 }
-WEIGHTED_CENTRAL_MOMENT_03 = { name = "Weighted central moment (0, 3)", ibsi = "", example = 141.3 }
-WEIGHTED_CENTRAL_MOMENT_11 = { name = "Weighted central moment (1, 1)", ibsi = "", example = 110.8 }
-WEIGHTED_CENTRAL_MOMENT_12 = { name = "Weighted central moment (1, 2)", ibsi = "", example = 190.0 }
-WEIGHTED_CENTRAL_MOMENT_20 = { name = "Weighted central moment (2, 0)", ibsi = "", example = -504.2 }
-WEIGHTED_CENTRAL_MOMENT_21 = { name = "Weighted central moment (2, 1)", ibsi = "", example = -74.72 }
-WEIGHTED_CENTRAL_MOMENT_30 = { name = "Weighted central moment (3, 0)", ibsi = "", example = 244.2 }
-WEIGHTED_HU_M1 = { name = "Weighted Hu invariant 1", ibsi = "", example = -0.11 }
-WEIGHTED_HU_M2 = { name = "Weighted Hu invariant 2", ibsi = "", example = 0.0005931 }
-WEIGHTED_HU_M3 = { name = "Weighted Hu invariant 3", ibsi = "", example = 0.0 }
-WEIGHTED_HU_M4 = { name = "Weighted Hu invariant 4", ibsi = "", example = 0.0 }
-WEIGHTED_HU_M5 = { name = "Weighted Hu invariant 5", ibsi = "", example = 0.0 }
-WEIGHTED_HU_M6 = { name = "Weighted Hu invariant 6", ibsi = "", example = 0.0 }
-WEIGHTED_HU_M7 = { name = "Weighted Hu invariant 7", ibsi = "", example = 0.0 }
-WEIGHTED_SPAT_MOMENT_00 = { name = "Weighted raw moment (0, 0)", ibsi = "", example = -95.4 }
-WEIGHTED_SPAT_MOMENT_01 = { name = "Weighted raw moment (0, 1)", ibsi = "", example = -296.0 }
-WEIGHTED_SPAT_MOMENT_02 = { name = "Weighted raw moment (0, 2)", ibsi = "", example = -1415.0 }
-WEIGHTED_SPAT_MOMENT_03 = { name = "Weighted raw moment (0, 3)", ibsi = "", example = -7333.0 }
-WEIGHTED_SPAT_MOMENT_10 = { name = "Weighted raw moment (1, 0)", ibsi = "", example = -360.2 }
-WEIGHTED_SPAT_MOMENT_11 = { name = "Weighted raw moment (1, 1)", ibsi = "", example = -1007.0 }
-WEIGHTED_SPAT_MOMENT_12 = { name = "Weighted raw moment (1, 2)", ibsi = "", example = -4467.0 }
-WEIGHTED_SPAT_MOMENT_20 = { name = "Weighted raw moment (2, 0)", ibsi = "", example = -1864.0 }
-WEIGHTED_SPAT_MOMENT_21 = { name = "Weighted raw moment (2, 1)", ibsi = "", example = -5023.0 }
-WEIGHTED_SPAT_MOMENT_30 = { name = "Weighted raw moment (3, 0)", ibsi = "", example = -10600.0 }
-WT_NORM_CTR_MOM_02 = { name = "Weighted normalized central moment (0, 2)", ibsi = "", example = -0.05459 }
-WT_NORM_CTR_MOM_03 = { name = "Weighted normalized central moment (0, 3)", ibsi = "", example = 0.0 }
-WT_NORM_CTR_MOM_11 = { name = "Weighted normalized central moment (1, 1)", ibsi = "", example = 0.01217 }
-WT_NORM_CTR_MOM_12 = { name = "Weighted normalized central moment (1, 2)", ibsi = "", example = 0.0 }
-WT_NORM_CTR_MOM_20 = { name = "Weighted normalized central moment (2, 0)", ibsi = "", example = -0.05539 }
-WT_NORM_CTR_MOM_21 = { name = "Weighted normalized central moment (2, 1)", ibsi = "", example = 0.0 }
-WT_NORM_CTR_MOM_30 = { name = "Weighted normalized central moment (3, 0)", ibsi = "", example = 0.0 }
+WEIGHTED_CENTRAL_MOMENT_02 = { name = "Weighted central moment (0, 2)", ibsi = "", example = 25.8 }
+WEIGHTED_CENTRAL_MOMENT_03 = { name = "Weighted central moment (0, 3)", ibsi = "", example = 2.097 }
+WEIGHTED_CENTRAL_MOMENT_11 = { name = "Weighted central moment (1, 1)", ibsi = "", example = -1.913 }
+WEIGHTED_CENTRAL_MOMENT_12 = { name = "Weighted central moment (1, 2)", ibsi = "", example = -4.251 }
+WEIGHTED_CENTRAL_MOMENT_20 = { name = "Weighted central moment (2, 0)", ibsi = "", example = 37.33 }
+WEIGHTED_CENTRAL_MOMENT_21 = { name = "Weighted central moment (2, 1)", ibsi = "", example = -3.935 }
+WEIGHTED_CENTRAL_MOMENT_30 = { name = "Weighted central moment (3, 0)", ibsi = "", example = 11.89 }
+WEIGHTED_HU_M1 = { name = "Weighted Hu invariant 1", ibsi = "", example = 0.1707 }
+WEIGHTED_HU_M2 = { name = "Weighted Hu invariant 2", ibsi = "", example = 0.001079 }
+WEIGHTED_HU_M3 = { name = "Weighted Hu invariant 3", ibsi = "", example = 0.0003044 }
+WEIGHTED_HU_M4 = { name = "Weighted Hu invariant 4", ibsi = "", example = 2.349e-05 }
+WEIGHTED_HU_M5 = { name = "Weighted Hu invariant 5", ibsi = "", example = 1.949e-09 }
+WEIGHTED_HU_M6 = { name = "Weighted Hu invariant 6", ibsi = "", example = 7.63e-07 }
+WEIGHTED_HU_M7 = { name = "Weighted Hu invariant 7", ibsi = "", example = 3.838e-10 }
+WEIGHTED_SPAT_MOMENT_00 = { name = "Weighted raw moment (0, 0)", ibsi = "", example = 19.23 }
+WEIGHTED_SPAT_MOMENT_01 = { name = "Weighted raw moment (0, 1)", ibsi = "", example = 57.0 }
+WEIGHTED_SPAT_MOMENT_02 = { name = "Weighted raw moment (0, 2)", ibsi = "", example = 194.7 }
+WEIGHTED_SPAT_MOMENT_03 = { name = "Weighted raw moment (0, 3)", ibsi = "", example = 732.2 }
+WEIGHTED_SPAT_MOMENT_10 = { name = "Weighted raw moment (1, 0)", ibsi = "", example = 62.3 }
+WEIGHTED_SPAT_MOMENT_11 = { name = "Weighted raw moment (1, 1)", ibsi = "", example = 182.7 }
+WEIGHTED_SPAT_MOMENT_12 = { name = "Weighted raw moment (1, 2)", ibsi = "", example = 615.3 }
+WEIGHTED_SPAT_MOMENT_20 = { name = "Weighted raw moment (2, 0)", ibsi = "", example = 239.2 }
+WEIGHTED_SPAT_MOMENT_21 = { name = "Weighted raw moment (2, 1)", ibsi = "", example = 692.6 }
+WEIGHTED_SPAT_MOMENT_30 = { name = "Weighted raw moment (3, 0)", ibsi = "", example = 1029.0 }
+WT_NORM_CTR_MOM_02 = { name = "Weighted normalized central moment (0, 2)", ibsi = "", example = 0.06976 }
+WT_NORM_CTR_MOM_03 = { name = "Weighted normalized central moment (0, 3)", ibsi = "", example = 0.001293 }
+WT_NORM_CTR_MOM_11 = { name = "Weighted normalized central moment (1, 1)", ibsi = "", example = -0.005174 }
+WT_NORM_CTR_MOM_12 = { name = "Weighted normalized central moment (1, 2)", ibsi = "", example = -0.002621 }
+WT_NORM_CTR_MOM_20 = { name = "Weighted normalized central moment (2, 0)", ibsi = "", example = 0.1009 }
+WT_NORM_CTR_MOM_21 = { name = "Weighted normalized central moment (2, 1)", ibsi = "", example = -0.002427 }
+WT_NORM_CTR_MOM_30 = { name = "Weighted normalized central moment (3, 0)", ibsi = "", example = 0.007334 }
 
 [intensity_moments]
 IMOM_CM_00 = { name = "Intensity central moment (0, 0)", ibsi = "", example = 150.0 }
@@ -330,37 +330,37 @@ IMOM_RM_21 = { name = "Intensity raw moment (2, 1)", ibsi = "", example = 5639.0
 IMOM_RM_22 = { name = "Intensity raw moment (2, 2)", ibsi = "", example = 20800.0 }
 IMOM_RM_23 = { name = "Intensity raw moment (2, 3)", ibsi = "", example = 87620.0 }
 IMOM_RM_30 = { name = "Intensity raw moment (3, 0)", ibsi = "", example = 9497.0 }
-IMOM_WCM_02 = { name = "Intensity weighted central moment (0, 2)", ibsi = "", example = -1871.0 }
-IMOM_WCM_03 = { name = "Intensity weighted central moment (0, 3)", ibsi = "", example = 388.9 }
-IMOM_WCM_11 = { name = "Intensity weighted central moment (1, 1)", ibsi = "", example = 270.9 }
-IMOM_WCM_12 = { name = "Intensity weighted central moment (1, 2)", ibsi = "", example = 137.7 }
-IMOM_WCM_20 = { name = "Intensity weighted central moment (2, 0)", ibsi = "", example = -1542.0 }
-IMOM_WCM_21 = { name = "Intensity weighted central moment (2, 1)", ibsi = "", example = -312.9 }
-IMOM_WCM_30 = { name = "Intensity weighted central moment (3, 0)", ibsi = "", example = -7.447 }
-IMOM_WHU1 = { name = "Intensity weighted Hu invariant 1", ibsi = "", example = -0.03103 }
-IMOM_WHU2 = { name = "Intensity weighted Hu invariant 2", ibsi = "", example = 3.318e-05 }
-IMOM_WHU3 = { name = "Intensity weighted Hu invariant 3", ibsi = "", example = 0.0 }
-IMOM_WHU4 = { name = "Intensity weighted Hu invariant 4", ibsi = "", example = 0.0 }
-IMOM_WHU5 = { name = "Intensity weighted Hu invariant 5", ibsi = "", example = 0.0 }
-IMOM_WHU6 = { name = "Intensity weighted Hu invariant 6", ibsi = "", example = 0.0 }
-IMOM_WHU7 = { name = "Intensity weighted Hu invariant 7", ibsi = "", example = 0.0 }
-IMOM_WNCM_02 = { name = "Intensity weighted normalized central moment (0, 2)", ibsi = "", example = -0.01701 }
-IMOM_WNCM_03 = { name = "Intensity weighted normalized central moment (0, 3)", ibsi = "", example = 0.0 }
-IMOM_WNCM_11 = { name = "Intensity weighted normalized central moment (1, 1)", ibsi = "", example = 0.002463 }
-IMOM_WNCM_12 = { name = "Intensity weighted normalized central moment (1, 2)", ibsi = "", example = 0.0 }
-IMOM_WNCM_20 = { name = "Intensity weighted normalized central moment (2, 0)", ibsi = "", example = -0.01402 }
-IMOM_WNCM_21 = { name = "Intensity weighted normalized central moment (2, 1)", ibsi = "", example = 0.0 }
-IMOM_WNCM_30 = { name = "Intensity weighted normalized central moment (3, 0)", ibsi = "", example = 0.0 }
-IMOM_WRM_00 = { name = "Intensity weighted raw moment (0, 0)", ibsi = "", example = -331.7 }
-IMOM_WRM_01 = { name = "Intensity weighted raw moment (0, 1)", ibsi = "", example = -988.6 }
-IMOM_WRM_02 = { name = "Intensity weighted raw moment (0, 2)", ibsi = "", example = -4817.0 }
-IMOM_WRM_03 = { name = "Intensity weighted raw moment (0, 3)", ibsi = "", example = -25120.0 }
-IMOM_WRM_10 = { name = "Intensity weighted raw moment (1, 0)", ibsi = "", example = -1092.0 }
-IMOM_WRM_11 = { name = "Intensity weighted raw moment (1, 1)", ibsi = "", example = -2983.0 }
-IMOM_WRM_12 = { name = "Intensity weighted raw moment (1, 2)", ibsi = "", example = -14100.0 }
-IMOM_WRM_20 = { name = "Intensity weighted raw moment (2, 0)", ibsi = "", example = -5135.0 }
-IMOM_WRM_21 = { name = "Intensity weighted raw moment (2, 1)", ibsi = "", example = -13840.0 }
-IMOM_WRM_30 = { name = "Intensity weighted raw moment (3, 0)", ibsi = "", example = -27060.0 }
+IMOM_WCM_02 = { name = "Intensity weighted central moment (0, 2)", ibsi = "", example = 101.1 }
+IMOM_WCM_03 = { name = "Intensity weighted central moment (0, 3)", ibsi = "", example = 3.782 }
+IMOM_WCM_11 = { name = "Intensity weighted central moment (1, 1)", ibsi = "", example = -3.643 }
+IMOM_WCM_12 = { name = "Intensity weighted central moment (1, 2)", ibsi = "", example = -15.84 }
+IMOM_WCM_20 = { name = "Intensity weighted central moment (2, 0)", ibsi = "", example = 153.4 }
+IMOM_WCM_21 = { name = "Intensity weighted central moment (2, 1)", ibsi = "", example = -14.62 }
+IMOM_WCM_30 = { name = "Intensity weighted central moment (3, 0)", ibsi = "", example = 41.64 }
+IMOM_WHU1 = { name = "Intensity weighted Hu invariant 1", ibsi = "", example = 0.04511 }
+IMOM_WHU2 = { name = "Intensity weighted Hu invariant 2", ibsi = "", example = 8.777e-05 }
+IMOM_WHU3 = { name = "Intensity weighted Hu invariant 3", ibsi = "", example = 4.275e-06 }
+IMOM_WHU4 = { name = "Intensity weighted Hu invariant 4", ibsi = "", example = 3.275e-07 }
+IMOM_WHU5 = { name = "Intensity weighted Hu invariant 5", ibsi = "", example = 2.959e-13 }
+IMOM_WHU6 = { name = "Intensity weighted Hu invariant 6", ibsi = "", example = 2.43e-09 }
+IMOM_WHU7 = { name = "Intensity weighted Hu invariant 7", ibsi = "", example = 2.503e-13 }
+IMOM_WNCM_02 = { name = "Intensity weighted normalized central moment (0, 2)", ibsi = "", example = 0.01792 }
+IMOM_WNCM_03 = { name = "Intensity weighted normalized central moment (0, 3)", ibsi = "", example = 7.734e-05 }
+IMOM_WNCM_11 = { name = "Intensity weighted normalized central moment (1, 1)", ibsi = "", example = -0.0006457 }
+IMOM_WNCM_12 = { name = "Intensity weighted normalized central moment (1, 2)", ibsi = "", example = -0.000324 }
+IMOM_WNCM_20 = { name = "Intensity weighted normalized central moment (2, 0)", ibsi = "", example = 0.0272 }
+IMOM_WNCM_21 = { name = "Intensity weighted normalized central moment (2, 1)", ibsi = "", example = -0.0002989 }
+IMOM_WNCM_30 = { name = "Intensity weighted normalized central moment (3, 0)", ibsi = "", example = 0.0008516 }
+IMOM_WRM_00 = { name = "Intensity weighted raw moment (0, 0)", ibsi = "", example = 75.11 }
+IMOM_WRM_01 = { name = "Intensity weighted raw moment (0, 1)", ibsi = "", example = 222.7 }
+IMOM_WRM_02 = { name = "Intensity weighted raw moment (0, 2)", ibsi = "", example = 761.5 }
+IMOM_WRM_03 = { name = "Intensity weighted raw moment (0, 3)", ibsi = "", example = 2861.0 }
+IMOM_WRM_10 = { name = "Intensity weighted raw moment (1, 0)", ibsi = "", example = 247.3 }
+IMOM_WRM_11 = { name = "Intensity weighted raw moment (1, 1)", ibsi = "", example = 729.7 }
+IMOM_WRM_12 = { name = "Intensity weighted raw moment (1, 2)", ibsi = "", example = 2470.0 }
+IMOM_WRM_20 = { name = "Intensity weighted raw moment (2, 0)", ibsi = "", example = 967.6 }
+IMOM_WRM_21 = { name = "Intensity weighted raw moment (2, 1)", ibsi = "", example = 2831.0 }
+IMOM_WRM_30 = { name = "Intensity weighted raw moment (3, 0)", ibsi = "", example = 4238.0 }
 
 [zernike]
 ZERNIKE2D = { name = "Zernike moments", ibsi = "", example = 0.3183 }

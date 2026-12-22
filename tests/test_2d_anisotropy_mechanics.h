@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <limits>
 #include <map>
 #include <string>
 #include <vector>
@@ -307,6 +308,45 @@ namespace
 		for (const auto& [f, r] : ref)
 			EXPECT_NEAR(got[f][0], r.want, r.tol)
 				<< what << " feature " << f << ": " << got[f][0] << ", measured on the pixels as acquired " << r.want;
+	}
+
+	// IMOM_WRM_00 of label 'lab' as pixels of size (ax, ay): each pixel weighs I ln(1 + d) times its
+	// area, d its distance in units of length to the nearest contour pixel by a scan over all of them, a
+	// contour pixel having a 4-neighbour outside the label. On a whole slide the distance is to the
+	// nearest edge column or row.
+	double aniso2_weighted_m00 (uint16_t (*lab_of) (uint32_t, uint32_t), int lab, bool wholeslide, double ax, double ay)
+	{
+		// past column or row 0 the unsigned coordinate wraps to a value beyond the slide
+		auto inside = [&] (uint32_t x, uint32_t y) { return x < aniso2_W && y < aniso2_H && lab_of (x, y) == lab; };
+		std::vector<std::pair<double, double>> contour;
+		for (uint32_t y = 0; y < aniso2_H; y++)
+			for (uint32_t x = 0; x < aniso2_W; x++)
+				if (inside (x, y) && ! (inside (x - 1, y) && inside (x + 1, y) && inside (x, y - 1) && inside (x, y + 1)))
+					contour.push_back ({ x * ax, y * ay });
+
+		double sum = 0;
+		for (uint32_t y = 0; y < aniso2_H; y++)
+			for (uint32_t x = 0; x < aniso2_W; x++)
+			{
+				if (! inside (x, y))
+					continue;
+				double d = std::numeric_limits<double>::max();
+				if (wholeslide)
+					d = (std::min) ((std::min) (x, aniso2_W - 1 - x) * ax, (std::min) (y, aniso2_H - 1 - y) * ay);
+				else
+					for (const auto& [cx, cy] : contour)
+						d = (std::min) (d, std::hypot (x * ax - cx, y * ay - cy));
+				sum += aniso2_inten (x, y) * std::log (1.0 + d) * ax * ay;
+			}
+		return sum;
+	}
+
+	// The weighted moments measure the distance to the contour in units of length
+	void expect_aniso2_weighted_m00 (const Aniso2Values& got, uint16_t (*lab_of) (uint32_t, uint32_t), int lab, bool wholeslide,
+		const std::string& what)
+	{
+		const double want = aniso2_weighted_m00 (lab_of, lab, wholeslide, aniso2_ax, aniso2_ay);
+		EXPECT_NEAR(got[(int) Nyxus::Feature2D::IMOM_WRM_00][0], want, 1e-10 * std::abs (want)) << what << " IMOM_WRM_00";
 	}
 
 	// ROI 'gone' (the emptied one): geometry not available, grid and as-acquired features measured;
@@ -749,6 +789,7 @@ void test_2d_anisotropy_weighted_geometry_as_acquired_mechanics()
 	{
 		const std::string what = "ROI " + std::to_string (lab);
 		expect_aniso2_as_acquired (aniso[lab], aniso2_as_acquired_reference (aniso2_label, lab, aniso2_ax, aniso2_ay), what);
+		expect_aniso2_weighted_m00 (aniso[lab], aniso2_label, lab, false, what);
 		expect_aniso2_same_values (aniso[lab], aniso2_measured_directly (e, lab, aniso2_tile, aniso2_ax, aniso2_ay),
 			aniso2_contour_weighted_features(), 1e-12, what + " against the pixels as acquired");
 		for (auto f : { Nyxus::Feature2D::EDGE_INTEGRATED_INTENSITY, Nyxus::Feature2D::EDGE_MAX_INTENSITY,
@@ -802,6 +843,7 @@ void test_2d_anisotropy_wholeslide_weighted_geometry_as_acquired_mechanics()
 	auto iso = run_aniso2_wholeslide (p, false),
 		aniso = run_aniso2_wholeslide (p, true);
 	expect_aniso2_as_acquired (aniso, aniso2_as_acquired_reference (aniso2_whole, 1, aniso2_ax, aniso2_ay), "whole slide");
+	expect_aniso2_weighted_m00 (aniso, aniso2_whole, 1, true, "whole slide");
 	for (auto f : { Nyxus::Feature2D::EDGE_INTEGRATED_INTENSITY, Nyxus::Feature2D::EDGE_MEAN_INTENSITY })
 		EXPECT_EQ(aniso[(int) f][0], iso[(int) f][0]) << "whole slide feature " << (int) f << " moved with the anisotropy";
 }
@@ -849,28 +891,4 @@ void test_2d_anisotropy_radial_zernike_edge_scale_invariant_mechanics()
 		}), features.end());
 	for (int lab : { 1, 2 })
 		expect_aniso2_same_values (twice[lab], iso[lab], features, 1e-12, "ROI " + std::to_string (lab) + " at spacing (2, 2)");
-}
-
-// The scaled distances are the unit-grid ones taken on coordinates scaled by the pixel size: at
-// (2, 3) they equal, bit for bit, the distances between the same points with x doubled and y
-// tripled, the hill-descent minimum over a contour included, since the descent visits
-// the same contour indices in both. What this discriminates: a scale applied to one axis only, to
-// the squared distance, or left out of the descent's comparisons.
-void test_2d_pixel_scaled_distances_mechanics()
-{
-	std::vector<Pixel2> K, K23;
-	for (int i = 0; i < 40; i++)
-	{
-		const double t = 2 * std::acos (-1.0) * i / 40.0;
-		const int x = (int) std::lround (20 + 11 * std::cos (t)), y = (int) std::lround (15 + 6 * std::sin (t));
-		K.push_back (Pixel2 (x, y, 1));
-		K23.push_back (Pixel2 (2 * x, 3 * y, 1));
-	}
-	for (auto [x, y] : { std::pair<int, int> { 20, 15 }, { 14, 12 }, { 27, 19 }, { 3, 2 } })
-	{
-		const Pixel2 a (x, y, 1), a23 (2 * x, 3 * y, 1);
-		EXPECT_EQ(a.sqdist (K[7], 2.0, 3.0), a23.sqdist (K23[7])) << x << "," << y;
-		EXPECT_EQ(a.min_sqdist (K, 2.0, 3.0), a23.min_sqdist (K23)) << x << "," << y;
-		EXPECT_EQ(a.dist_to_segment (K[3], K[21], 2.0, 3.0), a23.dist_to_segment (K23[3], K23[21])) << x << "," << y;
-	}
 }

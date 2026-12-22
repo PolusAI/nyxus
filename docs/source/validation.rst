@@ -127,8 +127,6 @@ ones are:
 * Morphology: the calipers measure the convex hull of the pixel centres, so the Feret diameters
   come out about a pixel below those of imea and scikit-image, which measure to the pixels' edges.
   See :ref:`Feret diameters <feature-stat-feret-diam-max>`.
-* Moments: the weighted moments use an approximate distance search. See
-  :ref:`moments-possible-issues`.
 * GLCM: the matrix is asymmetric by default, so several features differ from PyRadiomics and
   MIRP unless IBSI mode is on. See :ref:`glcm-possible-issues`.
 * Texture entropies: GLCM, GLRLM, GLSZM and GLDM use a fast logarithm approximation. An entropy

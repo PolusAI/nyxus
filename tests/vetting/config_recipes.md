@@ -312,13 +312,30 @@ chosen reference tool (SPEC 5). Oracle tests reference a recipe by id; this file
   Nyxus m_{j,i}); weighted moments center on the intensity-weighted centroid; Hu returned raw (not log),
   2D only; normalized moments NaN for order < 2. Used by: `test_2d_moments_skimage.h`.
 
+## moments.weighted_edt
+- The distance-weighted moments (`WEIGHTED_*`, `WT_NORM_CTR_MOM_*`, `IMOM_W*`) on a disk of radius 30
+  with an off-centre rectangular hole, I(x,y) = 5 + x + 2y (`load_holed_disk_fixture()`,
+  `test_2d_moments_common.h`), at `make_2d_geomoment_settings()`. Reference: scikit-image `moments*` of
+  the image weighted by I*ln(1 + d), with d from `scipy.ndimage.distance_transform_edt` seeded at
+  the contour pixels, the ROI pixels with a 4-neighbour outside the ROI. The hole breaks every
+  symmetry, so no value is 0 and the tolerance is relative to each value with no absolute floor.
+  Used by: `test_2d_moments_skimage.h`.
+
 ## moments.disk_copies
 - One r=12 disk, and two copies of it 50 pixels apart under one label, intensity a function of the
   offset from each disk's own centre (`calculate_2d_moments_disk_copies_values()`,
   `test_2d_moments_invariant.h`), at `make_2d_geomoment_settings()`. No oracle: the weighted moments
-  weigh a pixel by its distance to the contour, searched on each border separately, so every pixel of
+  weigh a pixel by its distance to the nearest contour pixel of either border, so every pixel of
   the pair carries the weight it carries in one disk, and the zeroth weighted moments of the pair are
   exactly twice those of one disk.
+
+## moments.wholeslide_rotation
+- A 9 x 7 whole slide and the same slide turned by 180 degrees, intensity
+  `geomoment_fixture_intensity()`, on the box of the whole-slide workflow
+  (`test_2d_moments_wholeslide_rotation_invariant()`, `test_2d_moments_invariant.h`), at
+  `make_2d_geomoment_settings()` with SINGLEROI on. No oracle: the turn mirrors each coordinate and
+  keeps each pixel's distance to the slide's edge, so the zeroth weighted moments and the even-order
+  weighted central ones are equal and the odd-order central ones change sign.
 
 ## gabor.cpp_static_defaults
 - The `(frequency, angle)` set compiled into `GaborFeature::f0_theta_pairs` (`gabor.cpp`):

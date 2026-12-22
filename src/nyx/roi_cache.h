@@ -75,14 +75,9 @@ public:
 	std::vector<bool> multicontour_hole_;
 
 	// The ROI's contour pixels, each once: the borders of multicontour_ one after another, every pixel
-	// kept where it is first met. Each border that adds pixels adds one end to contour_border_ends_,
-	// and its pixels are contour_pixels_[previous end .. its end) (from 0 for the first), in the order
-	// of its walk; a border all of whose pixels earlier borders hold adds none, so the ends are not
-	// indexed like multicontour_. The ends rise strictly and the last is contour_pixels_.size(), the
-	// layout border_ends_cover() (pixel.h) checks. The whole is not a walk: it jumps between borders.
+	// kept where it is first met. The whole is not a walk: it jumps between borders.
 	std::vector<Pixel2> contour_pixels_;
-	std::vector<size_t> contour_border_ends_;
-	// Fills contour_pixels_ and contour_border_ends_ from multicontour_. ContourFeature calls it once
+	// Fills contour_pixels_ from multicontour_. ContourFeature calls it once
 	// per ROI after tracing; whatever sets multicontour_ by another route calls it after.
 	void merge_multicontour();
 

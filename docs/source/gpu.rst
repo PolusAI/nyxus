@@ -37,7 +37,7 @@ and Gabor also need a label image: in whole-slide mode only GLSZM uses the GPU.
        ``EROSIONS_2_VANISH_COMPLEMENT`` is computed on the CPU.
    * - Shape moments
      - ``*SGEOMOMS*``: spatial, central, normalized, Hu and weighted moments
-     - Computes the moments and their weights on the GPU.
+     - Computes the moments on the GPU. The weights of the weighted moments are computed on the CPU.
    * - Intensity moments
      - ``*IGEOMOMS*``: the ``IMOM_*`` codes
      - Same as the shape moments, weighted by intensity.

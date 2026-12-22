@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <functional>
 #include <unordered_map>
 #include "../cache.h"
 #include "../dataset.h"
@@ -18,7 +19,7 @@
 //
 
 using pixcloud = std::vector <Pixel2>;          // cloud of pixels
-using reintenvec = std::vector <RealPixIntens>;   // cloud of pixel intensities
+using reintenvec = std::vector <double>;   // weighted intensities of a pixel cloud
 
 typedef double (*intenfunction) (double inten);
 
@@ -51,8 +52,6 @@ protected:
     double wncm02 = 0, wncm03 = 0, wncm11 = 0, wncm12 = 0, wncm20 = 0, wncm21 = 0, wncm30 = 0;  // weighted normalized central moments
     double whm1 = 0, whm2 = 0, whm3 = 0, whm4 = 0, whm5 = 0, whm6 = 0, whm7 = 0;    // weighted Hu invariants
 
-    const double weighting_epsilon = 0.001;
-
     // function that filters a pixel intensity for use by a shape or intensity moment
     intenfunction INTEN;
 
@@ -79,23 +78,36 @@ protected:
 
     // helpers
 
-    // a pixel's distance to 'contour' is the smallest of its distances to the borders, each searched
-    // on its own
-    void apply_dist2contour_weighting (
-        // input & output
-        reintenvec& realintens,
-        // input
-        const pixcloud& cloud,
-        const BorderedContour& contour,
-        const double epsilon);
+    // The weight of a pixel of intensity I at distance d from the ROI's contour, in units of length: 0 on
+    // the contour and positive inside, so the weights of a ROI never have a negative sum
+    static double contour_weight (double I, double d) { return I * std::log1p(d); }
 
-    void apply_dist2contour_weighting_wholeslide (
-        // input & output
+    // The weighted intensities of the ROI's cached pixels, on the CPU and the GPU path alike. Uses INTEN,
+    // pixel_w and pixel_h.
+    void calc_weights (LR& r, bool wholeslide, reintenvec& realintens);
+
+    // calc_weights() with intensity function 'ifun' and pixels of size 1 for each ROI of a batch, the
+    // labels batch_offset .. batch_offset + batch_len - 1 of 'labels', on up to n_threads threads. Passes
+    // each ROI's index in the batch and its weights to 'use', in order, until 'use' returns false. Holds
+    // the weights of n_threads ROIs at a time, as many as the CPU path holds, not those of the whole batch.
+    static void for_batch_weights (const std::vector<int>& labels, std::unordered_map <int, LR>& roidata,
+        size_t batch_offset, size_t batch_len, bool wholeslide, intenfunction ifun, int n_threads,
+        const std::function<bool (size_t, const reintenvec&)>& use);
+
+    // weighs each pixel by its exact distance to the nearest of the contour pixels 'contour'
+    void apply_dist2contour_weighting (
+        // output
         reintenvec& realintens,
         // input
         const pixcloud& cloud,
-        const pixcloud& contour,
-        const double epsilon);
+        const pixcloud& contour);
+
+    // weighs each pixel of a whole slide by its distance to the nearest edge row or column of the slide
+    void apply_dist2contour_weighting_wholeslide (
+        // output
+        reintenvec& realintens,
+        // input
+        const pixcloud& cloud);
 };
 
 // 2D intensity geometric features
@@ -232,8 +244,9 @@ public:
         size_t batch_offset,
         size_t batch_len,
         bool wholeslide,    // hint that the ROI is not only single but trivial-shaped
-        GpusideCache & devside);
-    void calculate_via_gpu (LR & roi, size_t roi_index, bool wholeslide, GpusideCache & devside);
+        GpusideCache & devside,
+        int n_threads = 1);   // host threads that compute the weights
+    void calculate_via_gpu (size_t roi_index, const reintenvec& weights, GpusideCache & devside);
     static void save_values_from_gpu_buffer (
         std::unordered_map <int, LR>& roidata,
         const std::vector<int>& roilabels,
@@ -380,8 +393,9 @@ public:
         size_t batch_offset,
         size_t batch_len,
         bool wholeslide,    // hint that the ROI is not only single but trivial-shaped
-        GpusideCache& devside);
-    void calculate_via_gpu (LR & roi, size_t roi_index, bool wholeslide, GpusideCache & devside);
+        GpusideCache& devside,
+        int n_threads = 1);   // host threads that compute the weights
+    void calculate_via_gpu (size_t roi_index, const reintenvec& weights, GpusideCache & devside);
     static void save_values_from_gpu_buffer(
         std::unordered_map <int, LR>& roidata,
         const std::vector<int>& roilabels,
@@ -402,26 +416,8 @@ private:
 
 namespace NyxusGpu
 {
-    bool GeoMoments2D_calculate (size_t roi_idx, bool wholeslide, bool need_shape_moments, GpusideCache& devside);
+    // 'weighted_intens' is the weighted intensity of each pixel of the ROI (BasicGeomoms2D::calc_weights)
+    bool GeoMoments2D_calculate (size_t roi_idx, const std::vector<double>& weighted_intens, bool need_shape_moments, GpusideCache& devside);
 }
 
 #endif
-
-// helpers
-namespace Nyxus
-{
-    extern size_t largest_roi_imatr_buf_len;    // set in phase 2
-
-    // Copies integer pixel cloud intensities to real-valued vector
-    void copy_pixcloud_intensities(reintenvec& dst, const pixcloud& src);
-
-    // Applies to distance-to-contour weighting to intensities of pixel cloud 
-    void apply_dist2contour_weighting(
-        // output
-        reintenvec& weighted_intensities,
-        // input
-        const pixcloud& cloud,
-        const pixcloud& contour,
-        const double epsilon);
-}
-

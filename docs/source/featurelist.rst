@@ -1491,7 +1491,7 @@ Definitions, formulas and settings: :doc:`/Math/f_ngtdm`.
 Shape moments
 ^^^^^^^^^^^^^
 
-Geometric moments of the ROI's shape: every ROI pixel counts as 1. The two digits of a code are the powers of x and y. The weighted moments weight each pixel by ln(d + 0.001), where d is an approximate distance from the pixel to the traced ROI contour, found by a sampled search that can overestimate it.
+Geometric moments of the ROI's shape: every ROI pixel counts as 1. The two digits of a code are the powers of x and y. The weighted moments weight each pixel by ln(1 + d), where d is the distance from the pixel to the nearest pixel of the traced ROI contour.
 
 Definitions, formulas and settings: :doc:`/Math/f_2dmoments`.
 
@@ -1680,105 +1680,105 @@ Definitions, formulas and settings: :doc:`/Math/f_2dmoments`.
      - Hu's invariant number 7 of the ROI shape, computed from its normalized central moments.
      - vetted: scikit-image
    * - ``WEIGHTED_SPAT_MOMENT_00``
-     - Raw moment of order (0, 0) of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - invariant
+     - Raw moment of order (0, 0) of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WEIGHTED_SPAT_MOMENT_01``
-     - Raw moment of order (0, 1) of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Raw moment of order (0, 1) of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WEIGHTED_SPAT_MOMENT_02``
-     - Raw moment of order (0, 2) of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Raw moment of order (0, 2) of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WEIGHTED_SPAT_MOMENT_03``
-     - Raw moment of order (0, 3) of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Raw moment of order (0, 3) of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WEIGHTED_SPAT_MOMENT_10``
-     - Raw moment of order (1, 0) of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Raw moment of order (1, 0) of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WEIGHTED_SPAT_MOMENT_11``
-     - Raw moment of order (1, 1) of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Raw moment of order (1, 1) of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WEIGHTED_SPAT_MOMENT_12``
-     - Raw moment of order (1, 2) of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Raw moment of order (1, 2) of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WEIGHTED_SPAT_MOMENT_20``
-     - Raw moment of order (2, 0) of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Raw moment of order (2, 0) of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WEIGHTED_SPAT_MOMENT_21``
-     - Raw moment of order (2, 1) of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Raw moment of order (2, 1) of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WEIGHTED_SPAT_MOMENT_30``
-     - Raw moment of order (3, 0) of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Raw moment of order (3, 0) of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WEIGHTED_CENTRAL_MOMENT_02``
-     - Central moment of order (0, 2) of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Central moment of order (0, 2) of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WEIGHTED_CENTRAL_MOMENT_03``
-     - Central moment of order (0, 3) of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Central moment of order (0, 3) of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WEIGHTED_CENTRAL_MOMENT_11``
-     - Central moment of order (1, 1) of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Central moment of order (1, 1) of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WEIGHTED_CENTRAL_MOMENT_12``
-     - Central moment of order (1, 2) of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Central moment of order (1, 2) of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WEIGHTED_CENTRAL_MOMENT_20``
-     - Central moment of order (2, 0) of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Central moment of order (2, 0) of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WEIGHTED_CENTRAL_MOMENT_21``
-     - Central moment of order (2, 1) of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Central moment of order (2, 1) of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WEIGHTED_CENTRAL_MOMENT_30``
-     - Central moment of order (3, 0) of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Central moment of order (3, 0) of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WT_NORM_CTR_MOM_02``
-     - Normalized central moment of order (0, 2) of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Normalized central moment of order (0, 2) of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WT_NORM_CTR_MOM_03``
-     - Normalized central moment of order (0, 3) of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Normalized central moment of order (0, 3) of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WT_NORM_CTR_MOM_11``
-     - Normalized central moment of order (1, 1) of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Normalized central moment of order (1, 1) of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WT_NORM_CTR_MOM_12``
-     - Normalized central moment of order (1, 2) of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Normalized central moment of order (1, 2) of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WT_NORM_CTR_MOM_20``
-     - Normalized central moment of order (2, 0) of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Normalized central moment of order (2, 0) of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WT_NORM_CTR_MOM_21``
-     - Normalized central moment of order (2, 1) of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Normalized central moment of order (2, 1) of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WT_NORM_CTR_MOM_30``
-     - Normalized central moment of order (3, 0) of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Normalized central moment of order (3, 0) of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WEIGHTED_HU_M1``
-     - Hu's invariant number 1 of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Hu's invariant number 1 of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WEIGHTED_HU_M2``
-     - Hu's invariant number 2 of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Hu's invariant number 2 of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WEIGHTED_HU_M3``
-     - Hu's invariant number 3 of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Hu's invariant number 3 of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WEIGHTED_HU_M4``
-     - Hu's invariant number 4 of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Hu's invariant number 4 of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WEIGHTED_HU_M5``
-     - Hu's invariant number 5 of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Hu's invariant number 5 of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WEIGHTED_HU_M6``
-     - Hu's invariant number 6 of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Hu's invariant number 6 of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``WEIGHTED_HU_M7``
-     - Hu's invariant number 7 of the ROI shape with each pixel weighted by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Hu's invariant number 7 of the ROI shape with each pixel weighted by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
 
 .. _features-intensity-moments:
 
 Intensity moments
 ^^^^^^^^^^^^^^^^^
 
-The same moments with each pixel weighted by its intensity, in grey levels. The two digits of a code are the powers of x and y. The weighted moments multiply each intensity by ln(d + 0.001), where d is an approximate distance from the pixel to the traced ROI contour, found by a sampled search that can overestimate it.
+The same moments with each pixel weighted by its intensity, in grey levels. The two digits of a code are the powers of x and y. The weighted moments multiply each intensity by ln(1 + d), where d is the distance from the pixel to the nearest pixel of the traced ROI contour.
 
 Definitions, formulas and settings: :doc:`/Math/f_2dmoments`.
 
@@ -1967,98 +1967,98 @@ Definitions, formulas and settings: :doc:`/Math/f_2dmoments`.
      - Hu's invariant number 7 of the ROI's intensities, computed from the normalized central intensity moments.
      - vetted: scikit-image
    * - ``IMOM_WRM_00``
-     - Raw intensity moment of order (0, 0) with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - invariant
+     - Raw intensity moment of order (0, 0) with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WRM_01``
-     - Raw intensity moment of order (0, 1) with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Raw intensity moment of order (0, 1) with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WRM_02``
-     - Raw intensity moment of order (0, 2) with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Raw intensity moment of order (0, 2) with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WRM_03``
-     - Raw intensity moment of order (0, 3) with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Raw intensity moment of order (0, 3) with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WRM_10``
-     - Raw intensity moment of order (1, 0) with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Raw intensity moment of order (1, 0) with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WRM_11``
-     - Raw intensity moment of order (1, 1) with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Raw intensity moment of order (1, 1) with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WRM_12``
-     - Raw intensity moment of order (1, 2) with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Raw intensity moment of order (1, 2) with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WRM_20``
-     - Raw intensity moment of order (2, 0) with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Raw intensity moment of order (2, 0) with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WRM_21``
-     - Raw intensity moment of order (2, 1) with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Raw intensity moment of order (2, 1) with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WRM_30``
-     - Raw intensity moment of order (3, 0) with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Raw intensity moment of order (3, 0) with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WCM_02``
-     - Central intensity moment of order (0, 2) with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Central intensity moment of order (0, 2) with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WCM_03``
-     - Central intensity moment of order (0, 3) with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Central intensity moment of order (0, 3) with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WCM_11``
-     - Central intensity moment of order (1, 1) with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Central intensity moment of order (1, 1) with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WCM_12``
-     - Central intensity moment of order (1, 2) with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Central intensity moment of order (1, 2) with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WCM_20``
-     - Central intensity moment of order (2, 0) with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Central intensity moment of order (2, 0) with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WCM_21``
-     - Central intensity moment of order (2, 1) with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Central intensity moment of order (2, 1) with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WCM_30``
-     - Central intensity moment of order (3, 0) with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Central intensity moment of order (3, 0) with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WNCM_02``
-     - Normalized central intensity moment of order (0, 2) with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Normalized central intensity moment of order (0, 2) with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WNCM_03``
-     - Normalized central intensity moment of order (0, 3) with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Normalized central intensity moment of order (0, 3) with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WNCM_11``
-     - Normalized central intensity moment of order (1, 1) with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Normalized central intensity moment of order (1, 1) with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WNCM_12``
-     - Normalized central intensity moment of order (1, 2) with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Normalized central intensity moment of order (1, 2) with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WNCM_20``
-     - Normalized central intensity moment of order (2, 0) with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Normalized central intensity moment of order (2, 0) with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WNCM_21``
-     - Normalized central intensity moment of order (2, 1) with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Normalized central intensity moment of order (2, 1) with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WNCM_30``
-     - Normalized central intensity moment of order (3, 0) with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Normalized central intensity moment of order (3, 0) with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WHU1``
-     - Hu's invariant number 1 of the ROI's intensities with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Hu's invariant number 1 of the ROI's intensities with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WHU2``
-     - Hu's invariant number 2 of the ROI's intensities with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Hu's invariant number 2 of the ROI's intensities with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WHU3``
-     - Hu's invariant number 3 of the ROI's intensities with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Hu's invariant number 3 of the ROI's intensities with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WHU4``
-     - Hu's invariant number 4 of the ROI's intensities with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Hu's invariant number 4 of the ROI's intensities with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WHU5``
-     - Hu's invariant number 5 of the ROI's intensities with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Hu's invariant number 5 of the ROI's intensities with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WHU6``
-     - Hu's invariant number 6 of the ROI's intensities with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Hu's invariant number 6 of the ROI's intensities with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
    * - ``IMOM_WHU7``
-     - Hu's invariant number 7 of the ROI's intensities with each pixel's intensity multiplied by ln(d + 0.001), where d is as in the family note.
-     - regression
+     - Hu's invariant number 7 of the ROI's intensities with each pixel's intensity multiplied by ln(1 + d), where d is as in the family note.
+     - vetted: scikit-image
 
 .. _features-gabor:
 

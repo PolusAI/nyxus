@@ -176,38 +176,32 @@ void Imoms2D_feature::gpu_process_all_rois(
     size_t batch_offset,
     size_t batch_len, 
     bool wholeslide,
-    GpusideCache& devside)
+    GpusideCache& devside,
+    int n_threads)
 {
-    for (auto i = 0; i < batch_len; i++)
-    {
-        size_t far_i = i + batch_offset;
-        auto lab = Labels[far_i];
-        LR& r = RoiData[lab];
-
-        // Calculate features        
-        Imoms2D_feature f;
-        f.calculate_via_gpu (r, i, wholeslide, devside);
-
-        //---delayed until we process all the ROIs on GPU-side--->  imf.save_value (r.fvals);
-
-        // Pull the result from GPU cache and save it
-        if (!devside.gpu_featurestatebuf.download())
+    // The weights come from the CPU path's function: measured on the GPU, every pixel against every contour
+    // pixel, the distances of a large ROI with a long contour would take minutes
+    for_batch_weights (Labels, RoiData, batch_offset, batch_len, wholeslide, intenAsInten, n_threads,
+        [&] (size_t i, const reintenvec& weights)
         {
-            std::cerr << "error in " << __FILE__ << ":" << __LINE__ << "\n";
-            return;
-        }
+            Imoms2D_feature f;
+            f.calculate_via_gpu (i, weights, devside);
 
-        save_values_from_gpu_buffer (RoiData, Labels, devside.gpu_featurestatebuf, batch_offset, batch_len);
-    }
+            // Pull the result from GPU cache and save it
+            if (!devside.gpu_featurestatebuf.download())
+            {
+                std::cerr << "error in " << __FILE__ << ":" << __LINE__ << "\n";
+                return false;
+            }
+
+            save_values_from_gpu_buffer (RoiData, Labels, devside.gpu_featurestatebuf, batch_offset, batch_len);
+            return true;
+        });
 }
 
-void Imoms2D_feature::calculate_via_gpu (LR& r, size_t roi_idx, bool wholeslide, GpusideCache& devside)
+void Imoms2D_feature::calculate_via_gpu (size_t roi_idx, const reintenvec& weights, GpusideCache& devside)
 {
-    bool ok = NyxusGpu::GeoMoments2D_calculate(
-        roi_idx, 
-        wholeslide, 
-        false,
-        devside);
+    bool ok = NyxusGpu::GeoMoments2D_calculate (roi_idx, weights, false, devside);
     if (!ok)
     {
         std::cerr << "Geometric moments: error calculating features on GPU\n";
@@ -497,38 +491,32 @@ void Smoms2D_feature::gpu_process_all_rois(
     size_t batch_offset,
     size_t batch_len,
     bool wholeslide,
-    GpusideCache& devside)
+    GpusideCache& devside,
+    int n_threads)
 {
-    for (auto i = 0; i < batch_len; i++)
-    {
-        size_t far_i = i + batch_offset;
-        auto lab = Labels[far_i];
-        LR& r = RoiData[lab];
-
-        // Calculate features        
-        Smoms2D_feature f;
-        f.calculate_via_gpu (r, i, wholeslide, devside);
-
-        //---delayed until we process all the ROIs on GPU-side--->  imf.save_value (r.fvals);
-
-        // Pull the result from GPU cache and save it
-        if (!devside.gpu_featurestatebuf.download())
+    // The weights come from the CPU path's function: measured on the GPU, every pixel against every contour
+    // pixel, the distances of a large ROI with a long contour would take minutes
+    for_batch_weights (Labels, RoiData, batch_offset, batch_len, wholeslide, intenAsShape, n_threads,
+        [&] (size_t i, const reintenvec& weights)
         {
-            std::cerr << "error in " << __FILE__ << ":" << __LINE__ << "\n";
-            return;
-        }
+            Smoms2D_feature f;
+            f.calculate_via_gpu (i, weights, devside);
 
-        save_values_from_gpu_buffer(RoiData, Labels, devside.gpu_featurestatebuf, batch_offset, batch_len);
-    }
+            // Pull the result from GPU cache and save it
+            if (!devside.gpu_featurestatebuf.download())
+            {
+                std::cerr << "error in " << __FILE__ << ":" << __LINE__ << "\n";
+                return false;
+            }
+
+            save_values_from_gpu_buffer (RoiData, Labels, devside.gpu_featurestatebuf, batch_offset, batch_len);
+            return true;
+        });
 }
 
-void Smoms2D_feature::calculate_via_gpu (LR & r, size_t roi_idx, bool wholeslide, GpusideCache & devside)
+void Smoms2D_feature::calculate_via_gpu (size_t roi_idx, const reintenvec& weights, GpusideCache& devside)
 {
-    bool ok = NyxusGpu::GeoMoments2D_calculate(
-        roi_idx,  
-        wholeslide,
-        true,
-        devside);
+    bool ok = NyxusGpu::GeoMoments2D_calculate (roi_idx, weights, true, devside);
     if (!ok)
     {
         std::cerr << "Geometric moments: error calculating features on GPU\n";

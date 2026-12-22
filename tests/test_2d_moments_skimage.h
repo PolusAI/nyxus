@@ -209,3 +209,96 @@ void test_2d_moments_normraw_intensity_skimage()
 	calculate_2d_geomoment_feature_values(fvals);
 	assert_2d_geomoment_features(fvals, moments_2d_skimage_normraw_intensity_ref_vals, "SKIMAGE_ORACLE__");
 }
+
+// Distance-weighted moments of the holed disk: each pixel weighs I*ln(1 + d), d its exact distance
+// to the nearest contour pixel. Goldens: scikit-image moments of the image weighted by scipy's exact
+// Euclidean distance transform (tests/vetting/oracles/gen_moments_skimage.py, section B; scikit-image
+// 0.26.0, scipy 1.17.1, numpy 2.4.6; recipe moments.weighted_edt). A distance
+// search that misses the nearest contour pixel makes d too large and fails here.
+static const ref_vals_list<GeomomentGoldenValue> moments_2d_skimage_weighted_shape_ref_vals{
+	{Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_00, "WEIGHTED_SPAT_MOMENT_00", 3867.7697217147847},
+	{Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_01, "WEIGHTED_SPAT_MOMENT_01", 118067.99513994987},
+	{Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_02, "WEIGHTED_SPAT_MOMENT_02", 4488484.891329815},
+	{Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_03, "WEIGHTED_SPAT_MOMENT_03", 189895253.97389877},
+	{Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_10, "WEIGHTED_SPAT_MOMENT_10", 110375.18494427609},
+	{Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_11, "WEIGHTED_SPAT_MOMENT_11", 3379344.470183384},
+	{Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_12, "WEIGHTED_SPAT_MOMENT_12", 129741825.64017221},
+	{Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_20, "WEIGHTED_SPAT_MOMENT_20", 3978085.548545586},
+	{Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_21, "WEIGHTED_SPAT_MOMENT_21", 121748944.56651127},
+	{Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_30, "WEIGHTED_SPAT_MOMENT_30", 163259345.9864978},
+	{Nyxus::Feature2D::WEIGHTED_CENTRAL_MOMENT_02, "WEIGHTED_CENTRAL_MOMENT_02", 884327.333007839},
+	{Nyxus::Feature2D::WEIGHTED_CENTRAL_MOMENT_03, "WEIGHTED_CENTRAL_MOMENT_03", -1110926.8488626778},
+	{Nyxus::Feature2D::WEIGHTED_CENTRAL_MOMENT_11, "WEIGHTED_CENTRAL_MOMENT_11", 10018.544079855084},
+	{Nyxus::Feature2D::WEIGHTED_CENTRAL_MOMENT_12, "WEIGHTED_CENTRAL_MOMENT_12", 1041534.6086567044},
+	{Nyxus::Feature2D::WEIGHTED_CENTRAL_MOMENT_20, "WEIGHTED_CENTRAL_MOMENT_20", 828290.6207126202},
+	{Nyxus::Feature2D::WEIGHTED_CENTRAL_MOMENT_21, "WEIGHTED_CENTRAL_MOMENT_21", -258366.22916391492},
+	{Nyxus::Feature2D::WEIGHTED_CENTRAL_MOMENT_30, "WEIGHTED_CENTRAL_MOMENT_30", 2461926.8561087847},
+	{Nyxus::Feature2D::WT_NORM_CTR_MOM_02, "WT_NORM_CTR_MOM_02", 0.05911420182009726},
+	{Nyxus::Feature2D::WT_NORM_CTR_MOM_03, "WT_NORM_CTR_MOM_03", -0.0011940814172839579},
+	{Nyxus::Feature2D::WT_NORM_CTR_MOM_11, "WT_NORM_CTR_MOM_11", 0.0006697047739842326},
+	{Nyxus::Feature2D::WT_NORM_CTR_MOM_12, "WT_NORM_CTR_MOM_12", 0.0011194950620991083},
+	{Nyxus::Feature2D::WT_NORM_CTR_MOM_20, "WT_NORM_CTR_MOM_20", 0.055368342796733874},
+	{Nyxus::Feature2D::WT_NORM_CTR_MOM_21, "WT_NORM_CTR_MOM_21", -0.00027770533533706546},
+	{Nyxus::Feature2D::WT_NORM_CTR_MOM_30, "WT_NORM_CTR_MOM_30", 0.0026462058348858926},
+	{Nyxus::Feature2D::WEIGHTED_HU_M1, "WEIGHTED_HU_M1", 0.11448254461683113},
+	{Nyxus::Feature2D::WEIGHTED_HU_M2, "WEIGHTED_HU_M2", 1.582547776010198e-05},
+	{Nyxus::Feature2D::WEIGHTED_HU_M3, "WEIGHTED_HU_M3", 6.376379025824044e-07},
+	{Nyxus::Feature2D::WEIGHTED_HU_M4, "WEIGHTED_HU_M4", 1.634665949074438e-05},
+	{Nyxus::Feature2D::WEIGHTED_HU_M5, "WEIGHTED_HU_M5", -4.205496730561579e-11},
+	{Nyxus::Feature2D::WEIGHTED_HU_M6, "WEIGHTED_HU_M6", -5.985089248757394e-08},
+	{Nyxus::Feature2D::WEIGHTED_HU_M7, "WEIGHTED_HU_M7", -3.1884328777591104e-11},
+};
+
+static const ref_vals_list<GeomomentGoldenValue> moments_2d_skimage_weighted_intensity_ref_vals{
+	{Nyxus::Feature2D::IMOM_WRM_00, "IMOM_WRM_00", 365850.0238327498},
+	{Nyxus::Feature2D::IMOM_WRM_01, "IMOM_WRM_01", 12946654.228542762},
+	{Nyxus::Feature2D::IMOM_WRM_02, "IMOM_WRM_02", 531974758.0446188},
+	{Nyxus::Feature2D::IMOM_WRM_03, "IMOM_WRM_03", 23517937145.463337},
+	{Nyxus::Feature2D::IMOM_WRM_10, "IMOM_WRM_10", 11288650.413633732},
+	{Nyxus::Feature2D::IMOM_WRM_11, "IMOM_WRM_11", 398129318.1977725},
+	{Nyxus::Feature2D::IMOM_WRM_12, "IMOM_WRM_12", 16356531163.787899},
+	{Nyxus::Feature2D::IMOM_WRM_20, "IMOM_WRM_20", 426647662.86224836},
+	{Nyxus::Feature2D::IMOM_WRM_21, "IMOM_WRM_21", 14842940183.03518},
+	{Nyxus::Feature2D::IMOM_WRM_30, "IMOM_WRM_30", 18018128806.262863},
+	{Nyxus::Feature2D::IMOM_WCM_02, "IMOM_WCM_02", 73820200.72779155},
+	{Nyxus::Feature2D::IMOM_WCM_03, "IMOM_WCM_03", -532197897.161232},
+	{Nyxus::Feature2D::IMOM_WCM_11, "IMOM_WCM_11", -1352010.4655419588},
+	{Nyxus::Feature2D::IMOM_WCM_12, "IMOM_WCM_12", 37633638.85308838},
+	{Nyxus::Feature2D::IMOM_WCM_20, "IMOM_WCM_20", 78325618.6917935},
+	{Nyxus::Feature2D::IMOM_WCM_21, "IMOM_WCM_21", -171778044.78834343},
+	{Nyxus::Feature2D::IMOM_WCM_30, "IMOM_WCM_30", 19886514.108581543},
+	{Nyxus::Feature2D::IMOM_WNCM_02, "IMOM_WNCM_02", 0.0005515298805685746},
+	{Nyxus::Feature2D::IMOM_WNCM_03, "IMOM_WNCM_03", -6.573784076335594e-06},
+	{Nyxus::Feature2D::IMOM_WNCM_11, "IMOM_WNCM_11", -1.0101221118829752e-05},
+	{Nyxus::Feature2D::IMOM_WNCM_12, "IMOM_WNCM_12", 4.6485605664098904e-07},
+	{Nyxus::Feature2D::IMOM_WNCM_20, "IMOM_WNCM_20", 0.0005851910276136816},
+	{Nyxus::Feature2D::IMOM_WNCM_21, "IMOM_WNCM_21", -2.1218268270450687e-06},
+	{Nyxus::Feature2D::IMOM_WNCM_30, "IMOM_WNCM_30", 2.4564104908744367e-07},
+	{Nyxus::Feature2D::IMOM_WHU1, "IMOM_WHU1", 0.0011367209081822563},
+	{Nyxus::Feature2D::IMOM_WHU2, "IMOM_WHU2", 1.5412114927582868e-09},
+	{Nyxus::Feature2D::IMOM_WHU3, "IMOM_WHU3", 1.3634239167648129e-12},
+	{Nyxus::Feature2D::IMOM_WHU4, "IMOM_WHU4", 7.611845512024114e-11},
+	{Nyxus::Feature2D::IMOM_WHU5, "IMOM_WHU5", 3.1897825598033797e-22},
+	{Nyxus::Feature2D::IMOM_WHU6, "IMOM_WHU6", -2.2786200883943954e-15},
+	{Nyxus::Feature2D::IMOM_WHU7, "IMOM_WHU7", 7.067999465048476e-22},
+};
+
+// The tolerance has no absolute floor: the weighted Hu invariants go down to 1e-22, where a floor would
+// accept any value.
+void test_2d_moments_weighted_shape_skimage()
+{
+	std::vector<std::vector<double>> fvals;
+	calculate_2d_holed_disk_geomoment_feature_values(fvals);
+	if (::testing::Test::HasFatalFailure())
+		return;
+	assert_2d_geomoment_features(fvals, moments_2d_skimage_weighted_shape_ref_vals, "SKIMAGE_ORACLE__", 0.0);
+}
+
+void test_2d_moments_weighted_intensity_skimage()
+{
+	std::vector<std::vector<double>> fvals;
+	calculate_2d_holed_disk_geomoment_feature_values(fvals);
+	if (::testing::Test::HasFatalFailure())
+		return;
+	assert_2d_geomoment_features(fvals, moments_2d_skimage_weighted_intensity_ref_vals, "SKIMAGE_ORACLE__", 0.0);
+}

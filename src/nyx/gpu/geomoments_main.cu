@@ -4,6 +4,7 @@
 #include <cuda_runtime_api.h>
 #include <builtin_types.h>
 #include <iostream>
+#include <vector>
 
 #include "gpu.h"
 #include "geomoments.cuh"
@@ -13,26 +14,13 @@
 
 namespace NyxusGpu
 {
-    bool ImageMomentsFeature_calc_weighted_intens(
-        // output
-        RealPixIntens* d_realintens_buf,
-        // input
-        bool wholeslide,
-        bool need_shape_moments,
-        const Pixel2* d_roicloud,
-        size_t cloud_len,
-        const Pixel2* d_roicontour,
-        size_t contour_len,
-        const GpuContourBorder* d_borders,
-        size_t n_borders);
-
     bool ImageMomentsFeature_calcHuInvariants3(gpureal* d_state, bool weighted);
 
     bool ImageMomentsFeature_calcNormCentralMoments3(gpureal* d_state, bool weighted);
 
     bool ImageMomentsFeature_calcNormSpatialMoments3(gpureal* d_state);
 
-    bool GeoMoments2D_calculate (size_t roi_index, bool wholeslide, bool need_shape_moments, GpusideCache & devside)
+    bool GeoMoments2D_calculate (size_t roi_index, const std::vector<double>& weighted_intens, bool need_shape_moments, GpusideCache & devside)
     {
         // context of ROI #roi_index:
         //
@@ -42,12 +30,6 @@ namespace NyxusGpu
         size_t cloud_len = devside.gpu_roiclouds_2d.ho_lengths[roi_index];
         size_t cloud_offset = devside.gpu_roiclouds_2d.ho_offsets[roi_index];
         Pixel2* d_cloud = &devside.gpu_roiclouds_2d.devbuffer[cloud_offset];
-        size_t contour_len = devside.gpu_roicontours_2d.ho_lengths[roi_index];
-        size_t contour_offset = devside.gpu_roicontours_2d.ho_offsets[roi_index];
-        Pixel2* d_contour = &devside.gpu_roicontours_2d.devbuffer[contour_offset];
-        size_t n_borders = devside.gpu_roicontourborders_2d.ho_lengths[roi_index];
-        size_t borders_offset = devside.gpu_roicontourborders_2d.ho_offsets[roi_index];
-        const GpuContourBorder* d_borders = &devside.gpu_roicontourborders_2d.devbuffer[borders_offset];
         double* d_prereduce = devside.dev_prereduce;
         auto& d_devicereduce_tempstorage = devside.dev_devicereduce_temp_storage;
         size_t devicereduce_tempstorage_szb = devside.devicereduce_temp_storage_szb;
@@ -108,17 +90,11 @@ namespace NyxusGpu
         if (!ImageMomentsFeature_calcHuInvariants3(state, false))
             return false;
 
-        //==== Prepare weighted intensities
-        if (!ImageMomentsFeature_calc_weighted_intens(
-            d_realintens, // output
-            wholeslide,
-            need_shape_moments,
-            d_cloud,
-            cloud_len,
-            d_contour,
-            contour_len,
-            d_borders,
-            n_borders))
+        //==== Weighted intensities, computed on the host by the CPU's own function in the order of the cloud
+        if (weighted_intens.size() != cloud_len)
+            return false;
+        std::vector<RealPixIntens> realintens (weighted_intens.begin(), weighted_intens.end());
+        if (!GpusideCache::upload_on_device(d_realintens, realintens.data(), cloud_len * sizeof(RealPixIntens)))
             return false;
 
         //==== Weighted raw moments (result in state[WRM...])
