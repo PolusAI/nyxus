@@ -17,7 +17,7 @@ exit status and message of a refused value.
 written GLCM columns, each of which holds the value of the angle it is named by.
 
 The columns a --features list writes are checked here for the selection rules that
-test_feature_selection_mechanics.py checks through the Python API.
+test_feature_selection_mechanics.h checks on Environment::expand_featuregroups().
 """
 import csv
 import os
