@@ -421,15 +421,18 @@ Only the intensity families convert their values back through the map:
        :doc:`morphology <Math/f_morphology>` features, :doc:`Gabor <Math/f_gabor>`,
        :doc:`Zernike <Math/f_zernike>`, :doc:`image quality <Math/f_image_quality>`
      - The stored grey levels, without binning
+   * - :doc:`Radial distribution <Math/f_radial_distribution>`
+     - Ratios of the stored grey levels, without a unit: a map that only scales the intensities does
+       not change them
    * - :doc:`Morphology <Math/f_morphology>`, :doc:`3D shape <Math/f_morphology_3d>`,
        :doc:`erosion <Math/f_erosion>`, :doc:`fractal dimension <Math/f_fractal_dimension>`
      - Do not depend on intensities
 
 A map that shifts the intensities, such as the offset applied to a CT image, therefore changes
 features that depend on the grey levels' distance from 0: the default texture binning, the Zernike
-weights, the Gabor scores and the intensity moments. It also puts the image's lowest value at grey
-level 0, which the 2D texture families treat as background by default (see `Background`_): to
-keep the ROI pixels of that value in their matrices, use ``roi_zeros_as_data=True``
+weights, the Gabor scores, the intensity moments and the radial distribution. It also puts the
+image's lowest value at grey level 0, which the 2D texture families treat as background by default
+(see `Background`_): to keep the ROI pixels of that value in their matrices, use ``roi_zeros_as_data=True``
 (``--roiZerosAsData=true``). Floating-point images give grey-level-based
 features that depend on ``--fpimgdr``, ``--fpimgmin`` and ``--fpimgmax``.
 

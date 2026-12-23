@@ -47,109 +47,116 @@ for code, facts in extras.items():
         f"{code}_0 = {got}, page says {facts['example']}"
 
 # The 24 values of the worked-example table
-quoted = {"FRAC_AT_D": [0.02128, 0.08511, 0.08511, 0.2553, 0.08511, 0.2340, 0.1702, 0.06383],
-          "MEAN_FRAC": [9.0, 8.5, 7.5, 5.75, 4.0, 3.636, 2.5, 2.0],
-          "RADIAL_CV": [2.646, 1.003, 1.004, 0.3709, 1.031, 0.5292, 0.7483, 1.291]}
+quoted = {"FRAC_AT_D": [0.04018, 0.04018, 0.1429, 0.2009, 0.1161, 0.2812, 0.1786, 0],
+          "MEAN_FRAC": [1.888, 1.888, 1.679, 1.349, 1.364, 0.8812, 0.5595, 0],
+          "RADIAL_CV": [0, 0, 0.08839, 0.1545, 0.06281, 0.2079, 0.2041, 0]}
 for code, values in quoted.items():
     for k, (got, want) in enumerate(zip(vec(features, code), values)):
-        assert math.isclose(got, want, rel_tol=5e-4), f"{code}_{k} = {got}, page says {want}"
-
-
-def contour_pixels(mask):
-    """The contour as the page describes it: the ROI pixels with a 4-neighbour outside the ROI,
-    as (x, y) arrays."""
-    m = mask > 0
-    p = np.pad(m, 1)
-    edge = m & ~(p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:])
-    ky, kx = np.nonzero(edge)
-    return kx, ky
+        assert math.isclose(got, want, rel_tol=5e-4, abs_tol=1e-12), f"{code}_{k} = {got}, page says {want}"
 
 
 def formulas(img, mask):
-    """The page's formulas with full scans for the centre and the radius. Returns the three
-    vectors, the centre (x, y), R^2 and the pixel count of each ring."""
-    m = mask > 0
-    xs, ys = np.nonzero(m.T)                       # pixels column by column, as Nyxus.featurize
-    inten = img[ys, xs].astype(float)
-    kx, ky = contour_pixels(mask)
-    d2 = (xs[:, None] - kx[None, :]) ** 2 + (ys[:, None] - ky[None, :]) ** 2
-    o = int(np.argmin(d2.max(1) - d2.min(1)))
-    r2 = d2[o].max()
-    d = np.hypot(xs - xs[o], ys - ys[o])
-    ring = np.minimum((d / math.sqrt(r2) * 7).astype(int), 7)
-    theta = np.mod(np.arctan2(ys - ys[o], xs - xs[o]), 2 * np.pi)
-    wedge = (theta / (np.pi / 4)).astype(int)
-    n = np.bincount(ring, minlength=8)
-    s = np.bincount(ring, weights=inten, minlength=8)
-    w = np.zeros((8, 8))
-    np.add.at(w, (ring, wedge), inten)
-    mu = w.mean(1)
-    cv = np.sqrt(((w - mu[:, None]) ** 2).mean(1)) / (mu + 1e-9)
-    out = {"FRAC_AT_D": n / (len(xs) + 1e-9), "MEAN_FRAC": s / (n + 1e-9), "RADIAL_CV": cv}
-    return out, (int(xs[o]), int(ys[o])), r2, n.tolist()
+    """The page's formulas by exhaustive scans. Returns the three vectors, the centre (x, y), the
+    distances to the edge and the ring and octant of every pixel, -1 where a pixel is in no ring."""
+    m = np.pad(mask > 0, 1)
+    inten = np.pad(img, 1).astype(float)
+    ys, xs = np.nonzero(m)                         # row by row, so the first maximum is the tie rule's
+    by, bx = np.nonzero(~m)
+    e = np.sqrt(((xs[:, None] - bx) ** 2 + (ys[:, None] - by) ** 2).min(1))
+    o = int(np.argmax(e))
+    step = np.hypot(xs[:, None] - xs, ys[:, None] - ys)
+    step[step > 1.5] = np.inf                      # steps to a neighbour only
+    c = np.full(len(xs), np.inf)
+    c[o] = 0
+    while True:
+        shorter = np.minimum(c, (c + step).min(1))
+        if np.array_equal(shorter, c):
+            break
+        c = shorter
+    ok = np.isfinite(c)
+    rho = np.zeros(len(xs))
+    rho[ok] = c[ok] / (c[ok] + e[ok] + 0.001)
+    dx, dy = xs - xs[o], ys - ys[o]
+    ring = np.where(ok, (8 * rho).astype(int), -1)
+    octant = np.where(ok, (dy > 0) + 2 * (dx > 0) + 4 * (abs(dy) > abs(dx)), -1)
+    v = inten[ys, xs]
+    out = {code: np.zeros(8) for code in CODES}
+    for k in range(8):
+        r = ring == k
+        if r.any():
+            means = np.array([v[r & (octant == j)].mean() for j in range(8) if (r & (octant == j)).any()])
+            out["FRAC_AT_D"][k] = v[r].sum() / v[ok].sum()
+            out["MEAN_FRAC"][k] = out["FRAC_AT_D"][k] / (r.sum() / ok.sum())
+            out["RADIAL_CV"][k] = means.std() / means.mean() if means.any() else 0
+    maps = []
+    for a in (e, ring, octant):
+        t = np.full(m.shape, -1.0)
+        t[ys, xs] = a
+        maps.append(t[1:-1, 1:-1])
+    return out, (int(xs[o]) - 1, int(ys[o]) - 1), maps[0], maps[1].astype(int), maps[2].astype(int)
 
 
-# The formulas reproduce Nyxus on the worked example: the searches find the full-scan centre and R
-mine, centre, r2, n = formulas(img, mask)
+# The formulas reproduce Nyxus on the worked example, with the centre and the maps the page prints
+mine, centre, edge, ring, octant = formulas(img, mask)
 for code in CODES:
     assert np.allclose(mine[code], vec(features, code), rtol=1e-12, atol=1e-12), code
-assert centre == (4, 3) and r2 == 17 and n == [1, 4, 4, 12, 4, 11, 8, 3]
-assert len(contour_pixels(mask)[0]) == 20 and img[3, 4] == 9
-d = np.hypot(*(np.nonzero(mask.T) - np.array(centre)[:, None]))
-assert (d > math.sqrt(17) + 1e-12).sum() == 0 and np.isclose(d, math.sqrt(17)).sum() == 3
-assert math.isclose(vec(features, "FRAC_AT_D").sum(), 1.0, rel_tol=1e-9)
-assert math.isclose((vec(features, "FRAC_AT_D") * vec(features, "MEAN_FRAC")).sum() * 47, 224, rel_tol=1e-9)
-assert math.isclose(vec(features, "RADIAL_CV")[5], math.sqrt(7) / 5, rel_tol=1e-9)
-
-# The centre's spread of squared distances to the contour, and the runner-up's
-kx, ky = contour_pixels(mask)
-spread = {p: (kx - p[0]) ** 2 + (ky - p[1]) ** 2 for p in ((4, 3), (4, 2))}
-assert spread[(4, 3)].min() == 5 and spread[(4, 3)].max() == 17
-assert np.ptp(spread[(4, 2)]) == 16
-
-# A 3 x 3 square with intensities 1..9 row by row: the centre is the middle pixel
-sq_img = np.pad(np.arange(1, 10, dtype=np.uint32).reshape(3, 3), 2)
-sq_mask = np.pad(np.ones((3, 3), dtype=np.uint32), 2)
-sq = nyx.featurize(sq_img, sq_mask)
-assert math.isclose(sq["MEAN_FRAC_0"][0], 5.0, rel_tol=1e-6)
-assert np.allclose(vec(sq, "FRAC_AT_D") * 9, [1, 0, 0, 0, 4, 0, 0, 4], atol=1e-6)
-
-# A 5 x 4 rectangle: the searches stop short of the farthest contour pixel, R^2 = 5 instead of 8
-rect = np.pad(np.ones((4, 5), dtype=np.uint32), 2)
-r_img = (rect * (1 + np.arange(rect.size).reshape(rect.shape) % 7)).astype(np.uint32)
-r = nyx.featurize(r_img, rect)
-r_full, r_centre, r_r2, r_n = formulas(r_img, rect)
-assert r_centre == (4, 3) and r_r2 == 8 and r_n == [1, 0, 4, 4, 3, 6, 0, 2]
-assert np.allclose(vec(r, "FRAC_AT_D") * 20, [1, 0, 0, 4, 4, 0, 3, 8], atol=1e-6)
-# Nyxus's rings are those of centre (4, 3) with R^2 = 5: 2 pixels lie beyond R, none for 8
-ry, rx = np.nonzero(rect)
-r_d = np.hypot(rx - 4, ry - 3)
-assert np.bincount(np.minimum((r_d / math.sqrt(5) * 7).astype(int), 7), minlength=8).tolist() == \
-    [1, 0, 0, 4, 4, 0, 3, 8]
-assert (r_d > math.sqrt(5) + 1e-12).sum() == 2 and (r_d > math.sqrt(8) + 1e-12).sum() == 0
+assert centre == (3, 3) and img[3, 3] == 9 and img.sum() == 224
+assert math.isclose(edge[3, 3], math.sqrt(13)) and (edge > 3.5).sum() == 1
+assert math.isclose(edge[3, 4], math.sqrt(10)) and math.isclose(edge[3, 2], math.sqrt(8))
+assert ring.tolist() == [[-1, -1, 6, 5, 6, 6, -1, -1, -1],
+                         [-1, 5, 5, 3, 4, 5, 6, 6, -1],
+                         [6, 5, 3, 2, 2, 4, 5, 6, -1],
+                         [5, 3, 2, 0, 1, 3, 4, 5, 6],
+                         [6, 5, 3, 2, 3, 4, 5, 6, 6],
+                         [-1, 5, 5, 3, 5, 5, 6, 6, -1],
+                         [-1, -1, 6, 5, 6, -1, -1, -1, -1]]
+assert octant.tolist() == [[-1, -1, 4, 4, 6, 6, -1, -1, -1],
+                           [-1, 0, 4, 4, 6, 2, 2, 2, -1],
+                           [0, 0, 0, 4, 2, 2, 2, 2, -1],
+                           [0, 0, 0, 0, 2, 2, 2, 2, 2],
+                           [1, 1, 1, 5, 3, 3, 3, 3, 3],
+                           [-1, 1, 5, 5, 7, 3, 3, 3, -1],
+                           [-1, -1, 5, 5, 7, -1, -1, -1, -1]]
+assert [int((ring == k).sum()) for k in range(8)] == [1, 1, 4, 7, 4, 15, 15, 0]
+assert [int(img[ring == k].sum()) for k in range(8)] == [9, 9, 32, 45, 26, 63, 40, 0]
+octant_means = [{0: 9}, {2: 9}, {0: 7, 2: 9, 4: 8, 5: 8}, {0: 5.5, 1: 6, 2: 8, 3: 8, 4: 6, 5: 6},
+                {2: 6.5, 3: 7, 6: 6}, {0: 3.333, 1: 3.5, 2: 4.667, 3: 5, 4: 4.5, 5: 3.5, 7: 6},
+                {0: 2, 1: 2, 2: 2.5, 3: 2.75, 4: 3, 5: 2, 6: 3.5, 7: 3}, {}]
+for k, means in enumerate(octant_means):
+    got = {j: img[(ring == k) & (octant == j)].mean() for j in range(8) if ((ring == k) & (octant == j)).any()}
+    assert got.keys() == means.keys() and all(math.isclose(got[j], means[j], rel_tol=5e-4) for j in got), (k, got)
+assert math.isclose(vec(features, "FRAC_AT_D").sum(), 1.0, rel_tol=1e-12)
+assert math.isclose(vec(features, "RADIAL_CV")[2], math.sqrt(0.5) / 8, rel_tol=1e-12)
 
 # A pixel of intensity 0 inside the mask counts as a pixel: the centre set to 0
 zero = img.copy()
-zero[3, 4] = 0
+zero[3, 3] = 0
 z = nyx.featurize(zero, mask)
-assert z["MEAN_FRAC_0"][0] == 0 and z["RADIAL_CV_0"][0] == 0
-assert np.allclose(vec(z, "FRAC_AT_D"), vec(features, "FRAC_AT_D"))
+for code in CODES:
+    assert np.allclose(vec(z, code), formulas(zero, mask)[0][code], rtol=1e-12, atol=1e-12), code
+assert z["FRAC_AT_D_0"][0] == 0 and math.isclose(z["FRAC_AT_D_1"][0], 9 / 215) and z["RADIAL_CV_0"][0] == 0
 
-# A ROI of one intensity is not skipped
-flat = nyx.featurize(np.pad(np.full((5, 5), 4, dtype=np.uint32), 2), np.pad(np.ones((5, 5), np.uint32), 2))
-assert np.allclose(vec(flat, "FRAC_AT_D") * 25, [1, 0, 4, 4, 4, 8, 0, 4], atol=1e-6)
-assert np.allclose(vec(flat, "MEAN_FRAC"), [4, 0, 4, 4, 4, 4, 0, 4], rtol=1e-6)
-assert math.isclose(flat["RADIAL_CV_7"][0], 1.0, rel_tol=5e-4)
+# A ROI of one intensity: MEAN_FRAC is 1 in every ring with pixels, RADIAL_CV is 0
+flat = nyx.featurize(4 * mask, mask)
+assert np.allclose(vec(flat, "MEAN_FRAC"), [1, 1, 1, 1, 1, 1, 1, 0], rtol=1e-12)
+assert np.allclose(vec(flat, "RADIAL_CV"), 0, atol=1e-12)
 
-# A ROI of 1 pixel is its own centre, at radius 0; a ROI of 2 pixels puts one in ring 0, one in ring 7
-for m, frac in ((np.array([[1]]), [1, 0, 0, 0, 0, 0, 0, 0]), (np.array([[1, 1]]), [0.5, 0, 0, 0, 0, 0, 0, 0.5])):
+# A ROI of 1 pixel is its own centre; a ROI of 2 pixels side by side has one in ring 0 and one in ring 3
+for m, frac in ((np.array([[1]]), [1, 0, 0, 0, 0, 0, 0, 0]), (np.array([[1, 1]]), [0.5, 0, 0, 0.5, 0, 0, 0, 0])):
     tiny = nyx.featurize(np.pad(5 * m, 2).astype(np.uint32), np.pad(m, 2).astype(np.uint32))
-    assert np.allclose(vec(tiny, "FRAC_AT_D"), frac, atol=1e-6)
-    assert math.isclose(tiny["MEAN_FRAC_0"][0], 5.0, rel_tol=1e-6)
-    assert math.isclose(tiny["RADIAL_CV_0"][0], math.sqrt(7), rel_tol=1e-6)
+    assert np.allclose(vec(tiny, "FRAC_AT_D"), frac, atol=1e-12)
+    assert np.allclose(vec(tiny, "MEAN_FRAC"), np.array(frac) > 0, atol=1e-12)
+    assert np.allclose(vec(tiny, "RADIAL_CV"), 0, atol=1e-12)
 
-# File input. A tie between two centre candidates: an array is read column by column, a file tile by
-# tile and row by row, so the first candidate differs
+# A second fragment changes nothing
+wide, wide_mask = np.pad(img, ((0, 0), (0, 4))), np.pad(mask, ((0, 0), (0, 4)))
+wide[2:4, 11:13], wide_mask[2:4, 11:13] = 50, 1
+two = nyx.featurize(wide, wide_mask)
+for code in CODES:
+    assert np.array_equal(vec(two, code), vec(features, code)), code
+
+# File input. A tie for the centre: an array is read column by column, a file row by row, and the
+# topmost of the two tied pixels is the centre for both
 import tifffile
 
 
@@ -162,37 +169,30 @@ def from_files(intensity, roi, **kw):
 
 tie = np.pad(np.array([[1, 1, 1, 0], [0, 1, 1, 1], [1, 1, 1, 0], [0, 1, 1, 0]], dtype=np.uint32), 2)
 tie_img = (tie * (1 + np.arange(tie.size).reshape(tie.shape) % 9)).astype(np.uint32)
-assert tie.sum() == 11
-assert math.isclose(nyx.featurize(tie_img, tie)["MEAN_FRAC_0"][0], 9.0, rel_tol=1e-6)
-assert math.isclose(from_files(tie_img, tie)["MEAN_FRAC_0"][0], 2.0, rel_tol=1e-6)
+tie_want, tie_centre, tie_edge = formulas(tie_img, tie)[:3]
+assert tie_centre == (4, 3) and np.isclose(tie_edge, math.sqrt(2)).sum() == 2
+for t in (nyx.featurize(tie_img, tie), from_files(tie_img, tie), from_files(tie_img, tie, ram_limit=0)):
+    for code in CODES:
+        assert np.allclose(vec(t, code), tie_want[code], rtol=1e-12, atol=1e-12), code
 
-# Out of core (ram_limit=0): the worked example gets the in-memory values, at the image origin and
-# moved 2 pixels right and 3 down
+# In memory and out of core (ram_limit=0) from files, at the image origin and moved 2 pixels right
+# and 3 down: the worked example's values
 at_origin = np.zeros((20, 20), np.uint32)
 at_origin_mask = np.zeros((20, 20), np.uint32)
 at_origin[:7, :9], at_origin_mask[:7, :9] = img, mask
-out = from_files(at_origin, at_origin_mask, ram_limit=0)
-for code in CODES:
-    assert np.allclose(vec(out, code), vec(features, code), rtol=1e-9, atol=1e-12), code
-moved = np.roll(np.roll(at_origin, 3, axis=0), 2, axis=1)
-moved_mask = np.roll(np.roll(at_origin_mask, 3, axis=0), 2, axis=1)
-assert np.allclose(vec(from_files(moved, moved_mask), "FRAC_AT_D"), vec(features, "FRAC_AT_D"))
-mem, out = from_files(moved, moved_mask), from_files(moved, moved_mask, ram_limit=0)
-for code in CODES:
-    assert np.allclose(vec(out, code), vec(mem, code), rtol=1e-9, atol=1e-12), code
-assert math.isclose(out["FRAC_AT_D_7"][0], 0.06383, rel_tol=5e-4), out["FRAC_AT_D_7"][0]
+moved = np.roll(at_origin, (3, 2), axis=(0, 1)), np.roll(at_origin_mask, (3, 2), axis=(0, 1))
+for pair in ((at_origin, at_origin_mask), moved):
+    for t in (from_files(*pair), from_files(*pair, ram_limit=0)):
+        for code in CODES:
+            assert np.array_equal(vec(t, code), vec(features, code)), code
 
-# Whole-slide mode: the contour is the four corners of the bounding box, one pixel past the last
-# column and row; the centre is the pixel equally far from all four, (10, 10) with R = 14.14 on a
-# 20 x 20 image and (32, 24) with R = 40 on a 64 x 48 image. The ring counts Nyxus reports are
-# those of that centre.
-for (h, w), (ox, oy), ring0 in (((20, 20), (10, 10), 13), ((48, 64), (32, 24), 101)):
-    tifffile.imwrite("rd_whole.tif", np.full((h, w), 7, np.uint32))
-    t = Nyxus(["FRAC_AT_D"]).featurize_files([os.path.abspath("rd_whole.tif")],
-                                             [os.path.abspath("rd_whole.tif")], True)
-    counts = vec(t, "FRAC_AT_D") * h * w
-    wy, wx = np.mgrid[0:h, 0:w]
-    rings = np.minimum((np.hypot(wx - ox, wy - oy) / math.hypot(ox, oy) * 7).astype(int), 7)
-    assert np.allclose(counts, np.bincount(rings.ravel(), minlength=8), atol=1e-6), (h, w, counts)
-    assert round(counts[0]) == ring0, (h, w, counts[0])
-assert math.isclose(math.hypot(10, 10), 14.14, rel_tol=5e-4)
+# Whole-slide mode: the ROI is the image and the background begins outside it
+for h, w in ((20, 20), (18, 24)):
+    slide = 1 + np.arange(h * w, dtype=np.uint32).reshape(h, w) % 13
+    tifffile.imwrite("rd_whole.tif", slide)
+    t = Nyxus(list(CODES)).featurize_files([os.path.abspath("rd_whole.tif")],
+                                           [os.path.abspath("rd_whole.tif")], True)
+    want, whole_centre = formulas(slide, np.ones((h, w)))[:2]
+    assert whole_centre == ((9, 9) if h == 20 else (8, 8))
+    for code in CODES:
+        assert np.allclose(vec(t, code), want[code], rtol=1e-12, atol=1e-12), (h, w, code)

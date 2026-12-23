@@ -753,6 +753,6 @@ IH_NUM_BINS = { name = "Number of bins", ibsi = "", example = 5.0 }
 IH_BIN_SIZE = { name = "Bin width", ibsi = "", example = 0.8 }
 
 [radial]
-FRAC_AT_D = { name = "Fraction of pixels in a ring", ibsi = "", example = 0.02128 }
-MEAN_FRAC = { name = "Mean intensity in a ring", ibsi = "", example = 9.0 }
-RADIAL_CV = { name = "Coefficient of variation across the wedges of a ring", ibsi = "", example = 2.646 }
+FRAC_AT_D = { name = "Fraction of intensity in a ring", ibsi = "", example = 0.04018 }
+MEAN_FRAC = { name = "Mean intensity of a ring relative to the ROI's", ibsi = "", example = 1.888 }
+RADIAL_CV = { name = "Coefficient of variation across the octants of a ring", ibsi = "", example = 0.0 }

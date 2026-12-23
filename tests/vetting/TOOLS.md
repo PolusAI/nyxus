@@ -439,6 +439,7 @@ comments into asserted facts.
 | Moments — Zernike | wndcharm, cellprofiler(2D) |
 | Moments — raw/central/Hu | wndcharm; else analytic (thin — flag) |
 | Gabor / Tamura / radial(Radon) | **wndcharm** (only) |
+| Radial distribution (`FRAC_AT_D`, `MEAN_FRAC`, `RADIAL_CV`) | **cellprofiler** `MeasureObjectIntensityDistribution` |
 | Fractal (box-count) | radiomicsj, imea, fraclac (headless shifting-grid macro), imagej(approx) |
 | Neighbor: `CLOSEST_NEIGHBOR*_DIST` | **cellprofiler** `MeasureObjectNeighbors` (1:1, centroid-Euclidean) + scipy analytic |
 | Neighbor: `NUM_NEIGHBORS`, `PERCENT_TOUCHING` | **cellprofiler** (with-caveat: disk-dilation vs Euclidean contour-dist; ±1 / perimeter diffs) + scipy analytic (bit-exact) |
@@ -446,7 +447,7 @@ comments into asserted facts.
 | Image quality (IMQ) | none → analytic / reference impl |
 
 Takeaway: nearly every family has ≥1 headless oracle. Texture/first-order are richly covered (3–5
-tools); morphology well-covered; the Nyxus-original set (Zernike/Gabor/Tamura/radial) rides on
+tools); morphology well-covered; the Nyxus-original set (Zernike/Gabor/Tamura) rides on
 `wndcharm`; NGLDM/GLDZM ride on `mirp`/`radiomicsj`. **Neighbor features are partly tool-vetted**:
 CellProfiler `MeasureObjectNeighbors` covers the distances (1:1) and count/percent-touching
 (with-caveat), while the angle features use a `scipy.cKDTree`-on-boundary analytic oracle that
@@ -471,7 +472,7 @@ primary oracle for the angle features and a bit-exact backstop for the rest.
 2. **prebuilt Docker:** `pyradiomics` (done), `feature2djava` (sibling; intensity+shape+Haralick),
    `cellprofiler`.
 3. **custom Docker builds:** `radiomicsj` (Maven→uber-jar; full IBSI + fractal), `wndcharm`
-   (Py2.7 image; Zernike/Gabor/Tamura/radial — the only source for those).
+   (Py2.7 image; Zernike/Gabor/Tamura and the Radon transform — the only source for those).
 4. **special-case:** fractal via `radiomicsj`/`imea` + the existing `fraclac` shifting-grid macro
    (relocate from scratchpad); `imagej` as a general second opinion.
 5. **optional (build-once Docker):** `mitk` — one ~2–3 h `ClassificationCmdApps` build yields a

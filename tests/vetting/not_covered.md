@@ -17,7 +17,7 @@ Regenerate by re-deriving both sets; keep this file in step with each reorg wave
 
 ---
 
-## A. Test files no registry row references — 37 files, 161 test functions
+## A. Test files no registry row references — 38 files, 162 test functions
 
 Both totals are the sum of the two tables below, counting each distinct file once and
 skipping any row struck through as closed, so they can be recomputed from the tables.
@@ -34,7 +34,6 @@ These assert no feature value, so they have no `(feature × config × oracle)` r
 | `test_arrow_file_name_mechanics.h` | 1 | output-file naming rules |
 | `test_2d_glcm_mechanics.h` | 17 | guards the `GLCM_OFFSET` default and own grey depth (settings, not values), the substitute for a ROI whose matrix cannot be held, for a ROI of one grey level, for a ROI without pixel pairs and for an undefined `INFOMEAS1`, that `GLCM_HOM2_AVE` averages the per-angle values, and the `--glcmAngles` parse: unsupported, repeated and non-integer angles refused, any order accepted with each value at its own angle |
 | `test_2d_glcm_mechanics.py` | 3 | a ROI whose IBSI matrix cannot be held is refused on its own, in RAM and out of core |
-| `test_2d_radial_mechanics.h` | 6 | contour frame, centre pixel and normalising radius — the wiring the radial goldens depend on — and the one-pixel, two-pixel and two-fragment ROIs. **Uncredited by decision, not by construction:** see the note below the table |
 | `test_initialization_mechanics.h` | 1 | environment init |
 | `test_2d_omezarr_mechanics.h` | 14 | OME-Zarr tile/raw loader, including the load-time intensity map on signed and real-valued stores, and the unsigned accessor on every sample class it cannot convert |
 | `test_2d_intensity_degenerate_roi_mechanics.h` | 4 | the intensity ratios — `QCOD`, `UNIFORMITY_PIU`, `COV` and `COV_BIASED` — on a populated ROI of one grey level, read before the output NaN substitution, the empty-ROI guard, and an empty ROI after an ordinary one on the shared out-of-core instance reporting no `HISTOGRAM` bins |
@@ -49,30 +48,19 @@ These assert no feature value, so they have no `(feature × config × oracle)` r
 | `test_2d_tiff_loader_mechanics.h` | 1 | uint32 strip loader |
 | `test_2d_ooc_invariant.py` | 19 | out-of-core == in-RAM equality; spans all features, per-feature rows would be meaningless |
 | `test_2d_ooc_disk_mechanics.h` | 6 | the disk-backed temp files of the 2D out-of-core path: the 64-bit seek helper, a cloud record and a matrix cell past 2 GB, a cell index past `INT_MAX`, and ordinary sizes, in sparse temp files |
+| `test_2d_radial_mechanics.py` | 6 | the radial features of one ROI are the same from an array, a striped and a tiled file, in memory and out of core, and beside shape moments computed on a GPU, and the memory an out-of-core ROI takes does not follow its pixels, one in memory needs no temporary directory, and an out-of-core failure names the feature and the ROI; spans all three |
 | `test_2d_ooc_mechanics.py` | 1 | oversized-montage failure path |
 | `test_vetting_mechanics.py` | 5 | self-test of `check_coverage.py` |
 | `test_3d_coverage_common.h`, `test_3d_morphology_common.h`, `test_2d_moments_common.h`, `test_2d_morphology_common.h`, `test_2d_radial_common.h`, `test_2d_zernike_common.h` | 0 | shared fixtures; the kind belongs to the files that include them |
 | `test_feature_calculation_common.h` | 0 | shared `test_feature` template helper |
 | `test_2d_ooc_disk_common.cc` | 0 | the sparse-file helper of `test_2d_ooc_disk_mechanics.h`, compiled on its own |
 
-**`test_2d_radial_mechanics.h` is the one row here that is a judgement rather than a construction.**
-Its third case does read three feature values, so the rule the rest of this table rests on — asserts
-no feature value, therefore no `(feature × config × oracle)` row — does not by itself place it. It is
-uncredited for a different reason: its second and third case pin behaviour that
-`audit/radial_2d_cellprofiler_vetting_report.md` §6 shows is wrong (defects 2-3), so each correction
-should invalidate the assertions that characterize the defect it fixes. The other cases are
-requirements, kept beside the wiring they exercise and under the same exclusion. Listing it in `current_test`
-for `FRAC_AT_D`, `MEAN_FRAC` and
-`RADIAL_CV` would make those defects acceptance criteria for the three features (PR #444 review,
-item 4). `audit/scan_radial_coverage.py` carries the exclusion as a declared `UNCREDITED` entry and
-fails in both directions, so the decision cannot be reversed by editing only the registry.
-
 `test_2d_contour_invariant.h` is credited on the `PERIMETER` and `EDGE_*` rows, and two of its
-functions sit outside them: the distance-search invariants, which assert `Pixel2::min_sqdist` and
-`max_sqdist` against exhaustive scans rather than a feature value, and so have no row for the reason
+functions sit outside them: the distance-search invariants, which assert `Pixel2::min_sqdist`
+against exhaustive scans rather than a feature value, and so have no row for the reason
 this table gives.
 
-### A.2 Assert feature values but no row lists them — real gaps (7 files)
+### A.2 Assert feature values but no row lists them — real gaps (8 files)
 
 These do produce feature numbers, so a `current_test` entry is missing. Ordered by how much the
 omission matters:
@@ -80,6 +68,7 @@ omission matters:
 | file | functions | what it asserts | why it matters |
 |---|---:|---|---|
 | ~~`test_neighbors_oracle.py`~~ | 2 | `PERCENT_TOUCHING`, `NUM_NEIGHBORS`, closest-neighbor distance on the production `featurize()` path | **CLOSED in Wave 15.** On inspection it asserts bounds and relations (`<= 100`, `> 0`, `== 100` for an enclosed ROI), not oracle values — so it is an `_invariant`, not the CellProfiler oracle assumed here. Renamed `test_2d_neighbor_invariant.py` and added to `current_test` on the 3 rows it covers. |
+| `test_2d_radial_regression.py` | 1 | `FRAC_AT_D`, all 8 bins, of a uniform 20 x 20 whole slide through the file pipeline | a second config for the radial regression row (SPEC §1) - no row records it, as `scan_radial_coverage.py` takes the rows of the C++ files alone |
 | `test_2d_hu_regression.py` | 4 | first-order MIN/MAX/MEAN/INTEGRATED on a CT slide in Hounsfield units | a second config for existing firstorder rows (SPEC §1 "vetted on config A") — no row records it |
 | `test_3d_hu_nifti_regression.py` | 3 | the same on a 3D NIfTI volume with `scl_slope`/`scl_inter` | ditto, 3D |
 | `test_hu_analytic.h` | 24 | closed form of the load-time intensity map and its inverse — the stored map's shift, slope and fallbacks included — the range the scan records, the `--fpimg*` rejections, and the shared grey-level narrowing including its saturation at both maps' upper ends | analytic assertion with no row |

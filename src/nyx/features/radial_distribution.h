@@ -6,17 +6,19 @@
 #include "../feature_method.h"
 #include "../feature_settings.h"
 #include "../roi_cache.h"
-#include "pixel.h"
 
-/// @brief Features describing the radial intensity distribution within a ROI - the fraction of the
-/// ROI's pixels at a given radius, the mean intensity of the pixels at that radius, and the
-/// coefficient of variation of intensity across the wedges of a ring.
+/// @brief Features describing how the intensity of a ROI is spread between its centre and its edge:
+/// the definitions of CellProfiler's MeasureObjectIntensityDistribution (FracAtD, MeanFrac, RadialCV)
+/// at 8 scaled bins.
 ///
-/// The three feature names are CellProfiler's RadialDistribution_* names, but the quantities are not
-/// CellProfiler's: each member below documents what it actually returns. Which of the two sets of
-/// semantics is the intended one is unresolved - the measured comparison against CellProfiler
-/// MeasureObjectIntensityDistribution is in
-/// tests/vetting/audit/radial_2d_cellprofiler_vetting_report.md.
+/// The centre is the ROI pixel farthest from the background, the smallest (y, x) of them on a tie.
+/// A pixel's radius is dc / (dc + de + 0.001), where dc is the length of the shortest 8-connected
+/// path from the centre that stays inside the ROI, and de the straight distance to the nearest
+/// background pixel; 8 equal rings divide it. The ROI's bounding box is read as surrounded by
+/// background. Pixels no path reaches, those of a ROI's other fragments, belong to no ring.
+///
+/// Distances are in units of the smaller side of a pixel, so the values do not depend on a spacing
+/// common to both axes.
 class RadialDistributionFeature: public FeatureMethod
 {
 public:
@@ -38,9 +40,10 @@ public:
 	void osized_calculate (LR& r, const Fsettings& s, ImageLoader& ldr);
 	void save_value(std::vector<std::vector<double>>& feature_vals);
 	static void extract (LR& roi, const Fsettings& s);
-	// Measures the features over the ROI's cached pixels and contour as pixels of size (sx, sy):
-	// distances and angles are taken in units of length
+	// Measures the features over the ROI's cached pixels as pixels of size (sx, sy)
 	static void extract (LR& roi, const Fsettings& s, double sx, double sy);
+	// The same over the ROI's out-of-core pixels, which stay out of memory
+	static void extract_ooc (LR& roi, const Fsettings& s, double sx, double sy);
 	static void parallel_process_1_batch (size_t start, size_t end, std::vector<int>* ptrLabels, std::unordered_map <int, LR>* ptrLabelData, const Fsettings & s, const Dataset & ds);
 
 	// Constants used in the output
@@ -49,40 +52,37 @@ public:
 		num_features_MeanFrac = 8,
 		num_features_RadialCV = 8;
 
+	// The most tiles of each of its three rasters an out-of-core ROI has in memory. 0 makes it 64, which
+	// is 16 MB for the three, or a row of tiles across the box where that is more: a striped file hands
+	// over whole rows, and with fewer every row would send the tiles to disk and back
+	size_t ooc_tiles = 0;
+	// The most tiles of one raster the last ROI measured had in memory
+	size_t tiles_held = 0;
+
 private:
-	// Fraction of the ROI's pixel COUNT falling in a radial bin. Intensity never enters it, so this
-	// is a function of the mask alone and not of the image.
-	void get_FracAtD();
+	size_t tiles_ooc (const AABB& box) const;
 
-	// The radial bin's mean intensity, in the image's own units. Not a fraction, and not normalized
-	// by the ROI's mean intensity.
-	void get_MeanFrac();
+	// Both the in-memory and the out-of-core ROI are measured here. 'cloud' is LR::raw_pixels or
+	// LR::raw_pixels_NT, read once and in any order, and 'box' its bounding box. Works on three rasters
+	// of tiles of 128 x 128 pixels, 16 bytes a pixel in all, and holds at most 'max_tiles' tiles of
+	// each in memory, the others in temporary files. Besides them it holds rows of 128 pixels across
+	// the box, 12 bytes a pixel, and the parts of the ROI's 1-pixel front the paths have reached.
+	template <class Cloud>
+	void measure (const Cloud& cloud, const AABB& box, const Fsettings& s, int label, size_t max_tiles);
 
-	// Coefficient of variation of a ring's 8 wedge intensity SUMS, taken over all 8 wedges including
-	// the empty ones, with the population (biased) standard deviation.
-	void get_RadialCV();
+	// measure() that leaves a 0 per ring in the ROI's feature values when it throws
+	template <class Cloud>
+	void measure_or_zero (LR& r, const Cloud& cloud, const Fsettings& s, size_t max_tiles);
 
-	// Returns the index of the pixel in parameter 'cloud' having maximum distance from 'contour'
-	size_t find_center_NT (const OutOfRamPixelCloud& cloud, const BorderedContour& contour);
-
-	// Zeros the counters
-	void reset_buffers();
-
-	// Return-ready feature values
-	std::vector<double> values_FracAtD,
+	// Return-ready feature values, one per ring from the centre outwards
+	std::vector<double>
+		// the ring's share of the intensity of the ROI's ringed pixels
+		values_FracAtD,
+		// that share over the ring's share of the ringed pixels, i.e. the ring's mean intensity over theirs
 		values_MeanFrac,
+		// population standard deviation over mean of the mean intensities of the ring's octants,
+		// octants the ring has no pixel in left out
 		values_RadialCV;
-
-	// Counters
-	std::vector<int> radial_count_bins;
-	std::vector<double> radial_intensity_bins;
-	std::vector<std::vector<size_t>> banded_wedges;
-
-	// Helpers
-	int cached_center_x = -1, 
-		cached_center_y = -1;
-	int cached_num_pixels = 0;
-	const double epsilon = 0.000000001;
 
 	// pixel size along X and Y that calculate() takes distances and angles in
 	double pixel_w = 1.0,

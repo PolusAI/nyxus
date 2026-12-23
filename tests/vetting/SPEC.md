@@ -126,7 +126,7 @@ churn names).
 | `cellprofiler` | CellProfiler 4.2.1 | MeasureTexture (Haralick), MeasureObjectSizeShape, intensity, **MeasureObjectNeighbors** (neighbor count / percent-touching / closest-distance) | pipeline |
 | `mitk` | MITK 2023.04 | texture, first-order, shape | C++ CLI |
 | `feature2djava` | NIST Feature2DJava 1.5.0 (WIPP plugin) | 2D features — sibling implementation, many features 1:1 | Java |
-| `wndcharm` | WND-CHARM 1.60 | Haralick, Tamura, Zernike, Gabor, radial, … (Nyxus lineage) | C++ / Python |
+| `wndcharm` | WND-CHARM 1.60 | Haralick, Tamura, Zernike, Gabor, Radon, … (Nyxus lineage) | C++ / Python |
 | `imea` | imea 0.3.3 | 2D/3D shape / morphology (diameters, elongation, …) | Python |
 | `imagej` | ImageJ / Fiji | GLCM texture, shape descriptors, intensity | Java / macro |
 | `fraclac` | FracLac (ImageJ plugin) | fractal dimension (box-count) | Java / macro |
@@ -139,7 +139,7 @@ churn names).
 
 Notes:
 - **`feature2djava` and `wndcharm` are the highest-value oracles for Nyxus-original features** (the
-  ones with no radiomics counterpart — Zernike, Tamura, Gabor, radial, caliper, chords): Nyxus
+  ones with no radiomics counterpart — Zernike, Tamura, Gabor, caliper, chords): Nyxus
   descends from WND-CHARM, and Feature2DJava is the WIPP sibling, so agreement can be near-exact.
 - **`radiomicsj`, `mitk`, and `mirp`** give second/third/fourth IBSI-compliant opinions alongside
   `pyradiomics` — useful for the "≥1 oracle" goal and for cross-checking pyradiomics itself.
@@ -426,10 +426,9 @@ in which a shared table stops being readable in one place.
 
 Two families wanting the same fixture is usually a fixture doing too much, so narrow it first: a
 family's fixture computes what that family asserts, and the prerequisites those features actually
-read. Radial needs the contour before `RadialDistributionFeature`; Zernike needs nothing but the
-loaded ROI. Each builds it in its own file, in a few lines, and pins the same goldens as the
-fifteen-feature pass they used to borrow. What survives narrowing is usually configuration rather
-than computation — here `make_shape2d_settings()`, the config every 2D shape golden is measured
+read. Radial and Zernike need nothing but the loaded ROI. Each builds it in its own file, in a few
+lines, instead of borrowing a fifteen-feature pass. What survives narrowing is usually configuration
+rather than computation — here `make_shape2d_settings()`, the config every 2D shape golden is measured
 under — and that goes to `test_main_nyxus.h`, the harness header every test already includes, so it
 keeps one definition. A header that belongs to no family — `test_3d_coverage_common.h`, named for
 the `_coverage` kind, or `test_feature_calculation_common.h`, used from both dims — is listed in

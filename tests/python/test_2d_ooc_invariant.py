@@ -296,8 +296,8 @@ def test_2d_ooc_2d_contour_intensity_matches_in_ram_on_diagonal_boundary_invaria
 
 
 # Every 2D feature whose value is computed from the ROI's contour: the contour's own features, those
-# built on PERIMETER, the circles, the ROI radii, the fractal dimensions, the moments weighted by the
-# distance to the contour and the radial distribution. Matched by exact code or by prefix.
+# built on PERIMETER, the circles, the ROI radii, the fractal dimensions and the moments weighted by
+# the distance to the contour. Matched by exact code or by prefix.
 CONTOUR_FEATURE_CODES = (
     "PERIMETER", "DIAMETER_EQUAL_PERIMETER", "EDGE_MEAN_INTENSITY", "EDGE_STDDEV_INTENSITY",
     "EDGE_MAX_INTENSITY", "EDGE_MIN_INTENSITY", "EDGE_INTEGRATED_INTENSITY",
@@ -309,7 +309,6 @@ CONTOUR_FEATURE_CODES = (
 CONTOUR_FEATURE_PREFIXES = (
     "WEIGHTED_SPAT_MOMENT_", "WEIGHTED_CENTRAL_MOMENT_", "WT_NORM_CTR_MOM_", "WEIGHTED_HU_M",
     "IMOM_WRM_", "IMOM_WCM_", "IMOM_WNCM_", "IMOM_WHU",
-    "FRAC_AT_D_", "MEAN_FRAC_", "RADIAL_CV_",
 )
 
 # The neighbour features are measured between ROIs, by a pass over every ROI's contour at once that
@@ -434,7 +433,7 @@ def test_2d_ooc_2d_contour_features_match_in_ram_invariant(tmp_path, fixture):
     irregular ROI (box counting on a single grid), two ROIs in one image (state carried from one
     ROI to the next), a ROI across several tiles, and an anisotropic ROI (a contour of the resampled
     ROI). Every column but the neighbour features is compared, and the comparison is required to
-    include every contour-based feature code."""
+    include every contour-based feature code and the radial distribution."""
     mask, tile, aniso = _contour_mask(fixture)
     df_ram, df_ooc = _featurize_both_paths(tmp_path, mask, tile=tile, aniso=aniso)
 
@@ -445,6 +444,9 @@ def test_2d_ooc_2d_contour_features_match_in_ram_invariant(tmp_path, fixture):
     assert not missing, "contour features missing from the frame: %r" % missing
     for p in CONTOUR_FEATURE_PREFIXES:
         assert any(c.startswith(p) for c in contour_cols), "no %s* column in the frame" % p
+    # measured over the ROI's pixels by one code in both paths, not over the contour
+    for p in ("FRAC_AT_D_", "MEAN_FRAC_", "RADIAL_CV_"):
+        assert sum(c.startswith(p) for c in cols) == 8, "not 8 %s* columns in the frame" % p
 
     # Tolerance: same build, same contour, same formulas; only the order the pixels are visited in
     # differs, and so the float summation order.

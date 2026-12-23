@@ -853,7 +853,7 @@ void test_2d_anisotropy_radial_zernike_edge_scale_invariant_mechanics()
 
 // The scaled distances are the unit-grid ones taken on coordinates scaled by the pixel size: at
 // (2, 3) they equal, bit for bit, the distances between the same points with x doubled and y
-// tripled, the hill-descent minimum and maximum over a contour included, since the descent visits
+// tripled, the hill-descent minimum over a contour included, since the descent visits
 // the same contour indices in both. What this discriminates: a scale applied to one axis only, to
 // the squared distance, or left out of the descent's comparisons.
 void test_2d_pixel_scaled_distances_mechanics()
@@ -871,15 +871,6 @@ void test_2d_pixel_scaled_distances_mechanics()
 		const Pixel2 a (x, y, 1), a23 (2 * x, 3 * y, 1);
 		EXPECT_EQ(a.sqdist (K[7], 2.0, 3.0), a23.sqdist (K23[7])) << x << "," << y;
 		EXPECT_EQ(a.min_sqdist (K, 2.0, 3.0), a23.min_sqdist (K23)) << x << "," << y;
-		EXPECT_EQ(a.max_sqdist (K, 2.0, 3.0), a23.max_sqdist (K23)) << x << "," << y;
 		EXPECT_EQ(a.dist_to_segment (K[3], K[21], 2.0, 3.0), a23.dist_to_segment (K23[3], K23[21])) << x << "," << y;
 	}
-	std::vector<Pixel2> cloud, cloud23;
-	for (int y = 10; y <= 20; y++)
-		for (int x = 12; x <= 28; x++)
-		{
-			cloud.push_back (Pixel2 (x, y, 1));
-			cloud23.push_back (Pixel2 (2 * x, 3 * y, 1));
-		}
-	EXPECT_EQ(Pixel2::find_center (cloud, K, 2.0, 3.0), Pixel2::find_center (cloud23, K23));
 }

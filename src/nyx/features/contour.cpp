@@ -182,10 +182,7 @@ bool ContourFeature::required (const FeatureSet & fset)
 		// misc
 		Feature2D::ROI_RADIUS_MEAN, 
 		Feature2D::ROI_RADIUS_MAX, 
-		Feature2D::ROI_RADIUS_MEDIAN,
-		Feature2D::FRAC_AT_D, 
-		Feature2D::MEAN_FRAC, 
-		Feature2D::RADIAL_CV
+		Feature2D::ROI_RADIUS_MEDIAN
 		});
 }
 

@@ -685,23 +685,18 @@ structural zero. Shrinking the scene or moving one block off label 1 costs both 
 | Shape | an 8×8 grid; the ROI spans x 0–5, y 0–6 as a concave blob with a single one-pixel interior hole at (3,3) |
 | Why it exists | a compact 2D shape that is neither convex nor simply connected, so contour tracing has to return two contours and every shape descriptor computed from them is non-degenerate |
 
-Recipes: `radial.shape2d_native`, `morphology.shape2d_native`, `radial.cellprofiler_8bin`,
+Recipes: `radial.shape2d_native`, `morphology.shape2d_native`,
 `morphology.cellprofiler_edge_intensity`, `zernike.shape2d_native`.
 
 Tests reaching it today: `test_2d_radial_{regression,invariant,mechanics}.h` (through
 `test_2d_radial_common.h`), `test_2d_morphology_common.h` and the morphology files that include it,
 `test_2d_zernike_{analytic,regression,invariant,mechanics}.h` (through `test_2d_zernike_common.h`).
 
-**The interior hole is the load-bearing property, and it is also what limits this fixture.** It
-gives the ROI two borders, the outer one and the hole's, which every contour consumer has to take
-apart rather than read as one walk. The concave outer border is also where `Pixel2::max_sqdist`
-returns a non-extremal answer, 10 where the largest squared distance is 13
-(`audit/radial_2d_cellprofiler_vetting_report.md` §6 defect 2, pinned in
-`test_2d_radial_mechanics.h`). For the same reason it is **not** a fixture the radial family can ever
-be vetted on: its distance-to-edge maximum is attained by 8 of its 26 pixels, so CellProfiler's own
-centre moves with the label image's padding, and 26 pixels over 8 radial bins leaves 3 of them empty
-on one side or the other. `audit/radial_2d_golden_regen.md` §5 lists what a vetting fixture would
-have to add.
+**The interior hole is the load-bearing property.** It gives the ROI two borders, the outer one and the
+hole's, which every contour consumer has to take apart rather than read as one walk. The ROI is **not**
+one the radial family can be compared with CellProfiler on: its distance-to-edge maximum is attained by
+8 of its 26 pixels, so CellProfiler's own centre moves with the label image's padding, and three of the
+8 radial bins are empty. `bench_radial_two_fragments` is the fixture for that.
 
 ---
 
@@ -953,3 +948,19 @@ nonzero intensity, are left out of the mask, so the ROI has 61 pixels, 8 of them
 Recipes: `zernike.centred_3x3`.
 
 Tests reaching it today: `test_2d_zernike_analytic.h` (through `test_2d_zernike_common.h`).
+
+---
+
+## `bench_radial_two_fragments` — a 234-pixel ROI with a hole, a deep notch and a second fragment
+
+| | |
+|---|---|
+| Data | `radial_2d_cp_mask` and `radial_2d_cp_intensity` in `tests/test_2d_radial_common.h`, loaded by `load_masked_test_roi_data()` at `make_shape2d_settings()` through `build_radial_2d_cp_roi()` |
+| ROI | one label in a 26x20 grid, background on every side: a fragment of 212 pixels and one of 22, per-pixel intensity 1-977 |
+| Shape | the large fragment has a slit cut in from the right, which paths from the centre go around, and a 10-pixel hole |
+| Why it exists | exactly one pixel, (12, 10), is farthest from the background, so CellProfiler's centre is not a tie-break, and all 8 radial bins hold pixels |
+
+Recipes: `radial.cellprofiler_8bin`.
+
+Tests reaching it today: `test_2d_radial_{cellprofiler,invariant,mechanics}.h` (through
+`test_2d_radial_common.h`).
