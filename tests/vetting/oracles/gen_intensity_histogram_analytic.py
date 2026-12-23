@@ -1,8 +1,9 @@
 """OFFLINE golden generator for the phantom table in tests/test_2d_intensity_histogram_analytic.h.
 
-It covers the whole `_VAL` family plus `IH_ROBUST_MEAN_IDX`. The `_VAL` features carry the
-intensity-histogram statistics back into the intensity domain, and no external tool reports them:
-MIRP and PyRadiomics both stay in the discretised domain, which is the Nyxus `_IDX` family.
+It covers the `_VAL` family except its percentile features, plus `IH_ROBUST_MEAN_IDX`. The `_VAL`
+features carry the intensity-histogram statistics back into the intensity domain, and no external
+tool reports them as histogram features: MIRP and PyRadiomics both stay in the discretised domain,
+which is the Nyxus `_IDX` family.
 `IH_ROBUST_MEAN_IDX` - the mean over the [P10,P90]-trimmed histogram - is a Nyxus feature with no
 counterpart in either tool or in the IBSI reference set, so it has no oracle but this one. So the
 oracle here is `analytic` (SPEC 4) - closed forms, written from the published definitions rather
@@ -11,23 +12,18 @@ merely asserted.
 
     python tests/vetting/oracles/gen_intensity_histogram_analytic.py     # numpy only
 
-Three conventions live in the `_VAL` family, and the point of this generator is that each is stated
-and computed independently:
+Two conventions live in the features covered here, each stated and computed independently:
 
   bin centre        MEAN, VARIANCE, MEDIAN, MODE - the statistic over the bin centre each voxel
                     falls in, c_i = lo + (i - 0.5) * binsize.
-  grouped-data      P10, P90, and the IQR/QCoD built from P25/P75 -
-  percentile        P(p) = L + binsize * (p*n - F) / f over the bin the CDF crosses. These four are
-                    NOT vetted: no reference implementation reproduces them (numpy's nine methods
-                    and Octave's nine all answer the sample percentile, which is what the _IDX half
-                    reports), so they are `status=regression` drift guards pinned in
-                    test_2d_intensity_histogram_regression.h. They are still emitted here because
-                    that is where the pinned numbers come from.
   intensity domain  MINIMUM, MAXIMUM, RANGE - the untouched voxel values.
 
 SKEWNESS, EXCESS_KURTOSIS, ENTROPY and UNIFORMITY are invariant under the affine map from bin index
 to bin centre (the first two) or depend only on the bin counts (the last two), so their `_VAL` and
 `_IDX` values coincide exactly and MIRP vets both; they are not repeated here.
+
+P10, P90, the IQR and the QCoD are percentiles of the bin centres. MIRP's intensity statistics report
+those from the bin-centre image, so gen_intensity_histogram_mirp.py pins them.
 """
 import json
 import os
@@ -48,13 +44,6 @@ def discretise(values, nbins=NBINS):
     return idx, lo, binsize
 
 
-def histogram_percentile(p, counts, cum, n, lo, binsize):
-    target = p * n
-    k = int(np.searchsorted(cum, target, side="left"))     # 0-based bin
-    before = cum[k - 1] if k else 0.0
-    return lo + binsize * (k + (target - before) / counts[k])
-
-
 def run():
     values = np.array([v for a, m in phantom_slices() for v in a[m > 0].tolist()], float)
     idx, lo, binsize = discretise(values)
@@ -63,16 +52,11 @@ def run():
     cum = np.cumsum(counts)
     centre = lo + (idx - 0.5) * binsize
 
-    def pct(p):
-        return histogram_percentile(p, counts, cum, n, lo, binsize)
-
-    p25, p75 = pct(0.25), pct(0.75)
     mean_c, median_c = float(centre.mean()), lo + (int(np.argmax(cum >= 0.5 * n)) + 0.5) * binsize
     sd_c = float(centre.std())
-    # the robust window is the voxel set whose bin index lies in [P10_IDX, P90_IDX], i.e. the
-    # distribution with its tails trimmed at the same percentiles the _IDX features use
-    p10_idx = int(np.argmax(cum >= 0.10 * n)) + 1
-    p90_idx = int(np.argmax(cum >= 0.90 * n)) + 1
+    # the robust window is the voxel set whose bin index lies between the 10th and 90th percentiles
+    # of the bin indices, as IBSI defines the robust set
+    p10_idx, p90_idx = np.percentile(idx, [10, 90])
     window = (idx >= p10_idx) & (idx <= p90_idx)
     robust = centre[window]
     return {
@@ -94,11 +78,6 @@ def run():
         # shape of the bin-count distribution alone, so identical in either domain
         "IH_ENTROPY_VAL": float(-sum((c / n) * np.log2(c / n) for c in counts if c)),
         "IH_UNIFORMITY_VAL": float(sum((c / n) ** 2 for c in counts)),
-        # interpolated histogram percentiles
-        "IH_P10_VAL": pct(0.10),
-        "IH_P90_VAL": pct(0.90),
-        "IH_INTERQUANTILE_RANGE_VAL": p75 - p25,
-        "IH_QUANTILE_COEFFICIENT_OF_DISPERSION_VAL": (p75 - p25) / (p75 + p25),
         # intensity domain
         "IH_MINIMUM_VAL": float(values.min()),
         "IH_MAXIMUM_VAL": float(values.max()),
@@ -143,15 +122,13 @@ def main():
         print('    {"%s", %.17g},' % (feature, values[feature]))
     print("\n// raw:", json.dumps(values, sort_keys=True))
 
-    # Both tables this generator feeds. The robust-window tables in those same files come from the
-    # 17-px tail-trimming fixture, not this one, so they are deliberately not listed here.
+    # The one table this generator feeds. The other tables of that file belong to small fixtures and
+    # are derived in the comments above them.
     print("\n=== re-verify every pinned golden this generator produces ===")
     here = os.path.dirname(os.path.abspath(__file__))
     tests = os.path.join(here, "..", "..")
     ok = verify_pins(os.path.join(tests, "test_2d_intensity_histogram_analytic.h"),
                      "intensity_histogram_2d_analytic_phantom_ref_vals", values)
-    ok &= verify_pins(os.path.join(tests, "test_2d_intensity_histogram_regression.h"),
-                      "intensity_histogram_2d_regression_ref_vals", values)
     print("\n%s" % ("ALL CHECKS PASSED" if ok else "SOME CHECKS FAILED -- do not paste goldens"))
     return 0 if ok else 1
 

@@ -62,51 +62,26 @@ void IntensityHistogramFeatures::compute (const Pixelcloud& pixels, double greyM
 	const double totalFrequency = (double) count;
 
 	// bin geometry
-	auto binMin    = [&](int i) { return minVal + double(i) * binWidth; };
-	auto binMax    = [&](int i) { return minVal + double(i + 1) * binWidth; };
-	auto binCenter = [&](int i) { return minVal + (double(i) + 0.5) * binWidth; };
+	auto binCenter = [&](double i) { return minVal + (i + 0.5) * binWidth; };
 
-	// Histogram quantile (1D), interpolated within the bin, and the bin it names (0-based). The bin
-	// is the one the walk stops in, except that a quantile exactly on that bin's upper edge names the
-	// next bin, as a value on an edge does. It is decided from the walk's own cumulative shares
-	// rather than by binning the interpolated value, which is rebuilt in floating point and can come
-	// out on either side of the edge. The position within the bin is taken from pixel counts, which
-	// are exact, so its rounding error does not grow when the bin holds a small share of the ROI.
-	struct Quantile { double value; int index; };
-	auto quantile = [&](double p) -> Quantile
+	// Percentile of the pixels' bins (0-based), at fraction q: the bins of the two pixels whose ranks
+	// straddle (count - 1) * q, interpolated linearly between. That is the default ('linear') method of
+	// numpy.percentile, which MIRP takes over the discretised intensities, and the rule of the
+	// first-order percentiles (TrivialHistogram). It is a fraction of a bin when the two pixels are in
+	// different bins. The same percentile of the pixels' bin centers is binCenter() of it.
+	auto percentile = [&](double q) -> double
 	{
-		double cumulated = 0.0, cumulated_prev = 0.0, p_n, f_n = 0.0, mn, mx, interval;
-		if (p < 0.5)
-		{
-			int n = 0; p_n = 0.0;
-			do
-			{
-				f_n = freq[(size_t)n];
-				cumulated_prev = cumulated;
-				cumulated += f_n;
-				p_n = cumulated / totalFrequency;
-				++n;
-			} while (n < N && p_n < p);
-			mn = binMin (n - 1); mx = binMax (n - 1); interval = mx - mn;
-			const int bin = (p_n == p && n < N) ? n : n - 1;
-			return { mn + ((p * totalFrequency - cumulated_prev) / f_n) * interval, bin };
-		}
-		else
-		{
-			int n = N - 1, m = 0; p_n = 1.0;
-			do
-			{
-				f_n = freq[(size_t)n];
-				cumulated_prev = cumulated;
-				cumulated += f_n;
-				p_n = 1.0 - cumulated / totalFrequency;
-				--n; ++m;
-			} while (m < N && p_n > p);
-			mn = binMin (n + 1); mx = binMax (n + 1); interval = mx - mn;
-			// the walk stops at the first bin whose lower edge is at or below p, so the quantile is
-			// inside that bin or on its lower edge, which the bin owns
-			return { mx - ((totalFrequency - p * totalFrequency - cumulated_prev) / f_n) * interval, n + 1 };
-		}
+		const double h = double (count - 1) * q;
+		const double lo = std::floor (h);
+		int n = 0;
+		double seen = freq[0];	// pixels in bins 0..n
+		while (seen <= lo && n < N - 1)
+			seen += freq[(size_t)(++n)];
+		const int a = n;	// bin of the pixel of rank lo
+		if (h > lo)
+			while (seen <= lo + 1 && n < N - 1)
+				seen += freq[(size_t)(++n)];
+		return double(a) + (h - lo) * double(n - a);
 	};
 
 	// Median -> the bin where the running count first exceeds count/2; its value is that bin's
@@ -130,13 +105,13 @@ void IntensityHistogramFeatures::compute (const Pixelcloud& pixels, double greyM
 	// Values + their bin indices; the extremes are in the first and last bins by construction
 	int medianIndex = medianFromBins();             double medianValue  = binCenter (medianIndex);
 	double minimumValue = minVal;                   int minimumIndex = 0;
-	const auto [p10Value, p10Index] = quantile (0.10);
-	const auto [p25Value, p25Index] = quantile (0.25);
-	const auto [p75Value, p75Index] = quantile (0.75);
-	const auto [p90Value, p90Index] = quantile (0.90);
+	const double p10Index = percentile (0.10), p10Value = binCenter (p10Index);
+	const double p25Index = percentile (0.25), p25Value = binCenter (p25Index);
+	const double p75Index = percentile (0.75), p75Value = binCenter (p75Index);
+	const double p90Index = percentile (0.90), p90Value = binCenter (p90Index);
 	double maximumValue = maxVal;                   int maximumIndex = N - 1;
 
-	// First pass: mean + robust mean (over [p10Index, p90Index])
+	// First pass: mean + robust mean, over the pixels whose bins lie in [p10Index, p90Index]
 	double meanValue = 0.0, meanIndex = 0.0;
 	double robustMeanValue = 0.0, robustMeanIndex = 0.0, robustCount = 0.0;
 	for (int i = 0; i < N; i++)
@@ -155,6 +130,9 @@ void IntensityHistogramFeatures::compute (const Pixelcloud& pixels, double greyM
 			robustCount += f;
 		}
 	}
+	// Both percentiles of a 2-pixel ROI lie strictly between its pixels, so the window holds none of
+	// them and the robust features report the --noval substitute. From 3 pixels up it is never empty.
+	const bool emptyWindow = robustCount == 0;
 	robustMeanValue /= robustCount;
 	robustMeanIndex /= robustCount;
 
@@ -241,26 +219,27 @@ void IntensityHistogramFeatures::compute (const Pixelcloud& pixels, double greyM
 	kurtosisValue = kurtosisValue / (varianceValue * varianceValue) - 3;	// excess kurtosis
 	kurtosisIndex = kurtosisIndex / (varianceIndex * varianceIndex) - 3;
 	// The _VAL ratios are in the slide's own domain, where intensities can be negative (Hounsfield
-	// units, a signed float range): the mean, or P75 + P25, can be 0, and a 0 denominator reports
-	// the --noval substitute. On a fractional map a 0 comes out as a rounding residue. The quartiles
-	// carry a few rounding units of the largest term of the map: either range end, or the map's
-	// offset, which every bin edge carries. The mean sums N rounded products of a share and a bin
-	// centre, so its residue grows with N, to the order of N of those units. A denominator within
-	// 16 (N + 1) of those units is that 0. The band is capped at a millionth of a bin and at a
-	// quarter of a bin over the pixel count, so that it stays narrow on a fine histogram over a wide
-	// range and on a very large ROI. Within the band rounding and a real value cannot be told apart:
-	// a real mean or quartile sum smaller than the band reports the --noval substitute, and, once
-	// the cap applies, a rounded 0 larger than the band reports a ratio. The band reaches a cap
-	// only on a map whose offset is more than about min (3e8, 7e13 / T) / N^2 times the ROI's range,
-	// T the pixel count: far beyond a CT's -1024 or a float slide's scaling unless the ROI has
-	// billions of pixels. The _IDX ratios divide by 1-based bin indices, at least 1.
+	// units, a signed float range): the mean, or P75 + P25, can be 0, and a 0 denominator reports the
+	// --noval substitute. P25 and P75 cancel whenever their bins mirror each other around 0. On a
+	// fractional map a 0 comes out as a rounding residue. The quartiles carry a few rounding units of
+	// the largest term of the map: either range end, or the map's offset, which every bin centre
+	// carries; their ranks are multiples of 1/4 and add no rounding of their own. The mean sums N
+	// rounded products of a share and a bin centre, so its residue grows with N, to the order of N of
+	// those units. A denominator within 16 (N + 1) of those units is that 0. The band is capped at a
+	// millionth of a bin and at a quarter of a bin over the pixel count, so that it stays narrow on a
+	// fine histogram over a wide range and on a very large ROI. Within the band rounding and a real
+	// value cannot be told apart: a real mean or quartile sum smaller than the band reports the --noval
+	// substitute, and, once the cap applies, a rounded 0 larger than the band reports a ratio. The band
+	// reaches a cap only on a map whose offset is more than about min (3e8, 7e13 / T) / N^2 times the
+	// ROI's range, T the pixel count: far beyond a CT's -1024 or a float slide's scaling unless the ROI
+	// has billions of pixels. The _IDX ratios divide by 1-based bin indices, at least 1.
 	const double zeroBand = std::min (16.0 * double(N + 1) * std::numeric_limits<double>::epsilon()
 		* std::max ({ std::abs (minVal), std::abs (maxVal), std::abs (poffset) }),
 		std::min (1e-6, 0.25 / totalFrequency) * binWidth);
 	double coefficientOfVariationValue = std::abs (meanValue) > zeroBand ? std::sqrt (varianceValue) / meanValue : nan_val;
 	double coefficientOfVariationIndex = std::sqrt (varianceIndex) / (meanIndex + 1);
 	double quantileCoefficientOfDispersionValue = std::abs (p75Value + p25Value) > zeroBand ? (p75Value - p25Value) / (p75Value + p25Value) : nan_val;
-	double quantileCoefficientOfDispersionIndex = (double(p75Index) - double(p25Index)) / (double(p75Index) + 1.0 + double(p25Index) + 1.0);
+	double quantileCoefficientOfDispersionIndex = (p75Index - p25Index) / (p75Index + 1.0 + p25Index + 1.0);
 	robustMeanAbsoluteDeviationValue /= robustCount;
 	robustMeanAbsoluteDeviationIndex /= robustCount;
 
@@ -281,28 +260,28 @@ void IntensityHistogramFeatures::compute (const Pixelcloud& pixels, double greyM
 		p75Value - p25Value,
 		maximumValue - minimumValue,
 		meanAbsoluteDeviationValue,
-		robustMeanAbsoluteDeviationValue,
+		emptyWindow ? nan_val : robustMeanAbsoluteDeviationValue,
 		medianAbsoluteDeviationValue,
 		coefficientOfVariationValue,
 		quantileCoefficientOfDispersionValue,
 		entropyValue,
 		uniformityValue,
-		robustMeanValue,
-		// Index family (19) -- 1-based bin indices
+		emptyWindow ? nan_val : robustMeanValue,
+		// Index family (19) -- over 1-based bin indices
 		meanIndex + 1,
 		varianceIndex,
 		skewnessIndex,
 		kurtosisIndex,
 		double(medianIndex) + 1,
 		double(minimumIndex) + 1,
-		double(p10Index) + 1,
-		double(p90Index) + 1,
+		p10Index + 1,
+		p90Index + 1,
 		double(maximumIndex) + 1,
 		modeIndex + 1,
-		double(p75Index) - double(p25Index),
+		p75Index - p25Index,
 		double(maximumIndex) - double(minimumIndex),
 		meanAbsoluteDeviationIndex,
-		robustMeanAbsoluteDeviationIndex,
+		emptyWindow ? nan_val : robustMeanAbsoluteDeviationIndex,
 		medianAbsoluteDeviationIndex,
 		coefficientOfVariationIndex,
 		quantileCoefficientOfDispersionIndex,
@@ -313,7 +292,7 @@ void IntensityHistogramFeatures::compute (const Pixelcloud& pixels, double greyM
 		maximumGradientIndex,
 		minimumGradientValue,
 		minimumGradientIndex,
-		robustMeanIndex + 1,	// 1-based, like every other bin index this function emits
+		emptyWindow ? nan_val : robustMeanIndex + 1,	// 1-based, like every other bin index this function emits
 		double(N),
 		binWidth
 	};

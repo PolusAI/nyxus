@@ -12,7 +12,7 @@
 // Given the neighbour graph -- which CellProfiler vets independently, see
 // test_2d_neighbor_cellprofiler.h -- these six features are deterministic closed forms of the ROI
 // centroids, so an independent numpy recomputation of the documented formulas is the oracle (the
-// same analytic-conformance basis as CIRCULARITY and the intensity-histogram percentiles).
+// same analytic-conformance basis as CIRCULARITY).
 //
 // Agreement is 1.4e-14 absolute worst case (1.2e-16 relative): 29 of the 30 values are bit-identical
 // to the recomputation and ANG_BW_NEIGHBORS_STDDEV on label 1 differs by one ulp, so these assert at

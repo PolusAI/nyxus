@@ -1,9 +1,9 @@
 # Audit: 2D intensity histogram vs a fresh MIRP run
 
-**Verdict: all 23 quantities of the discretised (`_IDX`) family reproduce to double precision**
-on the IBSI phantom, worst 1.3e-15. On a second fixture with values on bin edges 21 reproduce, worst
-1.6e-13, and the other two differ by a documented percentile convention. Nothing in this family is
-asserted at a loosened band.
+**Verdict: all 23 quantities of the discretised (`_IDX`) family reproduce to double precision**, worst
+1.3e-15 on the IBSI phantom and 1.6e-13 on a second fixture with values on bin edges and a percentile
+between two bins. The five percentile-based `_VAL` features reproduce MIRP's intensity statistics of the
+bin-centre image, worst 3.6e-16. Nothing in this family is asserted at a loosened band.
 
 Covers `tests/test_2d_intensity_histogram_mirp.h` (goldens + assertions),
 `tests/test_2d_intensity_histogram_common.h` (fixture) and
@@ -70,12 +70,9 @@ regenerates. **Nothing is demoted**; the values were right, the provenance was n
 `IH_ROBUST_MEAN_IDX` - the mean over the [P10,P90]-trimmed histogram - has no MIRP column and no
 IBSI counterpart. The test's coverage invariant, which requires every `_IDX` feature the build
 exposes to be pinned in the golden table, exempts it by name with that reason; it is vetted
-analytically instead. That invariant is the point of the loop: without it a feature added to the
+analytically instead, in `intensity_histogram_2d_analytic_vetting_report.md`. That invariant is the point of the loop: without it a feature added to the
 family later would be vetted by nothing while this test still passed over the table it happened to
 have.
-
-Running the exemption down is what surfaced a defect - see
-`intensity_histogram_2d_analytic_vetting_report.md`.
 
 ## A fixture with values on bin edges
 
@@ -104,22 +101,90 @@ generator.
 | `IH_MIN_GRADIENT_IDX` | 18 | 18 | 18 | 0.0e+00 |
 | `IH_MODE_IDX` | 17 | 17 | 17 | 0.0e+00 |
 | `IH_P90_IDX` | 18 | 18 | 18 | 0.0e+00 |
+| `IH_P10_IDX` | 2.3000000000000007 | 2.3000000000000007 | 2.3000000000000007 | 0.0e+00 |
 | `IH_QUANTILE_COEFFICIENT_OF_DISPERSION_IDX` | 0.5238095238095238 | 0.5 | 0.5238095238095238 | 0.0e+00 |
 | `IH_RANGE_IDX` | 19 | 19 | 19 | 0.0e+00 |
+| `IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_IDX` | 4.2486668127693772 | 4.2077580539118999 | 4.2486668127693772 | 0.0e+00 |
 | `IH_SKEWNESS_IDX` | 0.0056536902318085 | 0.0099153517350618 | 0.0056536902318076 | 1.6e-13 |
 | `IH_UNIFORMITY_IDX` | 0.0543016975308641 | 0.0547839506172839 | 0.0543016975308642 | 1.8e-15 |
 | `IH_VARIANCE_IDX` | 34.475260416666664 | 34.119598765432102 | 34.475260416666664 | 0.0e+00 |
 
 The skewness residual is the largest because the value is small and is a difference of nearly equal
-third moments. The two remaining `_IDX` features are not compared on this fixture:
+third moments.
 
-| feature | Nyxus | mirp 2.6.0 | why |
-|---|---|---|---|
-| `IH_P10_IDX` | 2 | 2.3 | Nyxus reports the bin of the percentile interpolated inside a bin; MIRP takes the percentile of the bin indices |
-| `IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_IDX` | 4.5127680 | 4.2486668 | it trims to bins [2, 18] where MIRP trims to [2.3, 18]; recomputed over each window, both values are exact |
+The 10th percentile falls between two bins on this fixture: rank 0.1 · 143 = 14.3 lies between a pixel
+of bin 2 and one of bin 3. A percentile reported as a whole bin, 2, would keep bin 2 in the robust
+window and give a robust MAD of 4.5128.
 
-That is the percentile convention the docs page lists under Differences from IBSI conventions, not
-the binning: on the phantom the 10th percentile falls on a whole bin and the two agree.
+## The percentile-based `_VAL` features
+
+`P10_VAL`, `P90_VAL`, `IQR_VAL`, `QCoD_VAL` and `RMAD_VAL` are statistics of the pixels' bin centres,
+`lo + (i-0.5)·b`. MIRP's intensity statistics (`stat_p10`, `stat_p90`, `stat_iqr`, `stat_qcod`,
+`stat_rmad`) report them when MIRP is given the image that holds each pixel's bin centre. The generator
+builds that image with IBSI's fixed bin number and raises unless its P10, P90, IQR and RMAD are the
+centre map of the ones MIRP's intensity histogram reports from the original image. On `square12` a
+division by the bin width leaves P10 and P90 as they are and is caught by the other two. Asserted by `test_2d_intensity_histogram_percentile_values_mirp`.
+
+| fixture | feature | Nyxus | mirp 2.6.0 | rel |
+|---|---|---|---|---:|
+| phantom | `IH_INTERQUANTILE_RANGE_VAL` | 2.5 | 2.5 | 0.0e+00 |
+| phantom | `IH_P10_VAL` | 1.4166666666666667 | 1.4166666666666667 | 0.0e+00 |
+| phantom | `IH_P90_VAL` | 3.916666666666667 | 3.916666666666667 | 0.0e+00 |
+| phantom | `IH_QUANTILE_COEFFICIENT_OF_DISPERSION_VAL` | 0.46874999999999994 | 0.46874999999999994 | 0.0e+00 |
+| phantom | `IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_VAL` | 0.92819484666221153 | 0.92819484666221119 | 3.6e-16 |
+| square12 | `IH_INTERQUANTILE_RANGE_VAL` | 59.399999999999991 | 59.399999999999991 | 0.0e+00 |
+| square12 | `IH_P10_VAL` | 109.72 | 109.72 | 0.0e+00 |
+| square12 | `IH_P90_VAL` | 194.5 | 194.5 | 0.0e+00 |
+| square12 | `IH_QUANTILE_COEFFICIENT_OF_DISPERSION_VAL` | 0.19285714285714284 | 0.19285714285714284 | 0.0e+00 |
+| square12 | `IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_VAL` | 22.942800788954635 | 22.942800788954639 | 1.5e-16 |
+
+## A percentile between two occupied bins, at either end
+
+Recipe `ih.tail_rows`: two mirror-image ROIs of 30 pixels at 7 bins, with bin counts (3, 0, 0, 0, 10, 0,
+17) and (17, 0, 10, 0, 0, 0, 3), and a ROI of 8 pixels at the same 7 bins with counts (2, 0, 1, 2, 1, 0,
+2), whose quartiles are 2.5 and 5.5. Asserted by `test_2d_intensity_histogram_percentile_tails_mirp`.
+
+| fixture | feature | Nyxus | mirp 2.6.0 | rel |
+|---|---|---|---|---:|
+| low tail | `IH_INTERQUANTILE_RANGE_IDX` | 2 | 2 | 0.0e+00 |
+| low tail | `IH_INTERQUANTILE_RANGE_VAL` | 2 | 2 | 0.0e+00 |
+| low tail | `IH_P10_IDX` | 4.6000000000000014 | 4.6000000000000014 | 0.0e+00 |
+| low tail | `IH_P10_VAL` | 14.100000000000001 | 14.100000000000001 | 0.0e+00 |
+| low tail | `IH_P90_IDX` | 7 | 7 | 0.0e+00 |
+| low tail | `IH_P90_VAL` | 16.5 | 16.5 | 0.0e+00 |
+| low tail | `IH_QUANTILE_COEFFICIENT_OF_DISPERSION_IDX` | 0.16666666666666666 | 0.16666666666666666 | 0.0e+00 |
+| low tail | `IH_QUANTILE_COEFFICIENT_OF_DISPERSION_VAL` | 0.064516129032258063 | 0.064516129032258063 | 0.0e+00 |
+| low tail | `IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_IDX` | 0.93278463648834009 | 0.93278463648834009 | 0.0e+00 |
+| low tail | `IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_VAL` | 0.93278463648834009 | 0.93278463648834009 | 0.0e+00 |
+| high tail | `IH_INTERQUANTILE_RANGE_IDX` | 2 | 2 | 0.0e+00 |
+| high tail | `IH_INTERQUANTILE_RANGE_VAL` | 2 | 2 | 0.0e+00 |
+| high tail | `IH_P10_IDX` | 1 | 1 | 0.0e+00 |
+| high tail | `IH_P10_VAL` | 10.5 | 10.5 | 0.0e+00 |
+| high tail | `IH_P90_IDX` | 3.4000000000000057 | 3.4000000000000057 | 0.0e+00 |
+| high tail | `IH_P90_VAL` | 12.900000000000006 | 12.900000000000006 | 0.0e+00 |
+| high tail | `IH_QUANTILE_COEFFICIENT_OF_DISPERSION_IDX` | 0.5 | 0.5 | 0.0e+00 |
+| high tail | `IH_QUANTILE_COEFFICIENT_OF_DISPERSION_VAL` | 0.086956521739130432 | 0.086956521739130432 | 0.0e+00 |
+| high tail | `IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_IDX` | 0.93278463648834009 | 0.93278463648834009 | 0.0e+00 |
+| high tail | `IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_VAL` | 0.93278463648834009 | 0.93278463648834009 | 0.0e+00 |
+| split quartiles | `IH_INTERQUANTILE_RANGE_IDX` | 3 | 3 | 0.0e+00 |
+| split quartiles | `IH_INTERQUANTILE_RANGE_VAL` | 3 | 3 | 0.0e+00 |
+| split quartiles | `IH_P10_IDX` | 1 | 1 | 0.0e+00 |
+| split quartiles | `IH_P10_VAL` | 10.5 | 10.5 | 0.0e+00 |
+| split quartiles | `IH_P90_IDX` | 7 | 7 | 0.0e+00 |
+| split quartiles | `IH_P90_VAL` | 16.5 | 16.5 | 0.0e+00 |
+| split quartiles | `IH_QUANTILE_COEFFICIENT_OF_DISPERSION_IDX` | 0.375 | 0.375 | 0.0e+00 |
+| split quartiles | `IH_QUANTILE_COEFFICIENT_OF_DISPERSION_VAL` | 0.1111111111111111 | 0.1111111111111111 | 0.0e+00 |
+| split quartiles | `IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_IDX` | 1.75 | 1.75 | 0.0e+00 |
+| split quartiles | `IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_VAL` | 1.75 | 1.75 | 0.0e+00 |
+
+The second ROI's P10 and P90 are the first's P90 and P10 mirrored (`8 - x`), and the robust MAD is the
+same: the 3 outlying pixels fall outside the window at either end. The third ROI is the one whose quartiles
+fall between two occupied bins: quartiles rounded to the lower or to the nearest rank would give an
+`IH_INTERQUANTILE_RANGE_IDX` of 4 or 2.
+
+A ROI of two pixels has both percentiles strictly between them, so its robust window is empty. MIRP
+returns NaN for the robust MAD there and Nyxus the `--noval` substitute
+(`test_2d_intensity_histogram_two_pixel_robust_window_mechanics`).
 
 ## Histograms that never rise or never fall
 

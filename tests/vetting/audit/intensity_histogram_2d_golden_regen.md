@@ -60,7 +60,7 @@ output.
 |---|---|---|
 | discretisation | `base_discretisation_method="fixed_bin_number"`, `n_bins=6` | `floor(6·(v-lo)/(hi-lo)) + 1`, clipped to [1,6] |
 | aggregation | `by_slice=False` (one ROI over all four slices) | one flat voxel list over all four slices |
-| domain | bin indices and bin counts only | bin centres, interpolated percentiles, raw intensities |
+| domain | bin indices and bin counts; intensity statistics of the bin-centre image for the percentile-based `_VAL` | bin centres, raw intensities |
 
 ## 5. Mapping tool names to Nyxus features
 
@@ -83,30 +83,21 @@ which filters on that suffix so a bin-count change cannot silently read the wron
 | `IH_ENTROPY_IDX` / `IH_UNIFORMITY_IDX` | `ih_entropy` / `ih_uniformity` |
 | `IH_MAX_GRADIENT` / `IH_MAX_GRADIENT_IDX` | `ih_max_grad` / `ih_max_grad_g` |
 | `IH_MIN_GRADIENT` / `IH_MIN_GRADIENT_IDX` | `ih_min_grad` / `ih_min_grad_g` |
-| `IH_ROBUST_MEAN_IDX`, the whole `_VAL` family | *(no counterpart - analytic)* |
+| `IH_P10_VAL` / `IH_P90_VAL` / `IH_INTERQUANTILE_RANGE_VAL` | `stat_p10` / `stat_p90` / `stat_iqr` of the bin-centre image |
+| `IH_QUANTILE_COEFFICIENT_OF_DISPERSION_VAL` / `IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_VAL` | `stat_qcod` / `stat_rmad` of the bin-centre image |
+| `IH_ROBUST_MEAN_IDX`, the rest of the `_VAL` family | *(no counterpart - analytic)* |
 
 ## 6. Convention differences to expect
 
-- **`_VAL` is not one transform of `_IDX`.** Five conventions coexist; the table is in
+- **`_VAL` is not one transform of `_IDX`.** Four conventions coexist; the table is in
   `intensity_histogram_2d_analytic_vetting_report.md`. Do not "simplify" the analytic generator by
-  deriving `_VAL` from `_IDX` - four features have no such map, and writing one would make the
+  deriving `_VAL` from `_IDX` - five features have no such map, and writing one would make the
   oracle circular.
-- **Percentiles are drift guards, not vetted.** `_IDX` is the discrete grey-level percentile, which
-  MIRP and both tools' native functions reproduce exactly. `_VAL` is the grouped-data percentile,
-  which none of them reproduce - so `IH_P10_VAL`, `IH_P90_VAL`, `IH_INTERQUANTILE_RANGE_VAL` and
-  `IH_QUANTILE_COEFFICIENT_OF_DISPERSION_VAL` are pinned in
-  `tests/test_2d_intensity_histogram_regression.h` with no oracle claim. If you regenerate them,
-  update that file, not the analytic one, and do not re-label them `vetted` on the strength of the
-  generator agreeing - the generator implements the same method Nyxus does, which is exactly why
-  they were demoted.
-- **Checking a percentile against a tool's *native* function** (the test that produced the
-  demotion): `quantile(v, p, 1, method)` in Octave for methods 1..9 - the third argument is `DIM`,
-  so the obvious three-argument `quantile(v, p, method)` silently computes along a dimension and
-  returns nonsense for most method numbers. `prctile` is method 5. numpy's equivalent is
-  `np.percentile(v, 100*p, method=...)` over the nine documented method names.
+- **Percentiles are linear between ranks.** Both halves take `numpy.percentile`'s default method, `_IDX`
+  over the bin indices and `_VAL` over the bin centres, as MIRP does. IBSI does not fix the
+  interpolation; another method gives other values once a percentile falls between two bins.
 - **Index base.** Every `IH_*_IDX` feature is reported 1-based, which is what IBSI quotes and what
-  MIRP returns, so no offset is applied anywhere in the generators. `IH_ROBUST_MEAN_IDX` was the one
-  exception until this branch; see the analytic report.
+  MIRP returns, so no offset is applied anywhere in the generators.
 - **Gradients.** `IH_MAX_GRADIENT` / `IH_MIN_GRADIENT` are magnitudes over the bin-count curve and
   carry no domain, so they sit in the MIRP table despite having no `_IDX`/`_VAL` pair.
 
@@ -116,11 +107,12 @@ which filters on that suffix so a bin-count change cannot silently read the wron
   phantom", intensity-histogram family), not a tool run, so there is nothing to regenerate. To
   re-verify, run MIRP on the phantom at the configuration in section 4 and compare;
   `intensity_histogram_2d_ibsi_vetting_report.md` is the record of doing exactly that.
-- **The 17-px tail-trimming fixture** in `test_2d_intensity_histogram_analytic.h` - a fixture chosen
-  so the robust window strictly trims both tail bins, which the phantom does not do at the low end.
-  Its goldens are derived from the bin counts in a comment above the assertions. If you change the
-  fixture, redo that derivation; do not read the new values off a Nyxus run, which is how its
-  `IH_ROBUST_MEAN_IDX` golden came to encode a defect.
-- **The 5-px `HISTOGRAM` fixture** in the same file - raw per-bin counts `[2,1,2]` for
+- **The 17-px tail-trimming fixture**, `intensityHistogramRobustData` in
+  `test_2d_intensity_histogram_common.h` - chosen so the robust window strictly trims both tail bins,
+  which the phantom does not do at the low end. Its goldens are in
+  `test_2d_intensity_histogram_analytic.h`, derived from the bin counts in the comment above
+  them. If you change the fixture, redo that derivation; do not read the new values off a Nyxus run.
+  The robust means of the two mirror-image `ih.tail_rows` ROIs are derived the same way.
+- **The 5-px `HISTOGRAM` goldens** in `test_2d_intensity_histogram_analytic.h` - raw per-bin counts `[2,1,2]` for
   `{1,1,3,5,7}` at 3 bins, derived in the comment above the test from the binning contract in
   `src/nyx/features/histogram.h`.

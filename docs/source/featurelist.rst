@@ -186,11 +186,11 @@ Definitions, formulas and settings: :doc:`/Math/f_intensity_histogram`.
      - Minimum intensity of the ROI, the lower edge of the histogram's first bin.
      - vetted: analytic
    * - ``IH_P10_VAL``
-     - 10th percentile intensity, interpolated linearly within the histogram bin that contains it.
-     - regression
+     - 10th percentile of the pixels' bin-centre intensities, interpolated linearly between the sorted values (numpy.percentile's default method).
+     - vetted: MIRP
    * - ``IH_P90_VAL``
-     - 90th percentile intensity, interpolated linearly within the histogram bin that contains it.
-     - regression
+     - 90th percentile of the pixels' bin-centre intensities, interpolated linearly between the sorted values (numpy.percentile's default method).
+     - vetted: MIRP
    * - ``IH_MAXIMUM_VAL``
      - Maximum intensity of the ROI, the upper edge of the histogram's last bin.
      - vetted: analytic
@@ -198,8 +198,8 @@ Definitions, formulas and settings: :doc:`/Math/f_intensity_histogram`.
      - Centre intensity of the most populated histogram bin; the lowest such bin on ties.
      - vetted: analytic
    * - ``IH_INTERQUANTILE_RANGE_VAL``
-     - Difference between the 75th and 25th percentile intensities, each interpolated within its histogram bin.
-     - regression
+     - Difference between the 75th and 25th percentiles of the pixels' bin-centre intensities.
+     - vetted: MIRP
    * - ``IH_RANGE_VAL``
      - Difference between the ROI's maximum and minimum intensities.
      - vetted: analytic
@@ -207,8 +207,8 @@ Definitions, formulas and settings: :doc:`/Math/f_intensity_histogram`.
      - Frequency-weighted mean absolute deviation of the histogram's bin-centre intensities from IH_MEAN_VAL.
      - vetted: analytic
    * - ``IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_VAL``
-     - Mean absolute deviation from IH_ROBUST_MEAN_VAL of the bin-centre intensities of the bins from the 10th-percentile bin to the 90th-percentile bin, inclusive.
-     - vetted: analytic
+     - Mean absolute deviation from IH_ROBUST_MEAN_VAL of the bin-centre intensities that lie from IH_P10_VAL to IH_P90_VAL, inclusive.
+     - vetted: analytic, MIRP
    * - ``IH_MEDIAN_ABSOLUTE_DEVIATION_VAL``
      - Frequency-weighted mean absolute deviation of the histogram's bin-centre intensities from IH_MEDIAN_VAL.
      - vetted: analytic
@@ -216,8 +216,8 @@ Definitions, formulas and settings: :doc:`/Math/f_intensity_histogram`.
      - Square root of IH_VARIANCE_VAL divided by IH_MEAN_VAL.
      - vetted: analytic
    * - ``IH_QUANTILE_COEFFICIENT_OF_DISPERSION_VAL``
-     - Quartile coefficient of dispersion of the histogram: (P75 minus P25) divided by (P75 plus P25), using the interpolated percentile intensities.
-     - regression
+     - Quartile coefficient of dispersion of the pixels' bin-centre intensities: (P75 minus P25) divided by (P75 plus P25).
+     - vetted: MIRP
    * - ``IH_ENTROPY_VAL``
      - Shannon entropy (base 2) of the histogram's bin probabilities.
      - vetted: analytic
@@ -225,7 +225,7 @@ Definitions, formulas and settings: :doc:`/Math/f_intensity_histogram`.
      - Sum of the squared bin probabilities of the histogram.
      - vetted: analytic
    * - ``IH_ROBUST_MEAN_VAL``
-     - Frequency-weighted mean of the bin-centre intensities of the bins from the 10th-percentile bin to the 90th-percentile bin, inclusive.
+     - Mean of the pixels' bin-centre intensities that lie from IH_P10_VAL to IH_P90_VAL, inclusive.
      - vetted: analytic
    * - ``IH_MEAN_IDX``
      - Frequency-weighted mean of the 1-based histogram bin indices.
@@ -246,11 +246,11 @@ Definitions, formulas and settings: :doc:`/Math/f_intensity_histogram`.
      - 1-based index of the histogram bin that holds the ROI's minimum intensity, which is always 1.
      - vetted: MIRP
    * - ``IH_P10_IDX``
-     - 1-based index of the histogram bin that holds the 10th percentile intensity.
-     - vetted: analytic, MIRP
+     - 10th percentile of the pixels' 1-based bin indices, interpolated linearly between the sorted values (numpy.percentile's default method); not a whole number when it falls between two bins.
+     - vetted: MIRP
    * - ``IH_P90_IDX``
-     - 1-based index of the histogram bin that holds the 90th percentile intensity.
-     - vetted: analytic, MIRP
+     - 90th percentile of the pixels' 1-based bin indices, interpolated linearly between the sorted values (numpy.percentile's default method); not a whole number when it falls between two bins.
+     - vetted: MIRP
    * - ``IH_MAXIMUM_IDX``
      - 1-based index of the histogram bin that holds the ROI's maximum intensity, which is always N.
      - vetted: analytic, MIRP
@@ -258,7 +258,7 @@ Definitions, formulas and settings: :doc:`/Math/f_intensity_histogram`.
      - 1-based index of the most populated histogram bin; the lowest such bin on ties.
      - vetted: MIRP
    * - ``IH_INTERQUANTILE_RANGE_IDX``
-     - Difference between the bin indices that hold the 75th and 25th percentile intensities.
+     - Difference between the 75th and 25th percentiles of the pixels' bin indices.
      - vetted: MIRP
    * - ``IH_RANGE_IDX``
      - Difference between the bin indices that hold the maximum and minimum intensities, which is N minus 1.
@@ -267,7 +267,7 @@ Definitions, formulas and settings: :doc:`/Math/f_intensity_histogram`.
      - Frequency-weighted mean absolute deviation of the histogram bin indices from their mean.
      - vetted: MIRP
    * - ``IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_IDX``
-     - Mean absolute deviation from the robust mean index of the bin indices from the 10th-percentile bin to the 90th-percentile bin, inclusive.
+     - Mean absolute deviation from IH_ROBUST_MEAN_IDX of the bin indices that lie from IH_P10_IDX to IH_P90_IDX, inclusive.
      - vetted: MIRP
    * - ``IH_MEDIAN_ABSOLUTE_DEVIATION_IDX``
      - Frequency-weighted mean absolute deviation of the histogram bin indices from the median bin index.
@@ -276,7 +276,7 @@ Definitions, formulas and settings: :doc:`/Math/f_intensity_histogram`.
      - Square root of IH_VARIANCE_IDX divided by IH_MEAN_IDX.
      - vetted: MIRP
    * - ``IH_QUANTILE_COEFFICIENT_OF_DISPERSION_IDX``
-     - Quartile coefficient of dispersion of the bin indices: the difference of the 1-based bin indices holding P75 and P25, divided by their sum.
+     - Quartile coefficient of dispersion of the pixels' 1-based bin indices: (P75 minus P25) divided by (P75 plus P25).
      - vetted: MIRP
    * - ``IH_ENTROPY_IDX``
      - Shannon entropy (base 2) of the histogram's bin probabilities; equal to IH_ENTROPY_VAL.
@@ -297,7 +297,7 @@ Definitions, formulas and settings: :doc:`/Math/f_intensity_histogram`.
      - 1-based index of the histogram bin at which IH_MIN_GRADIENT occurs.
      - vetted: MIRP
    * - ``IH_ROBUST_MEAN_IDX``
-     - Frequency-weighted mean of the 1-based bin indices from the 10th-percentile bin to the 90th-percentile bin, inclusive.
+     - Mean of the pixels' 1-based bin indices that lie from IH_P10_IDX to IH_P90_IDX, inclusive.
      - vetted: analytic
    * - ``IH_NUM_BINS``
      - Number of histogram bins N, \|``--coarseGrayDepth``\| (default 64), or 24 at 0.

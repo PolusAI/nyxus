@@ -60,9 +60,8 @@ worst relative difference: 0.0e+00
 The generator asserts, as a guard, that normalized-raw and `moments_normalized` are numerically
 **distinct**, so a later edit cannot quietly swap one for the other and still pass.
 
-Contrast with the intensity-histogram percentiles demoted in the sibling PR: there, Nyxus' quantity
-matched *none* of eighteen native percentile implementations, so the closed form was only a
-restatement of Nyxus itself. Here the tool supplies the quantity and agreement is exact.
+A closed form alone would only restate Nyxus. Here the tool supplies the quantity and agreement is
+exact.
 
 ## The 62 rows that stay `regression`
 

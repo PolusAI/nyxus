@@ -9,7 +9,7 @@ Recipe `neighbor.scene2d_radius1`: the `neighborhood2d_scene_labels` fixture fro
 five ROIs, `PIXELDISTANCE=1`. Given the neighbour graph -- which CellProfiler vets independently, see
 test_2d_neighbor_cellprofiler.h -- these six features are deterministic closed forms of the ROI
 centroids, so an independent numpy recomputation of the documented formulas IS the oracle (the same
-analytic-conformance basis as CIRCULARITY and the intensity-histogram percentiles).
+analytic-conformance basis as CIRCULARITY).
 
 Formulas recomputed here, all from the centroids:
   - direction angle = degrees(atan2(dy, dx)) mapped into [0, 360)

@@ -55,8 +55,8 @@ the pixels' positions, not their neighbours, not the pixels of the bounding box 
   most texture families.
 - **Two kinds of value:** an ``_IDX`` feature is computed over the bin index :math:`i`, the
   discretised intensity of IBSI. A ``_VAL`` feature is the same statistic over the bin centre
-  :math:`c_i = X_{\min} + (i - \tfrac{1}{2})\,w`, except the minimum and maximum, which are the
-  ROI's own extremes, and the percentiles, which are interpolated inside their bin.
+  :math:`c_i = X_{\min} + (i - \tfrac{1}{2})\,w`, except the minimum, maximum and range, which
+  are taken from the ROI's own extremes.
 - **Units:** the ``_VAL`` features are reported in the image's own units when the image is read
   from a file; see :ref:`intensity-units`. The histogram is built after the image's intensity map
   is undone, so bins, bin centres and ``IH_BIN_SIZE`` are in those units too. Location features
@@ -86,23 +86,24 @@ Take the 5 × 5 ROI of the texture pages, with every pixel in the mask:
 
 With :math:`N = 5` bins, :math:`w = (5 - 1)/5 = 0.8`. The bin edges are 1, 1.8, 2.6, 3.4, 4.2 and
 5, so intensity :math:`k` falls in bin :math:`k` and the bin indices equal the intensities. The
-counts are :math:`h = (4, 6, 9, 3, 3)`, the probabilities :math:`p = (0.16, 0.24, 0.36, 0.12,
-0.12)` and the cumulative fractions :math:`F = (0.16, 0.40, 0.76, 0.88, 1)`. The bin centres are
-1.4, 2.2, 3.0, 3.8 and 4.6.
+counts are :math:`h = (4, 6, 9, 3, 3)` and the probabilities :math:`p = (0.16, 0.24, 0.36,
+0.12, 0.12)`. The bin centres are 1.4, 2.2, 3.0, 3.8 and 4.6.
 
 ``IH_MEAN_IDX`` is :math:`\sum_i i\,p_i = 2.8`, the mean of the intensities. ``IH_MEAN_VAL`` is
 :math:`\sum_i c_i\,p_i = 2.84`: the bin centres do not sit on the intensities.
 
-For the 90th percentile, the last bin with :math:`F_{i-1} \le 0.9` is bin 5, with
-:math:`F_4 = 0.88`, so
+The 90th percentile is the bin index of rank :math:`0.9 \times (25 - 1) = 21.6` among the sorted
+pixels, counted from 0. Rank 21 is the last pixel of bin 4 and rank 22 the first of bin 5, so
 
 .. math::
 
-   Q(0.9) = 4.2 + 0.8 \times \frac{0.9 - 0.88}{0.12} = 4.3333
+   P(0.9) = 4 + 0.6 \times (5 - 4) = 4.6
 
-``IH_P90_VAL`` is 4.3333 and ``IH_P90_IDX`` is the bin holding it, 5. The 10th percentile is
-:math:`1 + 0.8 \times 0.1/0.16 = 1.5`, in bin 1. Every bin lies between bins 1 and 5, so the robust
-features equal their plain counterparts here.
+``IH_P90_IDX`` is 4.6, and ``IH_P90_VAL`` is the same point between the two bin centres,
+:math:`3.8 + 0.6 \times 0.8 = 4.28`. The 10th percentile has rank 2.4, between two pixels of bin 1, so
+``IH_P10_IDX`` is 1 and ``IH_P10_VAL`` 1.4. The robust features keep the pixels whose bins lie from 1
+to 4.6, which leaves out the three pixels of bin 5: ``IH_ROBUST_MEAN_IDX`` is
+:math:`(4 \times 1 + 6 \times 2 + 9 \times 3 + 3 \times 4)/22 = 2.5`.
 
 The histogram gradient is :math:`H' = (6-4,\; (9-4)/2,\; (3-6)/2,\; (3-9)/2,\; 3-3) =
 (2, 2.5, -1.5, -3, 0)`, so ``IH_MAX_GRADIENT`` is 2.5 at bin 2 and ``IH_MIN_GRADIENT`` is
@@ -154,8 +155,6 @@ Notation
      - Centre of bin :math:`i`, :math:`c_i = X_{\min} + (i - \tfrac{1}{2})\,w`.
    * - :math:`h_i,\; p_i`
      - Number of ROI pixels in bin :math:`i`, and :math:`p_i = h_i / N_v`.
-   * - :math:`F_i`
-     - Cumulative fraction, :math:`F_i = \sum_{k \le i} p_k`, with :math:`F_0 = 0`.
    * - :math:`v_i`
      - The value a bin stands for: :math:`c_i` for a ``_VAL`` feature, :math:`i` for an ``_IDX``
        feature.
@@ -163,9 +162,9 @@ Notation
      - Mean, :math:`\mu = \sum_i p_i v_i`.
    * - :math:`m_r`
      - Central moment of order :math:`r`, :math:`m_r = \sum_i p_i (v_i - \mu)^r`.
-   * - :math:`Q(q)`
-     - The histogram quantile at fraction :math:`q`, interpolated inside its bin (see
-       :ref:`Percentiles <feature-ih-p10-val>`).
+   * - :math:`P(q)`
+     - The quantile of the pixels' bin values at fraction :math:`q`, interpolated linearly between the
+       two nearest ranks (see :ref:`Percentiles <feature-ih-p10-val>`).
 
 Sums over :math:`i` run over all :math:`N` bins; empty bins add nothing. Where an entry gives one
 formula in :math:`v_i` for a ``_VAL`` and an ``_IDX`` code, each code uses its own :math:`v_i`.
@@ -309,16 +308,18 @@ Interquartile range
 ^^^^^^^^^^^^^^^^^^^
 
 :Codes: ``IH_INTERQUANTILE_RANGE_VAL``, ``IH_INTERQUANTILE_RANGE_IDX``
-:Range: :math:`[0, X_{\max} - X_{\min}]`, intensity units; :math:`[0, N - 1]`, bins
+:Range: :math:`[0, (N - 1)\,w]`, intensity units; :math:`[0, N - 1]`, bins
 
 The spread of the middle half of the pixels.
 
 .. math::
 
-   \mathrm{IH\_INTERQUANTILE\_RANGE\_VAL} = Q(0.75) - Q(0.25), \qquad
-   \mathrm{IH\_INTERQUANTILE\_RANGE\_IDX} = b\left(Q(0.75)\right) - b\left(Q(0.25)\right)
+   \mathrm{IQR} = P(0.75) - P(0.25)
 
-On the worked example :math:`Q(0.25) = 2.1` and :math:`Q(0.75) = 3.3778`, in bins 2 and 3.
+On the worked example the quartiles are bins 2 and 3, so ``IH_INTERQUANTILE_RANGE_IDX`` is 1 and
+``IH_INTERQUANTILE_RANGE_VAL`` is one bin width, 0.8.
+
+**Relations.** The ``_VAL`` value is :math:`w` times the ``_IDX`` value.
 
 
 .. _feature-ih-maximum-val:
@@ -515,41 +516,37 @@ Percentiles
 ^^^^^^^^^^^
 
 :Codes: ``IH_P10_VAL``, ``IH_P10_IDX``, ``IH_P90_VAL``, ``IH_P90_IDX``
-:Range: :math:`[X_{\min}, X_{\max}]`, intensity units; :math:`[1, N]`, bins
+:Range: :math:`[c_1, c_N]`, intensity units; :math:`[1, N]`, bins
 
-The 10th and 90th percentiles, read off the histogram as grouped data, and the bins that hold
-them. The quantile :math:`Q(q)` lies in bin :math:`k`, chosen from the bottom for :math:`q < 0.5`
-and from the top otherwise, and is interpolated linearly inside it:
-
-.. math::
-
-   k = \begin{cases}
-   \min\{\, i : F_i \ge q \} & q < 0.5\\
-   \max\{\, i : F_{i-1} \le q \} & q \ge 0.5
-   \end{cases}
-   \qquad
-   Q(q) = X_{\min} + (k - 1)\,w + w\,\frac{q - F_{k-1}}{p_k}
+The 10th and 90th percentiles of the pixels' bin values: of their bin indices for ``_IDX``, as IBSI
+defines them, and of their bin centres for ``_VAL``. With the :math:`N_v` bin values sorted,
+:math:`v_{(0)} \le \dots \le v_{(N_v - 1)}`, the quantile at fraction :math:`q` lies at rank
+:math:`r = q\,(N_v - 1)` and is interpolated linearly between the two nearest ranks:
 
 .. math::
 
-   \mathrm{IH\_P10\_VAL} = Q(0.1), \quad \mathrm{IH\_P10\_IDX} = b\left(Q(0.1)\right), \quad
-   \mathrm{IH\_P90\_VAL} = Q(0.9), \quad \mathrm{IH\_P90\_IDX} = b\left(Q(0.9)\right)
+   P(q) = v_{(\lfloor r \rfloor)} + \left(r - \lfloor r \rfloor\right)
+          \left(v_{(\lfloor r \rfloor + 1)} - v_{(\lfloor r \rfloor)}\right)
 
-The quartiles :math:`Q(0.25)` and :math:`Q(0.75)` used by the interquartile range and the
-quartile coefficient of dispersion are computed the same way.
+.. math::
 
-**Possible issues.** IBSI defines the percentiles as sample percentiles of the bin indices and
-does not fix the interpolation. ``IH_P10_IDX`` and ``IH_P90_IDX`` are the bins of the
-interpolated percentiles instead. On the worked example ``IH_P90_IDX`` is 5, where
-``numpy.percentile`` gives 4.6 with linear interpolation, 4 with ``method="lower"`` and 5 with
-``method="higher"``. The robust features take their bin range from these two codes.
+   \mathrm{IH\_P10} = P(0.1), \qquad \mathrm{IH\_P90} = P(0.9)
 
-When :math:`q` equals a cumulative fraction exactly, :math:`Q(q)` lies on a bin edge, and the
-``_IDX`` code names the bin that edge opens, which can be empty. For :math:`q < 0.5` that is the
-upper edge of bin :math:`k`, so the code names the next bin. For the pixels 1, eight 3s and 5 with 4
-bins, :math:`F_1 = 0.1`, so ``IH_P10_VAL`` is 2 and ``IH_P10_IDX`` is 2, a bin that holds no pixel.
-The pixel of intensity 1 is then left out of the robust features: ``IH_ROBUST_MEAN_IDX`` is
-3.111. For :math:`q \ge 0.5` it is the lower edge of bin :math:`k`, so the code names bin :math:`k`.
+This is the default method of ``numpy.percentile``, which MIRP uses. IBSI does not fix the
+interpolation. The quartiles :math:`P(0.25)` and :math:`P(0.75)` used by the interquartile range and
+the quartile coefficient of dispersion are computed the same way.
+
+**Relations.** :math:`\mathrm{IH\_P10\_VAL} = X_{\min} + (\mathrm{IH\_P10\_IDX} - \tfrac{1}{2})\,w`,
+and the same for the 90th percentile.
+
+**Possible issues.** A percentile that falls between two pixels of different bins is not a whole bin
+index: ``IH_P90_IDX`` is 4.6 on the worked example. The two bins can be far apart. For the pixels 1,
+eight 3s and 5 with 4 bins, the 10th percentile has rank 0.9, between bin 1 and bin 3, so
+``IH_P10_IDX`` is 2.8, although bin 2, between them, holds no pixel. The percentiles of the intensities
+themselves are ``P10`` and ``P90`` on the :doc:`pixel intensity page <f_pixel_intensity>`.
+
+The median is not interpolated, so in a ROI of two pixels it is above the 90th percentile: for the
+pixels 1 and 5 with 5 bins, ``IH_MEDIAN_IDX`` is 5 and ``IH_P90_IDX`` 4.6.
 
 
 .. _feature-ih-quantile-coefficient-of-dispersion-val:
@@ -566,16 +563,12 @@ is the IBSI feature.
 
 .. math::
 
-   \mathrm{IH\_QUANTILE\_COEFFICIENT\_OF\_DISPERSION\_VAL} = \frac{Q(0.75) - Q(0.25)}{Q(0.75) + Q(0.25)}
-
-.. math::
-
-   \mathrm{IH\_QUANTILE\_COEFFICIENT\_OF\_DISPERSION\_IDX} =
-   \frac{b\left(Q(0.75)\right) - b\left(Q(0.25)\right)}{b\left(Q(0.75)\right) + b\left(Q(0.25)\right)}
+   \mathrm{QCoD} = \frac{P(0.75) - P(0.25)}{P(0.75) + P(0.25)}
 
 **Possible issues.** With negative intensities the ``_VAL`` form can be negative or exceed 1, and
-when the quartiles cancel, :math:`Q(0.75) + Q(0.25) = 0`, it divides by zero and returns the
-``--noval`` substitute, where the first-order ``QCOD`` reports 0.
+when the quartiles cancel, :math:`P(0.75) + P(0.25) = 0`, it returns the ``--noval`` substitute, where
+the first-order ``QCOD`` reports 0 and MIRP returns 1. They cancel whenever their bins mirror each
+other around 0.
 
 
 .. _feature-ih-range-val:
@@ -607,14 +600,17 @@ Robust mean
 :Codes: ``IH_ROBUST_MEAN_VAL``, ``IH_ROBUST_MEAN_IDX``
 :Range: intensity units; bins
 
-The mean bin value of the pixels whose bins lie between the 10th-percentile bin and the
-90th-percentile bin, inclusive. IBSI defines no histogram robust mean; it uses this mean inside
-the robust mean absolute deviation.
+The mean bin value of the pixels whose bin lies between the 10th and the 90th percentile, both
+included. IBSI defines no histogram robust mean; it uses this mean inside the robust mean absolute
+deviation.
 
 .. math::
 
-   \mu_R = \frac{\sum_{i=a}^{b} h_i v_i}{\sum_{i=a}^{b} h_i}, \qquad
-   a = \mathrm{IH\_P10\_IDX}, \quad b = \mathrm{IH\_P90\_IDX}
+   \mu_R = \frac{\sum_{i \in R} h_i v_i}{\sum_{i \in R} h_i}, \qquad
+   R = \left\{\, i : \mathrm{IH\_P10\_IDX} \le i \le \mathrm{IH\_P90\_IDX} \right\}
+
+**Possible issues.** In a ROI of two pixels both percentiles lie strictly between the two, so
+:math:`R` holds no pixel. The four robust features then return the ``--noval`` substitute.
 
 
 .. _feature-ih-robust-mean-absolute-deviation-val:
@@ -630,12 +626,12 @@ The mean distance from :math:`\mu_R` of the same pixels the robust mean uses.
 
 .. math::
 
-   \mathrm{RMAD} = \frac{\sum_{i=a}^{b} h_i \left| v_i - \mu_R \right|}{\sum_{i=a}^{b} h_i}
+   \mathrm{RMAD} = \frac{\sum_{i \in R} h_i \left| v_i - \mu_R \right|}{\sum_{i \in R} h_i}
 
-**Possible issues.** The bin range comes from ``IH_P10_IDX`` and ``IH_P90_IDX`` (see
-:ref:`Percentiles <feature-ih-p10-val>`). On the worked example it covers every bin, so the value
-equals the mean absolute deviation, 0.96. With IBSI's set taken between ``numpy.percentile``
-linear percentiles, 1 and 4.6, the 5s are left out and the value is 0.8182.
+On the worked example :math:`R` leaves out the three pixels of bin 5, and
+``IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_IDX`` is 0.8182, where the plain mean absolute deviation is 0.96.
+
+**Relations.** The ``_VAL`` value is :math:`w` times the ``_IDX`` value.
 
 
 .. _feature-ih-skewness-val:
@@ -706,19 +702,18 @@ Values depend on the bin count
    Every feature except ``IH_MINIMUM_VAL``, ``IH_MINIMUM_IDX``, ``IH_MAXIMUM_VAL`` and
    ``IH_RANGE_VAL`` changes with
    :math:`N`. On the worked example ``IH_MEAN_IDX`` is 2.8 with 5 bins and 29.68 with the default
-   64; ``IH_MEDIAN_VAL`` is 3 and 3.031, ``IH_P90_VAL`` 4.333 and 4.948. Compare values only
+   64; ``IH_MEDIAN_VAL`` is 3 and 3.031, ``IH_P90_VAL`` 4.28 and 4.594. Compare values only
    between runs with the same ``--coarseGrayDepth``.
 
 ``_VAL`` features are not the intensity statistics
-   Except for the extremes and the percentiles, the ``_VAL`` features use bin centres, not the
-   pixels' own intensities. ``IH_MEAN_VAL`` is 2.84 on the worked example where ``MEAN`` is 2.8.
+   Except for the minimum, maximum and range, the ``_VAL`` features use bin centres, not the pixels'
+   own intensities. ``IH_MEAN_VAL`` is 2.84 on the worked example where ``MEAN`` is 2.8.
    For statistics of the intensities themselves use the :doc:`pixel intensity features
    <f_pixel_intensity>`.
 
 Differences from IBSI conventions
-   The median takes the upper middle pixel for an even pixel count, mode ties go to the lowest
-   bin, and the percentile codes are the bins of interpolated percentiles. Each entry above gives
-   an example.
+   The median takes the upper middle pixel for an even pixel count, and mode ties go to the lowest
+   bin. Each entry above gives an example.
 
 No histogram
    A constant ROI, or a single bin (``--coarseGrayDepth`` 1 or -1), makes every ``IH_*`` feature
@@ -742,20 +737,23 @@ Validation
 The test suite checks the family against two references, in IBSI mode:
 
 - **MIRP** 2.6.0 for the 19 ``_IDX`` statistics other than ``IH_ROBUST_MEAN_IDX`` and the 4
-  gradient features, on the IBSI digital phantom taken as one ROI with 6 bins, to a relative
-  10\ :sup:`-9`; the largest difference measured is 1.3 × 10\ :sup:`-15`. The same features
-  except ``IH_P10_IDX`` and ``IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_IDX`` are checked on a 12 × 12
-  ROI with 20 bins in which 14 pixels lie exactly on a bin edge. Those two differ there by the
-  percentile convention above: the 10th percentile is bin 2 where MIRP interpolates to 2.3. The
-  four gradient features are also checked on ROIs whose histograms fall, rise and stay flat.
+  gradient features, to a relative 10\ :sup:`-9`. They are checked on the IBSI digital phantom taken
+  as one ROI with 6 bins, where the largest difference measured is 1.3 × 10\ :sup:`-15`, and on a
+  12 × 12 ROI with 20 bins in which 14 pixels lie exactly on a bin edge and the 10th percentile falls
+  between two bins. The percentile features are also checked on two ROIs with an outlying tail, one at
+  each end of the range, and on a ROI whose quartiles fall between two bins; the four gradient
+  features are also checked on ROIs whose histograms fall, rise and stay flat.
+- **MIRP** 2.6.0 also for the five percentile-based ``_VAL`` features, ``IH_P10_VAL``,
+  ``IH_P90_VAL``, ``IH_INTERQUANTILE_RANGE_VAL``, ``IH_QUANTILE_COEFFICIENT_OF_DISPERSION_VAL`` and
+  ``IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_VAL``, to the same tolerance. MIRP reports them as intensity
+  statistics of an image that holds each pixel's bin centre.
 - **Analytic** closed forms, evaluated from the published definitions on the phantom and on small
-  test ROIs, for the ``_VAL`` features except the four below, and for ``IH_ROBUST_MEAN_IDX``,
+  test ROIs, for the other ``_VAL`` features, for ``IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_VAL`` as well as
+  MIRP, and for ``IH_ROBUST_MEAN_IDX``,
   ``IH_NUM_BINS`` and ``IH_BIN_SIZE``, to a relative 10\ :sup:`-9`.
 
-``IH_P10_VAL``, ``IH_P90_VAL``, ``IH_INTERQUANTILE_RANGE_VAL`` and
-``IH_QUANTILE_COEFFICIENT_OF_DISPERSION_VAL`` are regression-only: no reference tool reports a
-percentile interpolated inside a histogram bin. The conventions listed under Possible issues do
-not show on the phantom. The worked-example values quoted there, the in-memory and file values of
+The conventions listed under Possible issues do not show on the phantom. The worked-example values
+quoted there, the in-memory and file values of
 the worked example minus 10 among them, are pinned by the worked-example script; the out-of-core
 example was measured once and is not pinned. None is compared with a reference tool.
 

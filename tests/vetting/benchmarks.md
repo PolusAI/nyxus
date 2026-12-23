@@ -387,6 +387,21 @@ and the robust window [P10, P90] = [5, 7.8] holds only the 5s.
 
 ---
 
+## `bench_ih_tail_rows` — one-row ROIs whose percentiles fall between occupied bins
+
+| | |
+|---|---|
+| Data | `ih_low_tail_values`, `ih_high_tail_values` and `ih_split_quartiles_values` in `tests/test_2d_intensity_histogram_common.h`; `oracles/gen_intensity_histogram_mirp.py` holds the same values and checks them against the header |
+| ROI | one row of 30 pixels: 3 at 10, 10 at 14 and 17 at 17; and its mirror image, 17 at 10, 10 at 12 and 3 at 17; and one row of 8 pixels: 10, 10, 12, 13, 13, 14, 17, 17 |
+| Shape | range 7 at 7 bins, bin width 1; occupied bins 1, 5, 7, then 1, 3, 7, then 1, 3, 4, 5, 7 |
+| Why it exists | an interpolated percentile that falls between two occupied bins, P10 = 4.6 in the first and P90 = 3.4 in the second, with the 3 outlying pixels outside the robust window; in the third both quartiles do, 2.5 and 5.5 |
+
+Recipes: `ih.tail_rows`.
+
+Tests reaching it today: `test_2d_intensity_histogram_mirp.h`, `test_2d_intensity_histogram_analytic.h`.
+
+---
+
 ## `bench_covered_range_slides` — fractional slides whose range off-mask pixels set
 
 | | |

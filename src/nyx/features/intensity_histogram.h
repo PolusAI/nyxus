@@ -10,9 +10,11 @@
 //     floor(N (v-min)/(max-min)) clamped to [0,N-1] (IBSI's fixed bin number);
 //   * median = center of the bin where the running count first exceeds count/2
 //     (bin-center median, NOT an interpolated quantile);
-//   * p10/p25/p75/p90 = interpolated histogram quantiles;
-//   * "...Index" features = 1-based bin index of the corresponding value; a
-//     quantile exactly on a bin's upper edge names the next bin.
+//   * p10/p25/p75/p90 = percentiles of the pixels' bins, linear between ranks
+//     (numpy.percentile's default): of the bin indices for "...Index", of the bin
+//     centers for "...Value";
+//   * robust mean and robust MAD = over the pixels whose bins lie in [p10, p90];
+//   * "...Index" features = the statistic over the 1-based bin indices.
 //
 // Pixels are binned over their stored grey levels. For floating-point and mapped
 // (e.g. CT slope and intercept) images the bin geometry and the _VAL features are

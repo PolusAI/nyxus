@@ -231,45 +231,60 @@ chosen reference tool (SPEC 5). Oracle tests reference a recipe by id; this file
 - `IH_*_IDX` are the statistics over 1-based bin indices and vet against MIRP to double precision;
   12 of them also carry an IBSI consensus value. `IH_ROBUST_MEAN_IDX` is the exception - no tool and
   no IBSI feature reports it - so it is `analytic`.
-- `IH_*_VAL` are the same statistics carried into the intensity domain, and **five conventions do
+- `IH_*_VAL` are the same statistics carried into the intensity domain, and **four conventions do
   that**; there is no single transform from `_IDX`. Measured in
   `audit/intensity_histogram_2d_analytic_vetting_report.md`:
 
   | convention | map | features |
   |---|---|---|
-  | bin centre, location | `VAL = lo + (IDX-0.5)·binWidth` | MEAN, MEDIAN, MODE, ROBUST_MEAN |
-  | bin centre, scale | `VAL = binWidth·IDX` | MAD, MEDAD, RMAD |
+  | bin centre, location | `VAL = lo + (IDX-0.5)·binWidth` | MEAN, MEDIAN, MODE, ROBUST_MEAN, P10, P90 |
+  | bin centre, scale | `VAL = binWidth·IDX` | MAD, MEDAD, RMAD, IQR |
   | bin centre, squared scale | `VAL = binWidth²·IDX` | VARIANCE |
   | domain-invariant | `VAL = IDX` | SKEWNESS, EXCESS_KURTOSIS, ENTROPY, UNIFORMITY |
-  | no map | — | P10, P90, IQR, QCoD, MIN, MAX, RANGE, COV |
+  | no map | — | QCoD, COV, MIN, MAX, RANGE |
 
-  The last row is three separate things: MIN/MAX/RANGE are raw voxel values; P10/P90/IQR/QCoD are
-  the grouped-data percentile `L + binWidth·(n·p - F)/f` where the `_IDX` half is the discrete
-  grey-level percentile; and COV is a ratio of two differently-scaled quantities. Only the first two
-  rows may be anchored to an `_IDX` value, which is what `test_2d_intensity_histogram_ibsi.h` does
-  for the three deviation measures.
-- **The four percentile `_VAL` features are `regression`, not `vetted`.** No reference
-  implementation reproduces the grouped-data percentile - numpy's nine methods and Octave's nine
-  all answer the sample percentile, which is what the `_IDX` half reports - so `IH_P10_VAL`,
-  `IH_P90_VAL`, `IH_INTERQUANTILE_RANGE_VAL` and `IH_QUANTILE_COEFFICIENT_OF_DISPERSION_VAL` are
-  pinned as drift guards in `test_2d_intensity_histogram_regression.h` and claim no oracle. Every
-  other `_VAL` feature is pinned against the closed forms in
+  The last row is two separate things: MIN/MAX/RANGE are raw voxel values, and QCoD and COV are
+  ratios whose denominator carries the ROI minimum. Only the first two rows may be anchored to an
+  `_IDX` value, which is what `test_2d_intensity_histogram_ibsi.h` does for three deviation measures.
+- **The five percentile-based `_VAL` features vet against MIRP's intensity statistics.** They are
+  statistics of the pixels' bin centres, so MIRP reports them (`stat_p10`, `stat_p90`, `stat_iqr`,
+  `stat_qcod`, `stat_rmad`) when it is given the image that holds each pixel's bin centre
+  (`test_2d_intensity_histogram_percentile_values_mirp`). `gen_intensity_histogram_mirp.py` builds that
+  image and requires its P10, P90, IQR and RMAD to be the centre map of the ones MIRP's own binning
+  gives. Every other `_VAL` feature is pinned against the closed forms in
   `oracles/gen_intensity_histogram_analytic.py`.
+- A percentile, over bin indices or bin centres, is `numpy.percentile`'s default: linear between the
+  two sorted values nearest rank `q (n - 1)`.
 
 ## ih.mirp_fbn20_square12
 - `bench_square12_graded` (`test_main_nyxus.h`) at `GREYDEPTH=20`, `IBSI=true`: 20 bins over the
   ROI's own [min, max], IBSI's fixed bin number `floor(20 (x - min) / (max - min)) + 1`. Oracle:
   `mirp` 2.6.0, `base_discretisation_method="fixed_bin_number"`, `base_discretisation_n_bins=20`,
   `by_slice=True`. Generator: `oracles/gen_intensity_histogram_mirp.py`, with the square from
-  `oracles/square12_graded.py`. Used by `test_2d_intensity_histogram_bin_edges_mirp` in
+  `oracles/square12_graded.py`. Used by `test_2d_intensity_histogram_bin_edges_mirp` (`_IDX`)
+  and `test_2d_intensity_histogram_percentile_values_mirp` (`_VAL`, from the bin-centre image) in
   `test_2d_intensity_histogram_mirp.h`, at `rel=1e-9`.
 - 14 of the 144 pixels sit exactly on a bin edge, and the 5 at 181 are the ones a division by the bin
-  width sends one bin low. That moves 11 of the 21 compared features (the moments, the deviations, the
-  entropy, the uniformity, the IQR and QCoD); the extremes, median, mode, P90 and gradients stay.
-- `IH_P10_IDX` and `IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_IDX` are left out: Nyxus reports the bin of the
-  interpolated 10th percentile (2) where MIRP interpolates over bin indices (2.3), and the robust MAD
-  trims to the window those percentiles give (bins [2, 18] against [2.3, 18]; 4.5128 against
-  4.2487). On the phantom the 10th percentile falls on a whole bin and the two agree.
+  width sends one bin low. That moves the moments, the deviations, the entropy, the uniformity, the IQR
+  and QCoD; the extremes, median, mode, P10, P90 and gradients stay.
+- The 10th percentile falls between two bins: rank 14.3 lies between a pixel of bin 2 and one of bin 3,
+  so it is 2.3 and the robust window leaves bin 2 out. On the phantom every percentile is a whole bin.
+
+## ih.tail_rows
+- Two mirror-image one-row ROIs of 30 pixels at 7 bins from `test_2d_intensity_histogram_common.h`,
+  `IBSI=true`: `ih_low_tail_values` (3 pixels in bin 1, 10 in bin 5, 17 in bin 7) and
+  `ih_high_tail_values` (17 in bin 1, 10 in bin 3, 3 in bin 7). P10 of the first is 4.6 and P90 of the
+  second 3.4, each between two occupied bins, and the 3 outlying pixels fall outside the robust window
+  of either.
+- A third ROI of 8 pixels at the same 7 bins, `ih_split_quartiles_values` (bins 1, 1, 3, 4, 4, 5, 7, 7):
+  both quartiles fall between two occupied bins, 2.5 and 5.5, so it covers the interpolation in the IQR
+  and QCoD.
+- Oracle `mirp` 2.6.0 for the percentile features, `_IDX` from the intensity histogram at fixed bin
+  number and `_VAL` from the intensity statistics of the bin-centre image
+  (`test_2d_intensity_histogram_percentile_tails_mirp`, `rel=1e-9`). Generator:
+  `oracles/gen_intensity_histogram_mirp.py`, which also checks the C++ arrays still hold those values.
+- Oracle `analytic` for `IH_ROBUST_MEAN_IDX` and `_VAL`, which no tool reports: 169/27 and 47/27 bins,
+  worked in the comment above `test_2d_intensity_histogram_tails_robust_mean_analytic`, `abs=1e-9`.
 
 ## ih.mirp_fbn_gradient_rows
 - Three one-row ROIs from `test_2d_intensity_histogram_common.h`: a decreasing histogram
@@ -291,9 +306,6 @@ chosen reference tool (SPEC 5). Oracle tests reference a recipe by id; this file
     point (`test_2d_intensity_histogram_bin_edge_mapped_analytic`).
   - 3,179,805 bins over a 32-bit range, with a pixel exactly on an edge where N (v - min) is past
     2^53 (`test_2d_intensity_histogram_bin_edge_many_bins_analytic`).
-  - a 10th percentile exactly on a bin's upper edge names the next bin, and a 90th exactly on a bin's
-    lower edge names that bin; each edge is rebuilt in floating point on the other side of the bin
-    boundary (`test_2d_intensity_histogram_edge_percentile_analytic`).
 
 ## moments.skimage_regionprops
 - scikit-image `regionprops` moments. Caveats: skimage transposes row/col indices (skimage m[i,j] =

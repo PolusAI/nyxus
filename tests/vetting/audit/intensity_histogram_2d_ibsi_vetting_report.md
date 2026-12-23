@@ -45,23 +45,19 @@ job of `test_2d_intensity_histogram_mirp.h`, which pins the same twelve quantiti
 - at full precision.
 
 `IH_ROBUST_MEAN_IDX` has no IBSI feature and so appears in no table here; see
-`intensity_histogram_2d_analytic_vetting_report.md`, which is also where the defect found in it is
-written up.
+`intensity_histogram_2d_analytic_vetting_report.md`, which derives it.
 
-## The four `_VAL` anchors in this file survive the convention correction
+## The four `_VAL` anchors in this file
 
 Besides the 12 consensus goldens the file asserts four `_VAL` features against an IBSI-vetted `_IDX`
 partner rather than against a golden: `MEAN_ABSOLUTE_DEVIATION_VAL`,
 `ROBUST_MEAN_ABSOLUTE_DEVIATION_VAL` and `MEDIAN_ABSOLUTE_DEVIATION_VAL` as `binWidth · IDX`, and
 `COEFFICIENT_OF_VARIATION_VAL` as `binWidth · sqrt(VARIANCE_IDX) / MEAN_VAL`.
 
-The analytic report retires the general claim that `_VAL` is an affine image of `_IDX`, so these
-four were re-measured rather than assumed. They hold: all three deviation measures are pure-scale
-statistics, where the centre map's offset cancels in the difference and only `binWidth` survives
-(measured to 1.2e-16), and the CoV anchor does not go through `COEFFICIENT_OF_VARIATION_IDX` at all
-- it rebuilds the ratio from `VARIANCE_IDX` and `MEAN_VAL` explicitly, which is why it is one of the
-four that works. The features the retired claim got wrong - VARIANCE, the percentiles, MIN/MAX/RANGE
-- are not anchored in this file.
+`_VAL` is not in general an affine image of `_IDX` (the analytic report has the table), and these four do
+not assume it. All three deviation measures are pure-scale statistics, where the centre map's offset
+cancels in the difference and only `binWidth` survives (measured to 1.2e-16). The CoV anchor does not go
+through `COEFFICIENT_OF_VARIATION_IDX`: it rebuilds the ratio from `VARIANCE_IDX` and `MEAN_VAL`.
 
 ## What changed in the file
 
