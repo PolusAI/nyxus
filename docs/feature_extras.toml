@@ -711,20 +711,20 @@ IH_SKEWNESS_VAL = { name = "Skewness of the bin-centre intensities", ibsi = "", 
 IH_EXCESS_KURTOSIS_VAL = { name = "Excess kurtosis of the bin-centre intensities", ibsi = "", example = -0.6667 }
 IH_MEDIAN_VAL = { name = "Median bin-centre intensity", ibsi = "", example = 3.0 }
 IH_MINIMUM_VAL = { name = "Minimum intensity", ibsi = "", example = 1.0 }
-IH_P10_VAL = { name = "10th percentile intensity", ibsi = "", example = 1.5 }
-IH_P90_VAL = { name = "90th percentile intensity", ibsi = "", example = 4.333 }
+IH_P10_VAL = { name = "10th percentile intensity", ibsi = "", example = 1.4 }
+IH_P90_VAL = { name = "90th percentile intensity", ibsi = "", example = 4.28 }
 IH_MAXIMUM_VAL = { name = "Maximum intensity", ibsi = "", example = 5.0 }
 IH_MODE_VAL = { name = "Mode bin-centre intensity", ibsi = "", example = 3.0 }
-IH_INTERQUANTILE_RANGE_VAL = { name = "Interquartile range of the intensities", ibsi = "", example = 1.278 }
+IH_INTERQUANTILE_RANGE_VAL = { name = "Interquartile range of the intensities", ibsi = "", example = 0.8 }
 IH_RANGE_VAL = { name = "Intensity range", ibsi = "", example = 4.0 }
 IH_MEAN_ABSOLUTE_DEVIATION_VAL = { name = "Mean absolute deviation of the bin-centre intensities", ibsi = "", example = 0.768 }
-IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_VAL = { name = "Robust mean absolute deviation of the bin-centre intensities", ibsi = "", example = 0.768 }
+IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_VAL = { name = "Robust mean absolute deviation of the bin-centre intensities", ibsi = "", example = 0.6545 }
 IH_MEDIAN_ABSOLUTE_DEVIATION_VAL = { name = "Median absolute deviation of the bin-centre intensities", ibsi = "", example = 0.736 }
 IH_COEFFICIENT_OF_VARIATION_VAL = { name = "Coefficient of variation of the bin-centre intensities", ibsi = "", example = 0.338 }
-IH_QUANTILE_COEFFICIENT_OF_DISPERSION_VAL = { name = "Quartile coefficient of dispersion of the intensities", ibsi = "", example = 0.2333 }
+IH_QUANTILE_COEFFICIENT_OF_DISPERSION_VAL = { name = "Quartile coefficient of dispersion of the intensities", ibsi = "", example = 0.1538 }
 IH_ENTROPY_VAL = { name = "Histogram entropy (same as IH_ENTROPY_IDX)", ibsi = "", example = 2.182 }
 IH_UNIFORMITY_VAL = { name = "Histogram uniformity (same as IH_UNIFORMITY_IDX)", ibsi = "", example = 0.2416 }
-IH_ROBUST_MEAN_VAL = { name = "Robust mean of the bin-centre intensities", ibsi = "", example = 2.84 }
+IH_ROBUST_MEAN_VAL = { name = "Robust mean of the bin-centre intensities", ibsi = "", example = 2.6 }
 IH_MEAN_IDX = { name = "Mean discretised intensity", ibsi = "X6K6", example = 2.8 }
 IH_VARIANCE_IDX = { name = "Discretised intensity variance", ibsi = "CH89", example = 1.44 }
 IH_SKEWNESS_IDX = { name = "Discretised intensity skewness", ibsi = "88K1", example = 0.25 }
@@ -732,13 +732,13 @@ IH_EXCESS_KURTOSIS_IDX = { name = "(Excess) discretised intensity kurtosis", ibs
 IH_MEDIAN_IDX = { name = "Median discretised intensity", ibsi = "WIFQ", example = 3.0 }
 IH_MINIMUM_IDX = { name = "Minimum discretised intensity", ibsi = "1PR8", example = 1.0 }
 IH_P10_IDX = { name = "10th discretised intensity percentile", ibsi = "1PR8", example = 1.0 }
-IH_P90_IDX = { name = "90th discretised intensity percentile", ibsi = "GPMT", example = 5.0 }
+IH_P90_IDX = { name = "90th discretised intensity percentile", ibsi = "GPMT", example = 4.6 }
 IH_MAXIMUM_IDX = { name = "Maximum discretised intensity", ibsi = "3NCY", example = 5.0 }
 IH_MODE_IDX = { name = "Intensity histogram mode", ibsi = "AMMC", example = 3.0 }
 IH_INTERQUANTILE_RANGE_IDX = { name = "Discretised intensity interquartile range", ibsi = "WR0O", example = 1.0 }
 IH_RANGE_IDX = { name = "Discretised intensity range", ibsi = "5Z3W", example = 4.0 }
 IH_MEAN_ABSOLUTE_DEVIATION_IDX = { name = "Intensity histogram mean absolute deviation", ibsi = "D2ZX", example = 0.96 }
-IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_IDX = { name = "Intensity histogram robust mean absolute deviation", ibsi = "WRZB", example = 0.96 }
+IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_IDX = { name = "Intensity histogram robust mean absolute deviation", ibsi = "WRZB", example = 0.8182 }
 IH_MEDIAN_ABSOLUTE_DEVIATION_IDX = { name = "Intensity histogram median absolute deviation", ibsi = "4RNL", example = 0.92 }
 IH_COEFFICIENT_OF_VARIATION_IDX = { name = "Intensity histogram coefficient of variation", ibsi = "CWYJ", example = 0.4286 }
 IH_QUANTILE_COEFFICIENT_OF_DISPERSION_IDX = { name = "Intensity histogram quartile coefficient of dispersion", ibsi = "SLWD", example = 0.2 }
@@ -748,7 +748,7 @@ IH_MAX_GRADIENT = { name = "Maximum histogram gradient", ibsi = "12CE", example 
 IH_MAX_GRADIENT_IDX = { name = "Maximum histogram gradient intensity", ibsi = "8E6O", example = 2.0 }
 IH_MIN_GRADIENT = { name = "Minimum histogram gradient", ibsi = "VQB3", example = -3.0 }
 IH_MIN_GRADIENT_IDX = { name = "Minimum histogram gradient intensity", ibsi = "RHQZ", example = 4.0 }
-IH_ROBUST_MEAN_IDX = { name = "Robust mean discretised intensity", ibsi = "", example = 2.8 }
+IH_ROBUST_MEAN_IDX = { name = "Robust mean discretised intensity", ibsi = "", example = 2.5 }
 IH_NUM_BINS = { name = "Number of bins", ibsi = "", example = 5.0 }
 IH_BIN_SIZE = { name = "Bin width", ibsi = "", example = 0.8 }
 

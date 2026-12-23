@@ -320,8 +320,8 @@ stay statements about the shipped `sharpness.cpp`.
     unsuffixed.
 - **Octave `quantile()` takes a method number 1..9** (`quantile(v, p, dim, m)`), and `prctile()` is
   method 5 — useful when checking whether a Nyxus percentile matches a tool's *native* percentile
-  rather than a reimplementation of Nyxus' own. See
-  `audit/intensity_histogram_2d_analytic_vetting_report.md` for why that distinction matters.
+  rather than a reimplementation of Nyxus' own. Only the native one is evidence: a closed form that
+  restates Nyxus' interpolation agrees with it to 15 digits whatever the tools report.
 - **`skimage.measure.moments_normalized` answers the CENTRAL-moment question only.** Nyxus also
   exposes normalized *raw* moments (`NORM_SPAT_MOMENT_pq`, `IMOM_NRM_pq`) = `m_pq /
   m_00^((p+q)/2+1)`, for which skimage has no native function. Do not vet one against the other:

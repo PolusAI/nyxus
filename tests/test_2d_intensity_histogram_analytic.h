@@ -8,7 +8,7 @@
 #include <gtest/gtest.h>
 
 #include <string>
-#include <tuple>
+#include <utility>
 #include <vector>
 
 #include "../src/nyx/dataset.h"                       // Dataset, SlideProps
@@ -22,19 +22,19 @@
 #include "test_main_nyxus.h"                          // agrees_gt, load_test_roi_data
 #include "test_ref_vals.h"                            // ref_vals_map
 
-// The robust-window statistics on the tail-trimming fixture (defined in the regression header,
-// which also drift-guards the percentile features it exercises). At 5 bins over [0,40] the bin
-// counts are {1,5,6,4,1}, so binWidth=8 and the [P10,P90] window is bins 2..4 - 15 of the 17
+// The robust-window statistics on the tail-trimming fixture. At 5 bins over [0,40] the bin counts are
+// {1,5,6,4,1}, so binWidth=8 and the [P10,P90] window is bins 2..4 - 15 of the 17
 // voxels, both tail bins strictly trimmed, which the phantom does not do at the low end.
 // IDX is the mean of their 1-based bin indices, (2*5+3*6+4*4)/15 = 44/15; VAL is the mean of their
 // bin centres, (12*5+20*6+28*4)/15 = 292/15 - the same number through the family's centre map,
-// VAL = lo + (IDX - 0.5) * binWidth.
+// VAL = lo + (IDX - 0.5) * binWidth. The deviations are the mean distance from those means,
+// (5*14 + 6*1 + 4*16)/15/15 = 28/45 bins, and binWidth times that, 224/45.
 static const ref_vals_map<double> intensity_histogram_2d_analytic_robust_ref_vals
 {
-    {"IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_IDX", 0.6222222222},
-    {"IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_VAL", 4.977777778},
-    {"IH_ROBUST_MEAN_IDX", 2.933333333},
-    {"IH_ROBUST_MEAN_VAL", 19.46666667},
+    {"IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_IDX", 28. / 45.},
+    {"IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_VAL", 224. / 45.},
+    {"IH_ROBUST_MEAN_IDX", 44. / 15.},
+    {"IH_ROBUST_MEAN_VAL", 292. / 15.},
 };
 
 void test_2d_intensity_histogram_dispersion_robust_analytic() {
@@ -51,7 +51,7 @@ void test_2d_intensity_histogram_dispersion_robust_analytic() {
     {
         double value = 0;
         ASSERT_TRUE(read_2d_intensity_histogram_feature(roidata.fvals, feature_name, value)) << feature_name;
-        ASSERT_TRUE(agrees_gt(value, golden, 1e4)) << feature_name;
+        ASSERT_TRUE(agrees_gt(value, golden, 1.e9)) << feature_name;
     }
 }
 
@@ -184,8 +184,8 @@ void test_2d_intensity_histogram_bin_counts_edge_analytic()
 // The _VAL family plus IH_ROBUST_MEAN_IDX on the IBSI phantom, at recipe ih.ibsi_fbn (fixed bin
 // number, 6 bins).
 //
-// No external tool reports these: MIRP and PyRadiomics both stay in the discretised domain, which
-// is the _IDX family (vetted in test_2d_intensity_histogram_mirp.h), and the mean over the
+// No external tool reports these as histogram features: MIRP and PyRadiomics both stay in the
+// discretised domain, which is the _IDX family (vetted in test_2d_intensity_histogram_mirp.h), and the mean over the
 // [P10,P90]-trimmed histogram is a Nyxus feature neither tool nor the IBSI reference set carries.
 // _VAL takes the same statistics back into the intensity domain, by one of three maps:
 //
@@ -197,8 +197,9 @@ void test_2d_intensity_histogram_bin_counts_edge_analytic()
 //   intensity        MINIMUM, MAXIMUM, RANGE - the untouched voxel values.
 //   domain
 //
-// The percentile features (P10, P90, IQR, QCoD) are NOT here: they carry no oracle and are pinned
-// as drift guards in test_2d_intensity_histogram_regression.h instead.
+// The percentile features (P10, P90, IQR, QCoD) are NOT here: they are percentiles of the bin
+// centres, which MIRP's intensity statistics take over the bin-centre image, so
+// test_2d_intensity_histogram_mirp.h vets them.
 //
 // Goldens generated offline by tests/vetting/oracles/gen_intensity_histogram_analytic.py, which
 // evaluates each closed form from the published definitions rather than from
@@ -308,40 +309,33 @@ void test_2d_intensity_histogram_bin_edge_many_bins_analytic()
     }
 }
 
-// A percentile exactly on a bin's upper edge names the next bin. 30 pixels over [2957, 57713] at 45
-// bins, one each in bins 0, 1 and 2, so the cumulative share reaches 3/30 = 0.1 exactly at the top of
-// bin 2 and the 10th percentile is that edge: bin 3, 1-based 4. The edge is rebuilt in floating point
-// as 2957 + 3 * (54756 / 45) = 6607.4, and binning that value again lands it in bin 2; the bin is
-// taken from where the percentile's walk stops.
-static const ref_vals_map<double> intensity_histogram_2d_analytic_edge_percentile_ref_vals
+// The robust mean on the mirror-image tail ROIs of test_2d_intensity_histogram_common.h, 7 unit-wide
+// bins from 10. The 10th percentile of the first is the bin index of rank 0.1 * 29 = 2.9, which is
+// 1 + 0.9 * (5 - 1) = 4.6, so its window [4.6, 7] holds the pixels of bins 5 and 7:
+//   IDX = (10 * 5 + 17 * 7) / 27 = 169 / 27,  VAL = 10 + IDX - 0.5
+// The 90th of the second has rank 26.1, 3 + 0.1 * (7 - 3) = 3.4, and its window [1, 3.4] holds bins 1
+// and 3:
+//   IDX = (17 * 1 + 10 * 3) / 27 = 47 / 27 = 8 - 169 / 27, the mirror image of the first
+static const ref_vals_map<double> intensity_histogram_2d_analytic_low_tail_ref_vals
 {
-    {"IH_P10_IDX", 4},
+    {"IH_ROBUST_MEAN_IDX", 6.2592592592592593},
+    {"IH_ROBUST_MEAN_VAL", 15.759259259259259},
+};
+static const ref_vals_map<double> intensity_histogram_2d_analytic_high_tail_ref_vals
+{
+    {"IH_ROBUST_MEAN_IDX", 1.7407407407407407},
+    {"IH_ROBUST_MEAN_VAL", 11.240740740740741},
 };
 
-// The upper half's walk, from the top: a percentile exactly on a bin's lower edge belongs to that
-// bin. 30 pixels over [1, 503] at 7 bins, one each in bins 4, 5 and 6 (grey levels 288, 360 and 503),
-// so the share above bin 4's lower edge is 3/30 = 0.1 and the 90th percentile is that edge: bin 4,
-// 1-based 5. The edge is rebuilt as 1 + 4 * (502 / 7) = 287.857..., which bins into bin 3 again.
-static const ref_vals_map<double> intensity_histogram_2d_analytic_edge_percentile_upper_ref_vals
+void test_2d_intensity_histogram_tails_robust_mean_analytic()
 {
-    {"IH_P90_IDX", 5},
-};
-
-void test_2d_intensity_histogram_edge_percentile_analytic()
-{
-    std::vector<unsigned int> lower { 2957, 4174, 5391 };
-    lower.insert (lower.end(), 26, 30000);
-    lower.push_back (57713);
-    std::vector<unsigned int> upper { 1 };
-    upper.insert (upper.end(), 26, 252);
-    upper.insert (upper.end(), { 288, 360, 503 });
-
-    for (const auto& [values, nbins, goldens] : {
-            std::tuple (lower, 45, &intensity_histogram_2d_analytic_edge_percentile_ref_vals),
-            std::tuple (upper, 7, &intensity_histogram_2d_analytic_edge_percentile_upper_ref_vals) })
+    static_assert (std::size (ih_low_tail_values) == std::size (ih_high_tail_values));
+    for (const auto& [values, goldens] : {
+            std::pair (ih_low_tail_values, &intensity_histogram_2d_analytic_low_tail_ref_vals),
+            std::pair (ih_high_tail_values, &intensity_histogram_2d_analytic_high_tail_ref_vals) })
     {
         std::vector<std::vector<double>> fvals;
-        calc_2d_intensity_histogram_row (values.data(), values.size(), nbins, fvals);
+        calc_2d_intensity_histogram_row (values, std::size (ih_low_tail_values), IH_TAIL_NBINS, fvals);
         for (const auto& [feature_name, golden] : *goldens)
         {
             double value = 0;

@@ -65,7 +65,7 @@ void test_2d_intensity_histogram_dispersion_ibsi() {
     // Only these four: the three deviation measures are pure-scale statistics, where the centre
     // map's offset cancels in the difference and only binWidth survives, and CoV rebuilds the ratio
     // from VARIANCE_IDX rather than from COEFFICIENT_OF_VARIATION_IDX. The rest of the _VAL family
-    // is not an image of its _IDX partner at all - five conventions coexist, set out in
+    // relates to its _IDX partner by one of four conventions, or by none, as set out in
     // tests/vetting/audit/intensity_histogram_2d_analytic_vetting_report.md.
     double b = ih_get(fv, F::IH_BIN_SIZE);                 // binWidth
     ASSERT_TRUE(agrees_gt(ih_get(fv,F::IH_MEAN_ABSOLUTE_DEVIATION_VAL),

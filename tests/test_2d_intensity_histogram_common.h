@@ -105,6 +105,32 @@ static const unsigned int ih_gradient_decreasing_values[] = { 1, 1, 1, 1, 2, 2, 
 static const unsigned int ih_gradient_increasing_values[] = { 1, 2, 2, 3, 3, 3, 3 };   // 3 bins: 1, 2, 4
 static const unsigned int ih_gradient_flat_values[] = { 1, 2 };                        // 2 bins: 1, 1
 
+// Two mirror-image one-row ROIs of 30 pixels at 7 unit-wide bins over [10, 17]. In the first, 3 pixels
+// sit in bin 1 and the 10th percentile falls between bins 1 and 5; in the second, 3 sit in bin 7 and
+// the 90th falls between bins 3 and 7. The robust window leaves those 3 pixels out of either ROI.
+// gen_intensity_histogram_mirp.py feeds MIRP these same values and checks that the arrays hold them.
+static const int IH_TAIL_NBINS = 7;
+static const unsigned int ih_low_tail_values[] = { 10, 10, 10, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14,
+    17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17 };    // bin 1: 3, bin 5: 10, bin 7: 17
+static const unsigned int ih_high_tail_values[] = { 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
+    10, 10, 10, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 17, 17, 17 };        // bin 1: 17, bin 3: 10, bin 7: 3
+
+// 8 pixels at the same 7 bins over [10, 17], in bins 1, 1, 3, 4, 4, 5, 7 and 7: ranks 1.75 and 5.25 put
+// the 25th percentile between bins 1 and 3 and the 75th between bins 5 and 7.
+static const unsigned int ih_split_quartiles_values[] = { 10, 10, 12, 13, 13, 14, 17, 17 };
+
+// The tail-trimming fixture: 17 px over [0,40] at 5 bins, counts {1,5,6,4,1}, so binWidth=8 and
+// the [P10,P90] window is bins 2..4 - both tail bins strictly trimmed, which the phantom does not
+// do at the low end. Its robust statistics are vetted analytically in
+// test_2d_intensity_histogram_analytic.h.
+static const NyxusPixel intensityHistogramRobustData[] = {
+    {0,0,0},
+    {1,0,10},{2,0,10},{3,0,10},{4,0,10},{5,0,10},
+    {6,0,20},{7,0,20},{8,0,20},{9,0,20},{10,0,20},{11,0,20},
+    {12,0,30},{13,0,30},{14,0,30},{15,0,30},
+    {16,0,40}
+};
+
 // A one-row ROI of 'values', at 'nbins' bins. With 'map_scale' other than 1 the slide records the
 // load-time map value = map_offset + map_scale * stored level, as a quantized float slide or a CT
 // slope does, and the histogram is built in that domain.

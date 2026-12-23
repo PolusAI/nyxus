@@ -17,8 +17,9 @@
 //
 // MIRP works entirely in the discretised domain, so these goldens vet the Nyxus _IDX family - the
 // statistics over bin indices - plus the two gradient magnitudes, which carry no domain. The _VAL
-// family has no MIRP counterpart and is vetted analytically in
-// test_2d_intensity_histogram_analytic.h; the conventions are set out in
+// percentile features are vetted further down, against MIRP's intensity statistics of the bin-centre
+// image; the rest of the _VAL family is vetted analytically in
+// test_2d_intensity_histogram_analytic.h. The conventions are set out in
 // tests/vetting/audit/intensity_histogram_2d_analytic_vetting_report.md.
 static const ref_vals_map<double> intensity_histogram_2d_mirp_ref_vals
 {
@@ -81,15 +82,11 @@ void test_2d_intensity_histogram_family_mirp()
 // Generated offline by tests/vetting/oracles/gen_intensity_histogram_mirp.py. 14 of the 144 pixels
 // sit exactly on a bin edge (5 at 127, 4 at 154, 5 at 181). IBSI's fixed bin number,
 // floor(N (x - min) / (max - min)), puts each in the bin above its edge; a division by the bin width
-// sends the 5 at 181 one bin low, which moves 11 of the features below (the moments, the deviations,
-// the entropy, the uniformity, the IQR and QCoD) and leaves the other 10.
+// sends the 5 at 181 one bin low, which moves 12 of the features below (the moments, the deviations,
+// the entropy, the uniformity, the IQR and QCoD) and leaves the other 11.
 //
-// Two _IDX features are not compared here. IH_P10_IDX is the bin of the interpolated 10th
-// percentile, 2, where MIRP interpolates over the bin indices, 2.3; and
-// IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_IDX trims to bins [2, 18] where MIRP trims to [2.3, 18], 4.5128
-// against 4.2487. Both follow from that percentile convention (f_intensity_histogram.rst, Differences
-// from IBSI conventions), not from the binning; on the phantom the 10th percentile falls on a whole
-// bin and the two agree.
+// The 10th percentile falls between two bins here: rank 0.1 * 143 = 14.3 lies between a pixel of bin
+// 2 and one of bin 3, so it is 2.3 and the robust MAD leaves bin 2 out.
 static const ref_vals_map<double> intensity_histogram_2d_mirp_square12_ref_vals
 {
     {"IH_COEFFICIENT_OF_VARIATION_IDX", 0.56479971572288079},
@@ -107,9 +104,11 @@ static const ref_vals_map<double> intensity_histogram_2d_mirp_square12_ref_vals
     {"IH_MIN_GRADIENT", -3.5},
     {"IH_MIN_GRADIENT_IDX", 18},
     {"IH_MODE_IDX", 17},
+    {"IH_P10_IDX", 2.3000000000000007},
     {"IH_P90_IDX", 18},
     {"IH_QUANTILE_COEFFICIENT_OF_DISPERSION_IDX", 0.52380952380952384},
     {"IH_RANGE_IDX", 19},
+    {"IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_IDX", 4.2486668127693772},
     {"IH_SKEWNESS_IDX", 0.0056536902318075708},
     {"IH_UNIFORMITY_IDX", 0.054301697530864196},
     {"IH_VARIANCE_IDX", 34.475260416666664},
@@ -174,4 +173,104 @@ void test_2d_intensity_histogram_gradients_mirp()
     // flat: both extremes are 0, at the first bin
     assert_2d_intensity_histogram_gradients_mirp (ih_gradient_flat_values,
         std::size (ih_gradient_flat_values), 2, intensity_histogram_2d_mirp_gradient_flat_ref_vals);
+}
+
+// mirp 2.6.0, intensity statistics (stat_p10, stat_p90, stat_iqr, stat_qcod, stat_rmad) of the
+// bin-centre image
+// Generated offline by tests/vetting/oracles/gen_intensity_histogram_mirp.py. A _VAL feature is the
+// statistic of the pixels' bin centres, X_min + (i - 0.5) w, so the image that holds each pixel's bin
+// centre is the input MIRP's intensity statistics need to report it. The generator bins with IBSI's
+// fixed bin number and checks that binning against MIRP's own: the 10th and 90th percentiles below have
+// to be the centre map of the ones MIRP's intensity histogram reports from the original image.
+static const ref_vals_map<double> intensity_histogram_2d_mirp_centres_phantom_ref_vals
+{
+    {"IH_INTERQUANTILE_RANGE_VAL", 2.5},
+    {"IH_P10_VAL", 1.4166666666666667},
+    {"IH_P90_VAL", 3.916666666666667},
+    {"IH_QUANTILE_COEFFICIENT_OF_DISPERSION_VAL", 0.46874999999999994},
+    {"IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_VAL", 0.92819484666221119},
+};
+static const ref_vals_map<double> intensity_histogram_2d_mirp_centres_square12_ref_vals
+{
+    {"IH_INTERQUANTILE_RANGE_VAL", 59.399999999999991},
+    {"IH_P10_VAL", 109.72},
+    {"IH_P90_VAL", 194.5},
+    {"IH_QUANTILE_COEFFICIENT_OF_DISPERSION_VAL", 0.19285714285714284},
+    {"IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_VAL", 22.942800788954639},
+};
+
+void test_2d_intensity_histogram_percentile_values_mirp()
+{
+    std::vector<std::vector<double>> fvals;
+    calc_2d_intensity_histogram_phantom (fvals);
+    for (const auto& [feature_name, golden] : intensity_histogram_2d_mirp_centres_phantom_ref_vals)
+        assert_2d_intensity_histogram_feature_mirp (fvals, feature_name, golden);
+
+    calc_2d_intensity_histogram_square12 (fvals);
+    for (const auto& [feature_name, golden] : intensity_histogram_2d_mirp_centres_square12_ref_vals)
+        assert_2d_intensity_histogram_feature_mirp (fvals, feature_name, golden);
+}
+
+// mirp 2.6.0, fixed bin number, 7 bins, on the mirror-image tail ROIs of
+// test_2d_intensity_histogram_common.h: the _IDX values from the intensity histogram, the _VAL values
+// from the intensity statistics of the bin-centre image
+// Generated offline by tests/vetting/oracles/gen_intensity_histogram_mirp.py. A percentile that falls
+// between two occupied bins lies between their indices, in the empty bins, at either end: the second
+// ROI's P10 and P90 mirror the first's P90 and P10 (8 - x in bins), and the robust MAD is the same.
+static const ref_vals_map<double> intensity_histogram_2d_mirp_low_tail_ref_vals
+{
+    {"IH_INTERQUANTILE_RANGE_IDX", 2},
+    {"IH_INTERQUANTILE_RANGE_VAL", 2},
+    {"IH_P10_IDX", 4.6000000000000014},
+    {"IH_P10_VAL", 14.100000000000001},
+    {"IH_P90_IDX", 7},
+    {"IH_P90_VAL", 16.5},
+    {"IH_QUANTILE_COEFFICIENT_OF_DISPERSION_IDX", 0.16666666666666666},
+    {"IH_QUANTILE_COEFFICIENT_OF_DISPERSION_VAL", 0.064516129032258063},
+    {"IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_IDX", 0.93278463648834009},
+    {"IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_VAL", 0.93278463648834009},
+};
+static const ref_vals_map<double> intensity_histogram_2d_mirp_high_tail_ref_vals
+{
+    {"IH_INTERQUANTILE_RANGE_IDX", 2},
+    {"IH_INTERQUANTILE_RANGE_VAL", 2},
+    {"IH_P10_IDX", 1},
+    {"IH_P10_VAL", 10.5},
+    {"IH_P90_IDX", 3.4000000000000057},
+    {"IH_P90_VAL", 12.900000000000006},
+    {"IH_QUANTILE_COEFFICIENT_OF_DISPERSION_IDX", 0.5},
+    {"IH_QUANTILE_COEFFICIENT_OF_DISPERSION_VAL", 0.086956521739130432},
+    {"IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_IDX", 0.93278463648834009},
+    {"IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_VAL", 0.93278463648834009},
+};
+
+// The same on ih_split_quartiles_values: both quartiles fall between two occupied bins, 2.5 and 5.5.
+static const ref_vals_map<double> intensity_histogram_2d_mirp_split_quartiles_ref_vals
+{
+    {"IH_INTERQUANTILE_RANGE_IDX", 3},
+    {"IH_INTERQUANTILE_RANGE_VAL", 3},
+    {"IH_P10_IDX", 1},
+    {"IH_P10_VAL", 10.5},
+    {"IH_P90_IDX", 7},
+    {"IH_P90_VAL", 16.5},
+    {"IH_QUANTILE_COEFFICIENT_OF_DISPERSION_IDX", 0.375},
+    {"IH_QUANTILE_COEFFICIENT_OF_DISPERSION_VAL", 0.1111111111111111},
+    {"IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_IDX", 1.75},
+    {"IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_VAL", 1.75},
+};
+
+void test_2d_intensity_histogram_percentile_tails_mirp()
+{
+    std::vector<std::vector<double>> fvals;
+    calc_2d_intensity_histogram_row (ih_low_tail_values, std::size (ih_low_tail_values), IH_TAIL_NBINS, fvals);
+    for (const auto& [feature_name, golden] : intensity_histogram_2d_mirp_low_tail_ref_vals)
+        assert_2d_intensity_histogram_feature_mirp (fvals, feature_name, golden);
+
+    calc_2d_intensity_histogram_row (ih_high_tail_values, std::size (ih_high_tail_values), IH_TAIL_NBINS, fvals);
+    for (const auto& [feature_name, golden] : intensity_histogram_2d_mirp_high_tail_ref_vals)
+        assert_2d_intensity_histogram_feature_mirp (fvals, feature_name, golden);
+
+    calc_2d_intensity_histogram_row (ih_split_quartiles_values, std::size (ih_split_quartiles_values), IH_TAIL_NBINS, fvals);
+    for (const auto& [feature_name, golden] : intensity_histogram_2d_mirp_split_quartiles_ref_vals)
+        assert_2d_intensity_histogram_feature_mirp (fvals, feature_name, golden);
 }

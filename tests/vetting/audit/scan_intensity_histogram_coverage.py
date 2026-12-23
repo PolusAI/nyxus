@@ -48,18 +48,26 @@ TABLE_OWNER = {
         "test_2d_intensity_histogram_bin_edge_mapped_analytic",
     "intensity_histogram_2d_analytic_bin_edge_many_bins_ref_vals":
         "test_2d_intensity_histogram_bin_edge_many_bins_analytic",
-    "intensity_histogram_2d_analytic_edge_percentile_ref_vals":
-        "test_2d_intensity_histogram_edge_percentile_analytic",
-    "intensity_histogram_2d_analytic_edge_percentile_upper_ref_vals":
-        "test_2d_intensity_histogram_edge_percentile_analytic",
+    "intensity_histogram_2d_mirp_centres_phantom_ref_vals":
+        "test_2d_intensity_histogram_percentile_values_mirp",
+    "intensity_histogram_2d_mirp_centres_square12_ref_vals":
+        "test_2d_intensity_histogram_percentile_values_mirp",
+    "intensity_histogram_2d_mirp_low_tail_ref_vals":
+        "test_2d_intensity_histogram_percentile_tails_mirp",
+    "intensity_histogram_2d_mirp_high_tail_ref_vals":
+        "test_2d_intensity_histogram_percentile_tails_mirp",
+    "intensity_histogram_2d_mirp_split_quartiles_ref_vals":
+        "test_2d_intensity_histogram_percentile_tails_mirp",
+    "intensity_histogram_2d_analytic_low_tail_ref_vals":
+        "test_2d_intensity_histogram_tails_robust_mean_analytic",
+    "intensity_histogram_2d_analytic_high_tail_ref_vals":
+        "test_2d_intensity_histogram_tails_robust_mean_analytic",
     "intensity_histogram_2d_analytic_phantom_ref_vals":
         "test_2d_intensity_histogram_phantom_analytic",
     "intensity_histogram_2d_ibsi_ref_vals":
         "test_2d_intensity_histogram_dispersion_ibsi",
     "intensity_histogram_2d_analytic_robust_ref_vals":
         "test_2d_intensity_histogram_dispersion_robust_analytic",
-    "intensity_histogram_2d_regression_robust_ref_vals":
-        "test_2d_intensity_histogram_dispersion_percentile_regression",
 }
 ORACLE_SUFFIX = {"analytic": "analytic", "mirp": "mirp", "ibsi": "ibsi",
                  "pyradiomics": "pyradiomics", "skimage": "skimage"}
@@ -78,8 +86,8 @@ NOTE = {
                   "IBSI-gated, so it sits outside recipe ih.ibsi_fbn"),
 }
 for _f in ["IH_P10_VAL", "IH_P90_VAL", "IH_INTERQUANTILE_RANGE_VAL",
-           "IH_QUANTILE_COEFFICIENT_OF_DISPERSION_VAL"]:
-    NOTE[_f] = "interpolated histogram percentile; differs from its _IDX partner by definition"
+           "IH_QUANTILE_COEFFICIENT_OF_DISPERSION_VAL", "IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_VAL"]:
+    NOTE[_f] = "percentile-based, over bin centres: a MIRP intensity statistic of the bin-centre image"
 for _f in ["IH_MINIMUM_VAL", "IH_MAXIMUM_VAL", "IH_RANGE_VAL"]:
     NOTE[_f] = "raw intensity domain; not an image of its _IDX partner"
 for _f in ["IH_SKEWNESS_VAL", "IH_EXCESS_KURTOSIS_VAL", "IH_ENTROPY_VAL", "IH_UNIFORMITY_VAL"]:

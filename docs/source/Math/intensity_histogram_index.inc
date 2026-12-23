@@ -43,13 +43,13 @@
    * - :ref:`IH_P10_VAL <feature-ih-p10-val>`
      - 10th percentile intensity
      - —
-     - regression
-     - 1.5
+     - MIRP (rel. 1e-9)
+     - 1.4
    * - :ref:`IH_P90_VAL <feature-ih-p90-val>`
      - 90th percentile intensity
      - —
-     - regression
-     - 4.333
+     - MIRP (rel. 1e-9)
+     - 4.28
    * - :ref:`IH_MAXIMUM_VAL <feature-ih-maximum-val>`
      - Maximum intensity
      - —
@@ -63,8 +63,8 @@
    * - :ref:`IH_INTERQUANTILE_RANGE_VAL <feature-ih-interquantile-range-val>`
      - Interquartile range of the intensities
      - —
-     - regression
-     - 1.278
+     - MIRP (rel. 1e-9)
+     - 0.8
    * - :ref:`IH_RANGE_VAL <feature-ih-range-val>`
      - Intensity range
      - —
@@ -78,8 +78,8 @@
    * - :ref:`IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_VAL <feature-ih-robust-mean-absolute-deviation-val>`
      - Robust mean absolute deviation of the bin-centre intensities
      - —
-     - analytic (rel. 1e-9)
-     - 0.768
+     - analytic (rel. 1e-9), MIRP (rel. 1e-9)
+     - 0.6545
    * - :ref:`IH_MEDIAN_ABSOLUTE_DEVIATION_VAL <feature-ih-median-absolute-deviation-val>`
      - Median absolute deviation of the bin-centre intensities
      - —
@@ -93,8 +93,8 @@
    * - :ref:`IH_QUANTILE_COEFFICIENT_OF_DISPERSION_VAL <feature-ih-quantile-coefficient-of-dispersion-val>`
      - Quartile coefficient of dispersion of the intensities
      - —
-     - regression
-     - 0.2333
+     - MIRP (rel. 1e-9)
+     - 0.1538
    * - :ref:`IH_ENTROPY_VAL <feature-ih-entropy-val>`
      - Histogram entropy (same as IH_ENTROPY_IDX)
      - —
@@ -108,8 +108,8 @@
    * - :ref:`IH_ROBUST_MEAN_VAL <feature-ih-robust-mean-val>`
      - Robust mean of the bin-centre intensities
      - —
-     - analytic (rel. 1e-9)
-     - 2.84
+     - analytic (abs. 1e-9, rel. 1e-9)
+     - 2.6
    * - :ref:`IH_MEAN_IDX <feature-ih-mean-idx>`
      - Mean discretised intensity
      - X6K6
@@ -143,13 +143,13 @@
    * - :ref:`IH_P10_IDX <feature-ih-p10-idx>`
      - 10th discretised intensity percentile
      - 1PR8
-     - analytic (abs. 1e-9), MIRP (rel. 1e-9)
+     - MIRP (rel. 1e-9)
      - 1
    * - :ref:`IH_P90_IDX <feature-ih-p90-idx>`
      - 90th discretised intensity percentile
      - GPMT
-     - analytic (abs. 1e-9), MIRP (rel. 1e-9)
-     - 5
+     - MIRP (rel. 1e-9)
+     - 4.6
    * - :ref:`IH_MAXIMUM_IDX <feature-ih-maximum-idx>`
      - Maximum discretised intensity
      - 3NCY
@@ -179,7 +179,7 @@
      - Intensity histogram robust mean absolute deviation
      - WRZB
      - MIRP (rel. 1e-9)
-     - 0.96
+     - 0.8182
    * - :ref:`IH_MEDIAN_ABSOLUTE_DEVIATION_IDX <feature-ih-median-absolute-deviation-idx>`
      - Intensity histogram median absolute deviation
      - 4RNL
@@ -228,8 +228,8 @@
    * - :ref:`IH_ROBUST_MEAN_IDX <feature-ih-robust-mean-idx>`
      - Robust mean discretised intensity
      - —
-     - analytic (rel. 1e-9)
-     - 2.8
+     - analytic (abs. 1e-9, rel. 1e-9)
+     - 2.5
    * - :ref:`IH_NUM_BINS <feature-ih-num-bins>`
      - Number of bins
      - —
