@@ -175,7 +175,7 @@ lists the rest of the framework. In short:
   `assert_*`. A family's shared fixtures live in `test_<dim>_<family>_common.h`.
 - **Oracle tokens** (SPEC §4): `pyradiomics`, `radiomicsj`, `skimage`, `mirp`, `matlab`,
   `cellprofiler`, `mitk`, `feature2djava`, `wndcharm`, `imea`, `imagej`, `fraclac`, `pydicom`,
-  `opencv`, `ibsi`, `analytic`.
+  `opencv`, `pydom`, `ibsi`, `analytic`.
 - **Goldens are generated offline.** A checked-in generator,
   `tests/vetting/oracles/gen_<family>_<oracle>.*`, runs the reference tool, and its numbers are
   pinned in the test with the tool, version, settings and generator recorded beside them. Reference

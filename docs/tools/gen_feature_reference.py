@@ -139,7 +139,7 @@ ORACLE_NAMES = {
     "cellprofiler": "CellProfiler", "mitk": "MITK", "feature2djava": "Feature2DJava",
     "wndcharm": "WND-CHARM", "imea": "IMEA", "imagej": "ImageJ", "fraclac": "FracLac",
     "ibsi": "IBSI", "analytic": "analytic", "skimage": "scikit-image", "pydicom": "pydicom",
-    "opencv": "OpenCV",
+    "opencv": "OpenCV", "pydom": "pydom",
 }
 
 

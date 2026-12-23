@@ -2929,7 +2929,7 @@ Image quality features
 Image quality
 ^^^^^^^^^^^^^
 
-2D features computed on each ROI's bounding box with pixels outside the ROI set to 0.
+2D features computed on each ROI's bounding box with pixels outside the ROI set to 0, except that POWER_SPECTRUM_SLOPE sets them to the mean of the ROI's pixels and the saturations count the ROI's pixels only.
 
 Definitions, formulas and settings: :doc:`/Math/f_image_quality`.
 
@@ -2950,11 +2950,11 @@ Definitions, formulas and settings: :doc:`/Math/f_image_quality`.
      - Slope of a straight-line fit of log power against log frequency radius, computed from the image's Fourier transform as CellProfiler's PowerLogLogSlope; falls with blur; 0 when the bounding box's shorter side is under 32 pixels.
      - vetted: CellProfiler
    * - ``MAX_SATURATION``
-     - Fraction of bounding-box pixels at the maximum grey level, from 0 to 1.
+     - Fraction of the ROI's pixels at their maximum grey level, from 0 to 1.
      - vetted: CellProfiler
    * - ``MIN_SATURATION``
-     - Fraction of bounding-box pixels at the minimum grey level, from 0 to 1; pixels outside the ROI count as 0.
+     - Fraction of the ROI's pixels at their minimum grey level, from 0 to 1.
      - vetted: CellProfiler
    * - ``SHARPNESS``
-     - Edge sharpness from the difference of medians of a 3x3 median-filtered image, combined over the horizontal and vertical directions.
-     - regression
+     - Fraction of edge pixels that are sharp, from the differences of a 3x3 median-filtered image, combined over the rows and the columns; from 0 to the square root of 2.
+     - vetted: pydom

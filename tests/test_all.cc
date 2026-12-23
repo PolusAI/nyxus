@@ -106,7 +106,7 @@
 #include "test_2d_tiff_loader_mechanics.h"
 #include "test_2d_tiff_strip_loader_mechanics.h"
 #include "test_2d_tagless_tiled_tiff_mechanics.h"
-#include "test_imq_regression.h"
+#include "test_imq_pydom.h"
 #include "test_imq_opencv.h"
 #include "test_imq_cellprofiler.h"
 #include "test_imq_analytic.h"
@@ -5393,29 +5393,64 @@ TEST(TEST_NYXUS, TEST_IMQ_MAX_SATURATION_CELLPROFILER)
 	ASSERT_NO_THROW(test_imq_max_saturation_cellprofiler());
 }
 
-TEST(TEST_NYXUS, TEST_IMQ_SHARPNESS_REGRESSION)
+TEST(TEST_NYXUS, TEST_IMQ_MIN_SATURATION_CONSTANT_ROI_CELLPROFILER)
 {
-	ASSERT_NO_THROW(test_imq_sharpness_regression());
+	ASSERT_NO_THROW(test_imq_min_saturation_constant_roi_cellprofiler());
 }
 
-TEST(TEST_NYXUS, TEST_IMQ_MIN_SATURATION_CONSTANT_ROI_REGRESSION)
+TEST(TEST_NYXUS, TEST_IMQ_MAX_SATURATION_CONSTANT_ROI_CELLPROFILER)
 {
-	ASSERT_NO_THROW(test_imq_min_saturation_constant_roi_regression());
+	ASSERT_NO_THROW(test_imq_max_saturation_constant_roi_cellprofiler());
 }
 
-TEST(TEST_NYXUS, TEST_IMQ_MAX_SATURATION_CONSTANT_ROI_REGRESSION)
+TEST(TEST_NYXUS, TEST_IMQ_MIN_SATURATION_NARROW_MASK_CELLPROFILER)
 {
-	ASSERT_NO_THROW(test_imq_max_saturation_constant_roi_regression());
+	ASSERT_NO_THROW(test_imq_min_saturation_narrow_mask_cellprofiler());
 }
 
-TEST(TEST_NYXUS, TEST_IMQ_MIN_SATURATION_NARROW_MASK_REGRESSION)
+TEST(TEST_NYXUS, TEST_IMQ_MAX_SATURATION_NARROW_MASK_CELLPROFILER)
 {
-	ASSERT_NO_THROW(test_imq_min_saturation_narrow_mask_regression());
+	ASSERT_NO_THROW(test_imq_max_saturation_narrow_mask_cellprofiler());
 }
 
-TEST(TEST_NYXUS, TEST_IMQ_MAX_SATURATION_NARROW_MASK_REGRESSION)
+TEST(TEST_NYXUS, TEST_IMQ_SATURATION_OUT_OF_CORE_INVARIANT)
 {
-	ASSERT_NO_THROW(test_imq_max_saturation_narrow_mask_regression());
+	ASSERT_NO_THROW(test_imq_saturation_out_of_core_invariant());
+}
+
+TEST(TEST_NYXUS, TEST_IMQ_SHARPNESS_PYDOM)
+{
+	ASSERT_NO_THROW(test_imq_sharpness_pydom());
+}
+
+TEST(TEST_NYXUS, TEST_IMQ_SHARPNESS_RANDOM_PYDOM)
+{
+	ASSERT_NO_THROW(test_imq_sharpness_random_pydom());
+}
+
+TEST(TEST_NYXUS, TEST_IMQ_SHARPNESS_DISK_PYDOM)
+{
+	ASSERT_NO_THROW(test_imq_sharpness_disk_pydom());
+}
+
+TEST(TEST_NYXUS, TEST_IMQ_SHARPNESS_CONSTANT_PYDOM)
+{
+	ASSERT_NO_THROW(test_imq_sharpness_constant_pydom());
+}
+
+TEST(TEST_NYXUS, TEST_IMQ_SHARPNESS_ELLIPSE_MASK_PYDOM)
+{
+	ASSERT_NO_THROW(test_imq_sharpness_ellipse_mask_pydom());
+}
+
+TEST(TEST_NYXUS, TEST_IMQ_SHARPNESS_FAINT_STEPS_PYDOM)
+{
+	ASSERT_NO_THROW(test_imq_sharpness_faint_steps_pydom());
+}
+
+TEST(TEST_NYXUS, TEST_IMQ_SHARPNESS_TIES_PYDOM)
+{
+	ASSERT_NO_THROW(test_imq_sharpness_ties_pydom());
 }
 
 TEST(TEST_NYXUS, TEST_IMQ_LOCAL_FOCUS_SCORE_EACH_TILE_ANALYTIC)

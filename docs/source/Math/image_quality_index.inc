@@ -29,14 +29,14 @@
      - Maximum saturation
      - —
      - CellProfiler (abs. 1e-9)
-     - 0.08333
+     - 0.12
    * - :ref:`MIN_SATURATION <feature-min-saturation>`
      - Minimum saturation
      - —
      - CellProfiler (abs. 1e-9)
-     - 0.3056
+     - 0.16
    * - :ref:`SHARPNESS <feature-sharpness>`
      - Sharpness
      - —
-     - regression
-     - 1.903
+     - pydom (abs. 1e-9)
+     - 0.3786

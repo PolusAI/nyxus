@@ -2,17 +2,19 @@
 oracle=cellprofiler).
 
 Runs the real cellprofiler.modules.MeasureImageQuality module on the gtest fixture
-`im_quality_intensity` / `im_quality_mask` and on the power-spectrum cells of
+`im_quality_intensity` / `im_quality_mask` and on the saturation and power-spectrum cells of
 test_imq_cellprofiler.h, and re-verifies EVERY golden pinned in test_imq_cellprofiler.h against
 that run, exiting non-zero on any mismatch, on any pin this generator cannot produce, and on any
 value it produces that the header pins nothing for. The im_quality fixture and the pins are parsed
 out of the checked-in files: a copy of either kept here would only ever compare this script against
-itself. The power-spectrum cells are integer formulas, rebuilt here from the same formulas as the
+itself. The other cells are integer formulas, rebuilt here from the same formulas as the
 imq_*_intensity() builders in the header.
 
-Vets (13):
-  MIN_SATURATION -- CP Image_ImageQuality_PercentMinimal / 100
-  MAX_SATURATION -- CP Image_ImageQuality_PercentMaximal / 100
+Vets (17):
+  MIN_SATURATION, _CONSTANT_ROI, _NARROW_MASK -- CP Image_ImageQuality_PercentMinimal / 100
+  MAX_SATURATION, _CONSTANT_ROI, _NARROW_MASK -- CP Image_ImageQuality_PercentMaximal / 100
+                    on the im_quality fixture, a constant 4 x 4 ROI, and a 4 x 4 box with 5 pixels in
+                    the mask, run with CP's own mask
   POWER_SPECTRUM_SLOPE, _ONE_RADIUS, _RANDOM, _POW2_SIDE, _DISK, _CONSTANT, _ZERO_MAD,
   _ELLIPSE_MASK, _BAND_MASK, _EXACT_MEAN_MASK, _CHECKERBOARD
                  -- CP Image_ImageQuality_PowerLogLogSlope (calculate_power_spectrum(), which calls
@@ -49,16 +51,9 @@ is one ulp above the 16/96 Nyxus computes -- 2.8e-17 absolute, 1.7e-16 relative.
 CellProfiler's digits, as the pin of an oracle table should. MIN_SATURATION has no such gap because
 18/96 = 0.1875 is exact in binary.
 
-SCOPE OF THE CLAIM -- two places where the two implementations are NOT interchangeable, neither of
-them exercised by this fixture:
-  * Constant ROI (min == max): CP counts minimal and maximal independently and reports 100% for
-    both; Nyxus' get_percent_max_pixels() uses `else if`, so a pixel equal to both extrema is
-    counted only as maximal. Measured on a constant 4x4 ROI, Nyxus returns MIN_SATURATION=0 and
-    MAX_SATURATION=1. This assertion does not cover that case.
-  * Nyxus computes over the ROI's bounding-box image matrix, in which pixels inside the box but
-    outside the mask are 0 and DO take part in the min/extremum count; CP restricts to image.mask
-    when a mask is present. They coincide here only because im_quality_mask covers the whole 8x12
-    box.
+THE TWO CELLS OUTSIDE THE FIXTURE. Each extreme is counted on its own, so on a constant ROI, where
+every pixel is at both, CP reports 100% twice. With a mask CP takes image.pixel_data[image.mask], so
+the extremes and the pixel count are the masked pixels' own; Nyxus counts the ROI's pixels.
 
 NOT vetted here: FOCUS_SCORE / LOCAL_FOCUS_SCORE. CellProfiler has features by those names, but they
 are a different statistic -- CP's FocusScore is the *normalized variance of the raw image*,
@@ -76,7 +71,7 @@ cellprofiler-core 4.2.8.1, centrosome 1.2.3, numpy 1.26.4, python 3.9, conda env
 nyxus_cellprofiler. Every run prints its own installed versions, so this line describes the run
 that produced the goldens rather than claiming anything about a later one; MeasureImageQuality,
 calculate_saturation() and calculate_power_spectrum() on a single grayscale image, with CP's
-own mask on the ELLIPSE_MASK, BAND_MASK and EXACT_MEAN_MASK cells and none on the others, and the
+own mask on the NARROW_MASK, ELLIPSE_MASK, BAND_MASK and EXACT_MEAN_MASK cells and none on the others, and the
 EXACT_MEAN_MASK and ZERO_MAD images passed as uint16.
 generator=tests/vetting/oracles/gen_imq_cellprofiler.py. Run offline.
 
@@ -195,6 +190,23 @@ def parse_pins(path, table):
     if not pins:
         raise RuntimeError("table %s in %s holds no pins" % (table, os.path.basename(path)))
     return pins
+
+
+def constant_roi_4x4():
+    """imq_constant_roi_intensity()"""
+    return np.full((4, 4), 7.0)
+
+
+def narrow_mask_4x4():
+    """imq_narrow_mask_intensity(): 10 + x + 4 y."""
+    return 10.0 + np.arange(16).reshape(4, 4)
+
+
+def narrow_mask_4x4_mask():
+    """imq_narrow_mask_mask(): the 2 x 2 top-left block and the far corner."""
+    mask = np.zeros((4, 4), bool)
+    mask[:2, :2] = mask[3, 3] = True
+    return mask
 
 
 def one_radius_24x24():
@@ -355,6 +367,12 @@ def slope_float64(pixel_data, mask=None):
 # The band test_imq_cellprofiler.h asserts a computed slope at (imq_cellprofiler_slope_abs_tolerance)
 SLOPE_BAND = 1e-6
 
+# The saturation cells outside the im_quality fixture: pin suffix -> (ROI matrix, mask or None)
+SATURATION_CELLS = {
+    "CONSTANT_ROI": lambda: (constant_roi_4x4(), None),
+    "NARROW_MASK": lambda: (narrow_mask_4x4(), narrow_mask_4x4_mask()),
+}
+
 # The power-spectrum cells outside the im_quality fixture: pin suffix -> ROI matrix. The cells in
 # MASKED also carry a mask.
 SLOPE_CELLS = {
@@ -409,6 +427,22 @@ def main():
     all_ok &= ok
     print("  %s identity: MIN + MAX <= 1 (disjoint pixel sets, min != max here)"
           % ("OK " if ok else "FAIL"))
+
+    # The saturation cells, each run raw and max-normalized. Every value is a count over the pixels CP
+    # sees, taken at an extreme of those pixels.
+    for suffix, build in SATURATION_CELLS.items():
+        cell, mask = build()
+        raw, norm = run_cp(cell, mask=mask), run_cp(cell / cell.max(), mask=mask)
+        seen = cell if mask is None else cell[mask]
+        for feature, extreme in (("MIN_SATURATION", seen.min()), ("MAX_SATURATION", seen.max())):
+            name = feature + "_" + suffix
+            produced[name], normalized[name] = raw[feature], norm[feature]
+            count = int((seen == extreme).sum())
+            ok = abs(raw[feature] - count / seen.size) <= 1e-15
+            all_ok &= ok
+            print("  %s %s = %.17g equals %d/%d of the pixels %s"
+                  % ("OK " if ok else "FAIL", name, raw[feature], count, seen.size,
+                     "in the ROI" if mask is None else "in the mask"))
 
     # The power-spectrum cells, each run raw and max-normalized like the im_quality fixture
     for suffix, build in SLOPE_CELLS.items():

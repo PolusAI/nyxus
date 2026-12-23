@@ -4,9 +4,9 @@ Image quality features
 Image quality features measure focus, sharpness and saturation, for example to find blurred or
 overexposed fields of view before analysis. They are 2D features, computed per ROI on the ROI's
 bounding box with pixels outside the ROI set to 0 (``POWER_SPECTRUM_SLOPE`` sets them to the mean of
-the ROI's pixels, as CellProfiler does). In whole-image mode (the intensity directory
+the ROI's pixels, as CellProfiler does, and the saturations count the ROI's pixels only). In whole-image mode (the intensity directory
 given as the label directory, without ``--intSegMapFile``) the ROI is the whole image plus one row and one column of 0
-(``POWER_SPECTRUM_SLOPE`` gives them the image's mean), a known defect (`#493 <https://github.com/PolusAI/nyxus/issues/493>`__; see
+(``POWER_SPECTRUM_SLOPE`` gives them the image's mean, and the saturations leave them out), a known defect (`#493 <https://github.com/PolusAI/nyxus/issues/493>`__; see
 :ref:`imq-possible-issues`).
 
 The group is ``*ALL_IMQ*``. It is not part of ``*ALL*``, and image quality features cannot be
@@ -31,14 +31,14 @@ for example ``["*ALL_IMQ*", "-SHARPNESS"]``.
        image's Fourier transform, as CellProfiler's ``PowerLogLogSlope``. It falls as an image is
        blurred. 0 when the shorter side of the bounding box is under 32 pixels.
    * - ``MAX_SATURATION``
-     - Fraction of bounding-box pixels at the maximum grey level, from 0 to 1.
+     - Fraction of the ROI's pixels at their maximum grey level, from 0 to 1.
    * - ``MIN_SATURATION``
-     - Fraction of bounding-box pixels at the minimum grey level, from 0 to 1. Pixels outside the
-       ROI count as 0.
+     - Fraction of the ROI's pixels at their minimum grey level, from 0 to 1.
    * - ``SHARPNESS``
-     - Edge sharpness from the difference of medians of a 3×3 median-filtered image, combined over
-       the horizontal and vertical directions. The value has no fixed upper bound, and it does not
-       fall steadily as an image is blurred, so compare it only between images of similar content.
+     - Fraction of edge pixels that are sharp, from the differences of a 3×3 median-filtered image,
+       combined over the rows and the columns (the DOM measure of Kumar et al.). From 0 to
+       :math:`\sqrt{2}`. Noise raises it, and on dim or very blurred
+       images it can rise with blur, so compare it only between images of similar content.
 
 :doc:`Math/f_image_quality` gives the formulas, a worked example and the cases that need care,
 such as small bounding boxes and ROIs processed out of core.

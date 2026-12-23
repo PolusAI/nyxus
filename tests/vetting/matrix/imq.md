@@ -7,12 +7,12 @@ assigned (SPEC §5.1).
 (`STNGS_NAN`), the value it publishes for a `LOCAL_FOCUS_SCORE` no tile fits; `SaturationFeature`,
 `PowerSpectrumFeature` and `SharpnessFeature` read no `NyxSetting` at all — grep the four `.cpp`
 files for `NyxSetting`, `STNGS_` or `theEnvironment`. Every knob these features have is a
-compile-time default on a private static method, so the cross-product is over defaults rather than
+compile-time constant or default, so the cross-product is over defaults rather than
 over configuration, and a recipe here names a fixture
 and a set of defaults instead of a settings bundle. So the cells below are separated by INPUT, not by
-settings: three IMQ recipes describe the same 8×12 ROI, and the others exist because a single spike,
-a constant ROI, a narrow mask and ROIs at least 32 px on their short side are the only ways to reach
-the remaining branches at all.
+settings: four IMQ recipes include the same 8×12 ROI, and the other ROIs exist because a single spike,
+a constant ROI, a narrow mask, steps at a threshold and ROIs at least 32 px on their short side are the
+only ways to reach the remaining branches at all.
 
 Every verdict below is one of SPEC §5.1's three dispositions — VALID, VALID-BUT-PRODUCTION-ONLY,
 INVALID — and each carries the test it maps to, because the disposition *is* the claim about which
@@ -23,9 +23,9 @@ something outside the vocabulary.
 
 **Scope: this matrix vets the in-RAM paths.** Every VALID row below is a cell `calculate()` reaches.
 The out-of-core cell — `osized_calculate()`, entered when a ROI exceeds the RAM limit — is split by
-feature. The two focus scores share their scoring code with `calculate()` and are held bit-equal to
-it by an invariant test. The other three features' out-of-core cells are classified and described
-here but still unguarded, and the follow-up that closes them is scoped at the end of this file.
+feature. The two focus scores and the two saturations share their code with `calculate()` and are held
+bit-equal to it by invariant tests. The other two features' out-of-core cells are classified and
+described here but still unguarded, and the follow-up that closes them is scoped at the end of this file.
 
 | feature | knob | value | verdict | recipe / oracle / test |
 |---|---|---|---|---|
@@ -37,8 +37,8 @@ here but still unguarded, and the follow-up that closes them is scoped at the en
 | `LOCAL_FOCUS_SCORE` | ROI side | shorter than `scale` (a 1 px thin ROI) | VALID-BUT-PRODUCTION-ONLY | mechanics, `test_imq_local_focus_score_thin_roi_mechanics` — no tile fits, the score is undefined and reads as the soft-NaN setting; `test_imq_local_focus_score_smallest_tiled_roi_mechanics` pins the 2×2 ROI on the other side of that guard at a defined 0 |
 | `LOCAL_FOCUS_SCORE` | `scale` | ≠2 | INVALID | no config reaches it: `calculate()` hardcodes 2, the parameter has a default and no plumbing, and nothing else calls `get_local_focus_score()` |
 | `MIN`/`MAX_SATURATION` | — | in-RAM path | VALID | `imq.saturation_observed_extremum` — cellprofiler, SPEC §7 exact tier |
-| `MIN`/`MAX_SATURATION` | ROI | constant (`min == max`) | VALID-BUT-PRODUCTION-ONLY | CellProfiler computes something else here (below), so no oracle claim — `test_imq_{min,max}_saturation_constant_roi_regression`, pinned 0 and 1 |
-| `MIN`/`MAX_SATURATION` | mask | narrower than the bounding box | VALID-BUT-PRODUCTION-ONLY | Nyxus counts in-box out-of-mask zeros and CellProfiler does not (below) — `test_imq_{min,max}_saturation_narrow_mask_regression`, pinned 11/16 and 1/16 |
+| `MIN`/`MAX_SATURATION` | ROI | constant (`min == max`) | VALID | cellprofiler, exact: 1 and 1, each extreme counted on its own — `test_imq_{min,max}_saturation_constant_roi_cellprofiler` |
+| `MIN`/`MAX_SATURATION` | mask | narrower than the bounding box | VALID | cellprofiler run with the mask, exact: 1/5 and 1/5, both count the ROI's pixels only — `test_imq_{min,max}_saturation_narrow_mask_cellprofiler` |
 | `POWER_SPECTRUM_SLOPE` | ROI short side | < 24 px, no radius to fit | VALID | `imq.power_spectrum_cellprofiler` — cellprofiler, exact: 0 on the 8×12 fixture, `test_imq_power_spectrum_slope_cellprofiler` |
 | `POWER_SPECTRUM_SLOPE` | ROI short side | 24 to 31 px, one radius | VALID | cellprofiler, exact: 0 on a 24×24 ROI, `test_imq_power_spectrum_slope_one_radius_cellprofiler` |
 | `POWER_SPECTRUM_SLOPE` | ROI short side | ≥ 32 px, the fit | VALID | cellprofiler, absolute 1e-6 (below): 70×45 and 64×45 pseudo-random ROIs and a 96×80 disk, `test_imq_power_spectrum_slope_{random,pow2_side,disk}_cellprofiler` |
@@ -47,9 +47,14 @@ here but still unguarded, and the follow-up that closes them is scoped at the en
 | `POWER_SPECTRUM_SLOPE` | mask | narrower than the bounding box | VALID | cellprofiler, absolute 1e-6: pseudo-random boxes under an inscribed ellipse (48×40, 79% covered) and a diagonal band (64×64, 28%), and the band again over a ramp whose mean is exact, CellProfiler run with each mask; both set the pixels outside it to the mean inside (below), `test_imq_power_spectrum_slope_{ellipse,band,exact_mean}_mask_cellprofiler` |
 | `POWER_SPECTRUM_SLOPE` | ROI | no power on the fitted radii | VALID | cellprofiler, exact: 0 on a 40×40 checkerboard, whose fitted rings hold only the transform's rounding (below), `test_imq_power_spectrum_slope_checkerboard_cellprofiler` |
 | `POWER_SPECTRUM_SLOPE` | ROI | the docs blur series, `sigma` 0, 1, 2, 4 | VALID | mechanics, `tests/python/test_imq_mechanics.py` — the slope is negative and falls with blur, as an array (128×128) and in whole-image mode (129×129); the values are CellProfiler's (see the fitted cells) |
-| `SHARPNESS` | `width` | 2 | VALID-BUT-PRODUCTION-ONLY | `imq.regression_quality_roi` — the reference DOM measure does not reproduce it (below), `test_imq_sharpness_regression` |
+| `SHARPNESS` | `width`, sharpness threshold, edge threshold | 2, 2, 0.0001, the reference's defaults and the only values compiled in | VALID | `imq.sharpness_pydom` — pydom, SPEC §7 exact tier: `test_imq_sharpness_pydom` and `test_imq_sharpness_{random,disk,constant}_pydom` |
+| `SHARPNESS` | mask | narrower than the bounding box | VALID | pydom on the image matrix, 0 outside the mask (below), `test_imq_sharpness_ellipse_mask_pydom` |
+| `SHARPNESS` | ROI | gradients on both sides of the edge threshold | VALID | pydom, `test_imq_sharpness_faint_steps_pydom` |
+| `SHARPNESS` | ROI | ratios of sums exactly at the sharpness threshold | VALID | pydom with exact sums (below), `test_imq_sharpness_ties_pydom` |
+| `SHARPNESS` | ROI | the docs blur series, `sigma` 0, 1, 2, 4 | VALID | mechanics, `tests/python/test_imq_mechanics.py` — falls with blur, as an array and in whole-image mode |
 | `FOCUS_SCORE`, `LOCAL_FOCUS_SCORE` | out-of-core (`osized_calculate`) | — | VALID-BUT-PRODUCTION-ONLY | invariant, `test_imq_focus_score_out_of_core_invariant` in `test_imq_invariant.h` and `tests/python/test_imq_ooc_invariant.py` — bit-equal to the in-RAM scores |
-| `MIN`/`MAX_SATURATION`, `POWER_SPECTRUM_SLOPE`, `SHARPNESS` | out-of-core (`osized_calculate`) | — | VALID-BUT-PRODUCTION-ONLY | reachable and **still unguarded** — the open row; see below and `not_covered.md` |
+| `MIN`/`MAX_SATURATION` | out-of-core (`osized_calculate`) | — | VALID-BUT-PRODUCTION-ONLY | invariant, `test_imq_saturation_out_of_core_invariant` in `test_imq_invariant.h` and `tests/python/test_imq_ooc_invariant.py` — equal to the in-RAM fractions |
+| `POWER_SPECTRUM_SLOPE`, `SHARPNESS` | out-of-core (`osized_calculate`) | — | VALID-BUT-PRODUCTION-ONLY | reachable and **still unguarded** — the open row; see below and `not_covered.md` |
 
 ## Two things that look like knobs and are not
 
@@ -109,8 +114,8 @@ and CellProfiler's fit run on the float64 arrays agree with Nyxus to 3e-14. The 
 CellProfiler's own digits at an absolute 1e-6, and `gen_imq_cellprofiler.py` checks that the float64
 value lies within that band of them.
 
-**A narrow mask is filled as CellProfiler fills it.** Unlike the other IMQ features, which score the
-bounding box with 0 outside the mask, `calculate()` sets every box pixel that is not one of the
+**A narrow mask is filled as CellProfiler fills it.** Unlike the focus scores and `SHARPNESS`, which
+score the bounding box with 0 outside the mask, `calculate()` sets every box pixel that is not one of the
 ROI's `raw_pixels` to the mean of those that are, as `calculate_power_spectrum()` does with the
 pixels outside its mask. Left at 0 the mask outline is an edge with power at every frequency: on a
 48×40 box of pseudo-random grey levels under an inscribed ellipse the slope is 1.1635714 filled
@@ -149,37 +154,39 @@ fitted rings, it gives 1.465 from a float64 image and 1.436 from its float32 run
 the pattern is not periodic, as along an odd side, the rings hold real power and the two agree:
 1.0427314 on a 999×1001 checkerboard.
 
-## `SHARPNESS` is not the reference DOM measure
+## The saturations count the ROI's pixels
 
-Nyxus 2.1904708385718963 against the published reference's 0.54592951157710823 on the same fixture —
-a factor of four, and structural rather than numerical. Six differences, all measured by
-`audit/imq_sharpness_reference_dom.py`:
+`SaturationFeature` counts `raw_pixels` in RAM and `raw_pixels_NT` out of core with one template, and
+reads no image matrix. So the pixels of the bounding box outside the mask, and the row and column of 0
+whole-image mode adds past the image (#493), are not counted, as CellProfiler counts only the pixels in
+its mask. Each extreme is counted on its own: on a constant ROI both fractions are 1.
 
-1. **Aggregation.** The reference counts pixels whose sharpness reaches `sharpness_threshold=2`
-   (28 and 16 here); Nyxus sums the sharpness values themselves (157.83 and 19.68) and has no
-   threshold parameter at all.
-2. **Sy runs down the wrong axis.** The reference computes `Sy` column-wise, summing `domy` over a
-   column window; Nyxus reuses the row-wise pass for both.
-3. **The edge maps are swapped.** The reference's `edgex` comes from the *column* convolution and
-   `edgey` from the row one; Nyxus assigns them the other way round. Measured: Nyxus `edge_x`=73,
-   `edge_y`=56 against the reference's `edgex`=56, `edgey`=73 — the same two numbers, exchanged.
-4. **Normalization.** The reference divides each smoothed image by its own maximum; Nyxus divides
-   both by the row-convolved one's.
-5. **No final masking.** The reference multiplies `Sx`/`Sy` by the edge maps again before
-   aggregating; Nyxus masks only the contrast terms.
-6. **Column coverage.** Nyxus writes `Sx`/`Sy` only for `k < cols - width`, leaving the last two
-   columns at 0; the reference fills every column.
+## `SHARPNESS` is the reference DOM measure
 
-Also: `contrast()` uses the *forward* difference `|Im[i+1] - Im[i]|` where the reference uses the
-backward `|Im[i] - Im[i-1]|`, which shifts the contrast field one row/column against the DOM field;
-and `median_blur()` pads by `(rows, cols)` rather than by `(ksize-1)/2`, builds a 3× image, and its
-`remove_padding()` ends with an `erase()` that is a no-op, so the blurred vector keeps a 768-element
-tail nothing reads. Neither changes the six above.
+`SharpnessFeature` implements the difference-of-differences-of-medians sharpness of Kumar, Chen and
+Doermann (ICPR 2012) and reproduces its reference implementation, pydom. It runs the same steps down the
+columns and along the rows: the edge pixels are those whose central difference exceeds 0.0001 of the
+largest rise along that axis; at each of them the second differences of the median-filtered image, taken
+two pixels apart, and its first differences at edge pixels are summed over a window of four; the pixel is
+sharp when the first sum is at least twice the second; and the score of the axis is the fraction of its
+edge pixels that are sharp. `SHARPNESS` is the root of the sum of the two squares, from 0 to √2.
 
-`SHARPNESS` therefore stays `regression` with no oracle claim. The registry's
-`candidate_oracle = "reference DOM sharpness (Kumar et al. 2012)"` is now measured and refuted
-rather than untried; promotion needs the six differences resolved first. Report:
-`audit/imq_pydom_sharpness_vetting_report.md`.
+**The sums are integers.** pydom divides the median-filtered image by 255 before it sums, which does not
+change a ratio but rounds it, and on an integer image a ratio of exactly 2 is common: on 1000 random
+images the rounding moved pydom's own value on 238. Run on the same median-filtered image in grey levels,
+pydom equals the definition on all 1000. The paraboloid cell pins the difference: 0.1544 with exact sums,
+0.1483 as shipped.
+
+**The reference has no mask.** The pixels of the bounding box outside the mask are 0 in the image matrix,
+as for the focus scores, so the mask's outline is an edge; the ellipse cell gives pydom the same array.
+In whole-image mode the added row and column of 0 are read too (#493).
+
+**It does not always fall with blur.** Any step above the edge threshold counts, however small, so a
+heavily blurred edge stored in whole grey levels, a staircase of single levels, scores as sharp. The docs
+disk at grey level 30 instead of 255 gives 0.263, 0.372 and 0.519 at `sigma` 4, 8 and 16. That is the
+measure's own behaviour, not a difference from the reference.
+
+Report: `audit/imq_pydom_vetting_report.md`.
 
 ## The out-of-core paths
 
@@ -216,7 +223,15 @@ Two invariant tests assert the out-of-core scores **equal** to the in-RAM ones, 
 
 Equality with the in-RAM path is the whole claim: it establishes no vetting of its own.
 
-### The other three are still without a guard
+### The saturations are held equal to the in-RAM path
+
+`SaturationFeature::osized_calculate()` runs the counting template of `calculate()` over the ROI's
+disk-backed pixels and assigns both members on every call, constant ROIs included.
+`test_imq_saturation_out_of_core_invariant` in `test_imq_invariant.h` runs the im_quality fixture, a
+constant ROI, an elliptic mask and a thin ROI through one feature instance, and
+`tests/python/test_imq_ooc_invariant.py` compares both fractions through the oversized-ROI loop.
+
+### The other two are still without a guard
 
 Read off the source, not measured:
 
@@ -224,25 +239,16 @@ Read off the source, not measured:
   the base's pure virtual. `FeatureMethod::osized_scan_whole_image()` (`feature_method.cpp:49`) calls
   it and then `save_value()` unconditionally, so `POWER_SPECTRUM_SLOPE` is published from `slope_`
   without anything having computed it.
-- **`SharpnessFeature::osized_calculate()` is empty** — `{}` at `sharpness.h:32`, the same shape,
+- **`SharpnessFeature::osized_calculate()` is empty** — `{}` in `sharpness.h`, the same shape,
   publishing `sharpness_`.
-- **Their members have no default initializer.** `slope_`, `sharpness_`, `max_saturation_` and
-  `min_saturation_` are bare `double x;`, no constructor assigns them, and `cleanup_instance()` is
-  `virtual void cleanup_instance() {}` (`feature_method.h:43`) with no override in any of the three
-  classes. Combined with the two items above, the first oversized ROI publishes an
+- **Their members have no default initializer.** `slope_` and `sharpness_` are bare `double x;`, no
+  constructor assigns them, and `cleanup_instance()` is
+  `virtual void cleanup_instance() {}` (`feature_method.h:43`) with no override in either class. Combined with the two items above, the first oversized ROI publishes an
   **indeterminate** double rather than a zero.
-- **The saturation early return leaks the previous ROI's values.** `SaturationFeature::osized_calculate()`
-  (`saturation.cpp:58`) returns early when `aux_max == aux_min`, but the base calls `save_value()`
-  regardless, so the second oversized constant ROI publishes the first one's numbers. Same shape as
-  the `NGTDMFeature::n_levels` static the 2D NGTDM pass fixed.
-- **`SaturationFeature::get_percent_max_pixels_NT()` uses two independent `if`s** (`saturation.cpp`
-  lines 125-126) where the in-RAM `get_percent_max_pixels()` uses `else if` (lines 87-89), so on a
-  constant ROI the two paths disagree by construction — and on that ROI the early return above means
-  neither of them runs. One input, three answers.
 
 ### What the follow-up carries
 
-One PR for the three features above:
+One PR for the two features above:
 
 1. one matrix row per feature in place of the shared open row, each with its own SPEC §5.1
    disposition and its own assertion — the two focus-score invariant tests are the pattern, and
@@ -253,8 +259,8 @@ One PR for the three features above:
 It changes what these features publish on the out-of-core path, so it is a source change and lands
 on its own branch under the standing rule.
 
-The in-RAM `POWER_SPECTRUM_SLOPE` the out-of-core path is to match is vetted against CellProfiler
-in `test_imq_cellprofiler.h`, so the follow-up needs a harness, not an oracle.
+The in-RAM values the out-of-core paths are to match are vetted, `POWER_SPECTRUM_SLOPE` against
+CellProfiler in `test_imq_cellprofiler.h` and `SHARPNESS` against pydom in `test_imq_pydom.h`, so the follow-up needs a harness, not an oracle.
 
 ## Measured agreement at the VALID points
 
@@ -264,6 +270,15 @@ in `test_imq_cellprofiler.h`, so the follow-up needs a harness, not an oracle.
 | `LOCAL_FOCUS_SCORE` | opencv 4.13.0 | 28.341145833333336 | 28.341145833333343 | 7.1e-15 | 2.5e-16 |
 | `MIN_SATURATION` | cellprofiler 4.2.8 | 0.1875 | 0.1875 | 0 | 0 |
 | `MAX_SATURATION` | cellprofiler 4.2.8 | 0.16666666666666669 | 0.16666666666666666 | 2.8e-17 | 1.7e-16 |
+| `MIN`/`MAX_SATURATION`, constant ROI | cellprofiler 4.2.8 | 1 and 1 | 1 and 1 | 0 | 0 |
+| `MIN`/`MAX_SATURATION`, narrow mask | cellprofiler 4.2.8 | 0.2 and 0.2 | 0.2 and 0.2 | 0 | 0 |
+| `SHARPNESS`, 8×12 fixture | pydom 0.1 | 0.54592951157710823 | 0.54592951157710823 | 0 | 0 |
+| `SHARPNESS`, 70×45 random | pydom 0.1 | 0.91041101350936771 | 0.91041101350936771 | 0 | 0 |
+| `SHARPNESS`, 96×80 disk | pydom 0.1 | 0.75428786294943995 | 0.75428786294943995 | 0 | 0 |
+| `SHARPNESS`, constant 40×40 | pydom 0.1 | 0 | 0 | 0 | 0 |
+| `SHARPNESS`, 48×40 ellipse mask | pydom 0.1 | 0.98570834832008647 | 0.98570834832008647 | 0 | 0 |
+| `SHARPNESS`, 30×24 faint steps | pydom 0.1 | 0.93428943532853914 | 0.93428943532853914 | 0 | 0 |
+| `SHARPNESS`, 30×24 paraboloid | pydom 0.1, exact sums | 0.15439405201740106 | 0.15439405201740106 | 0 | 0 |
 | `POWER_SPECTRUM_SLOPE`, 70×45 random | cellprofiler 4.2.8 | 1.0866060272907354 | 1.0866058307091377 | 2.0e-7 | 1.8e-7 |
 | `POWER_SPECTRUM_SLOPE`, 64×45 random | cellprofiler 4.2.8 | 1.3103907800297123 | 1.3103908582730144 | 7.8e-8 | 6.0e-8 |
 | `POWER_SPECTRUM_SLOPE`, 48×40 ellipse mask | cellprofiler 4.2.8 | 1.1635716864254535 | 1.163571365025466 | 3.2e-7 | 2.8e-7 |
@@ -272,11 +287,12 @@ in `test_imq_cellprofiler.h`, so the follow-up needs a harness, not an oracle.
 | `POWER_SPECTRUM_SLOPE`, 40×40 median deviation 0 | cellprofiler 4.2.8 | 2.4450146894826243 | 2.445014809924591 | 1.2e-7 | 4.9e-8 |
 | `POWER_SPECTRUM_SLOPE`, 96×80 disk | cellprofiler 4.2.8 | −2.6419873400551723 | −2.6419872664827722 | 7.4e-8 | 2.8e-8 |
 
-Both files assert at SPEC §7's exact tier, an **absolute** 1e-9 band. On the focus scores the tier
+All three files assert at SPEC §7's exact tier, an **absolute** 1e-9 band. On the focus scores the tier
 applies because the two sides filter the image identically — `gen_imq_opencv.py` asserts the
 filtered images are equal cell for cell — and differ only in the order the variance is summed. On the
 saturations both tools count the same 18 and 16 of 96 pixels; the one-ulp gap on `MAX_SATURATION` is
-CellProfiler reporting a percentage that the generator divides by 100. The power-spectrum slopes are
+CellProfiler reporting a percentage that the generator divides by 100. On `SHARPNESS` both sides divide
+the same counts. The power-spectrum slopes are
 asserted at an absolute 1e-6 instead, because CellProfiler computes them from a float32 image (see
 above); the four cells where both tools give 0 are asserted at the exact tier.
 

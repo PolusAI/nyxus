@@ -7,9 +7,10 @@ tree, and `report_features.py` joins it into `report_output.csv`. `--check` runs
 The run loop lives in scanlib.py; the reading and the acceptance model below are this family's own.
 
 Each row is checked against the tests of its OWN kind -- a vetted row against the oracle files, a
-regression row against the snapshot one -- so `current_test` must name exactly the files that cover
-the feature AT THAT ROW'S CONFIG. That is stricter than scanlib's per-feature reading, which is why
-this family replaces the shared checks rather than configuring them.
+regression row against the snapshot one, an invariant row against the invariant one -- so
+`current_test` must name exactly the files that cover the feature AT THAT ROW'S CONFIG. That is
+stricter than scanlib's per-feature reading, which is why this family replaces the shared checks
+rather than configuring them.
 
 THREE CHECKS BEYOND THE ROW MAPPING, all set differences and all cheap:
 
@@ -35,7 +36,7 @@ FEATURESET = os.path.join(os.path.dirname(scanlib.TESTS), "src", "nyx", "feature
 SOURCES = [
     "test_imq_opencv.h",
     "test_imq_cellprofiler.h",
-    "test_imq_regression.h",
+    "test_imq_pydom.h",
     "test_imq_analytic.h",
     "test_imq_mechanics.h",
     "test_imq_invariant.h",
@@ -47,17 +48,17 @@ SOURCES = [
 TABLE_OF = {
     "test_imq_opencv.h": "imq_opencv_ref_vals",
     "test_imq_cellprofiler.h": "imq_cellprofiler_ref_vals",
-    "test_imq_regression.h": "imq_regression_ref_vals",
+    "test_imq_pydom.h": "imq_pydom_ref_vals",
     "test_imq_analytic.h": None,
     "test_imq_mechanics.h": None,
     "test_imq_invariant.h": None,
 }
 
-ORACLE_SUFFIX = {"opencv": "opencv", "cellprofiler": "cellprofiler", "analytic": "analytic"}
+ORACLE_SUFFIX = {"opencv": "opencv", "cellprofiler": "cellprofiler", "pydom": "pydom", "analytic": "analytic"}
 
 FUNC = re.compile(r"^(?:inline\s+)?(?:static\s+)?void\s+(test_\w+)", re.M)
 # This family asserts through per-oracle helpers (assert_imq_opencv, assert_imq_cellprofiler,
-# assert_imq_regression), so the line that names the feature is the helper call, not a bare
+# assert_imq_pydom_on), so the line that names the feature is the helper call, not a bare
 # ASSERT_ macro. No trailing \b after `assert` for the same reason.
 ASSERTION = re.compile(r"\b(ASSERT_|EXPECT_|assert)")
 # The golden-table key a test reads, as the quoted SCREAMING_SNAKE literal it passes to its helper.
@@ -78,9 +79,8 @@ NOTE = {
                             "a 70x45, a 64x45, a 96x80 and a zero-median-deviation ROI at abs 1e-6 (CellProfiler stores images as "
                             "float32), and on an ellipse and two band masks both tools fill with the mean inside. "
                             "See matrix/imq.md",
-    "SHARPNESS": "candidate oracle measured and refuted: the reference DOM implementation returns "
-                 "0.5459 against Nyxus' 2.1905 on this fixture. See "
-                 "audit/imq_pydom_sharpness_vetting_report.md",
+    "SHARPNESS": "pydom covers seven cells; the paraboloid's pin is pydom run on grey levels, since as "
+                 "shipped it loses exact ties to rounding. See audit/imq_pydom_vetting_report.md",
 }
 
 # Filled by collect() and read by disagreements(). The two run one after the other inside
@@ -220,7 +220,10 @@ def disagreements(fam, cov):
             if not r["oracle"]:
                 out.append(f"{f}: status=vetted but the row names no oracle")
         else:
-            files = {cov.where[fn] for fn in cov.regression.get(f, ())}
+            if r["status"] == "invariant":
+                files = {cov.where[fn] for fn in cov.other.get(f, ()) if fn.endswith("_invariant")}
+            else:
+                files = {cov.where[fn] for fn in cov.regression.get(f, ())}
             if r["oracle"]:
                 out.append(f"{f}: status={r['status']} but the row names oracle {r['oracle']!r}")
         for stale in sorted(claimed - files):

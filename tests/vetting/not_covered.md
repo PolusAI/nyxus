@@ -460,21 +460,17 @@ the same treatment when that family is next touched.
 Recorded from reading the source, not from measurement - nothing in the tree exercises them, which
 is the point. Full detail in `matrix/imq.md`. The cells that used to sit here moved out of this
 table once an assertion reached them: `POWER_SPECTRUM_SLOPE` past the size guard is vetted against
-CellProfiler in `test_imq_cellprofiler.h`, and `SaturationFeature` on a constant ROI and on a narrow
-mask is pinned in `test_imq_regression.h`; a VALID-BUT-PRODUCTION-ONLY cell belongs in a snapshot,
-not in a list of things nothing reaches.
+CellProfiler in `test_imq_cellprofiler.h`, and so is `SaturationFeature` on a constant ROI and on a
+narrow mask; its out-of-core path is held equal to the in-RAM one.
 
-**The out-of-core rows below stay open on purpose.** Every entry here is a source defect, so they
-are carried together by the follow-up scoped at the end of `matrix/imq.md` rather than half-closed by
-relabelling. The focus scores are not among them: their out-of-core path shares its scoring code
-with `calculate()` and is held bit-equal to it by `test_imq_invariant.h` and
+**The out-of-core row below stays open on purpose.** It is a source defect, carried by the follow-up
+scoped at the end of `matrix/imq.md`. The focus scores and the saturations are not in it: their
+out-of-core path shares its code with `calculate()` and is held bit-equal to it by `test_imq_invariant.h` and
 `tests/python/test_imq_ooc_invariant.py`, the harnesses the follow-up can reuse.
 
 | site | what is uncovered | why it matters |
 |---|---|---|
-| `SaturationFeature::get_percent_max_pixels_NT()` | the whole out-of-core path | it uses two independent `if`s where the in-RAM `get_percent_max_pixels()` uses `else if`, so the two paths disagree by construction on a constant ROI - and on that ROI `osized_calculate()` returns before either runs, while the base's `osized_scan_whole_image()` calls `save_value()` anyway. Feature methods are singletons nothing resets between ROIs, so what is published is the previous oversized ROI's saturations, or an indeterminate double on the first. One input, three answers |
 | `PowerSpectrumFeature::osized_calculate()`, `SharpnessFeature::osized_calculate()` | the whole out-of-core path | both are empty `{}` bodies overriding the base's pure virtual, and `FeatureMethod::osized_scan_whole_image()` calls the no-op and then `save_value()` regardless. Neither class gives its member a default initializer or assigns one in a constructor, so an oversized ROI publishes `POWER_SPECTRUM_SLOPE` and `SHARPNESS` from indeterminate doubles |
-| `SaturationFeature` on a constant ROI, and on a mask narrower than the bounding box | the *agreement*, not the code path | both cells are now pinned (`test_imq_{min,max}_saturation_{constant_roi,narrow_mask}_regression`), so drift is caught. What stays uncovered is correctness: CellProfiler computes a different quantity on each - 100% for both extrema on a constant ROI, and mask-only counting on a narrow mask - so neither cell can carry an oracle claim |
 
 ## D. Registry rows that contradict themselves
 

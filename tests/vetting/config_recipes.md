@@ -1878,42 +1878,34 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
 ## imq.saturation_observed_extremum
 - Benchmark `bench_imq_quality_roi`; config matrix `matrix/imq.md`. Assertions at SPEC 7's exact
   tier, an absolute 1e-9 band.
-- The same 8x12 ROI image matrix as `imq.laplacian_ksize1_zeropad`.
-  `SaturationFeature::calculate()` reads no `NyxSetting` either. Both tools use the same
+- Three ROIs: the 8x12 one of `imq.laplacian_ksize1_zeropad`, a constant 4x4, and a 4x4 bounding box
+  with 5 of its 16 pixels in the mask (`bench_imq_matrix_cell_rois`). `SaturationFeature::calculate()` reads no `NyxSetting` either. Both tools use the same
   convention - the fraction of pixels equal to the image's OWN observed extremum, not a fixed
-  bit-depth threshold - so the metric is scale-invariant and CellProfiler's `[0,1]` float images and
+  bit-depth threshold, over the pixels of the ROI - so the metric is scale-invariant and CellProfiler's `[0,1]` float images and
   Nyxus' integer `PixIntens` give the same fraction. Oracle: `cellprofiler`. Used by:
   `test_imq_cellprofiler.h`.
 - CellProfiler 4.2.8 reaches it with `MeasureImageQuality.calculate_saturation()` on a single
-  grayscale image with no mask, reporting `Image_ImageQuality_PercentMinimal` and `_PercentMaximal`;
+  grayscale image, with its own mask on the narrow-mask cell and none on the others, reporting `Image_ImageQuality_PercentMinimal` and `_PercentMaximal`;
   the generator divides by 100. Generator: `oracles/gen_imq_cellprofiler.py`.
 - Measured: both tools count the same 18 and 16 of 96 pixels. `MIN_SATURATION` agrees bit for bit
   (18/96 = 0.1875 is exact in binary). `MAX_SATURATION` differs by one ulp, 2.8e-17 absolute
   (1.7e-16 relative), because CellProfiler reports a percentage: `100.0*16/96` divided by `100.0` is
   one ulp above the `16/96` Nyxus computes. The pin carries CellProfiler's digits. Report:
   `audit/imq_cellprofiler_vetting_report.md`.
-- **Outside this recipe**, two cases the fixture does not reach and the two implementations do not
-  agree on: a constant ROI (`min == max`), where `get_percent_max_pixels()`'s `else if` gives
-  `MIN_SATURATION=0` and `MAX_SATURATION=1` against CellProfiler's 100% for both (measured); and a
-  mask that does not fill the ROI's bounding box, where Nyxus counts the in-box out-of-mask zeros
-  into the extremum and CellProfiler restricts to the mask. They coincide here only because
-  `im_quality_mask` covers the whole 8x12 box.
+- Each extreme is counted on its own, so both fractions are 1 on the constant ROI. Under the narrow
+  mask one of the 5 masked pixels is the smallest and one the largest, 1/5 each.
+- **Outside this recipe:** the out-of-core path, which is `imq.saturation_ooc_parity`.
 
-## imq.saturation_production_only
-- Two ROI configurations `imq.saturation_observed_extremum` cannot reach, with **no oracle**:
-  CellProfiler computes a different quantity on each, so both are VALID-BUT-PRODUCTION-ONLY under
-  SPEC 5.1 and are pinned as drift guards in `test_imq_regression.h`. Benchmark
-  `bench_imq_matrix_cell_rois`; config matrix `matrix/imq.md`.
-- **Constant ROI** (`min == max`): a 4x4 of a single value. `get_percent_max_pixels()` chains
-  `else if`, so a pixel equal to both extrema is counted only as maximal - `MIN_SATURATION` 0 and
-  `MAX_SATURATION` 1, where CellProfiler counts minimal and maximal independently and reports 100%
-  for both.
-- **Mask narrower than the bounding box**: a 4x4 AABB with 5 masked pixels. Nyxus builds its image
-  matrix over the whole box and leaves the other 11 at 0, so they take part in the extremum -
-  `MIN_SATURATION` 11/16 and `MAX_SATURATION` 1/16. CellProfiler restricts to the mask and never
-  sees them.
-- Both pins are exact fractions with power-of-two denominators, so the band is an absolute 0: any
-  other value is a change of behaviour rather than a float wobble.
+## imq.saturation_ooc_parity
+- Out of core against in RAM, no external tool: `SaturationFeature::osized_calculate()` on the ROI's
+  disk-backed pixels against `calculate()` on the same pixels in memory, both fractions compared exactly.
+  Neither reads a `NyxSetting`. Used by: `test_imq_invariant.h`, `tests/python/test_imq_ooc_invariant.py`.
+- `test_imq_saturation_out_of_core_invariant` runs four ROIs through one feature instance: the 8x12
+  im_quality image, a constant 6x6, a 48x40 of pseudo-random grey levels under an inscribed ellipse, and a
+  5x1 row. `test_imq_out_of_core_invariant` runs a textured, a constant and a thin ROI through
+  `ImageQuality.featurize_directory` at `ram_limit=0` and at 64 MB.
+- The constant ROI follows a textured one, so a path that skips it and leaves the previous ROI's values
+  fails.
 
 ## imq.power_spectrum_cellprofiler
 - Eleven ROIs, one per cell of the algorithm, each loaded through `load_masked_test_roi_data`; all
@@ -1950,15 +1942,26 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   image (#493). They are not pixels of the ROI, so they take the image's mean, which CellProfiler,
   scoring the image itself, never sees.
 
-## imq.regression_quality_roi
-- The same 8x12 ROI image matrix, with **no oracle** - `SHARPNESS` is pinned Nyxus output as a
-  drift guard in `test_imq_regression.h`, at full `%.17g` precision. Benchmark
-  `bench_imq_quality_roi`; config matrix `matrix/imq.md`.
-- `SHARPNESS` is a DOM (Kumar et al. 2012) port that the published reference implementation does not
-  reproduce: 2.1904708385718963 against 0.54592951157710823 on this fixture, a factor of four. The
-  divergence is structural, not numerical, and is enumerated in
-  `audit/imq_pydom_sharpness_vetting_report.md`. The pin is a change detector; the feature is not
-  vetted.
+## imq.sharpness_pydom
+- Seven ROIs, all but one with a full mask, loaded through `load_masked_test_roi_data`. Assertions at
+  SPEC 7's exact tier, an absolute 1e-9 band. Benchmarks `bench_imq_quality_roi` and
+  `bench_imq_matrix_cell_rois`; config matrix `matrix/imq.md`. `SharpnessFeature::calculate()` reads no
+  `NyxSetting`. Oracle: `pydom`. Used by: `test_imq_pydom.h`.
+- The settings are pydom's defaults, compiled into `sharpness.cpp`: width 2 (the median differences
+  are two pixels apart and summed over a window of four), sharpness threshold 2, edge threshold 0.0001.
+- The cells: the 8x12 `im_quality` fixture; a 70x45 of pseudo-random 16-bit grey levels; a 96x80 disk of
+  255 on 10; a constant 40x40; a 48x40 pseudo-random box under an inscribed ellipse, whose outside is 0
+  in the image matrix and in the array pydom is given; a 30x24 16-bit image whose faint steps lie on both
+  sides of the edge threshold; and a 30x24 paraboloid `(x^2 + y^2) / 8`, many of whose ratios of sums
+  are exactly the threshold.
+- pydom reaches it with `DOM.get_sharpness(image)`. Generator: `oracles/gen_imq_pydom.py`.
+- **The paraboloid's pin is pydom with exact sums.** As shipped it divides the median-filtered image by
+  255 before summing, and rounding drops some ratios of exactly 2 below the threshold: 0.1483 instead of
+  0.1544. The generator hands `sharpness_measure()` the same image in grey levels, where the sums are
+  integers. The two runs are the same number on the other six cells. Report:
+  `audit/imq_pydom_vetting_report.md`.
+- **Outside this recipe:** out of core, where the feature is not computed (#508), and whole-image mode,
+  whose image matrix carries a row and a column of 0 past the image (#493).
 
 ## morphology.disk64_segmented_inram
 - `bench_disk64_diagonal_boundary` featurised through the Python API at the default `ram_limit`

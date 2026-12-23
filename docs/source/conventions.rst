@@ -102,9 +102,10 @@ apart from ROI pixels of intensity 0. The texture families are covered under `Ba
        given the ``--noval`` substitute
    * - :doc:`Image quality <Math/f_image_quality>`
      - The whole bounding box, with pixels outside the mask set to 0; ``POWER_SPECTRUM_SLOPE`` sets
-       them to the mean of the ROI's pixels
-     - The same as a pixel outside the mask, except for ``POWER_SPECTRUM_SLOPE``, for which it is
-       one of the ROI's pixels
+       them to the mean of the ROI's pixels, and ``MAX_SATURATION`` and ``MIN_SATURATION`` count the
+       ROI's pixels only
+     - The same as a pixel outside the mask, except for ``POWER_SPECTRUM_SLOPE`` and the saturations,
+       for which it is one of the ROI's pixels
    * - Texture families
      - The bounding box or the ROI's pixels, by family
      - See `Background`_
@@ -548,15 +549,16 @@ them a ROI is also constant when its pixels of nonzero intensity all have one:
      - The counts of the ROI's shape, as for any other ROI; intensities are not used
      - No 3D family
    * - :doc:`Image quality <Math/f_image_quality>`
-     - ``MAX_SATURATION`` 1, ``MIN_SATURATION`` 0, ``POWER_SPECTRUM_SLOPE`` and ``SHARPNESS`` 0;
+     - ``MAX_SATURATION`` and ``MIN_SATURATION`` 1, ``POWER_SPECTRUM_SLOPE`` and ``SHARPNESS`` 0;
        the focus scores are not 0
      - No 3D family
 
 The table is for a ROI that fills its bounding box. A constant ROI that does not fill it can gain
 the pixels outside the mask as a second grey level, and its features are then computed from both:
 3D GLCM with the default binning (see `Background`_).
-Image quality also reads the zeros outside the mask, so its values differ too, except
-``POWER_SPECTRUM_SLOPE``, which fills them with the ROI's mean and scores the constant ROI as 0.
+The focus scores and ``SHARPNESS`` also read the zeros outside the mask, so their values differ too.
+The saturations count the ROI's pixels only, and ``POWER_SPECTRUM_SLOPE`` fills the rest with the ROI's
+mean and scores the constant ROI as 0.
 Morphology, 3D shape, fractal dimension and the shape moments do not depend on intensity, and a
 constant ROI changes nothing for them.
 

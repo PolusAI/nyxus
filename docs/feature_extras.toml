@@ -372,9 +372,9 @@ GABOR = { name = "Gabor filter-bank score", ibsi = "", example = 1.042 }
 FOCUS_SCORE = { name = "Focus score", ibsi = "", example = 27.86 }
 LOCAL_FOCUS_SCORE = { name = "Local focus score", ibsi = "", example = 31.76 }
 POWER_SPECTRUM_SLOPE = { name = "Power spectrum slope", ibsi = "", example = 0.0 }
-MAX_SATURATION = { name = "Maximum saturation", ibsi = "", example = 0.08333 }
-MIN_SATURATION = { name = "Minimum saturation", ibsi = "", example = 0.3056 }
-SHARPNESS = { name = "Sharpness", ibsi = "", example = 1.903 }
+MAX_SATURATION = { name = "Maximum saturation", ibsi = "", example = 0.12 }
+MIN_SATURATION = { name = "Minimum saturation", ibsi = "", example = 0.16 }
+SHARPNESS = { name = "Sharpness", ibsi = "", example = 0.3786 }
 
 [fractal]
 FRACT_DIM_BOXCOUNT = { name = "Box-counting fractal dimension", ibsi = "", example = 1.373 }

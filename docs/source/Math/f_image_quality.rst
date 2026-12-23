@@ -2,8 +2,8 @@ Image quality features
 ======================
 
 Image quality features score a whole image, or each ROI, for focus, sharpness and saturation. They
-are meant to find blurred, out-of-focus or overexposed fields of view before analysis. Each one is
-computed on the ROI's bounding box as a rectangular image.
+are meant to find blurred, out-of-focus or overexposed fields of view before analysis. The saturations
+count the ROI's pixels; the others are computed on the ROI's bounding box as a rectangular image.
 
 .. list-table::
    :widths: 26 74
@@ -19,8 +19,8 @@ computed on the ROI's bounding box as a rectangular image.
    * - **GPU**
      - No; computed on the CPU in every build.
    * - **Out-of-core**
-     - Partly, with a label image only. ``FOCUS_SCORE`` and ``LOCAL_FOCUS_SCORE`` have the same
-       values as in memory, and so do the saturations unless the ROI is constant.
+     - Partly, with a label image only. ``FOCUS_SCORE``, ``LOCAL_FOCUS_SCORE``,
+       ``MAX_SATURATION`` and ``MIN_SATURATION`` have the same values as in memory.
        ``POWER_SPECTRUM_SLOPE`` and ``SHARPNESS`` are not computed out of core, a known defect
        (`#508 <https://github.com/PolusAI/nyxus/issues/508>`__; see :ref:`imq-possible-issues`). In whole-image mode an image too large for memory is refused.
    * - **IBSI**
@@ -28,24 +28,26 @@ computed on the ROI's bounding box as a rectangular image.
 
 .. tip::
 
-   To detect blur, use ``FOCUS_SCORE``, ``LOCAL_FOCUS_SCORE`` or ``POWER_SPECTRUM_SLOPE``. On an
-   image blurred step by step they fall steadily, while ``SHARPNESS`` goes up and down (see
-   :ref:`imq-possible-issues`).
+   To detect blur, use ``FOCUS_SCORE``, ``LOCAL_FOCUS_SCORE`` or ``POWER_SPECTRUM_SLOPE``. Use
+   ``SHARPNESS`` only to compare images with clear edges and little noise: on dim, noisy or very
+   blurred images it can rise with blur (see :ref:`its possible issues <feature-sharpness>`).
 
 
 How the features are computed
 -----------------------------
 
-Every feature reads one rectangular image, the *image matrix* :math:`I`, of :math:`H` rows and
-:math:`W` columns, and nothing else, with one exception: ``POWER_SPECTRUM_SLOPE`` also reads
-which pixels of :math:`I` belong to the ROI.
+The focus scores, ``POWER_SPECTRUM_SLOPE`` and ``SHARPNESS`` read one rectangular image, the *image
+matrix* :math:`I`, of :math:`H` rows and :math:`W` columns. ``POWER_SPECTRUM_SLOPE`` also reads which
+pixels of :math:`I` belong to the ROI. The saturations read the ROI's pixels only.
 
 - **Which pixels:** with a label image, :math:`I` is the ROI's bounding box. Pixels of the box that
-  lie outside the mask are set to 0 and take part like any other pixel; ``POWER_SPECTRUM_SLOPE``
-  alone sets them to the mean of the ROI's pixels instead. In whole-image mode, where
+  lie outside the mask are set to 0 and take part like any other pixel in the focus scores and
+  ``SHARPNESS``; ``POWER_SPECTRUM_SLOPE`` sets them to the mean of the ROI's pixels instead, and the
+  saturations do not count them. In whole-image mode, where
   the intensity directory is also given as the label directory without ``--intSegMapFile``, :math:`I` is the whole image plus
   one row of 0 below it and one column of 0 to its right, so a 5 × 5 image is scored as 6 × 6;
-  ``POWER_SPECTRUM_SLOPE`` gives that row and column the image's mean instead.
+  ``POWER_SPECTRUM_SLOPE`` gives that row and column the image's mean instead, and the saturations
+  leave them out.
   ``ImageQuality.featurize`` on in-memory arrays uses the bounding box of the mask, with no added
   row or column.
 - **Values:** grey levels, as Nyxus stores them. Image quality features are not converted back to
@@ -86,13 +88,14 @@ adds a row and a column of 0, so the image matrix and its Laplacian (kernel
 
 ``FOCUS_SCORE`` is the population variance of the 36 values of :math:`\nabla^2 I`, 27.86.
 ``LOCAL_FOCUS_SCORE`` cuts :math:`I` into four 3 × 3 tiles, each filtered with 0 outside the tile;
-their scores are 42.32, 32.89, 35.06 and 16.77, and their mean is 31.76. The largest value, 5, holds
-3 of the 36 pixels, so ``MAX_SATURATION`` is 0.08333; the smallest is one of the 11 added zeros, so
-``MIN_SATURATION`` is 0.3056. ``POWER_SPECTRUM_SLOPE`` is 0 because the image is narrower than 32
-pixels. ``SHARPNESS`` is 1.903.
+their scores are 42.32, 32.89, 35.06 and 16.77, and their mean is 31.76. The saturations count the
+image's own 25 pixels: 3 hold the largest value, 5, so ``MAX_SATURATION`` is 0.12, and 4 the smallest,
+1, so ``MIN_SATURATION`` is 0.16. ``POWER_SPECTRUM_SLOPE`` is 0 because the image is narrower than 32
+pixels. ``SHARPNESS`` is 0.3786: 7 of the 29 edge pixels
+along the columns are sharp and 7 of the 24 along the rows.
 
 The same image as an array, or read with a mask of ones, has no added row and column. It gives
-30.12, 22.69, 0.12, 0.16, 0 and 1.384.
+30.12, 22.69, 0.12, 0.16, 0 and 0.2296.
 
 The *Example* value of each feature in the :ref:`index <imq-index>` is what Nyxus returns for the
 whole-image run. The test suite runs this example and checks every one of them.
@@ -136,7 +139,9 @@ Notation
    * - :math:`\operatorname{Var}`
      - Population variance, dividing by the number of values.
    * - :math:`I_{\min},\; I_{\max}`
-     - Smallest and largest grey level of the image matrix.
+     - Smallest and largest grey level of the ROI's pixels.
+   * - :math:`n`
+     - Number of pixels of the ROI.
 
 
 Settings
@@ -268,17 +273,17 @@ Maximum saturation
 ^^^^^^^^^^^^^^^^^^
 
 :Code: ``MAX_SATURATION``
-:Range: :math:`[0, 1]`, fraction of pixels
+:Range: :math:`(0, 1]`, fraction of pixels
 
-The fraction of the image matrix at its own largest grey level. It is the share of saturated
-pixels when the image reaches the top of its range, but the maximum is the observed one, not the
-largest value of the pixel type.
+The fraction of the ROI's pixels at their own largest grey level, CellProfiler's ``PercentMaximal``
+divided by 100. It is the share of saturated pixels when the image reaches the top of its range, but the
+maximum is the observed one, not the largest value of the pixel type.
 
 .. math::
 
-   \mathrm{MAX\_SATURATION} = \frac{\left|\{(r,c) : I(r,c) = I_{\max}\}\right|}{N}
+   \mathrm{MAX\_SATURATION} = \frac{\left|\{\text{ROI pixels } (r,c) : I(r,c) = I_{\max}\}\right|}{n}
 
-A constant image gives 1.
+A constant ROI gives 1.
 
 
 .. _feature-min-saturation:
@@ -287,21 +292,18 @@ Minimum saturation
 ^^^^^^^^^^^^^^^^^^
 
 :Code: ``MIN_SATURATION``
-:Range: :math:`[0, 1)`, fraction of pixels
+:Range: :math:`(0, 1]`, fraction of pixels
 
-The fraction of the image matrix at its own smallest grey level.
+The fraction of the ROI's pixels at their own smallest grey level, CellProfiler's ``PercentMinimal``
+divided by 100.
 
 .. math::
 
-   \mathrm{MIN\_SATURATION} = \frac{\left|\{(r,c) : I(r,c) = I_{\min} \ne I_{\max}\}\right|}{N}
+   \mathrm{MIN\_SATURATION} = \frac{\left|\{\text{ROI pixels } (r,c) : I(r,c) = I_{\min}\}\right|}{n}
 
-A pixel equal to both extremes counts as maximal only, so a constant image gives 0.
-
-**Possible issues.** Pixels outside the mask are 0 and are counted, so for any ROI that does not
-fill its bounding box the minimum is 0 and the value is the share of the box outside the mask: a
-plus-shaped ROI of 10 pixels in a 4 × 3 box gives 2/12. In whole-image mode the added row and
-column of 0 make the minimum 0 for every image: the worked example gives 0.3056 where the image's
-own minimum, 1, holds 0.16 of its pixels.
+The two saturations are counted separately, so a constant ROI gives 1 for both. The pixels of the
+bounding box outside the mask are not counted: a plus-shaped ROI of 10 pixels in a 4 × 3 box, 4 of them
+at its minimum, gives 0.4. A ROI pixel of intensity 0 is counted like any other.
 
 
 .. _feature-power-spectrum-slope:
@@ -372,54 +374,52 @@ Sharpness
 ^^^^^^^^^
 
 :Code: ``SHARPNESS``
-:Range: :math:`[0, \infty)`, dimensionless
+:Range: :math:`[0, \sqrt{2}]`, dimensionless
 
-An edge-sharpness score built from differences of a median-filtered image, adapted from the
-difference-of-differences-of-medians (DOM) measure of Kumar et al. It is not that measure, and it
-does not fall steadily with blur (see *Possible issues*). The steps are:
+The fraction of edge pixels that are sharp, combined over the two axes: the
+difference-of-differences-of-medians (DOM) measure of Kumar et al. At a sharp edge the slope of the
+image changes within a pixel or two, so the second difference is large next to the contrast of the
+edge; blur spreads the change. A higher value means that more of the edges are sharp. The steps are:
 
-1. Median-filter :math:`I` with a 3 × 3 window, repeating the edge pixels, and divide by 255:
-   :math:`B`.
-2. From :math:`I`, with 0 outside, take the central differences
-   :math:`G_x(r,c) = \tfrac{1}{2}\left(I(r,c+1) - I(r,c-1)\right)` and
-   :math:`G_y(r,c) = \tfrac{1}{2}\left(I(r+1,c) - I(r-1,c)\right)`. The edge maps are
-   :math:`E_x(r,c) = 1` where :math:`|G_x(r,c)| / (\max G_x + 10^{-8}) > 10^{-4}`, and
-   :math:`E_y(r,c) = 1` where :math:`|G_y(c,r)| / (\max G_x + 10^{-8}) > 10^{-4}`, 0 elsewhere.
-   :math:`\max G_x` is the signed maximum, and :math:`E_y` reads :math:`G_y` transposed. On a
-   non-square image :math:`E_y` reads the elements of :math:`G_y` in the order an in-place swap of
-   the two layouts leaves them.
-3. From :math:`B`, with 0 outside, take
-   :math:`D_x(r,c) = |B(r-2,c) - 2B(r,c) + B(r+2,c)|`,
-   :math:`D_y(r,c) = |B(r,c-2) - 2B(r,c) + B(r,c+2)|`,
-   :math:`C_x(r,c) = E_x(r,c)\,|B(r+1,c) - B(r,c)|` and
-   :math:`C_y(r,c) = E_y(r,c)\,|B(r,c+1) - B(r,c)|`.
-4. For :math:`2 \le r \le H-3` and :math:`0 \le c \le W-3`, sum both over the four rows
-   :math:`k = r-2, \dots, r+1`:
+1. Median-filter :math:`I` with a 3 × 3 window, repeating the edge pixels: :math:`B`. In the steps below
+   :math:`I` and :math:`B` are 0 outside the matrix.
+2. Find the edge pixels along the columns. With
+   :math:`G(r,c) = \tfrac{1}{2}\left(I(r+1,c) - I(r-1,c)\right)`, the pixel is an edge pixel,
+   :math:`E(r,c) = 1`, where :math:`|G(r,c)| / (\max G + 10^{-8}) > 10^{-4}`, and
+   :math:`E(r,c) = 0` elsewhere. :math:`\max G` is the signed maximum over the matrix.
+3. Take the second difference
+   :math:`D(r,c) = |B(r+2,c) - 2B(r,c) + B(r-2,c)|` and the contrast
+   :math:`C(r,c) = E(r,c)\,|B(r,c) - B(r-1,c)|`.
+4. For :math:`2 \le r \le H-3`, the edge pixel :math:`(r,c)` is sharp when
 
    .. math::
 
-      S_x(r,c) = \frac{\sum_k D_x(k,c)}{\sum_k C_x(k,c)}, \qquad
-      S_y(r,c) = \frac{\sum_k D_y(k,c)}{\sum_k C_y(k,c)}
+      \sum_{k=r-2}^{r+1} D(k,c) \;\ge\; 2 \sum_{k=r-2}^{r+1} C(k,c)
+      \qquad\text{and}\qquad \sum_{k=r-2}^{r+1} C(k,c) > 0
 
-   A ratio whose denominator is :math:`10^{-3}` or less is 0, and :math:`S_x` and :math:`S_y` are
-   0 outside these rows and columns.
-5. Combine:
+5. :math:`R_r` is the number of sharp pixels divided by the number of edge pixels plus :math:`10^{-8}`.
+6. Repeat steps 2 to 5 along the rows, with :math:`r` and :math:`c` exchanged, giving :math:`R_c`.
 
 .. math::
 
-   R_x = \frac{\sum_{r,c} S_x(r,c)}{\sum_{r,c} E_x(r,c) + 10^{-8}}, \qquad
-   R_y = \frac{\sum_{r,c} S_y(r,c)}{\sum_{r,c} E_y(r,c) + 10^{-8}}, \qquad
-   \mathrm{SHARPNESS} = \sqrt{R_x^2 + R_y^2}
+   \mathrm{SHARPNESS} = \sqrt{R_r^2 + R_c^2}
 
-An image with fewer than 5 rows, and a constant image, give 0.
+An axis with fewer than 5 pixels contributes 0, and a constant image gives 0. Multiplying the
+grey levels by a constant leaves the value, up to the :math:`10^{-8}` terms.
 
-**Possible issues.** The DOM measure counts the pixels whose ratio exceeds a threshold and divides
-by the number of edge pixels; this feature sums the ratios instead. Its edge maps are taken along
-the other axis from the differences they mask, :math:`S_y` is summed down the columns rather than
-along the rows, and the last two columns are never scored. On the blur series under
-:ref:`imq-possible-issues` the value goes 4.748, 11.23, 3.755, 1.881. The denominator threshold is
-in grey levels divided by 255, so the value of a dim, low-contrast image depends on its absolute
-brightness.
+**Possible issues.** The value does not always fall with blur. Any step above the edge
+threshold of step 2 counts alike, however small, and a blurred edge stored in whole grey levels is a staircase of such steps. With
+few grey levels to spread over, more blur gives longer stairs and a higher value: the disk of
+:ref:`imq-possible-issues` at grey level 30 instead of 255 gives 0.2627 at :math:`\sigma = 4`, 0.3722 at 8
+and 0.5188 at 16. Noise counts as edges too, and its edges are sharp: 70 × 45 pseudo-random grey levels
+score 0.9104. On a noisy image the value says as much about the noise as about the focus.
+
+Edges of the image matrix at its border are counted in step 5 but never scored, which lowers the value of small
+ROIs. The outline of a mask that does not fill its box is a step to 0 and counts as a sharp edge.
+
+The reference implementation, ``pydom``, divides :math:`B` by 255 first. That does not change the
+comparison of step 4, but it rounds the sums, and pixels where the two sides are equal can be lost. On a
+30 × 24 paraboloid it gives 0.1483 where the exact sums, and Nyxus, give 0.1544.
 
 
 .. _imq-possible-issues:
@@ -451,47 +451,48 @@ Blur series
         - −3.257
         - −4.341
       * - ``SHARPNESS``
-        - 4.748
-        - 11.23
-        - 3.755
-        - 1.881
+        - 1.414
+        - 0.8110
+        - 0.5760
+        - 0.2746
 
-   ``FOCUS_SCORE`` and ``POWER_SPECTRUM_SLOPE`` fall with blur. ``SHARPNESS`` rises and then
-   falls. Use the focus scores or the power spectrum slope to rank images by blur.
+   All three fall with blur on this disk; ``SHARPNESS`` does not on a dim one (see
+   :ref:`feature-sharpness`). The unblurred disk has :math:`\sqrt{2}`, the largest ``SHARPNESS``: every
+   one of its edge pixels is sharp.
 
 Whole-image mode adds a row and a column of 0
    In whole-image mode the image matrix is one pixel larger than the image in each direction, a
-   known defect (`#493 <https://github.com/PolusAI/nyxus/issues/493>`__), and the extra pixels are 0. ``MIN_SATURATION`` then counts them, ``MAX_SATURATION`` divides by the
-   larger count, and the focus scores see an extra edge. ``POWER_SPECTRUM_SLOPE`` gives the extra
+   known defect (`#493 <https://github.com/PolusAI/nyxus/issues/493>`__), and the extra pixels are 0. The focus scores and ``SHARPNESS`` then see an extra edge. The saturations
+   do not count the extra pixels. ``POWER_SPECTRUM_SLOPE`` gives the extra
    pixels the mean of the image rather than 0, which is an edge where the image's border is dark:
    on the blur series it gives −2.362 against −2.394 with a mask of ones on the unblurred disk, and
-   −4.341 against −6.400 at :math:`\sigma = 4`. On the worked example the six values are 27.86, 31.76, 0, 0.08333, 0.3056 and 1.903;
-   with a mask of ones they are 30.12, 22.69, 0, 0.12, 0.16 and 1.384.
+   −4.341 against −6.400 at :math:`\sigma = 4`. On the worked example the six values are 27.86, 31.76, 0, 0.12, 0.16 and 0.3786;
+   with a mask of ones they are 30.12, 22.69, 0, 0.12, 0.16 and 0.2296.
 
 Pixels outside the mask
-   With a label image every feature is computed on the bounding box, with pixels outside the mask
-   set to 0, except ``POWER_SPECTRUM_SLOPE``, which sets them to the mean of the ROI's pixels as
-   CellProfiler does. For ROIs that do not fill their box, the mask outline becomes an edge for the
-   focus scores and ``SHARPNESS``, and a share of minimal pixels for ``MIN_SATURATION``. On a
+   With a label image the focus scores, ``SHARPNESS`` and ``POWER_SPECTRUM_SLOPE`` are computed on the
+   bounding box. The pixels outside the mask are 0, except for ``POWER_SPECTRUM_SLOPE``, which sets them
+   to the mean of the ROI's pixels as CellProfiler does. For ROIs that do not fill their box, the mask
+   outline becomes an edge for the focus scores and ``SHARPNESS``. The saturations count the ROI's
+   pixels only. On a
    48 × 40 box of pseudo-random grey levels under an inscribed ellipse, ``POWER_SPECTRUM_SLOPE`` is
    1.164, CellProfiler's value; with the pixels outside the ellipse at 0 it would be −2.693.
 
 Out-of-core ROIs
    Out of core, ``POWER_SPECTRUM_SLOPE`` and ``SHARPNESS`` are not computed, and their columns
    hold whatever value happens to be in memory: 0, a tiny number such as :math:`10^{-311}`, or
-   anything else; Nyxus does not set them to the ``--noval`` substitute. A constant ROI processed
-   out of core skips the saturations too, and both of their columns hold such a value. This is
+   anything else; Nyxus does not set them to the ``--noval`` substitute. This is
    a known defect (`#508 <https://github.com/PolusAI/nyxus/issues/508>`__). Discard
    these values, or raise ``--ramLimit`` so that the ROIs fit in memory.
 
 Small images
    ``POWER_SPECTRUM_SLOPE`` is 0 when the shorter side of the image matrix is under 32 pixels, and
-   ``SHARPNESS`` when it has fewer than 5 rows. ``LOCAL_FOCUS_SCORE`` is the ``--noval`` substitute
+   ``SHARPNESS`` when neither side reaches 5 pixels. ``LOCAL_FOCUS_SCORE`` is the ``--noval`` substitute
    when a side is shorter than 2 pixels.
 
 Constant images
    A constant image, as an array or with a mask that fills its box, gives ``MAX_SATURATION`` 1,
-   ``MIN_SATURATION`` 0, ``POWER_SPECTRUM_SLOPE`` 0 and ``SHARPNESS`` 0. The focus scores are not
+   ``MIN_SATURATION`` 1, ``POWER_SPECTRUM_SLOPE`` 0 and ``SHARPNESS`` 0. The focus scores are not
    0, because of the zero border: 6.098 and 11.32 for a 30 × 30 image of grey level 7.
 
 Grey levels, not image units
@@ -511,8 +512,8 @@ Validation
   exactly.
 - ``MAX_SATURATION`` and ``MIN_SATURATION`` are checked against CellProfiler 4.2.8
   ``MeasureImageQuality`` (``PercentMaximal`` and ``PercentMinimal`` divided by 100) to an absolute
-  10\ :sup:`-9`. The constant-ROI case and masks narrower than their bounding box, where
-  CellProfiler counts differently, are covered by regression tests only.
+  10\ :sup:`-9`, on a ROI that fills its box, a constant ROI, and a mask narrower than its bounding box
+  with CellProfiler's own mask.
 - ``POWER_SPECTRUM_SLOPE`` is checked against CellProfiler 4.2.8 ``MeasureImageQuality``
   (``PowerLogLogSlope``) on 70 × 45 and 64 × 45 ROIs of pseudo-random grey levels and a 96 × 80 disk, to an
   absolute 10\ :sup:`-6`, on such ROIs under an inscribed ellipse and under a diagonal band that
@@ -522,15 +523,19 @@ Validation
   constant ROI and a 40 × 40 checkerboard. CellProfiler stores images in
   single precision, which accounts for the band; its ``rps`` run in double precision agrees with
   Nyxus to 3 × 10\ :sup:`-14`.
-- ``SHARPNESS`` is regression-only: no independent implementation confirms it, and a reference DOM
-  implementation gives a different value.
+- ``SHARPNESS`` is checked against the reference implementation of the DOM measure,
+  `pydom <https://github.com/umang-singhal/pydom>`__ 0.1, at its default settings, to an absolute
+  10\ :sup:`-9`, on seven ROIs: pseudo-random grey levels, a disk, a constant ROI, an elliptic mask
+  with 0 outside, steps near the edge threshold, the small ROI the other image quality tests use, and
+  the paraboloid. On the last one ``pydom`` is run without its division by 255.
 
-The out-of-core focus scores are checked against the in-memory values of the same build.
+The out-of-core focus scores and saturations are checked against the in-memory values of the same
+build.
 
 Most values quoted on this page are pinned by the worked-example script; the out-of-core value
-:math:`10^{-311}`, the slope of −2.693 with the pixels outside the ellipse at 0 and CellProfiler's
-1.436 on the 3000 × 2999 checkerboard are measured only. The values are Nyxus' own; the focus scores also equal
-OpenCV's, the saturations of ROIs that fill their bounding box CellProfiler's, and the power
+:math:`10^{-311}`, the slope of −2.693 with the pixels outside the ellipse at 0, CellProfiler's
+1.436 on the 3000 × 2999 checkerboard and ``pydom``'s 0.1483 are measured only. The values are Nyxus' own; the focus scores also equal
+OpenCV's, the saturations CellProfiler's, the sharpness that of ``pydom`` with exact sums, and the power
 spectrum slopes CellProfiler's to 10\ :sup:`-6`.
 
 

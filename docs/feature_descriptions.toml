@@ -25,7 +25,7 @@ gldm_3d = "A voxel's dependence is one plus the number of its 26 neighbours in t
 gldzm_3d = "A zone is a 26-connected group of ROI voxels sharing one grey level, and its distance is the smallest city-block distance of any of its voxels to the nearest voxel outside the ROI, with surface voxels at distance 1. The matrix counts zones by grey level and distance; each code is one value per ROI. Grey levels come from --coarseGrayDepth binning, or are the raw intensities under --ibsi."
 ngldm_3d = "Every ROI voxel is a neighbourhood centre whose dependence count is one plus the number of its 26 neighbours inside the ROI with the same grey level; the matrix counts centres by grey level and dependence count. Each code is one value per ROI. With a positive --coarseGrayDepth, grey levels come from scaling the range 0 to the ROI maximum by it and truncating (levels 0 to --coarseGrayDepth); 0 and --ibsi keep the raw intensities, and a negative value gives PyRadiomics-style bins over the ROI's range."
 ngtdm_3d = "For each ROI voxel the matrix accumulates the absolute difference between its grey level and the average grey level of the ROI voxels within the 3ngtdm/radius Chebyshev distance (default 1, at most 26 neighbours), grouped by grey level, together with the probability of each grey level. Each code is one value per ROI. Grey levels come from --coarseGrayDepth binning (overridable with the 3ngtdm/greydepth metaparameter) or, under --ibsi and with no binning, are the intensities numbered from 1 at the ROI's lowest. Voxels of the bounding box outside the mask are neither centres nor neighbours, in every mode, and a ROI voxel with no ROI neighbour is left out."
-image_quality = "2D features computed on each ROI's bounding box with pixels outside the ROI set to 0."
+image_quality = "2D features computed on each ROI's bounding box with pixels outside the ROI set to 0, except that POWER_SPECTRUM_SLOPE sets them to the mean of the ROI's pixels and the saturations count the ROI's pixels only."
 
 [intensity]
 COV = "Coefficient of variation: the unbiased (n-1) standard deviation of the ROI's pixel intensities divided by their mean; 0 when the mean is 0."
@@ -866,6 +866,6 @@ RADIAL_CV = "Multi-column feature RADIAL_CV_0 to RADIAL_CV_7: for each of the 8 
 FOCUS_SCORE = "Variance of the Laplacian (3x3 kernel) of the ROI's bounding box; higher values mean a sharper image."
 LOCAL_FOCUS_SCORE = "Mean of FOCUS_SCORE over a 2x2 grid of equal, non-overlapping tiles of the bounding box."
 POWER_SPECTRUM_SLOPE = "Slope of a straight-line fit of log power against log frequency radius, computed from the image's Fourier transform as CellProfiler's PowerLogLogSlope; falls with blur; 0 when the bounding box's shorter side is under 32 pixels."
-MAX_SATURATION = "Fraction of bounding-box pixels at the maximum grey level, from 0 to 1."
-MIN_SATURATION = "Fraction of bounding-box pixels at the minimum grey level, from 0 to 1; pixels outside the ROI count as 0."
-SHARPNESS = "Edge sharpness from the difference of medians of a 3x3 median-filtered image, combined over the horizontal and vertical directions."
+MAX_SATURATION = "Fraction of the ROI's pixels at their maximum grey level, from 0 to 1."
+MIN_SATURATION = "Fraction of the ROI's pixels at their minimum grey level, from 0 to 1."
+SHARPNESS = "Fraction of edge pixels that are sharp, from the differences of a 3x3 median-filtered image, combined over the rows and the columns; from 0 to the square root of 2."

@@ -1,13 +1,40 @@
 #include "saturation.h"
 
-#include <iostream>
-#include <cmath>
-#include <algorithm>
-#include <numeric>
-#include <map>
-#include <set>
+#include <tuple>
 
 using namespace Nyxus;
+
+namespace
+{
+    // The fractions of a ROI's pixels at its smallest and at its largest grey level, {min, max}, as
+    // CellProfiler MeasureImageQuality counts them: over the ROI's own pixels, each extreme on its
+    // own, so every pixel of a constant ROI is at both. Cloud is a ROI's pixels in memory or on disk.
+    template <class Cloud>
+    std::tuple<double, double> extreme_fractions (const Cloud& pixels)
+    {
+        size_t n = 0, n_min = 0, n_max = 0;
+        PixIntens lo = 0, hi = 0;
+        for (const Pixel2& p : pixels)
+        {
+            if (n == 0 || p.inten < lo)
+            {
+                lo = p.inten;
+                n_min = 0;
+            }
+            if (n == 0 || p.inten > hi)
+            {
+                hi = p.inten;
+                n_max = 0;
+            }
+            n_min += p.inten == lo;
+            n_max += p.inten == hi;
+            n++;
+        }
+        if (n == 0)
+            return { 0.0, 0.0 };
+        return { double(n_min) / double(n), double(n_max) / double(n) };
+    }
+}
 
 SaturationFeature::SaturationFeature() : FeatureMethod("SaturationFeature") {
     provide_features(SaturationFeature::featureset);
@@ -15,9 +42,7 @@ SaturationFeature::SaturationFeature() : FeatureMethod("SaturationFeature") {
 
 void SaturationFeature::calculate (LR& r, const Fsettings& s)
 {
-    // Get ahold of the ROI image matrix
-    const ImageMatrix& Im0 = r.aux_image_matrix;
-    std::tie(min_saturation_, max_saturation_) = get_percent_max_pixels(Im0);
+    std::tie (min_saturation_, max_saturation_) = extreme_fractions (r.raw_pixels);
 }
 
 void SaturationFeature::extract (LR& r, const Fsettings& s)
@@ -54,13 +79,7 @@ bool SaturationFeature::required(const FeatureSet& fs)
 
 void SaturationFeature::osized_calculate (LR& r, const Fsettings& s, ImageLoader& )
 {
-    // Skip calculation in case of noninformative data
-    if (r.aux_max == r.aux_min) return;
-
-    WriteImageMatrix_nontriv Im0 ("SaturationFeature-osized_calculate-Im0", r.label);
-    Im0.allocate_from_cloud (r.raw_pixels_NT, r.aabb, false);
-
-    std::tie(min_saturation_, max_saturation_) = get_percent_max_pixels_NT(Im0);
+    std::tie (min_saturation_, max_saturation_) = extreme_fractions (r.raw_pixels_NT);
 
     save_value(r.fvals);
 }
@@ -69,64 +88,4 @@ void SaturationFeature::save_value(std::vector<std::vector<double>>& feature_val
     
     feature_vals[(int)FeatureIMQ::MAX_SATURATION][0] = max_saturation_;
     feature_vals[(int)FeatureIMQ::MIN_SATURATION][0] = min_saturation_;
-}
-
-std::tuple<double, double> SaturationFeature::get_percent_max_pixels(const ImageMatrix& Im) {
-
-    readOnlyPixels image = Im.ReadablePixels();
-
-    auto [min_pixel_ptr, max_pixel_ptr] = std::minmax_element(image.begin(), image.end());
-
-    auto min_pixel = *min_pixel_ptr;
-    auto max_pixel = *max_pixel_ptr;
-
-    double max_pixel_count = 0;
-    double min_pixel_count = 0;
-
-    for (const auto& pix: image) {
-        if (pix == max_pixel) {
-            ++max_pixel_count;
-        } else if (pix == min_pixel) {
-            ++min_pixel_count;
-        }
-    }
-
-    return std::make_tuple(min_pixel_count / image.size(), max_pixel_count / image.size());
-}
-
-std::tuple<double, double> SaturationFeature::get_percent_max_pixels_NT(WriteImageMatrix_nontriv& Im) {
-
-    auto min_pixel = Im.get_at(0);
-    auto max_pixel = Im.get_at(0);
-
-    auto width = Im.get_width(),
-         height = Im.get_height(); 
-
-    for (int row=0; row < height; row++) {
-        for (int col = 0; col < width; col++)
-        {
-            size_t idx = row * width + col;
-            auto pix = Im.get_at(idx);
-
-            if (pix > max_pixel) max_pixel = pix;
-            if (pix < min_pixel) min_pixel = pix;
-        }    
-    }
-
-    double max_pixel_count = 0;
-    double min_pixel_count = 0;
-
-    for (int row=0; row < height; row++) {
-        for (int col = 0; col < width; col++)
-        {
-            size_t idx = row * width + col;
-            auto pix = Im.get_at(idx);
-
-            if (pix == max_pixel) ++max_pixel_count;
-            if (pix == min_pixel) ++min_pixel_count;
-        }    
-    }
-
-    return std::make_tuple(min_pixel_count / (width*height), max_pixel_count / (width*height));
-    
 }

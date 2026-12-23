@@ -2,7 +2,7 @@
 
 #include <gtest/gtest.h>
 
-#include "test_imq_common.h"                      // fixture: calc_imq_feature, imq_all_ones_mask, imq_lcg16_intensity, and FeatureIMQ via featureset.h
+#include "test_imq_common.h"                      // fixture: calc_imq_feature, imq_all_ones_mask, the ROI builders, and FeatureIMQ via featureset.h
 #include "test_ref_vals.h"                        // ref_vals_map, and <string> for the helper
 #include "../src/nyx/features/power_spectrum.h"   // PowerSpectrumFeature
 #include "../src/nyx/features/saturation.h"       // SaturationFeature
@@ -23,14 +23,10 @@
 // CellProfiler's digits, so MAX_SATURATION's last digit is 9 rather than the 6 Nyxus produces. See
 // tests/vetting/audit/imq_cellprofiler_vetting_report.md.
 //
-// Scope of the claim -- two cases where the implementations differ and which this fixture does not
-// exercise:
-//   * Constant ROI (min == max): CellProfiler counts minimal and maximal independently and reports
-//     100% for both; get_percent_max_pixels() uses `else if`, so a pixel equal to both extrema is
-//     counted only as maximal. Measured on a constant 4x4 ROI: MIN_SATURATION 0, MAX_SATURATION 1.
-//   * Nyxus counts over the ROI's bounding-box image matrix, where in-box out-of-mask pixels are 0
-//     and do take part in the extremum; CellProfiler restricts to the mask. They coincide here only
-//     because im_quality_mask covers the whole 8x12 box.
+// Two more cells pin what the fixture does not reach. On a constant ROI (4 x 4, min == max) each
+// extreme is counted on its own, so both fractions are 1. Under a mask narrower than its bounding box
+// (5 of the 16 pixels of a 4 x 4 box) only the masked pixels are counted: one of the five is the
+// smallest and one the largest, 1/5 each. CellProfiler runs that cell with its own image mask.
 //
 // CellProfiler's FocusScore / LocalFocusScore are a *different* statistic from Nyxus' (normalized
 // variance of the raw image vs variance of the Laplacian), so they are not vetted here -- see
@@ -52,6 +48,10 @@
 static const ref_vals_map<double> imq_cellprofiler_ref_vals {
 	{"MIN_SATURATION", 0.1875},
 	{"MAX_SATURATION", 0.16666666666666669},
+	{"MIN_SATURATION_CONSTANT_ROI", 1.0},
+	{"MAX_SATURATION_CONSTANT_ROI", 1.0},
+	{"MIN_SATURATION_NARROW_MASK", 0.2},
+	{"MAX_SATURATION_NARROW_MASK", 0.2},
 	{"POWER_SPECTRUM_SLOPE", 0.0},
 	{"POWER_SPECTRUM_SLOPE_ONE_RADIUS", 0.0},
 	{"POWER_SPECTRUM_SLOPE_RANDOM", 1.0866060272907354},
@@ -67,7 +67,7 @@ static const ref_vals_map<double> imq_cellprofiler_ref_vals {
 
 // SPEC 7's exact tier verbatim: an absolute band, so ASSERT_NEAR rather than the relative agrees_gt
 // the looser-tiered files use. The worst residual the band covers is the 2.8e-17 percent-conversion
-// ulp on MAX_SATURATION; MIN_SATURATION's is exactly 0, and so is every slope pinned at 0.
+// ulp on MAX_SATURATION; the other saturations' is 0, and so is every slope pinned at 0.
 static const double imq_cellprofiler_abs_tolerance = 1e-9;
 
 // The band of a computed slope. cellprofiler_core.image.Image stores every image as float32, so
@@ -79,8 +79,8 @@ static const double imq_cellprofiler_abs_tolerance = 1e-9;
 // Nyxus to 3e-14, so the residual is CellProfiler's float32 storage.
 static const double imq_cellprofiler_slope_abs_tolerance = 1e-6;
 
-// The pin key is the feature plus the cell for the cells outside the im_quality fixture, as in
-// test_imq_regression.h. The feature enum is on the CALL line because audit/scan_imq_coverage.py
+// The pin key is the feature plus the cell for the cells outside the im_quality fixture, so no two
+// cells share a golden. The feature enum is on the CALL line because audit/scan_imq_coverage.py
 // attributes coverage from the assertion line; the key may wrap, since it reads the keys over the
 // whole function.
 template <class F>
@@ -112,18 +112,83 @@ static void assert_imq_cellprofiler (Nyxus::FeatureIMQ feature, const std::strin
 
 void test_imq_min_saturation_cellprofiler()
 {
-	assert_imq_cellprofiler<SaturationFeature> (Nyxus::FeatureIMQ::MIN_SATURATION, "MIN_SATURATION");
+	assert_imq_cellprofiler_on<SaturationFeature> (Nyxus::FeatureIMQ::MIN_SATURATION, "MIN_SATURATION",
+		imq_quality_image_intensity(), imq_all_ones_mask (8, 12), imq_cellprofiler_abs_tolerance);
 }
 
 void test_imq_max_saturation_cellprofiler()
 {
-	assert_imq_cellprofiler<SaturationFeature> (Nyxus::FeatureIMQ::MAX_SATURATION, "MAX_SATURATION");
+	assert_imq_cellprofiler_on<SaturationFeature> (Nyxus::FeatureIMQ::MAX_SATURATION, "MAX_SATURATION",
+		imq_quality_image_intensity(), imq_all_ones_mask (8, 12), imq_cellprofiler_abs_tolerance);
+}
+
+// 4 x 4 of grey level 7
+static std::vector<NyxusPixel> imq_constant_roi_intensity()
+{
+	std::vector<NyxusPixel> px;
+	for (size_t y = 0; y < 4; y++)
+		for (size_t x = 0; x < 4; x++)
+			px.push_back (NyxusPixel {x, y, 7u});
+	return px;
+}
+
+// 4 x 4, all values distinct and none 0
+static std::vector<NyxusPixel> imq_narrow_mask_intensity()
+{
+	std::vector<NyxusPixel> px;
+	for (size_t y = 0; y < 4; y++)
+		for (size_t x = 0; x < 4; x++)
+			px.push_back (NyxusPixel {x, y, (unsigned int)(10 + x + 4 * y)});
+	return px;
+}
+
+static std::vector<NyxusPixel> imq_narrow_mask_mask()
+{
+	std::vector<NyxusPixel> px;
+	for (size_t y = 0; y < 4; y++)
+		for (size_t x = 0; x < 4; x++)
+		{
+			// the 2 x 2 top-left block plus the far corner: keeps the AABB the full 4 x 4 while
+			// leaving 11 in-box pixels out of the mask
+			bool in = (x < 2 && y < 2) || (x == 3 && y == 3);
+			px.push_back (NyxusPixel {x, y, in ? 1u : 0u});
+		}
+	return px;
+}
+
+void test_imq_min_saturation_constant_roi_cellprofiler()
+{
+	assert_imq_cellprofiler_on<SaturationFeature> (Nyxus::FeatureIMQ::MIN_SATURATION,
+		"MIN_SATURATION_CONSTANT_ROI", imq_constant_roi_intensity(), imq_all_ones_mask (4, 4),
+		imq_cellprofiler_abs_tolerance);
+}
+
+void test_imq_max_saturation_constant_roi_cellprofiler()
+{
+	assert_imq_cellprofiler_on<SaturationFeature> (Nyxus::FeatureIMQ::MAX_SATURATION,
+		"MAX_SATURATION_CONSTANT_ROI", imq_constant_roi_intensity(), imq_all_ones_mask (4, 4),
+		imq_cellprofiler_abs_tolerance);
+}
+
+void test_imq_min_saturation_narrow_mask_cellprofiler()
+{
+	assert_imq_cellprofiler_on<SaturationFeature> (Nyxus::FeatureIMQ::MIN_SATURATION,
+		"MIN_SATURATION_NARROW_MASK", imq_narrow_mask_intensity(), imq_narrow_mask_mask(),
+		imq_cellprofiler_abs_tolerance);
+}
+
+void test_imq_max_saturation_narrow_mask_cellprofiler()
+{
+	assert_imq_cellprofiler_on<SaturationFeature> (Nyxus::FeatureIMQ::MAX_SATURATION,
+		"MAX_SATURATION_NARROW_MASK", imq_narrow_mask_intensity(), imq_narrow_mask_mask(),
+		imq_cellprofiler_abs_tolerance);
 }
 
 // ---------------------------------------------------------------------------------------------
 // POWER_SPECTRUM_SLOPE. gen_imq_cellprofiler.py builds the same arrays from the same integer
-// formulas and runs MeasureImageQuality on each; a change to a formula here or in
-// imq_lcg16_intensity() has to be made there too, or the generator stops vetting these pins.
+// formulas and runs MeasureImageQuality on each. A change to a builder here has to be made there
+// too, and one to a builder in test_imq_common.h there and in gen_imq_pydom.py, or the generators
+// stop vetting these pins.
 
 // 24 x 24, short side 24 to 31: one radius. A modular ramp, integer-valued and textured.
 static std::vector<NyxusPixel> imq_one_radius_24x24_intensity()
@@ -132,30 +197,6 @@ static std::vector<NyxusPixel> imq_one_radius_24x24_intensity()
 	for (size_t y = 0; y < 24; y++)
 		for (size_t x = 0; x < 24; x++)
 			px.push_back (NyxusPixel {x, y, (unsigned int)(1 + (x * 7 + y * 13) % 64)});
-	return px;
-}
-
-// 96 x 80, a disk of grey level 255 and radius 25 centred on the image, on 10. Its power falls
-// with frequency, so the slope is negative; the radii run from 2 to 9.
-static std::vector<NyxusPixel> imq_disk_96x80_intensity()
-{
-	std::vector<NyxusPixel> px;
-	for (size_t y = 0; y < 80; y++)
-		for (size_t x = 0; x < 96; x++)
-		{
-			long dx = 2 * (long) x - 95, dy = 2 * (long) y - 79;
-			px.push_back (NyxusPixel {x, y, dx * dx + dy * dy < 50 * 50 ? 255u : 10u});
-		}
-	return px;
-}
-
-// 40 x 40 of grey level 7
-static std::vector<NyxusPixel> imq_constant_40x40_intensity()
-{
-	std::vector<NyxusPixel> px;
-	for (size_t y = 0; y < 40; y++)
-		for (size_t x = 0; x < 40; x++)
-			px.push_back (NyxusPixel {x, y, 7u});
 	return px;
 }
 
@@ -200,6 +241,7 @@ void test_imq_power_spectrum_slope_pow2_side_cellprofiler()
 		imq_cellprofiler_slope_abs_tolerance);
 }
 
+// The disk's power falls with frequency, so the slope is negative; the radii run from 2 to 9.
 void test_imq_power_spectrum_slope_disk_cellprofiler()
 {
 	assert_imq_cellprofiler_on<PowerSpectrumFeature> (Nyxus::FeatureIMQ::POWER_SPECTRUM_SLOPE,
@@ -221,23 +263,8 @@ void test_imq_power_spectrum_slope_zero_mad_cellprofiler()
 		imq_cellprofiler_slope_abs_tolerance);
 }
 
-// A 48 x 40 box of pseudo-random 16-bit grey levels (imq_lcg16_intensity) under an ellipse inscribed
-// in the box: it touches all four sides, so the bounding box stays 48 x 40, and leaves the corners
-// out. Unfilled, the corners would read 0 and the mask outline would add power at every frequency.
-static std::vector<NyxusPixel> imq_ellipse_mask_48x40_mask()
-{
-	std::vector<NyxusPixel> px;
-	for (size_t y = 0; y < 40; y++)
-		for (size_t x = 0; x < 48; x++)
-		{
-			// (2x-47)^2/48^2 + (2y-39)^2/40^2 <= 1, in integers
-			long dx = 2 * (long) x - 47, dy = 2 * (long) y - 39;
-			bool in = dx * dx * 40 * 40 + dy * dy * 48 * 48 <= 48L * 48 * 40 * 40;
-			px.push_back (NyxusPixel {x, y, in ? 1u : 0u});
-		}
-	return px;
-}
-
+// Unfilled, the corners outside the ellipse would read 0 and the mask outline would add power at
+// every frequency.
 void test_imq_power_spectrum_slope_ellipse_mask_cellprofiler()
 {
 	assert_imq_cellprofiler_on<PowerSpectrumFeature> (Nyxus::FeatureIMQ::POWER_SPECTRUM_SLOPE,
