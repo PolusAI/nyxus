@@ -47,7 +47,7 @@ Consequences:
 | **Mechanics** | Does the plumbing work (gating, defaults, I/O)? | No | `_mechanics` |
 
 `<oracle>` ∈ the §4 tokens: { `pyradiomics`, `radiomicsj`, `skimage`, `mirp`, `matlab`, `cellprofiler`, `mitk`,
-`feature2djava`, `wndcharm`, `imea`, `imagej`, `fraclac`, `pydicom`, `opencv`, `ibsi`, `analytic` }.
+`feature2djava`, `wndcharm`, `imea`, `imagej`, `fraclac`, `pydicom`, `opencv`, `pydom`, `ibsi`, `analytic` }.
 
 A single feature family (e.g. GLCM) typically has: one oracle file per reference that covers it,
 plus one regression file. Correctness lives in the oracle files; the regression file is a pure
@@ -133,6 +133,7 @@ churn names).
 | `mirp` | MIRP | texture, first-order, shape (IBSI-compliant) | Python |
 | `pydicom` | pydicom 3.0.2 | DICOM decode + `RescaleSlope`/`RescaleIntercept` → true HU (CT) | Python |
 | `opencv` | OpenCV 4.13 (`cv2`) | image-quality focus measures (`cv2.Laplacian(...).var()`), filters/convolution, 2D contour borders and `PERIMETER` (`cv2.findContours`) | Python |
+| `pydom` | pydom 0.1 (`github.com/umang-singhal/pydom`) | the image-quality `SHARPNESS`, the DOM measure of Kumar et al. (2012) | Python |
 | `ibsi` | IBSI reference tables | texture + first-order consensus values | hardcoded |
 | `analytic` | closed-form / hand-computed | any (on tiny fixtures) | in-test |
 
@@ -163,6 +164,9 @@ Notes:
   `skimage.filters.laplace`, whose border mode is not settable to zero padding. Note that
   CellProfiler publishes features *named* `FocusScore`/`LocalFocusScore` that are a different
   statistic (normalized variance of the raw image) — same name, not an oracle for these.
+- **`pydom`** is the reference implementation of the difference-of-differences-of-medians (DOM)
+  sharpness of Kumar, Chen and Doermann (ICPR 2012), `DOM.get_sharpness()`. It is GPL-3.0, so its
+  generator imports the installed package and no line of it enters this repository (TOOLS.md).
 - **`pydicom`** is the reference DICOM reader for CT / Hounsfield Units: it decodes the stored
   pixels and applies `RescaleSlope`/`RescaleIntercept` to true HU. It vets the `--preserve-hu` path —
   the loader-pixel values and the first-order HU stats (MIN/MAX/MEAN/INTEGRATED) on a real

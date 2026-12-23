@@ -50,7 +50,7 @@ import sys
 ORACLES = {
     "pyradiomics", "radiomicsj", "skimage", "mirp", "matlab", "cellprofiler", "mitk",
     "feature2djava", "wndcharm", "imea", "imagej", "fraclac", "pydicom", "opencv",
-    "ibsi", "analytic",
+    "pydom", "ibsi", "analytic",
 }
 # SPEC 2 non-oracle kinds
 KINDS = ORACLES | {"regression", "invariant", "mechanics"}
@@ -133,7 +133,7 @@ DIM_AGNOSTIC = {
     "test_imq_common.h": "dim=IMQ in the registry",
     "test_imq_opencv.h": "dim=IMQ in the registry",
     "test_imq_cellprofiler.h": "dim=IMQ in the registry",
-    "test_imq_regression.h": "dim=IMQ in the registry",
+    "test_imq_pydom.h": "dim=IMQ in the registry",
     "test_imq_analytic.h": "dim=IMQ in the registry",
     "test_imq_mechanics.h": "dim=IMQ in the registry",
     "test_imq_invariant.h": "dim=IMQ in the registry",
@@ -205,7 +205,7 @@ TABLE_EXCEPTIONS = {}
 TABLE_DIM_AGNOSTIC = {
     "imq_opencv_ref_vals": "imq names its own dimension (registry dim=IMQ)",
     "imq_cellprofiler_ref_vals": "imq names its own dimension (registry dim=IMQ)",
-    "imq_regression_ref_vals": "imq names its own dimension (registry dim=IMQ)",
+    "imq_pydom_ref_vals": "imq names its own dimension (registry dim=IMQ)",
 }
 
 # The SPEC 6.3.1 aliases from test_ref_vals.h. A declaration spelled with one of these IS a

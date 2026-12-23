@@ -22,6 +22,7 @@ research pass per tool; see per-tool detail below and the setup matrix first.
 | `octave` | 10.3.0 / 11.3.0 | **conda** `conda install -c conda-forge octave octave-statistics` (no Docker, no license) | high | license-free MATLAB substitute (MIGRATION 5.13); `mean`/`median`/`std`/`var`/`skewness`/`kurtosis`/`prctile`/`quantile` all present. Add `octave-image` for `regionprops`/`bweuler` (2D morphology) |
 | `skimage` | 0.26.0 | **conda** — already present in `nyxus_mirp` (mirp pulls scikit-image, scipy, numpy) | high | no separate env needed; `gabor_kernel` + `regionprops` + `moments*`; see the skimage note below |
 | `opencv` | 4.13.0 | **conda** — already present in `nyxus_mirp` (`opencv-python`) | high | no separate env needed; `cv2.Laplacian` (IMQ focus scores), `cv2.medianBlur`, and `cv2.findContours` (2D contour borders and `PERIMETER`, `gen_contour_opencv.py`); see the opencv note below |
+| `pydom` | 0.1, commit `2554af8` | **pip from git** into `nyxus_mirp` (needs its `opencv-python`) | high | `DOM.get_sharpness`, the image-quality `SHARPNESS`; GPL-3.0, invoked and never copied; see the pydom note below |
 
 ## conda route (verified 2026-08, 2D GLCM vetting)
 
@@ -239,30 +240,27 @@ Gotchas hit while vetting the IMQ focus scores against it:
 - **`ndarray.var()` is the population variance** (`ddof=0`). If the feature under test divides by
   `N`, do not reach for `numpy.var(..., ddof=1)`.
 
-## the reference DOM sharpness measure — installed from git, never vendored
+## pydom, the reference DOM sharpness measure — installed from git, never vendored
 
-The Kumar et al. (2012) sharpness reference used to refute Nyxus' `SHARPNESS` has **no usable PyPI
-package**: `pip install dom` fetches an unrelated domain-lookup CLI, and `pydom` on PyPI is an HTML
-component library. The implementation lives at `https://github.com/umang-singhal/pydom`
-(`dom/dom.py`) and installs cleanly from git:
+The reference implementation of the Kumar et al. (2012) sharpness behind Nyxus' `SHARPNESS` has **no
+usable PyPI package**: `pip install dom` fetches an unrelated domain-lookup CLI, and `pydom` on PyPI is
+an HTML component library. The implementation lives at `https://github.com/umang-singhal/pydom` and
+installs cleanly from git:
 
 ```
-pip install git+https://github.com/umang-singhal/pydom.git      # into nyxus_mirp
+pip install git+https://github.com/umang-singhal/pydom.git@2554af8      # into nyxus_mirp
 ```
 
 **Install it; do not copy it.** Upstream is GPL-3.0 and Nyxus is MIT, so a transcription of its
 functions into this tree — even in a test-only script — would put GPL-derived code in an MIT
-repository without its licence or copyright notice.
-`tests/vetting/audit/imq_sharpness_reference_dom.py` therefore imports the package and calls its
-public API (`DOM.get_sharpness` for the score; `load`/`edges`/`sharpness_matrix` for the
-intermediates the report tabulates, with an assertion that they recompose the score). The same rule
-applies to any future reference under a copyleft licence: invoke it, or reimplement independently
-from the publication — never paste it in.
+repository without its licence or copyright notice. `tests/vetting/oracles/gen_imq_pydom.py` therefore
+imports the package and calls its public methods. The same rule applies to any future reference under a
+copyleft licence: invoke it, or implement independently from the publication — never paste it in.
 
-`dom` is **not** a SPEC 4 oracle token and the script pins nothing, which is why it sits in `audit/`
-next to its report rather than in `oracles/` as a `gen_*`. Its job is to keep a refutation honest:
-it re-checks that its Python port still reproduces the C++ golden, so the differences it enumerates
-stay statements about the shipped `sharpness.cpp`.
+**It loses exact ties to rounding.** `load()` divides the median-filtered image by 255, and a ratio of
+sums that is exactly the threshold of 2 can then come out just below it. The generator also runs the
+package's `sharpness_measure()` on the same image in grey levels, where the sums are exact; that is the
+run Nyxus reproduces on every image. See `audit/imq_pydom_vetting_report.md`.
 
 ## Corrections / notable findings
 

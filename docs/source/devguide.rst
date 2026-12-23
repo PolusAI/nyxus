@@ -1090,7 +1090,7 @@ Every test belongs to one of four kinds, kept in separate files:
 
 The oracle tokens are ``pyradiomics``, ``radiomicsj``, ``skimage``, ``mirp``, ``matlab``,
 ``cellprofiler``, ``mitk``, ``feature2djava``, ``wndcharm``, ``imea``, ``imagej``, ``fraclac``,
-``pydicom``, ``opencv``, ``ibsi`` and ``analytic`` (a closed form). Only oracle tests establish
+``pydicom``, ``opencv``, ``pydom``, ``ibsi`` and ``analytic`` (a closed form). Only oracle tests establish
 that a feature is vetted, and only for the configuration they run.
 
 **Naming.**

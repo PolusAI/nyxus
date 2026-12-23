@@ -13,15 +13,15 @@ and `tests/vetting/oracles/gen_imq_cellprofiler.py` (generator).
 - **Tool**: CellProfiler **4.2.8** (module package) on cellprofiler-core 4.2.8.1, centrosome 1.2.3,
   numpy 1.26.4, Python 3.9, in the `nyxus_cellprofiler` conda env (`TOOLS.md`).
   `cellprofiler.modules.measureimagequality.MeasureImageQuality.calculate_saturation()` and
-  `calculate_power_spectrum()`, run in-process and headless on a single grayscale image: with no
-  mask for the saturations and for most slope cells, with CellProfiler's own mask on the ellipse
-  and the two band cells.
+  `calculate_power_spectrum()`, run in-process and headless on a single grayscale image: with
+  CellProfiler's own mask on the saturations' narrow-mask cell and on the slope's ellipse and two
+  band cells, and with no mask on the others.
 - **Config**: recipes `imq.saturation_observed_extremum` and `imq.power_spectrum_cellprofiler`. Neither side has a setting to match —
   `SaturationFeature` reads no `NyxSetting`, and the CP module's only relevant switch is
   `check_saturation`.
 - **Fixture**: `im_quality_intensity` / `im_quality_mask` exactly as `tests/test_data.h` stores
   them, parsed out of that header by the generator. One 8×12 ROI, 96 pixels, min 0, max 6, **18** at
-  the min and **16** at the max.
+  the min and **16** at the max. The other cells are integer formulas.
 - **Command**: `python tests/vetting/oracles/gen_imq_cellprofiler.py`; full steps in
   `imq_golden_regen.md`.
 
@@ -31,8 +31,12 @@ and `tests/vetting/oracles/gen_imq_cellprofiler.py` (generator).
 |---|---|---|---:|---:|---|
 | `MIN_SATURATION` | 0.1875 | 0.1875 | 0 | 0 | vetted |
 | `MAX_SATURATION` | 0.16666666666666669 | 0.16666666666666666 | 2.8e-17 | 1.7e-16 | vetted |
+| `MIN_SATURATION`, constant 4×4 | 1 | 1 | 0 | 0 | vetted |
+| `MAX_SATURATION`, constant 4×4 | 1 | 1 | 0 | 0 | vetted |
+| `MIN_SATURATION`, 5 of 16 pixels in the mask | 0.2 | 0.2 | 0 | 0 | vetted |
+| `MAX_SATURATION`, 5 of 16 pixels in the mask | 0.2 | 0.2 | 0 | 0 | vetted |
 
-Both assert at SPEC §7's exact tier, an **absolute** 1e-9 band via `ASSERT_NEAR`.
+All assert at SPEC §7's exact tier, an **absolute** 1e-9 band via `ASSERT_NEAR`.
 
 ## Why `MAX_SATURATION` is pinned at …669 and not …666
 
@@ -43,7 +47,7 @@ number_pixels_maximal = numpy.sum(pixel_data == numpy.max(pixel_data))     # 16
 percent_maximal       = 100.0 * number_pixels_maximal / pixel_count        # 96 pixels
 ```
 
-and Nyxus' `get_percent_max_pixels()` returns `max_pixel_count / image.size()` directly. Both agree
+and `SaturationFeature` returns the count over the number of ROI pixels directly. Both agree
 that 16 of the 96 pixels sit at the maximum. But CP reports a **percentage**, so the fraction reaches
 the generator as `100.0*16/96` divided by `100.0`, which is one ulp above `16/96`:
 
@@ -75,32 +79,21 @@ Run mechanically by the generator over both pins rather than eyeballed:
   This is the property that lets CellProfiler, whose images are `[0,1]` floats, vet Nyxus, whose
   pixels are integer `PixIntens` — so it is asserted rather than assumed.
 
-## What the two assertions do not cover
+## The constant ROI and the narrow mask
 
-Both cells below are reachable production configs, so under SPEC §5.1 they are
-VALID-BUT-PRODUCTION-ONLY rather than gaps: CellProfiler computes a different quantity on each, so
-neither can carry an oracle claim, and each is pinned as a drift guard in `test_imq_regression.h`
-instead. What is uncovered is the *agreement*, not the code path.
+**A constant ROI (`min == max`).** Both tools count minimal and maximal pixels independently, so on a
+constant 4×4 ROI both fractions are 1. `MIN + MAX ≤ 1` does not hold there.
 
-**A constant ROI (`min == max`).** CellProfiler counts minimal and maximal independently and reports
-100% for both. Nyxus' `get_percent_max_pixels()` uses `else if`, so a pixel equal to both extrema is
-counted only as maximal. On a constant 4×4 ROI Nyxus returns `MIN_SATURATION = 0`,
-`MAX_SATURATION = 1` — now pinned by `test_imq_{min,max}_saturation_constant_roi_regression`, recipe
-`imq.saturation_production_only`.
+**A mask narrower than the bounding box.** CellProfiler takes the pixels of `image.mask` when one is
+present, and Nyxus counts the ROI's own pixels, so the box pixels outside the mask are in neither the
+extremes nor the total. With 5 of the 16 pixels of a 4×4 box in the mask, all of different grey levels,
+both fractions are 1/5. The row and column of 0 that whole-image mode adds past the image (#493) are not
+pixels of the ROI either and are not counted.
 
-That case has a third behaviour as well. `SaturationFeature::osized_calculate()` returns early when
-`r.aux_max == r.aux_min`, leaving both values at 0 — and the out-of-core
-`get_percent_max_pixels_NT()` it would otherwise call uses two independent `if`s, i.e. CellProfiler's
-convention rather than the in-RAM path's. One input, three answers, depending on the ROI size and
-which code path runs. Recorded in `matrix/imq.md` and `not_covered.md`.
+**Out of core** the same template counts the same pixels from disk; `test_imq_invariant.h` and
+`tests/python/test_imq_ooc_invariant.py` hold it equal to the in-RAM path.
 
-**A mask narrower than the bounding box.** Nyxus computes over the ROI's bounding-box image matrix,
-in which in-box out-of-mask pixels are 0 and *do* take part in the extremum; CellProfiler restricts
-to `image.mask` when one is present. The two coincide here only because `im_quality_mask` covers the
-whole 8×12 box. `test_imq_{min,max}_saturation_narrow_mask_regression` supplies a 4×4 AABB whose mask
-holds 5 of its 16 pixels and pins Nyxus at `MIN_SATURATION = 11/16`, `MAX_SATURATION = 1/16` — the 11
-in-box out-of-mask zeros counted into both. Vetting the cell, as opposed to guarding it, would need
-CellProfiler and Nyxus to agree on which pixels the ROI contains, which they do not.
+## What the names do not cover
 
 **CellProfiler's `FocusScore` / `LocalFocusScore` are not an oracle for Nyxus' features of those
 names.** CP's `FocusScore` is the normalized variance of the *raw* image, `sum((x-mean)²)/(N·mean)`,
@@ -156,6 +149,6 @@ python <repo>/tests/vetting/oracles/gen_imq_cellprofiler.py
 ```
 
 The generator parses the fixture out of `test_data.h` and the pins out of
-`test_imq_cellprofiler.h`, rebuilds the power-spectrum ROIs from their integer formulas,
+`test_imq_cellprofiler.h`, rebuilds the other ROIs from their integer formulas,
 re-verifies every pin against the fresh CP run, and exits non-zero on a
 mismatch, on a pin it cannot produce, or on a value it produces that the header pins nothing for.

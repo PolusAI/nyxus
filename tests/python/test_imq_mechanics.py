@@ -1,14 +1,17 @@
 """Mechanics tests for the image-quality features, through the Python API.
 
 POWER_SPECTRUM_SLOPE is the slope of log power against log frequency radius. Blur removes the high
-frequencies, so on an image blurred step by step the slope is negative and falls. The series is the
+frequencies, so on an image blurred step by step the slope is negative and falls. SHARPNESS is the
+share of edge pixels that are sharp, and on this high-contrast series it falls too. The series is the
 one the image-quality documentation page uses: a 128 x 128 disk of grey level 255 and radius 40 on
 0, blurred with a Gaussian of sigma 0, 1, 2 and 4 pixels. It is scored both as an array with a mask
 of ones (128 x 128, a power of 2) and from files in whole-image mode, where the image matrix is
-129 x 129: Nyxus adds a row and a column, which POWER_SPECTRUM_SLOPE sets to the image's mean.
+129 x 129: Nyxus adds a row and a column, which POWER_SPECTRUM_SLOPE sets to the image's mean and
+SHARPNESS reads as 0. The saturations count the image's own pixels, without that row and column.
 
 Kind: *mechanics* per tests/vetting/SPEC.md 2. The values themselves are vetted against CellProfiler
-in tests/test_imq_cellprofiler.h; this checks the direction blur moves them.
+in tests/test_imq_cellprofiler.h and against the reference DOM implementation in
+tests/test_imq_pydom.h; this checks the direction blur moves them.
 
 ImageQuality.featurize converts an array to uint32 as Nyxus.featurize does: each image whose
 minimum is negative is shifted so its own minimum becomes 0, an integer image in int64 so an int8
@@ -63,15 +66,50 @@ def test_imq_power_spectrum_slope_falls_with_blur_array_mechanics():
     _assert_falls(slopes, "mask of ones, 128 x 128")
 
 
-def test_imq_power_spectrum_slope_falls_with_blur_whole_image_mechanics(tmp_path):
+def _whole_image_series(tmp_path, feature):
+    """-> `feature` of each image of the blur series, read from files in whole-image mode."""
     tifffile = pytest.importorskip("tifffile")
     for s, img in zip(SIGMAS, _blur_series()):
         tifffile.imwrite(os.path.join(tmp_path, "s%d.tif" % s), img)
-    t = nyxus.ImageQuality(["POWER_SPECTRUM_SLOPE"]).featurize_directory(str(tmp_path), str(tmp_path))
+    t = nyxus.ImageQuality([feature]).featurize_directory(str(tmp_path), str(tmp_path))
     by_sigma = {int(os.path.basename(p.replace("\\", "/"))[1:-4]): float(v)
-                for p, v in zip(t["intensity_image"], t["POWER_SPECTRUM_SLOPE"])}
+                for p, v in zip(t["intensity_image"], t[feature])}
     assert sorted(by_sigma) == list(SIGMAS), by_sigma
-    _assert_falls([by_sigma[s] for s in SIGMAS], "whole-image mode, 129 x 129")
+    return [by_sigma[s] for s in SIGMAS]
+
+
+def test_imq_power_spectrum_slope_falls_with_blur_whole_image_mechanics(tmp_path):
+    _assert_falls(_whole_image_series(tmp_path, "POWER_SPECTRUM_SLOPE"), "whole-image mode, 129 x 129")
+
+
+def _assert_sharpness_falls(values, what):
+    assert all(0 < v <= np.sqrt(2) for v in values), "%s: %s are not all in (0, sqrt(2)]" % (what, values)
+    assert all(a > b for a, b in zip(values, values[1:])), \
+        "%s: sharpness %s for sigma %s does not fall with blur" % (what, values, SIGMAS)
+
+
+def test_imq_sharpness_falls_with_blur_array_mechanics():
+    values = []
+    for img in _blur_series():
+        a = img.astype(np.uint32)
+        t = nyxus.ImageQuality(["SHARPNESS"]).featurize(a, np.ones_like(a))
+        values.append(float(t["SHARPNESS"].iloc[0]))
+    _assert_sharpness_falls(values, "mask of ones, 128 x 128")
+
+
+def test_imq_sharpness_falls_with_blur_whole_image_mechanics(tmp_path):
+    _assert_sharpness_falls(_whole_image_series(tmp_path, "SHARPNESS"), "whole-image mode, 129 x 129")
+
+
+def test_imq_saturation_whole_image_mechanics(tmp_path):
+    # 3 of the 25 pixels are at the maximum and 4 at the minimum, as with a mask of ones: the row and
+    # the column of 0 whole-image mode adds are not counted
+    tifffile = pytest.importorskip("tifffile")
+    img = np.array([[5, 2, 5, 4, 4], [3, 3, 3, 1, 3], [2, 1, 1, 1, 3], [4, 2, 2, 2, 3], [3, 5, 3, 3, 2]], np.uint16)
+    tifffile.imwrite(os.path.join(tmp_path, "i.tif"), img)
+    t = nyxus.ImageQuality(["MAX_SATURATION", "MIN_SATURATION"]).featurize_directory(str(tmp_path), str(tmp_path))
+    assert t["MAX_SATURATION"].tolist() == [3 / 25]
+    assert t["MIN_SATURATION"].tolist() == [4 / 25]
 
 
 IMQ_FEATURES = ["FOCUS_SCORE", "LOCAL_FOCUS_SCORE", "POWER_SPECTRUM_SLOPE", "MAX_SATURATION",

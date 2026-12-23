@@ -7,6 +7,7 @@
 
 #include "test_imq_common.h"                     // fixture: imq_settings, imq_all_ones_mask, imq_spikes_intensity, the im_quality arrays, load_masked_test_roi_data
 #include "../src/nyx/features/focus_score.h"     // FocusScoreFeature, and ImageLoader via environment.h
+#include "../src/nyx/features/saturation.h"      // SaturationFeature
 
 // Out-of-core equals in-RAM for FOCUS_SCORE and LOCAL_FOCUS_SCORE (SPEC 2, invariant). An ROI past
 // the RAM limit is scored by osized_calculate() from a disk-backed copy of its pixels instead of by
@@ -113,5 +114,50 @@ void test_imq_focus_score_out_of_core_invariant()
 
 		ASSERT_EQ (ooc.focus, ram.focus) << "FOCUS_SCORE";
 		ASSERT_EQ (ooc.local, ram.local) << "LOCAL_FOCUS_SCORE";
+	}
+}
+
+// Out-of-core equals in-RAM for MIN_SATURATION and MAX_SATURATION. calculate() counts the ROI's pixels
+// in memory and osized_calculate() the same pixels on disk, so the fractions must be EQUAL. The ROIs
+// run through one SaturationFeature instance, the constant one after a textured one, so a value left
+// over from the previous ROI cannot pass for this one's.
+void test_imq_saturation_out_of_core_invariant()
+{
+	struct Roi
+	{
+		std::string name;
+		std::vector<NyxusPixel> intensity, mask;
+	};
+	const std::vector<Roi> rois = {
+		{ "im_quality image", imq_quality_image_intensity(), imq_all_ones_mask (8, 12) },
+		{ "6 x 6 constant", imq_constant_intensity (6, 6, 7u), imq_all_ones_mask (6, 6) },
+		{ "48 x 40 under an ellipse", imq_random_intensity (48, 40, 5u), imq_ellipse_mask_48x40_mask() },
+		{ "5 x 1 spike", imq_spikes_intensity (5, 1, {{2, 0}}), imq_all_ones_mask (5, 1) },
+	};
+
+	Fsettings s = imq_settings();
+	SaturationFeature persistent;
+	for (const auto& roi : rois)
+	{
+		SCOPED_TRACE ("INVARIANT__SATURATION out of core vs in RAM, " + roi.name + " ROI");
+		const double ram_min = calc_imq_feature_on<SaturationFeature> (Nyxus::FeatureIMQ::MIN_SATURATION, roi.intensity.data(), roi.mask.data(), roi.mask.size()),
+			ram_max = calc_imq_feature_on<SaturationFeature> (Nyxus::FeatureIMQ::MAX_SATURATION, roi.intensity.data(), roi.mask.data(), roi.mask.size());
+
+		LR r (1);
+		Nyxus::load_masked_test_roi_data (r, roi.intensity.data(), roi.mask.data(), roi.mask.size());
+		r.raw_pixels_NT.init (r.label, "nyxus_ut_imq_saturation_ooc");
+		for (const auto& p : r.raw_pixels)
+			r.raw_pixels_NT.add_pixel (p);
+		r.initialize_fvals();
+		ImageLoader dummy;   // osized_calculate reads its pixels from the cloud, not the loader
+		persistent.osized_calculate (r, s, dummy);
+		persistent.save_value (r.fvals);
+		const double ooc_min = r.fvals[(int)Nyxus::FeatureIMQ::MIN_SATURATION][0],
+			ooc_max = r.fvals[(int)Nyxus::FeatureIMQ::MAX_SATURATION][0];
+		r.raw_pixels_NT.clear();	// closes the cloud and removes its backing file
+
+		ASSERT_GT (ram_min, 0.0);
+		ASSERT_EQ (ooc_min, ram_min) << "MIN_SATURATION";
+		ASSERT_EQ (ooc_max, ram_max) << "MAX_SATURATION";
 	}
 }

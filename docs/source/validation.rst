@@ -107,6 +107,8 @@ Reference tools
      - Shape, neighbour and image quality measurements.
    * - IMEA, FracLac, OpenCV
      - Feret and other diameters, fractal dimension, and image quality measurements.
+   * - pydom
+     - The image quality feature ``SHARPNESS``.
    * - analytic
      - Values computed in closed form on purpose-built images.
 

@@ -1,16 +1,14 @@
 #pragma once
 
 #include <vector>
-#include "../helpers/helpers.h"
 #include "../roi_cache.h"
 #include "image_matrix.h"
 #include "../feature_method.h"
 #include "../feature_settings.h"
 #include "../environment.h"
 
-static constexpr double EPSILON = 1e-8;
-
-/// @brief Extract face feature based on gabor filtering
+/// @brief The image quality feature SHARPNESS: the DOM sharpness of Kumar, Chen and Doermann,
+/// "Sharpness estimation for document and scene images" (ICPR 2012)
 class SharpnessFeature: public FeatureMethod
 {
 public:
@@ -39,23 +37,7 @@ private:
     // Result cache
     double sharpness_;
 
-    static void pad_array(const std::vector<unsigned int>& array, std::vector<unsigned int>& out, int rows, int cols, int padRows, int padCols);
-
-    static void remove_padding(std::vector<double>& img, int img_row, int img_col, int row_padding, int col_padding);
-
-    static void median_blur(const std::vector<unsigned int>& img, std::vector<double>& blurred_img_out, int rows, int cols, int ksize);
-
-    static std::vector<double> convolve_1d(const std::vector<double>& img, std::vector<double>& kernel);
-
-    static void smooth_image(const std::vector<unsigned int>& image, std::vector<double>& smoothed, std::vector<double>& smoothed_transposed, int rows, int cols, double epsilon=1e-8);
-
-    static void edges(const std::vector<unsigned int>& image, std::vector<double>& edge_x_out, std::vector<double>& edge_y_out, int rows, int cols, double edge_threshold=0.0001);
-
-    static void dom(const std::vector<double>& Im, std::vector<double>& dom_x_out, std::vector<double>& dom_y_out, int rows, int cols);
-
-    static void contrast(const std::vector<double>& Im, std::vector<double>&cx_out, std::vector<double>&cy_out, int rows, int cols);
-
-    static double sharpness(const ImageMatrix& Im, int width=2);
-
+    // sqrt(Rx^2 + Ry^2), Rx being the fraction of sharp edge pixels down the columns of the image
+    // matrix and Ry along its rows
+    static double sharpness (const ImageMatrix& Im);
 };
-

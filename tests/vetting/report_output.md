@@ -8,8 +8,8 @@ what [`oracle_coverage.csv`](oracle_coverage.csv) CLAIMS to what the test tree A
 
 ## Coverage
 
-Features vetted by >=1 oracle: 663/763 (87%)
-regression: 100  invariant: 0  untested: 0
+Features vetted by >=1 oracle: 664/763 (87%)
+regression: 99  invariant: 0  untested: 0
 
 | family | total | vetted | regression | invariant | untested |
 |---|---|---|---|---|---|
@@ -20,7 +20,7 @@ regression: 100  invariant: 0  untested: 0
 | gldzm | 36 | 32 | 4 | 0 | 0 |
 | glrlm | 64 | 64 | 0 | 0 | 0 |
 | glszm | 32 | 32 | 0 | 0 | 0 |
-| imq | 6 | 5 | 1 | 0 | 0 |
+| imq | 6 | 6 | 0 | 0 | 0 |
 | intensity_histogram | 47 | 47 | 0 | 0 | 0 |
 | moments | 180 | 118 | 62 | 0 | 0 |
 | morphology | 114 | 93 | 21 | 0 | 0 |
@@ -55,34 +55,34 @@ The union of the promoting oracle and the oracles the tree asserts against, coun
 per feature. The registry names only the oracle that PROMOTED a feature, so counting
 that alone understates every family that corroborates.
 
-| dim | family | analytic | cellprofiler | fraclac | ibsi | imea | matlab | mirp | opencv | pyradiomics | skimage | none |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 2D | firstorder | 16 | . | . | 13 | . | 32 | . | . | 17 | . | 2 |
-| 2D | gabor | . | . | . | . | . | . | . | . | . | 1 | . |
-| 2D | glcm | 7 | . | . | 56 | . | . | 60 | . | 60 | . | . |
-| 2D | gldm | . | . | . | 14 | . | . | . | . | 14 | . | . |
-| 2D | gldzm | . | . | . | 14 | . | . | 16 | . | . | . | 2 |
-| 2D | glrlm | 14 | . | . | 32 | . | . | 32 | . | 32 | . | . |
-| 2D | glszm | 2 | . | . | 16 | . | . | 16 | . | 16 | . | . |
-| 2D | intensity_histogram | 27 | . | . | 16 | . | . | 28 | . | . | . | . |
-| 2D | moments | . | . | . | . | . | . | . | . | . | 118 | 62 |
-| 2D | morphology | 29 | 6 | 2 | . | 20 | 33 | . | 1 | . | 10 | 21 |
-| 2D | neighbor | 6 | 3 | . | . | . | . | . | . | . | . | . |
-| 2D | ngldm | . | . | . | 17 | . | . | 17 | . | . | . | 2 |
-| 2D | ngtdm | . | . | . | 5 | . | . | 5 | . | 5 | . | . |
-| 2D | radial | . | . | . | . | . | . | . | . | . | . | 3 |
-| 2D | zernike | 1 | . | . | . | . | . | . | . | . | . | . |
-| 3D | firstorder | 16 | . | . | . | . | 30 | . | . | 17 | . | 2 |
-| 3D | glcm | 9 | . | . | . | . | . | 30 | . | 60 | . | . |
-| 3D | gldm | . | . | . | . | . | . | . | . | 14 | . | . |
-| 3D | gldzm | . | . | . | . | . | . | 16 | . | . | . | 2 |
-| 3D | glrlm | 14 | . | . | . | . | . | . | . | 32 | . | . |
-| 3D | glszm | 2 | . | . | . | . | . | . | . | 16 | . | . |
-| 3D | morphology | 14 | . | . | . | . | 2 | 14 | . | 9 | . | . |
-| 3D | ngldm | . | . | . | . | . | . | 16 | . | . | . | 3 |
-| 3D | ngtdm | . | . | . | . | . | . | 5 | . | 5 | . | . |
-| IMQ | imq | 1 | 3 | . | . | . | . | . | 2 | . | . | 1 |
-| | **all** | **158** | **12** | **2** | **183** | **20** | **97** | **255** | **3** | **297** | **129** | **100** |
+| dim | family | analytic | cellprofiler | fraclac | ibsi | imea | matlab | mirp | opencv | pydom | pyradiomics | skimage | none |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2D | firstorder | 16 | . | . | 13 | . | 32 | . | . | . | 17 | . | 2 |
+| 2D | gabor | . | . | . | . | . | . | . | . | . | . | 1 | . |
+| 2D | glcm | 7 | . | . | 56 | . | . | 60 | . | . | 60 | . | . |
+| 2D | gldm | . | . | . | 14 | . | . | . | . | . | 14 | . | . |
+| 2D | gldzm | . | . | . | 14 | . | . | 16 | . | . | . | . | 2 |
+| 2D | glrlm | 14 | . | . | 32 | . | . | 32 | . | . | 32 | . | . |
+| 2D | glszm | 2 | . | . | 16 | . | . | 16 | . | . | 16 | . | . |
+| 2D | intensity_histogram | 27 | . | . | 16 | . | . | 28 | . | . | . | . | . |
+| 2D | moments | . | . | . | . | . | . | . | . | . | . | 118 | 62 |
+| 2D | morphology | 29 | 6 | 2 | . | 20 | 33 | . | 1 | . | . | 10 | 21 |
+| 2D | neighbor | 6 | 3 | . | . | . | . | . | . | . | . | . | . |
+| 2D | ngldm | . | . | . | 17 | . | . | 17 | . | . | . | . | 2 |
+| 2D | ngtdm | . | . | . | 5 | . | . | 5 | . | . | 5 | . | . |
+| 2D | radial | . | . | . | . | . | . | . | . | . | . | . | 3 |
+| 2D | zernike | 1 | . | . | . | . | . | . | . | . | . | . | . |
+| 3D | firstorder | 16 | . | . | . | . | 30 | . | . | . | 17 | . | 2 |
+| 3D | glcm | 9 | . | . | . | . | . | 30 | . | . | 60 | . | . |
+| 3D | gldm | . | . | . | . | . | . | . | . | . | 14 | . | . |
+| 3D | gldzm | . | . | . | . | . | . | 16 | . | . | . | . | 2 |
+| 3D | glrlm | 14 | . | . | . | . | . | . | . | . | 32 | . | . |
+| 3D | glszm | 2 | . | . | . | . | . | . | . | . | 16 | . | . |
+| 3D | morphology | 14 | . | . | . | . | 2 | 14 | . | . | 9 | . | . |
+| 3D | ngldm | . | . | . | . | . | . | 16 | . | . | . | . | 3 |
+| 3D | ngtdm | . | . | . | . | . | . | 5 | . | . | 5 | . | . |
+| IMQ | imq | 1 | 3 | . | . | . | . | . | 2 | 1 | . | . | . |
+| | **all** | **158** | **12** | **2** | **183** | **20** | **97** | **255** | **3** | **1** | **297** | **129** | **99** |
 
 ## By dimensionality
 
@@ -90,7 +90,7 @@ that alone understates every family that corroborates.
 |---|---:|---:|---:|---:|---:|
 | 2D | 542 | 450 | 542 | 92 | 0 |
 | 3D | 215 | 208 | 215 | 7 | 0 |
-| IMQ | 6 | 5 | 6 | 1 | 0 |
+| IMQ | 6 | 6 | 6 | 0 | 0 |
 
 ## Reading a row
 

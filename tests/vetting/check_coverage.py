@@ -14,7 +14,7 @@ COLUMNS = ["dim","feature","family","status","oracle","agreement","config_recipe
 ALLOWED_STATUS = {"vetted","regression","invariant","untested"}
 ALLOWED_ORACLES = {"pyradiomics","radiomicsj","mirp","matlab","cellprofiler","mitk",
                    "feature2djava","wndcharm","imea","imagej","fraclac","ibsi","analytic","skimage",
-                   "pydicom","opencv"}
+                   "pydicom","opencv","pydom"}
 # SPEC 3: where the VERDICT comes from -- a test in this repo, an offline harness run not migrated
 # in, or an audit. Not where the numbers were generated; that belongs in notes.
 ALLOWED_SOURCES = {"in-tree","tracker","audit"}

@@ -230,7 +230,7 @@ governing documents are:
   supporting guides.
 - Allowed oracle tokens (SPEC §4): pyradiomics, radiomicsj, skimage, mirp,
   matlab, cellprofiler, mitk, feature2djava, wndcharm, imea, imagej, fraclac,
-  pydicom, opencv, ibsi, analytic. Oracle goldens are generated **offline** by a
+  pydicom, opencv, pydom, ibsi, analytic. Oracle goldens are generated **offline** by a
   checked-in generator (`tests/vetting/oracles/gen_<family>_<oracle>.*`) and
   pinned with full provenance — **reference tools are never CI runtime
   dependencies**.
