@@ -11,17 +11,17 @@
      - Validation
      - Example
    * - :ref:`FRAC_AT_D <feature-frac-at-d>`
-     - Fraction of pixels in a ring
+     - Fraction of intensity in a ring
      - —
-     - regression
-     - 0.02128
+     - CellProfiler (rel. 1e-6)
+     - 0.04018
    * - :ref:`MEAN_FRAC <feature-mean-frac>`
-     - Mean intensity in a ring
+     - Mean intensity of a ring relative to the ROI's
      - —
-     - regression
-     - 9
+     - CellProfiler (rel. 1e-6)
+     - 1.888
    * - :ref:`RADIAL_CV <feature-radial-cv>`
-     - Coefficient of variation across the wedges of a ring
+     - Coefficient of variation across the octants of a ring
      - —
-     - regression
-     - 2.646
+     - CellProfiler (rel. 1e-6)
+     - 0

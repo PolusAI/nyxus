@@ -625,9 +625,9 @@ GABOR = "Multi-column feature GABOR_0 to GABOR_N-1, one column per configured (f
 ZERNIKE2D = "Multi-column feature ZERNIKE2D_Z0 to ZERNIKE2D_Z29: the magnitudes of the 30 Zernike moments of orders 0 to 9 (repetitions with order minus repetition even) of the ROI's intensity image, over a unit disk centred on the intensity centroid whose radius is the smaller side of the ROI's bounding box."
 
 [radial]
-FRAC_AT_D = "Multi-column feature FRAC_AT_D_0 to FRAC_AT_D_7: the fraction of the ROI's pixels in each of 8 radial bins around the ROI's center pixel: 7 equal rings out to the distance of the farthest contour pixel, as an approximate search finds it, plus an eighth ring for every pixel at or beyond that distance (differs from CellProfiler FracAtD, the fraction of total intensity)."
-MEAN_FRAC = "Multi-column feature MEAN_FRAC_0 to MEAN_FRAC_7: the mean pixel intensity in each of the 8 radial bins used by FRAC_AT_D (differs from CellProfiler MeanFrac, the fraction of intensity divided by the fraction of pixels)."
-RADIAL_CV = "Multi-column feature RADIAL_CV_0 to RADIAL_CV_7: for each of the 8 radial bins used by FRAC_AT_D, the coefficient of variation (population standard deviation over mean) of the summed intensity across 8 equal angular wedges around the ROI's center pixel."
+FRAC_AT_D = "Multi-column feature FRAC_AT_D_0 to FRAC_AT_D_7: the fraction of the ROI's intensity in each of 8 rings between its center, the pixel farthest from the background, and its edge (CellProfiler FracAtD)."
+MEAN_FRAC = "Multi-column feature MEAN_FRAC_0 to MEAN_FRAC_7: in each of the 8 rings used by FRAC_AT_D, the fraction of the ROI's intensity over the fraction of its pixels (CellProfiler MeanFrac)."
+RADIAL_CV = "Multi-column feature RADIAL_CV_0 to RADIAL_CV_7: for each of the 8 rings used by FRAC_AT_D, the coefficient of variation (population standard deviation over mean) of the mean intensities of the octants the ring has pixels in (CellProfiler RadialCV)."
 
 [intensity_3d]
 3COV = "Coefficient of variation: the unbiased (n-1) standard deviation of the ROI's voxel intensities divided by their mean; 0 when the mean is 0."

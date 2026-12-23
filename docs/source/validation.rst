@@ -104,7 +104,7 @@ Reference tools
    * - scikit-image
      - Moments, Gabor filters and shape measurements.
    * - CellProfiler
-     - Shape, neighbour and image quality measurements.
+     - Shape, neighbour, radial distribution and image quality measurements.
    * - IMEA, FracLac, OpenCV
      - Feret and other diameters, fractal dimension, and image quality measurements.
    * - pydom
@@ -148,6 +148,8 @@ ones are:
   :ref:`gabor-possible-issues`.
 * Zernike: the disk differs from CellProfiler's, and the features are intensity-weighted. See
   :ref:`zernike-possible-issues`.
+* Radial distribution: the image's border counts as an edge of the ROI, which CellProfiler does not
+  do. See :ref:`radial-other-tools`.
 * Intensity: percentiles take numpy's linear ranks, not the midpoint ranks MATLAB's ``prctile``
   takes by default, and in-memory arrays are not reported in the input's units. See :ref:`intensity-possible-issues`.
 * Fractal dimension and image quality: see :ref:`fractal-possible-issues` and

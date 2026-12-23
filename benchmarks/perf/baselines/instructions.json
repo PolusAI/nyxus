@@ -81,12 +81,12 @@
    "value": 1457.4872318692544
   },
   "kernels/imoments/side256": {
-   "instructions": 208524214,
+   "instructions": 203811446,
    "library_instructions": 607746977,
    "value": 1110178144.0
   },
   "kernels/imoments/side64": {
-   "instructions": 12528940,
+   "instructions": 12284137,
    "library_instructions": 38314632,
    "value": 70896543.0
   },
@@ -101,12 +101,12 @@
    "value": 0.7799434002563005
   },
   "kernels/smoments/side256": {
-   "instructions": 211441273,
+   "instructions": 206728505,
    "library_instructions": 607746950,
    "value": 36925.0
   },
   "kernels/smoments/side64": {
-   "instructions": 12713863,
+   "instructions": 12469060,
    "library_instructions": 38314605,
    "value": 2341.0
   },

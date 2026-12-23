@@ -71,9 +71,7 @@ Whole-slide features differ from those of an ordinary ROI in these ways:
 * **The contour is the bounding box.** Nyxus does not trace a contour. It uses the four corners of
   the image, so ``PERIMETER`` is 2 x (width + height): 224 for a 64 x 48 image. Every feature
   built on the contour describes this rectangle: circularity, the perimeter-equivalent diameter,
-  geodetic length and thickness, the ROI radii, fractal dimension, radial distribution and the
-  weighted moments. The radial distribution's centre is the pixel nearest the middle of the four
-  corners.
+  geodetic length and thickness, the ROI radii, fractal dimension and the weighted moments.
 * **Edge features are degenerate.** The edge is the four corners, and each corner carries the
   image's maximum grey level. ``EDGE_MIN_INTENSITY`` and ``EDGE_MAX_INTENSITY`` both equal
   ``MAX``, both edge standard deviations are 0 and ``EDGE_INTEGRATED_INTENSITY`` is 4 x ``MAX``.
@@ -85,10 +83,9 @@ Whole-slide features differ from those of an ordinary ROI in these ways:
   and ``BBOX_HEIGHT`` are 257 and ``EXTENT`` is 0.992.
 
 A whole-slide run is therefore not the same as a run with a label image of ones. On a 256 x 256
-test image the two agree on the intensity and GLCM features, but differ in 263 of the 747 output
-columns of ``*ALL*``,
-including the GLRLM, GLSZM, GLDZM, NGTDM and Gabor features. For example, ``GLDZM_SDE`` is 0.0238
-in whole-slide mode and 0.0351 with a label image of ones.
+test image the two agree on the intensity, GLCM and radial distribution features, but differ in 150
+of the 753 feature columns of ``*ALL*``, including contour, GLDZM, Gabor and Zernike features. For
+example, ``GLDZM_SDE`` is 0.0313 in whole-slide mode and 0.0425 with a label image of ones.
 
 A 2D image must fit in the memory budget described below. A larger image is refused with
 ``slide is non-trivial``, and the Python call raises ``RuntimeError``. A whole volume larger than
@@ -197,10 +194,38 @@ these exceptions:
 The contour is traced out of core by the same border following as in memory, on the ROI's padded
 image held in a temporary file: every border of the ROI, the outer border of each fragment and
 each hole's border, in image coordinates. So the contour-based features (``PERIMETER`` and the
-features built on it, ``EDGE_*``, the circles, ``ROI_RADIUS_*``, the fractal dimensions, the
-weighted moments and the radial distribution) have their in-memory values, with or without
+features built on it, ``EDGE_*``, the circles, ``ROI_RADIUS_*``, the fractal dimensions and the
+weighted moments) have their in-memory values, with or without
 ``--anisox`` and ``--anisoy`` (Python ``anisotropy_x``, ``anisotropy_y``). If you need the
 neighbor features for large ROIs, raise the RAM limit so that the ROIs are computed in memory.
+
+.. _large-images-memory:
+
+Memory out of core
+^^^^^^^^^^^^^^^^^^
+
+The RAM limit decides which ROIs go out of core; it does not cap the memory their features take.
+
+The memory the radial distribution takes does not grow with the number of the ROI's pixels. It works on
+tiles of 128 x 128 pixels, keeps some of them in memory and the others in temporary files. That takes 16
+MB for a bounding box up to about 8000 pixels wide and 2 KB per pixel of the width beyond that, and
+another 1.5 KB per pixel of the width for the rows being measured: about 105 MB for a ROI 30000 pixels
+wide. The temporary files take up to 16 bytes per pixel of the tiles, whole tiles counted, and are
+removed when the ROI is measured. They are in the system's temporary directory next to the file every
+out-of-core ROI has its pixels in, 12 bytes per ROI pixel on Windows and 20 on Linux and macOS. For a
+solid ROI of 30000 x 30000 pixels that is about 14 GB for the tiles and 11 GB (Linux and macOS: 18 GB)
+for the pixels. A run that is killed leaves both kinds of file behind, under names that end in
+``.nyxus``. The tiles without a ROI pixel take neither memory nor disk. A ROI in memory has all its tiles
+there, 16 bytes per pixel that the estimate compared with the RAM limit does not count.
+
+With anisotropy the features computed on the pixels as acquired (``EDGE_*``, the intensity-weighted
+centroid and moments, and ``ZERNIKE2D``) also hold the list of the ROI's pixels and an image of its
+bounding box in memory. The list takes 12 bytes per pixel of the ROI on Windows and 24 on Linux and
+macOS, and twice that while the image is made; the image takes 4 bytes per pixel of the box. The radial
+distribution holds neither.
+
+Failures out of core
+^^^^^^^^^^^^^^^^^^^^
 
 When a feature fails on an out-of-core 2D ROI, Python raises ``RuntimeError`` with the message
 ``Error while computing feature ... over oversized ROI ...``. The command line prints the same

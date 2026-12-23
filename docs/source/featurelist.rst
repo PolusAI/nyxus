@@ -2113,14 +2113,14 @@ Definitions, formulas and settings: :doc:`/Math/f_radial_distribution`.
      - Description
      - Validation
    * - ``FRAC_AT_D``
-     - Multi-column feature FRAC_AT_D_0 to FRAC_AT_D_7: the fraction of the ROI's pixels in each of 8 radial bins around the ROI's center pixel: 7 equal rings out to the distance of the farthest contour pixel, as an approximate search finds it, plus an eighth ring for every pixel at or beyond that distance (differs from CellProfiler FracAtD, the fraction of total intensity).
-     - regression
+     - Multi-column feature FRAC_AT_D_0 to FRAC_AT_D_7: the fraction of the ROI's intensity in each of 8 rings between its center, the pixel farthest from the background, and its edge (CellProfiler FracAtD).
+     - vetted: CellProfiler
    * - ``MEAN_FRAC``
-     - Multi-column feature MEAN_FRAC_0 to MEAN_FRAC_7: the mean pixel intensity in each of the 8 radial bins used by FRAC_AT_D (differs from CellProfiler MeanFrac, the fraction of intensity divided by the fraction of pixels).
-     - regression
+     - Multi-column feature MEAN_FRAC_0 to MEAN_FRAC_7: in each of the 8 rings used by FRAC_AT_D, the fraction of the ROI's intensity over the fraction of its pixels (CellProfiler MeanFrac).
+     - vetted: CellProfiler
    * - ``RADIAL_CV``
-     - Multi-column feature RADIAL_CV_0 to RADIAL_CV_7: for each of the 8 radial bins used by FRAC_AT_D, the coefficient of variation (population standard deviation over mean) of the summed intensity across 8 equal angular wedges around the ROI's center pixel.
-     - regression
+     - Multi-column feature RADIAL_CV_0 to RADIAL_CV_7: for each of the 8 rings used by FRAC_AT_D, the coefficient of variation (population standard deviation over mean) of the mean intensities of the octants the ring has pixels in (CellProfiler RadialCV).
+     - vetted: CellProfiler
 
 3D features
 -----------

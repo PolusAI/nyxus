@@ -154,9 +154,9 @@ namespace Nyxus
 	void split_2d_selection (const FeatureSet& requested, FeatureSet& on_grid, FeatureSet& as_acquired, FeatureSet& geometric);
 	// Measures the features 'as_acquired' enables over the ROI's cached pixels as acquired, as pixels
 	// of size (ax, ay), and saves them to the ROI: coordinates, distances and angles are taken in
-	// units of length, and a pixel weighs its intensity times its area. The edge statistics, the
-	// moments and the radial distribution take the contour of these pixels, which this traces;
-	// ZERNIKE2D takes the ROI's image matrix, which the caller builds.
+	// units of length, and a pixel weighs its intensity times its area. The edge statistics and
+	// the moments take the contour of these pixels, which this traces; the radial distribution takes
+	// the pixels alone; ZERNIKE2D takes the ROI's image matrix, which the caller builds.
 	void measure_as_acquired_2d (const Environment& env, LR& r, const FeatureSet& as_acquired, double ax, double ay);
 	// The as-acquired features (see split_2d_selection) of the contour and basic-morphology methods;
 	// the moment, radial and Zernike methods' features are all as-acquired.

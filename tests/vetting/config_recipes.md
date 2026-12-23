@@ -380,28 +380,23 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
 
 ## radial.shape2d_native
 - The 8x8 `shape2d_morphology_{mask,intensity}` fixture (`test_data.h`) at `make_shape2d_settings()`,
-  one 26-pixel concave ROI with an interior hole. `RadialDistributionFeature` reads the ROI contour,
-  so `ContourFeature` runs first; nothing else in the shape set feeds it. Oracles: none - the family
-  is regression-only. Benchmark: `bench_shape8_concave_holed`. Used by:
-  `test_2d_radial_{regression,invariant,mechanics}.h`.
-- The three features are 8-entry vectors and every entry is pinned; the whole table is decided by the
-  ROI, the centre pixel and the normalising radius, which `test_2d_radial_mechanics.h` pins. That
-  file is known-defect characterization and is credited to no feature in the registry - the values it
-  pins are ones a correct fix must change (`audit/radial_2d_cellprofiler_vetting_report.md` §6).
-  Config matrix: `matrix/radial.md`.
+  one 26-pixel concave ROI with an interior hole. `RadialDistributionFeature` reads the ROI's pixels
+  and bounding box and nothing any other feature produces. Oracles: none - 8 of the 26 pixels are tied
+  for the centre, so CellProfiler's own values move with the label image's padding. Benchmark:
+  `bench_shape8_concave_holed`. Used by: `test_2d_radial_{regression,invariant,mechanics}.h`.
+- Nyxus takes the smallest (y, x) of the tied pixels. Config matrix: `matrix/radial.md`.
 
 ## radial.cellprofiler_8bin
-- CellProfiler `MeasureObjectIntensityDistribution` on the same fixture: `center_choice="These
-  objects"`, `bin_count=8`, `wants_scaled=True`, Zernikes off. Oracle: `cellprofiler`.
-- **Run 2026-08-20 and it does not vet the family.** Nyxus computes a different quantity under each
-  of the three `RadialDistribution_*` names, and 21 of the 24 (feature x bin) values disagree by more
-  than 1%. The recipe is kept because it is the configuration that was tried and the one to re-try
-  after the source divergences are resolved; the six of them are in
-  `tests/vetting/audit/radial_2d_cellprofiler_vetting_report.md` and the run is
-  `tests/vetting/oracles/gen_radial_cellprofiler.py`.
-- The fixture's distance-to-edge maximum is attained by 8 of its 26 pixels, and CellProfiler's centre
-  is that maximum, so CellProfiler's own answer moves with the label image's padding. A tie-free ROI
-  is a precondition for this recipe ever vetting anything.
+- CellProfiler `MeasureObjectIntensityDistribution`: `center_choice="These objects"`, `bin_count=8`,
+  `wants_scaled=True`, Zernikes off. Oracle: `cellprofiler`. Benchmark: `bench_radial_two_fragments`.
+  Used by: `test_2d_radial_cellprofiler.h`. Generator: `oracles/gen_radial_cellprofiler.py`.
+- Nyxus: no setting; the 8 rings and 8 octants are fixed. `FRAC_AT_D[i]`, `MEAN_FRAC[i]` and
+  `RADIAL_CV[i]` are `RadialDistribution_{FracAtD,MeanFrac,RadialCV}_<image>_<i+1>of8`.
+- The ROI has to have a single pixel farthest from the background, or CellProfiler's centre is a
+  tie-break that moves with the padding, and has to keep off the border of the label image, which
+  CellProfiler does not count as an edge and Nyxus does.
+- The image is given to CellProfiler as grey level / 1024, which float32 holds exactly. The module
+  sums in float32, which leaves 4.4e-8 between the tools; the band is `rel=1e-6`.
 
 ## zernike.shape2d_native
 - The 8x8 `shape2d_morphology_{mask,intensity}` fixture (`test_data.h`) at `make_shape2d_settings()`.

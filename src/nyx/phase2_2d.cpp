@@ -552,10 +552,9 @@ namespace Nyxus
 
 	void measure_as_acquired_2d (const Environment& env, LR& r, const FeatureSet& as_acquired, double ax, double ay)
 	{
-		// the contour of the pixels as acquired, for the edge statistics and for the moments and the
-		// radial distribution, which weigh or bin each pixel by its distance to it
-		if (as_acquired.anyEnabled (as_acquired_contour_2d) || as_acquired.anyEnabled (Imoms2D_feature::featureset)
-			|| as_acquired.anyEnabled (RadialDistributionFeature::featureset))
+		// the contour of the pixels as acquired, for the edge statistics and for the moments, which
+		// weigh each pixel by its distance to it
+		if (as_acquired.anyEnabled (as_acquired_contour_2d) || as_acquired.anyEnabled (Imoms2D_feature::featureset))
 			ContourFeature::extract (r, env.fsett_Contour);
 
 		if (as_acquired.anyEnabled (as_acquired_basic_morphology_2d))
@@ -563,7 +562,21 @@ namespace Nyxus
 		if (as_acquired.anyEnabled (Imoms2D_feature::featureset))
 			Imoms2D_feature::extract (r, env.fsett_Imoms2D, ax, ay);
 		if (as_acquired.anyEnabled (RadialDistributionFeature::featureset))
-			RadialDistributionFeature::extract (r, env.fsett_RadialDistribution, ax, ay);
+		{
+			// a failed ROI has a 0 per ring. Python raises; the command line prints it and goes on
+			try
+			{
+				RadialDistributionFeature::extract (r, env.fsett_RadialDistribution, ax, ay);
+			}
+			catch (const std::exception& e)
+			{
+				const std::string erm = "Error while computing feature " + RadialDistributionFeature().feature_info + " over ROI " + std::to_string (r.label) + " : " + e.what();
+#ifdef WITH_PYTHON_H
+				throw std::runtime_error (erm);
+#endif
+				std::cerr << erm << "\n";
+			}
+		}
 		if (as_acquired.anyEnabled (ZernikeFeature::featureset))
 			ZernikeFeature::extract (r, env.fsett_Zernike, ax, ay);
 	}

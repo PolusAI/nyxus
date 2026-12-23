@@ -14,6 +14,7 @@
 #include "environment.h"
 #include "feature_mgr.h"
 #include "globals.h"
+#include "features/radial_distribution.h"
 #include "helpers/timing.h"
 
 namespace Nyxus
@@ -198,6 +199,16 @@ namespace Nyxus
 			if (anisotropic)
 				split_2d_selection (env.theFeatureSet, on_grid, as_acquired, geometric);
 
+			// a failed feature raises in Python; the command line prints it and goes on with the others
+			auto report_failure = [&](const std::string& feature_info, const std::exception& e)
+			{
+				std::string erm = "Error while computing feature " + feature_info + " over oversized ROI " + std::to_string(r.label) + " : " + e.what();
+#ifdef WITH_PYTHON_H
+				throw std::runtime_error(erm);
+#endif
+				std::cerr << erm << "\n";
+			};
+
 			// 'grid' -1 runs every requested method; 1 the grid families' methods; 0 every other
 			// method but those whose features are all as-acquired, which includes the ones requested
 			// only as another's dependency
@@ -224,11 +235,7 @@ namespace Nyxus
 					}
 					catch (std::exception const& e)
 					{
-						std::string erm = "Error while computing feature " + f->feature_info + " over oversized ROI " + std::to_string(r.label) + " : " + e.what();
-#ifdef WITH_PYTHON_H
-						throw std::runtime_error(erm);
-#endif
-						std::cerr << erm << "\n";
+						report_failure (f->feature_info, e);
 					}
 
 					f->cleanup_instance();
@@ -242,13 +249,27 @@ namespace Nyxus
 			const double ax = env.anisoOptions.get_aniso_x(),
 				ay = env.anisoOptions.get_aniso_y();
 			const bool any_as_acquired = anisotropic && as_acquired.numOfEnabled (2) > 0;
-			if (any_as_acquired)
+			// the radial distribution reads the cloud itself
+			if (any_as_acquired && as_acquired.anyEnabled (RadialDistributionFeature::featureset))
+			{
+				try
+				{
+					RadialDistributionFeature::extract_ooc (r, env.fsett_RadialDistribution, ax, ay);
+				}
+				catch (const std::exception& e)
+				{
+					report_failure (RadialDistributionFeature().feature_info, e);
+				}
+			}
+			FeatureSet materialized = as_acquired;
+			materialized.disableFeatures (RadialDistributionFeature::featureset);
+			if (any_as_acquired && materialized.numOfEnabled (2) > 0)
 			{
 				// materialized, as the out-of-core moment and Zernike methods do: the contour, the
 				// distances to it and the unit disk need every pixel at once
 				r.rebuild_raw_pixels_from_cloud();
 				r.rebuild_aux_image_matrix_from_cloud();
-				measure_as_acquired_2d (env, r, as_acquired, ax, ay);
+				measure_as_acquired_2d (env, r, materialized, ax, ay);
 				std::vector<Pixel2>().swap (r.raw_pixels);
 				std::vector<PixIntens>().swap (r.aux_image_matrix._pix_plane);
 			}

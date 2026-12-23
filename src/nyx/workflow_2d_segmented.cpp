@@ -272,12 +272,13 @@ namespace Nyxus
 
 #ifdef USE_GPU
 		// what parts of GPU cache we need to bother about ?
-		bool needContour = ContourFeature::required(env.theFeatureSet),
-			needErosion = ErosionPixelsFeature::required(env.theFeatureSet),
+		bool needErosion = ErosionPixelsFeature::required(env.theFeatureSet),
 			needGabor = GaborFeature::required(env.theFeatureSet),
 			needImoments = Imoms2D_feature::required(env.theFeatureSet),
 			needSmoments = Smoms2D_feature::required(env.theFeatureSet),
-			needMoments = needImoments || needSmoments;
+			needMoments = needImoments || needSmoments,
+			// the moments' kernels take the contour of every ROI, weighted moments requested or not
+			needContour = needMoments || ContourFeature::required(env.theFeatureSet);
 
 		const GpuCacheSizes gsz = gpu_cache_sizes (env);
 

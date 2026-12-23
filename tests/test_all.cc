@@ -32,6 +32,7 @@
 #include "test_2d_intensity_histogram_regression.h"
 #include "test_2d_intensity_degenerate_roi_mechanics.h"
 #include "test_3d_intensity_degenerate_roi_mechanics.h"
+#include "test_2d_radial_cellprofiler.h"
 #include "test_2d_radial_invariant.h"
 #include "test_2d_radial_mechanics.h"
 #include "test_2d_radial_regression.h"
@@ -2994,14 +2995,14 @@ TEST(TEST_NYXUS, TEST_2D_MORPHOLOGY_EDGE_INTENSITY_CELLPROFILER)
 	ASSERT_NO_THROW(test_2d_morphology_edge_intensity_cellprofiler());
 }
 
+TEST(TEST_NYXUS, TEST_2D_RADIAL_DISTRIBUTION_CELLPROFILER)
+{
+	ASSERT_NO_THROW(test_2d_radial_distribution_cellprofiler());
+}
+
 TEST(TEST_NYXUS, TEST_2D_RADIAL_DISTRIBUTION_REGRESSION)
 {
 	ASSERT_NO_THROW(test_2d_radial_distribution_regression());
-}
-
-TEST(TEST_NYXUS, TEST_2D_RADIAL_BIN_CONVENTIONS_REGRESSION)
-{
-	ASSERT_NO_THROW(test_2d_radial_bin_conventions_regression());
 }
 
 TEST(TEST_NYXUS, TEST_2D_RADIAL_FRAC_AT_D_IS_A_PARTITION_INVARIANT)
@@ -3019,34 +3020,79 @@ TEST(TEST_NYXUS, TEST_2D_RADIAL_CV_IS_WITHIN_ITS_BOUND_INVARIANT)
 	ASSERT_NO_THROW(test_2d_radial_cv_is_within_its_bound_invariant());
 }
 
-TEST(TEST_NYXUS, TEST_2D_RADIAL_CONTOUR_FRAME_MECHANICS)
+TEST(TEST_NYXUS, TEST_2D_RADIAL_INTENSITY_SCALE_INVARIANT)
 {
-	ASSERT_NO_THROW(test_2d_radial_contour_frame_mechanics());
+	ASSERT_NO_THROW(test_2d_radial_intensity_scale_invariant());
 }
 
-TEST(TEST_NYXUS, TEST_2D_RADIAL_CENTER_AND_RADIUS_MECHANICS)
+TEST(TEST_NYXUS, TEST_2D_RADIAL_PIXEL_ORDER_MECHANICS)
 {
-	ASSERT_NO_THROW(test_2d_radial_center_and_radius_mechanics());
+	ASSERT_NO_THROW(test_2d_radial_pixel_order_mechanics());
 }
 
-TEST(TEST_NYXUS, TEST_2D_RADIAL_BIN_INDEX_MECHANICS)
+TEST(TEST_NYXUS, TEST_2D_RADIAL_TIED_CENTRE_MECHANICS)
 {
-	ASSERT_NO_THROW(test_2d_radial_bin_index_mechanics());
+	ASSERT_NO_THROW(test_2d_radial_tied_centre_mechanics());
 }
 
-TEST(TEST_NYXUS, TEST_2D_RADIAL_SINGLE_PIXEL_ROI_MECHANICS)
+TEST(TEST_NYXUS, TEST_2D_RADIAL_TINY_ROI_MECHANICS)
 {
-	ASSERT_NO_THROW(test_2d_radial_single_pixel_roi_mechanics());
-}
-
-TEST(TEST_NYXUS, TEST_2D_RADIAL_TWO_PIXEL_ROI_MECHANICS)
-{
-	ASSERT_NO_THROW(test_2d_radial_two_pixel_roi_mechanics());
+	ASSERT_NO_THROW(test_2d_radial_tiny_roi_mechanics());
 }
 
 TEST(TEST_NYXUS, TEST_2D_RADIAL_TWO_FRAGMENTS_MECHANICS)
 {
 	ASSERT_NO_THROW(test_2d_radial_two_fragments_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_RADIAL_FAR_FRAGMENTS_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_radial_far_fragments_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_RADIAL_RANDOM_PIECES_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_radial_random_pieces_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_RADIAL_PIXEL_SIZE_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_radial_pixel_size_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_RADIAL_ROUNDED_TIE_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_radial_rounded_tie_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_RADIAL_TILED_RASTER_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_radial_tiled_raster_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_RADIAL_OOC_TILES_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_radial_ooc_tiles_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_RADIAL_PIXEL_OUTSIDE_BOX_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_radial_pixel_outside_box_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_RADIAL_FAILED_ROI_IN_BATCH_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_radial_failed_roi_in_batch_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_RADIAL_FAILED_ROI_AS_ACQUIRED_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_radial_failed_roi_as_acquired_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_RADIAL_UNMEASURABLE_ROI_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_radial_unmeasurable_roi_mechanics());
 }
 
 TEST(TEST_NYXUS, TEST_2D_ZERNIKE_MOMENTS_REGRESSION)

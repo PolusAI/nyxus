@@ -165,11 +165,11 @@ void test_2d_contour_out_of_core_traces_the_same_borders_invariant()
 	ASSERT_GE (n_multi, (size_t)50) << "too few masks had more than one border";
 }
 
-// Pixel2::min_sqdist and max_sqdist read a contour as one ordered walk. A walk of up to 10 points is
-// scanned whole, so on it both return exactly what an exhaustive scan does, at any pixel size. Every
+// Pixel2::min_sqdist reads a contour as one ordered walk. A walk of up to 10 points is
+// scanned whole, so on it the search returns exactly what an exhaustive scan does, at any pixel size. Every
 // walk length from 1 to 10, on points scattered at random so that the distance along a walk has
 // several extremes, each walk queried from every point of a grid around it. A longer walk is searched
-// coarse to fine and may miss its extreme, which is not asserted here.
+// coarse to fine and may miss its minimum, which is not asserted here.
 void test_2d_contour_distance_search_short_walk_invariant()
 {
 	std::mt19937 rng (20261023);
@@ -187,29 +187,24 @@ void test_2d_contour_distance_search_short_walk_invariant()
 					const Pixel2 q (qx, qy, 0u);
 					for (const auto& [sx, sy] : { std::pair<double, double>{ 1.0, 1.0 }, { 2.0, 3.0 } })
 					{
-						double mn = q.sqdist (W[0], sx, sy), mx = mn;
+						double mn = q.sqdist (W[0], sx, sy);
 						for (const Pixel2& p : W)
-						{
 							mn = std::min (mn, q.sqdist (p, sx, sy));
-							mx = std::max (mx, q.sqdist (p, sx, sy));
-						}
 						SCOPED_TRACE ("walk of " + std::to_string(n) + " points, trial " + std::to_string(trial) + ", query (" + std::to_string(qx) + "," + std::to_string(qy) + "), pixel " + std::to_string(sx) + " x " + std::to_string(sy));
 						ASSERT_EQ (q.min_sqdist (W, sx, sy), mn);
-						ASSERT_EQ (q.max_sqdist (W, sx, sy), mx);
 					}
 				}
 		}
 
-	// no contour at all: both searches report 0
+	// no contour at all: the search reports 0
 	const Pixel2 q (3, 4, 0u);
 	ASSERT_EQ (q.min_sqdist (std::vector<Pixel2>()), 0.0);
-	ASSERT_EQ (q.max_sqdist (std::vector<Pixel2>()), 0.0);
 }
 
-// Pixel2::min_sqdist and max_sqdist over a contour of several borders search each border on its own
-// and skip a border whose bounding box cannot beat the extreme found so far. Skipping must not change
-// the answer: it equals the smallest, or largest, of the searches of every border as a walk of its
-// own. 100 random masks with holes and fragments, every pixel of each queried, at two pixel sizes.
+// Pixel2::min_sqdist over a contour of several borders searches each border on its own and skips a
+// border whose bounding box cannot beat the minimum found so far. Skipping must not change the
+// answer: it equals the smallest of the searches of every border as a walk of its own. 100 random
+// masks with holes and fragments, every pixel of each queried, at two pixel sizes.
 void test_2d_contour_distance_search_borders_invariant()
 {
 	std::mt19937 rng (20261024);
@@ -247,15 +242,11 @@ void test_2d_contour_distance_search_borders_invariant()
 		for (const auto& [sx, sy] : { std::pair<double, double>{ 1.0, 1.0 }, { 2.0, 3.0 } })
 			for (const Pixel2& q : r.raw_pixels)
 			{
-				double mn = q.min_sqdist (borders[0], sx, sy), mx = q.max_sqdist (borders[0], sx, sy);
+				double mn = q.min_sqdist (borders[0], sx, sy);
 				for (const auto& B : borders)
-				{
 					mn = std::min (mn, q.min_sqdist (B, sx, sy));
-					mx = std::max (mx, q.max_sqdist (B, sx, sy));
-				}
 				SCOPED_TRACE ("mask #" + std::to_string(i) + ", pixel (" + std::to_string(q.x) + "," + std::to_string(q.y) + ")");
 				ASSERT_EQ (q.min_sqdist (Kb, sx, sy), mn);
-				ASSERT_EQ (q.max_sqdist (Kb, sx, sy), mx);
 			}
 	}
 	ASSERT_GE (n_multi, (size_t)50) << "too few masks had more than one border to test the skipping";

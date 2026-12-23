@@ -130,17 +130,6 @@ struct Pixel2 : public Point2i
 	/// @brief Returns true if this pixel belongs to 'cloud'
 	bool belongs_to(const std::vector<Pixel2>& cloud) const;
 
-	/// @brief Returns the index in 'cloud' of the pixel whose largest and smallest squared distances
-	/// to 'contour' differ least, both taken by min_sqdist() and max_sqdist()
-	static int find_center(const std::vector<Pixel2>& cloud, const std::vector<Pixel2>& contour, double sx = 1.0, double sy = 1.0);
-
-	/// @brief The same over a contour made of several borders, each searched on its own
-	static int find_center(const std::vector<Pixel2>& cloud, const BorderedContour& contour, double sx = 1.0, double sy = 1.0);
-
-	std::pair<double, double> min_max_sqdist(const std::vector<Pixel2>& contour, double sx = 1.0, double sy = 1.0) const;
-
-	std::pair<double, double> min_max_sqdist(const BorderedContour& contour, double sx = 1.0, double sy = 1.0) const;
-
 	/// @brief Returns the minimum squared distance from <this> pixel to the <cloud>, read as one
 	/// ordered walk. Up to 10 points are scanned exhaustively; a longer walk is searched coarse to
 	/// fine around the best point found so far, which assumes the distance varies smoothly along the
@@ -160,15 +149,6 @@ struct Pixel2 : public Point2i
 	/// missed) and the radius gate. Use this exact O(n) scan wherever correctness matters more than
 	/// per-pixel speed (neighbor touch/percent-touching, radius gate).
 	double exact_min_sqdist (const std::vector<Pixel2>& cloud) const;
-
-	/// @brief Returns the maximum squared distance from <this> pixel to the <cloud>, searched as
-	/// min_sqdist() searches for the minimum, and able to return less than the true maximum
-	double max_sqdist (const std::vector<Pixel2>& cloud, double sx = 1.0, double sy = 1.0) const;
-
-	/// @brief The same over a contour made of several borders, as min_sqdist() over borders: the
-	/// largest of the per-border results, a border whose bounding box lies within the largest
-	/// distance found so far not being searched
-	double max_sqdist (const BorderedContour& contour, double sx = 1.0, double sy = 1.0) const;
 
 	/// @brief Returns the angle in radians between this pixel and 'other' relative to the origin 
 	double angle(const Pixel2& other) const;

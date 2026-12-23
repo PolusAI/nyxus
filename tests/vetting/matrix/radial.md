@@ -1,56 +1,36 @@
 # 2D radial config matrix
 
-`RadialDistributionFeature::calculate()` receives `Fsettings` but reads no setting from it. The
-number of radial bins and angular wedges is the compile-time constant `num_bins = 8`; the centre,
-normalising radius, bin-index rule and three reported quantities are implementation semantics, not
-config knobs. The curated cross-product required by SPEC §5 therefore contains one production
-point.
+`RadialDistributionFeature::calculate()` reads no setting but the not-available value. The number of
+radial bins and octants is the compile-time constant `num_bins = 8`; the centre, the radius, the
+bin-index rule and the three reported quantities are the definition of the features, not config knobs.
+The curated cross-product required by SPEC §5 therefore contains one production point.
 
-| radial bins | runtime settings read | candidate oracle mapping | measured result | verdict / disposition |
+| radial bins | runtime settings read | oracle mapping | measured result | verdict / disposition |
 |---:|---|---|---|---|
-| 8 (compile-time) | none | `radial.cellprofiler_8bin` — CellProfiler `MeasureObjectIntensityDistribution`, scaled 8-bin mode | 21 of 24 feature-bin values differ by more than `rel=1e-2`; the other 3 are bins both tools leave empty | **VALID-BUT-PRODUCTION-ONLY** — recipe `radial.shape2d_native`; keep all three features as regression |
+| 8 (compile-time) | none that changes a measurable ROI | `radial.cellprofiler_8bin` — CellProfiler `MeasureObjectIntensityDistribution`, scaled 8-bin mode | all 24 feature-bin values within 4.4e-8 relative | **VETTED** — `cellprofiler`, `rel=1e-6` |
 
-## Why the CellProfiler run is not another config point
+## Pixel size
 
-The CellProfiler recipe is the candidate oracle mapping for the same single Nyxus point. It does
-not create a second Nyxus configuration because there is no radial setting that selects
-CellProfiler semantics. The mapping was rejected after measurement because each named feature
-computes a different quantity:
+The anisotropy factors reach the family as the size of a pixel along x and y. CellProfiler has square
+pixels only, so a non-square pixel is not a cell of this matrix. `test_2d_radial_mechanics.h` compares
+the features with exhaustive scans of the same distances at five pixel sizes, one of them
+with a tie that only rounding breaks, and asserts that a
+spacing common to both axes changes nothing.
 
-- `FRAC_AT_D`: Nyxus pixel-count fraction versus CellProfiler intensity fraction;
-- `MEAN_FRAC`: Nyxus raw bin mean versus CellProfiler ROI-mean-normalised value;
-- `RADIAL_CV`: Nyxus CV of eight wedge sums including empty wedges versus CellProfiler CV of
-  non-empty wedge means.
+## What the two tools do differently
 
-The centre, radial coordinate and bin-index rules also differ. These are definition and
-implementation differences, so no tolerance can promote the point. The complete comparison is in
-`../audit/radial_2d_cellprofiler_vetting_report.md`, reproduced by
-`../oracles/gen_radial_cellprofiler.py`.
+- **Tied centre.** Where several pixels are equally far from the background Nyxus takes the smallest
+  (y, x); CellProfiler takes whichever `scipy.ndimage.maximum_position` returns.
+- **The border of the image.** CellProfiler does not count it as an edge of an object that touches it.
+  Nyxus reads every ROI as surrounded by background.
+- **No intensity.** CellProfiler's `FracAtD` and `MeanFrac` are NaN; Nyxus reports the not-available
+  value.
 
-## What is asserted at the production point
+The oracle fixture avoids all three. They are written up in
+`../audit/radial_2d_cellprofiler_vetting_report.md`.
 
-`test_2d_radial_regression.h` pins all 24 Nyxus values—three features by eight bins—at `rel=1e-9`.
-The written model and a fresh Nyxus build reproduce those pins with measured relative residual 0.
-`test_2d_radial_invariant.h` separately checks properties that survive either definition. Neither
-kind establishes oracle vetting, so the three registry rows correctly remain `status=regression`
-with an empty `oracle` column.
+## Execution paths
 
-## Why the mechanics tests do not replace this matrix
-
-`test_2d_radial_mechanics.h` characterizes the contour frame, selected centre, normalising radius
-and last-bin occupancy that produce the current values. Those assertions pin known defects that a
-correction is expected to change; they are diagnostic implementation checks, not config points and
-not oracle evidence. The matrix records the family-level disposition that those tests cannot:
-there is one real production cell, its only plausible oracle mapping was measured and rejected,
-and the cell is therefore regression-only.
-
-Empty ROIs and missing contours are input-degenerate cases handled by an early return in
-`radial_distribution.cpp`; they are not settings and therefore are not additional matrix cells.
-Likewise, the in-memory and oversized-ROI paths are execution paths for the same point, not config
-axes.
-
-## What would change the verdict
-
-Promotion requires resolving the six source-level divergences in the audit report, adding a larger
-fixture with a unique distance-to-edge maximum and enough occupancy across eight bins, and rerunning
-the CellProfiler mapping. Until then the single matrix cell remains production-only.
+The in-memory, out-of-core and whole-slide paths are execution paths of the same point, not config
+axes. `tests/python/test_2d_radial_mechanics.py` and `test_2d_ooc_invariant.py` require the first two to
+agree, and `tests/python/test_2d_radial_regression.py` pins the third.

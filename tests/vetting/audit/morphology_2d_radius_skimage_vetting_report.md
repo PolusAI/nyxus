@@ -67,8 +67,8 @@ Carried into the published statistics, exact → approximate:
 
 **This is why the two oracles are not redundant.** `MAX` on a disk is insensitive to the descent
 until R = 200, so the closed-form row alone would not detect it; the skimage `MEDIAN` pins at R = 20
-and R = 40 are the ones that fail (5.0 against 5.830952). `min_sqdist()` and its sibling
-`max_sqdist()` remain in use by other callers, so these numbers are a property of the tree and not
+and R = 40 are the ones that fail (5.0 against 5.830952). `min_sqdist()` remains
+in use by other callers, so these numbers are a property of the tree and not
 only of this family.
 
 ## The reference
@@ -159,7 +159,7 @@ one is a length.
 restores only the bounding-box origin, never the pad, so every contour pixel is reported one pixel
 right and one pixel down of where it is. `RoiRadiusFeature` therefore measures its pixels against a
 **shifted** boundary. This is a live defect in `contour.cpp`, not in this family, and it reaches
-`radial_distribution.cpp`, `circle.cpp`, the 62 weighted moments in `2d_geomoments_basic.cpp` and the
+`circle.cpp`, the 62 weighted moments in `2d_geomoments_basic.cpp` and the
 GPU rebasing in `cache.cpp` as well.
 
 Shifting the reference boundary by (+1, +1) reproduces every Nyxus value exactly, on the disks and on
