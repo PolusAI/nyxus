@@ -13,22 +13,22 @@
    * - :ref:`GLDZM_SDE <feature-gldzm-sde>`
      - Small distance emphasis
      - 0GBI
-     - MIRP (abs. 1e-9, rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9, rel. 1e-9)
      - 0.9
    * - :ref:`GLDZM_LDE <feature-gldzm-lde>`
      - Large distance emphasis
      - MB4I
-     - MIRP (abs. 1e-9, rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9, rel. 1e-9)
      - 1.4
    * - :ref:`GLDZM_LGLZE <feature-gldzm-lglze>`
      - Low grey level zone emphasis
      - S1RA
-     - MIRP (abs. 1e-9, rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9, rel. 1e-9)
      - 0.3677
    * - :ref:`GLDZM_HGLZE <feature-gldzm-hglze>`
      - High grey level zone emphasis
      - K26C
-     - MIRP (abs. 1e-9, rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9, rel. 1e-9)
      - 9.2
    * - :ref:`GLDZM_SDLGLE <feature-gldzm-sdlgle>`
      - Small distance low grey level emphasis
@@ -38,42 +38,42 @@
    * - :ref:`GLDZM_SDHGLE <feature-gldzm-sdhgle>`
      - Small distance high grey level emphasis
      - DKNJ
-     - MIRP (abs. 1e-9, rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9, rel. 1e-9)
      - 7.9
    * - :ref:`GLDZM_LDLGLE <feature-gldzm-ldlgle>`
      - Large distance low grey level emphasis
      - A7WM
-     - MIRP (abs. 1e-9, rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9, rel. 1e-9)
      - 0.5757
    * - :ref:`GLDZM_LDHGLE <feature-gldzm-ldhgle>`
      - Large distance high grey level emphasis
      - KLTH
-     - MIRP (abs. 1e-9, rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9, rel. 1e-9)
      - 14.4
    * - :ref:`GLDZM_GLNU <feature-gldzm-glnu>`
      - Grey level non-uniformity
      - VFT7
-     - MIRP (abs. 1e-9, rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9, rel. 1e-9)
      - 3.4
    * - :ref:`GLDZM_GLNUN <feature-gldzm-glnun>`
      - Grey level non-uniformity normalized
      - 7HP3
-     - MIRP (abs. 1e-9, rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9, rel. 1e-9)
      - 0.2267
    * - :ref:`GLDZM_ZDNU <feature-gldzm-zdnu>`
      - Zone distance non-uniformity
      - V294
-     - MIRP (abs. 1e-9, rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9, rel. 1e-9)
      - 11.53
    * - :ref:`GLDZM_ZDNUN <feature-gldzm-zdnun>`
      - Zone distance non-uniformity normalized
      - IATH
-     - MIRP (abs. 1e-9, rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9, rel. 1e-9)
      - 0.7689
    * - :ref:`GLDZM_ZP <feature-gldzm-zp>`
      - Zone percentage
      - VIWW
-     - MIRP (abs. 1e-9, rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9, rel. 1e-9)
      - 0.6
    * - :ref:`GLDZM_GLM <feature-gldzm-glm>`
      - Grey level mean
@@ -83,7 +83,7 @@
    * - :ref:`GLDZM_GLV <feature-gldzm-glv>`
      - Grey level variance
      - QK93
-     - MIRP (abs. 1e-9, rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9, rel. 1e-9)
      - 2.089
    * - :ref:`GLDZM_ZDM <feature-gldzm-zdm>`
      - Zone distance mean
@@ -98,5 +98,5 @@
    * - :ref:`GLDZM_ZDE <feature-gldzm-zde>`
      - Zone distance entropy
      - GBDU
-     - MIRP (abs. 1e-9, rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9, rel. 1e-9)
      - 2.606

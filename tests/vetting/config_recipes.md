@@ -1228,6 +1228,18 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   comparable to `glrlm3d.regression_ut_phantom` — the two bin the same voxels differently by
   construction.
 
+## glrlm3d.ooc_parity
+- Out of core against in RAM, no external tool: `Nyxus3D(["*3D_GLRLM*"])` featurizes
+  `bench_ooc_volume8x90x90` once at `ram_limit=1000`, through `calculate()` on the voxel cube, and
+  once at `ram_limit=1` (MB), below the ROI's footprint, through `osized_calculate()`. Everything else
+  is at its default, so `coarse_gray_depth` is 64. Every column of the family is compared, the 13
+  directional values and the `*_AVE` means, within 1e-6 of the larger of the two values, or of 1 when
+  both are smaller. Used by `test_ooc_3d_glrlm_matches_in_ram_mechanics` in `tests/python/test_ooc_mechanics.py`.
+- **What it separates.** Out of core the in-plane runs are read plane by plane and the runs that cross
+  planes are carried over a window of two planes, so a run cut or counted twice at a plane boundary
+  shows here. The mask fills the volume, so the recipe says nothing about background inside the ROI's
+  bounding box; `test_ooc_3d_partial_mask_matches_in_ram_mechanics` covers that.
+
 ## glrlm3d.analytic_two_long_runs
 - `bench_glrlm_3d_two_long_runs` — a `2L x 1 x 1` line of voxels, `L = 65,536`, built in
   `test_3d_glrlm_long_run_emphasis_analytic()`, the first half at intensity 1 and the second at 2 —
@@ -1966,6 +1978,15 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   Used by: `tests/python/test_2d_morphology_regression.py`, `test_2d_ooc_invariant.py`.
 - It exists as its own id because the three cells below differ only in run mode, and a single
   fixture-named recipe could not say which of them a row was measured at.
+
+## morphology.two_rois_forced_ooc
+- `bench_two_rois128` through `Nyxus(...)` with every 2D feature group, in RAM at `ram_limit=64` and at
+  `ram_limit=0`, which forces the oversized branch for both ROIs. The rows of the two runs are matched
+  by label and compared within 1e-6 of the larger of the two values, or of 1 when both are smaller.
+  Oracles: none. Used by `test_2d_ooc_2d_two_rois_no_state_leak_invariant` in `tests/python/test_2d_ooc_invariant.py`.
+- The rows are the six ellipse-fit features. The case also compares `EROSIONS_2_VANISH*` and
+  `ZERNIKE2D`. The out-of-core loop reuses one feature instance across ROIs, and the second ROI is of
+  constant intensity, so a value kept from the first one shows on the second.
 
 ## morphology.disk64_forced_ooc
 - The same fixture at `ram_limit=0`, which forces the oversized branch for any ROI, so

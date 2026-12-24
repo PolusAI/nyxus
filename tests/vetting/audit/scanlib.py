@@ -14,7 +14,13 @@ running a scanner on its own runs the family's acceptance checks.
 
 A feature is covered by a test function when its name appears on an ASSERTION line in that function,
 or in a golden table that the function loops over while asserting. Comments are stripped first --
-several of them name features they do not assert.
+several of them name features they do not assert. A C++ assertion is read to the end of its statement,
+since `ASSERT_TRUE (...)` often names the feature in the `<<` message wrapped below it.
+
+A C++ helper's assertions belong to the tests that call it. `assert_foo (single_roi)` names no feature
+on the call line, so the features the helper asserts in its own body are credited to each test that
+reaches it, through other helpers too, and to nothing else in the file: a test's block is its own
+braces, so a helper or a table defined below a test is no part of that test.
 
 Deliberately NOT counted: a line that merely READS a feature out of the buffer. A
 readout-counts-as-coverage rule credits an oracle test with vetting features it never checks --
@@ -38,6 +44,11 @@ covers it" tier -- are opt-in, because only four families carry the `test_name` 
 enough to pass them today. Adding a family to that tier is one word in its declaration; doing it for
 a family whose registry rows are not ready would turn a real gap into twenty failing lines rather
 than a plan, which is what `PR/todo.md` tracks instead.
+
+One check runs for every family whatever its `checks`: an assertion of a kind -- an oracle, a
+regression snapshot, an invariant -- that no row of the feature records. The other checks start from a
+row, so a test added without one is invisible to them. A family whose rows lag its tests declares the
+kinds in `unclaimed`.
 """
 import argparse
 import csv
@@ -73,6 +84,14 @@ PY_ASSIGN = re.compile(
 # (assert_gldzm_feature_mirp, assert_caliper_imea, ...), so the call line that names the feature is
 # `assert_<something>(fvals, Feature2D::X, "X")`, not a bare ASSERT_ macro.
 ASSERTION = re.compile(r"\b(ASSERT_|EXPECT_|assert)")
+# A C++ function's head up to its parameter list, indented or not: an unnamed namespace indents the
+# helpers it holds. The type part admits no `=`, `(` or `{`, which is what keeps an initialised table
+# from reading as a function, and the name is no keyword, which keeps `else if (...) {` from it.
+CPP_HEAD = re.compile(r"^[ \t]*[A-Za-z_][\w:<>,&* \t\[\]]*?[\s&*>]"
+                      r"(?!(?:if|for|while|switch|catch)\b)(\w+)[ \t]*\(", re.M)
+# a call by name, its template arguments given or not: `assert_x (v)`, `assert_x <F> (v)`
+CPP_CALL = re.compile(r"\b(\w+)\s*(?:<[^;(){}]*>\s*)?\(")
+CPP_LITERAL = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])\'')
 LOOP_LIST = re.compile(r"for\s*\([^)]*:\s*\{([^}]*)\}\s*\)"
                        r"|for\s+\w+\s+in\s*[\[(]([^\])]*)[\])]\s*:", re.S)
 COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/|^\s*#[^\n]*", re.S | re.M)
@@ -169,6 +188,14 @@ class Family:
                       by the function name rather than by the file or the kind. A family that
                       declares none is config-unchecked, which `report_features.py` reports per row
                       rather than leaving to be assumed.
+    group_compare     (python helper, feature-group code), e.g. ("_ooc_vs_ram_3d", "*3D_GLRLM*"), for
+                      a helper that featurizes the groups it is handed and asserts on every column.
+                      A pytest case that hands it the code compares every feature of the family and
+                      names none; it is credited with all of them. The helper is declared because a
+                      helper handed the same code may compare only the columns it names.
+    unclaimed         {oracle token, "regression" or "invariant": the features asserted at that kind
+                      that carry no row of it, or "*" for whichever do}. Listed in not_covered.md A.4.
+                      An entry nothing answers to is an error, so the list shrinks as rows are added.
     """
 
     def __init__(self, dim, family, sources, oracle_suffix, notes=None, table_owner=None,
@@ -178,7 +205,7 @@ class Family:
                  scan_helpers=False, loop_tables=False, py_loop_tables=False, featureset_loop=None,
                  extra_problems=None, collect_override=None, boundary="word", extra_summary=None,
                  current_scope="row", recipe_reader=None, fn_oracle=None,
-                 current_exempt=(), uncredited=None):
+                 current_exempt=(), uncredited=None, group_compare=None, unclaimed=None):
         self.dim, self.family = dim, family
         self.sources, self.oracle_suffix = sources, oracle_suffix
         self.notes, self.table_owner = notes or {}, table_owner or {}
@@ -194,6 +221,7 @@ class Family:
         self.fn_oracle = fn_oracle or {}
         self.current_exempt = frozenset(current_exempt)
         self.uncredited = uncredited or {}
+        self.group_compare, self.unclaimed = group_compare, unclaimed or {}
         self.order, self.count_noun = order, count_noun
         self.checks = frozenset(DEFAULT_CHECKS if checks is None else checks)
         self.scan_helpers, self.loop_tables = scan_helpers, loop_tables
@@ -473,6 +501,150 @@ def py_literal_features(block, feat_re):
     return out
 
 
+def _closing(text, start):
+    """The index just past the bracket matching the one at `start`, or -1 if it never closes."""
+    pair = {"(": ")", "{": "}"}
+    depth = 0
+    for i in range(start, len(text)):
+        if text[i] == text[start]:
+            depth += 1
+        elif text[i] == pair[text[start]]:
+            depth -= 1
+            if not depth:
+                return i + 1
+    return -1
+
+
+def cpp_functions(text):
+    """-> [(name, block)] for every C++ function DEFINED in comment-stripped `text`, at file or
+    namespace scope or in a class.
+
+    The block runs from the function's head to its own closing brace. Brackets are matched on a copy
+    whose string and character literals are blanked, because the dump helpers print unbalanced braces.
+    A declaration, `static std::tuple<...> get_phantom();`, has no body and is not returned.
+    """
+    blank = CPP_LITERAL.sub(lambda m: " " * len(m.group(0)), text)
+    out, end = [], 0
+    for m in CPP_HEAD.finditer(blank):
+        if m.start() < end:             # inside the function before it
+            continue
+        params = _closing(blank, m.end() - 1)
+        body = re.compile(r"[\s\w]*\{").match(blank, params) if params > 0 else None
+        if not body:
+            continue
+        end = _closing(blank, body.end() - 1)
+        if end < 0:
+            raise ValueError(f"{m.group(1)}: the function's braces do not balance")
+        out.append((m.group(1), text[m.start():end]))
+    return out
+
+
+def test_blocks(path, text):
+    """-> [(test function, its block)] of a source file, C++ or pytest."""
+    if not path.endswith(".py"):
+        return [(fn, block) for fn, block in cpp_functions(text) if fn.startswith("test_")]
+    marks = [(m.start(), m.group(1) or m.group(2)) for m in FUNC.finditer(text)]
+    return [(fn, text[pos:marks[i + 1][0] if i + 1 < len(marks) else len(text)])
+            for i, (pos, fn) in enumerate(marks)]
+
+
+def cpp_helper_credit(text, features_of):
+    """-> {test function: the features asserted by the C++ helpers it reaches}.
+
+    `features_of(block)` is the family's own rule for what a block asserts, applied to a helper as it
+    is to a test, so a helper that merely reads a feature credits nobody. Helpers call helpers --
+    `assert_x_ibsi` forwards to `assert_x_against_golden_values` -- so the calls are followed.
+    """
+    blocks = {}
+    for name, block in cpp_functions(text):         # overloads share a name and are read together
+        blocks[name] = blocks.get(name, "") + block
+    helpers = {n: features_of(b) for n, b in blocks.items() if not n.startswith("test_")}
+    calls = {n: {c for c in CPP_CALL.findall(b) if c in helpers and c != n}
+             for n, b in blocks.items()}
+
+    out = {}
+    for name in blocks:
+        if not name.startswith("test_"):
+            continue
+        reached, frontier = set(), list(calls[name])
+        while frontier:
+            helper = frontier.pop()
+            if helper not in reached:
+                reached.add(helper)
+                frontier.extend(calls[helper])
+        feats = set().union(*(helpers[h] for h in reached))
+        if feats:
+            out[name] = feats
+    return out
+
+
+def assertion_text(path, block):
+    """-> [the text of each assertion in `block`]: its line, and in C++ the rest of its statement.
+
+    A C++ statement ends at the first `;` outside parentheses. A `{` outside parentheses ends it as
+    well: that is the body of an `assert_*` helper, whose head reads as an assertion line.
+    """
+    if path.endswith(".py"):
+        return [line for line in block.splitlines() if ASSERTION.search(line)]
+    blank = CPP_LITERAL.sub(lambda m: " " * len(m.group(0)), block)
+    out, pos = [], 0
+    for line in block.splitlines(keepends=True):
+        m = ASSERTION.search(line)
+        if m:
+            depth, end = 0, pos + m.start()
+            while end < len(blank):
+                ch = blank[end]
+                if ch in "()":
+                    depth += 1 if ch == "(" else -1
+                elif ch in ";{" and depth <= 0:
+                    break
+                end += 1
+            out.append(block[pos:max(end, pos + len(line))])
+        pos += len(line)
+    return out
+
+
+def block_features(fam, path, block, feat_re, all_names=()):
+    """-> the features a test's or a C++ helper's own block asserts, by the coverage rule."""
+    if not ASSERTION.search(block):
+        return set()
+    out = set()
+    for statement in assertion_text(path, block):
+        out.update(feat_re.findall(statement))
+    for m in LOOP_LIST.finditer(block):
+        out.update(feat_re.findall(m.group(1) or m.group(2) or ""))
+    if fam.py_loop_tables and path.endswith(".py"):
+        out.update(py_literal_features(block, feat_re))
+    if fam.featureset_loop and fam.featureset_loop.search(block):
+        out.update(all_names)
+    # A table the function builds and then loops over while asserting -- the equivalence tests
+    # put their feature pairs in `std::vector<Pair> pairs = { ... };` and assert inside the
+    # loop, so the names never appear on an assertion line. Credited only when the function
+    # both asserts and range-loops, so a plain lookup table is not mistaken for coverage.
+    if fam.loop_tables and re.search(r"for\s*\([^)]*:\s*\w+\s*\)", block):
+        for m in re.finditer(r"=\s*\{(.*?)\};", block, re.S):
+            out.update(feat_re.findall(m.group(1)))
+    return out
+
+
+def group_compare_cases(fam, text):
+    """-> the pytest cases that hand the family's group code to its whole-frame comparison helper.
+
+    The helper has to assert, and the code has to be in the call: a case that compares another
+    family's group through the same helper says nothing about this one.
+    """
+    helper, code = fam.group_compare
+    head = re.search(r"^def\s+" + re.escape(helper) + r"\s*\(", text, re.M)
+    if not head:
+        return set()
+    after = TOPLEVEL_DEF.search(text, head.end())
+    if not ASSERTION.search(text[head.end():after.start() if after else len(text)]):
+        return set()
+    call = re.compile(r"\b" + re.escape(helper) + r"\s*\(")
+    return {fn for fn, block in test_blocks("a.py", text)
+            for m in call.finditer(block) if f'"{code}"' in _bracketed(block, m.end() - 1)}
+
+
 def scan(fam, path, feat_re, all_names=()):
     """-> {test function name: {features it covers}}."""
     with open(path, encoding="utf-8", errors="replace") as fh:
@@ -498,27 +670,10 @@ def scan(fam, path, feat_re, all_names=()):
 
     helpers = helper_features(text, feat_re) if fam.scan_helpers else {}
 
-    marks = [(m.start(), m.group(1) or m.group(2)) for m in FUNC.finditer(text)]
-    for i, (pos, fn) in enumerate(marks):
-        block = text[pos:marks[i + 1][0] if i + 1 < len(marks) else len(text)]
+    for fn, block in test_blocks(path, text):
         if not ASSERTION.search(block):
             continue
-        for line in block.splitlines():
-            if ASSERTION.search(line):
-                hits.setdefault(fn, set()).update(feat_re.findall(line))
-        for m in LOOP_LIST.finditer(block):
-            hits.setdefault(fn, set()).update(feat_re.findall(m.group(1) or m.group(2) or ""))
-        if fam.py_loop_tables and path.endswith(".py"):
-            hits.setdefault(fn, set()).update(py_literal_features(block, feat_re))
-        if fam.featureset_loop and fam.featureset_loop.search(block):
-            hits.setdefault(fn, set()).update(all_names)
-        # A table the function builds and then loops over while asserting -- the equivalence tests
-        # put their feature pairs in `std::vector<Pair> pairs = { ... };` and assert inside the
-        # loop, so the names never appear on an assertion line. Credited only when the function
-        # both asserts and range-loops, so a plain lookup table is not mistaken for coverage.
-        if fam.loop_tables and re.search(r"for\s*\([^)]*:\s*\w+\s*\)", block):
-            for m in re.finditer(r"=\s*\{(.*?)\};", block, re.S):
-                hits.setdefault(fn, set()).update(feat_re.findall(m.group(1)))
+        hits.setdefault(fn, set()).update(block_features(fam, path, block, feat_re, all_names))
         named = None
         for name, (feats, positions) in helpers.items():
             if not re.search(r"\b" + re.escape(name) + r"\s*\(", block):
@@ -527,6 +682,14 @@ def scan(fam, path, feat_re, all_names=()):
                 named = asserted_names(block)
             hits.setdefault(fn, set()).update(
                 helper_credit(block, name, feats, positions, named))
+    if not path.endswith(".py"):
+        credit = cpp_helper_credit(
+            text, lambda block: block_features(fam, path, block, feat_re, all_names))
+        for fn, feats in credit.items():
+            hits.setdefault(fn, set()).update(feats)
+    elif fam.group_compare:
+        for fn in group_compare_cases(fam, text):
+            hits.setdefault(fn, set()).update(all_names)
     return hits
 
 
@@ -709,6 +872,35 @@ def disagreements(fam, cov):
     return out
 
 
+def unclaimed_assertions(fam, cov):
+    """Assertions of a kind that no row of their feature records, and `unclaimed` entries left over."""
+    # mechanics records no row: such a case claims nothing about a value (SPEC 2)
+    claiming = set(fam.oracle_suffix.values()) | {"regression", "invariant"}
+    recorded, found = {}, {}
+    for r in cov.rows:
+        recorded.setdefault(r["feature"], set()).add(r["oracle"] or r["status"])
+    for bucket in (cov.asserted, cov.regression, cov.other):
+        for feat, fns in bucket.items():
+            for fn in fns:
+                kind = oracle_token(fam, fn) or fn.rsplit("_", 1)[-1]
+                if kind not in claiming or kind in recorded.get(feat, ()):
+                    continue
+                found.setdefault(kind, {}).setdefault(feat, set()).add(fn)
+    out = []
+    for kind, feats in sorted(found.items()):
+        known = fam.unclaimed.get(kind, ())
+        for feat in sorted(feats):
+            if known != "*" and feat not in known:
+                out.append(f"{feat}: {sorted(feats[feat])} assert it but no registry row records a "
+                           f"{kind} assertion")
+    for kind, known in sorted(fam.unclaimed.items()):
+        left = [] if kind in found else [kind]
+        if known != "*":
+            left = sorted(set(known) - set(found.get(kind, ())))
+        out += [f"{name}: listed under unclaimed[{kind!r}], but no such gap is left" for name in left]
+    return out
+
+
 def problems(fam, cov):
     """The built-in checks, then the family's own, then the never-runs sweep.
 
@@ -719,6 +911,7 @@ def problems(fam, cov):
     out = disagreements(fam, cov)
     if fam.extra_problems:
         out += fam.extra_problems(fam, cov)
+    out += unclaimed_assertions(fam, cov)
     if "unregistered" in fam.checks:
         out += [f"{fn}: defined but no TEST() in test_all.cc calls it, so it never runs"
                 for fn in unregistered_tests(fam, cov)]

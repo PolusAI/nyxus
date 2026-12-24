@@ -34,6 +34,12 @@ FAMILY = scanlib.Family(
         "glrlm_2d_mirp_ref_vals": "test_2d_glrlm_family_mirp",
         "glrlm_2d_pyradiomics_ref_vals": "test_2d_glrlm_family_pyradiomics",
     },
+    # assertions with no row of their kind yet, not_covered.md A.4
+    unclaimed={
+        "ibsi": "*",
+        "mirp": "*",
+        "regression": "*",
+    },
 )
 
 if __name__ == "__main__":

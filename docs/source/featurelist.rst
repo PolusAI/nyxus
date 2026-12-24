@@ -232,13 +232,13 @@ Definitions, formulas and settings: :doc:`/Math/f_intensity_histogram`.
      - vetted: analytic, MIRP
    * - ``IH_VARIANCE_IDX``
      - Population variance of the histogram bin indices, weighted by bin frequency.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``IH_SKEWNESS_IDX``
      - Skewness (third standardized moment) of the histogram bin indices, weighted by bin frequency.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``IH_EXCESS_KURTOSIS_IDX``
      - Excess kurtosis (fourth standardized moment minus 3) of the histogram bin indices, weighted by bin frequency.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``IH_MEDIAN_IDX``
      - 1-based index of the histogram bin that holds IH_MEDIAN_VAL.
      - vetted: analytic, MIRP
@@ -259,31 +259,31 @@ Definitions, formulas and settings: :doc:`/Math/f_intensity_histogram`.
      - vetted: MIRP
    * - ``IH_INTERQUANTILE_RANGE_IDX``
      - Difference between the 75th and 25th percentiles of the pixels' bin indices.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``IH_RANGE_IDX``
      - Difference between the bin indices that hold the maximum and minimum intensities, which is N minus 1.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``IH_MEAN_ABSOLUTE_DEVIATION_IDX``
      - Frequency-weighted mean absolute deviation of the histogram bin indices from their mean.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_IDX``
      - Mean absolute deviation from IH_ROBUST_MEAN_IDX of the bin indices that lie from IH_P10_IDX to IH_P90_IDX, inclusive.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``IH_MEDIAN_ABSOLUTE_DEVIATION_IDX``
      - Frequency-weighted mean absolute deviation of the histogram bin indices from the median bin index.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``IH_COEFFICIENT_OF_VARIATION_IDX``
      - Square root of IH_VARIANCE_IDX divided by IH_MEAN_IDX.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``IH_QUANTILE_COEFFICIENT_OF_DISPERSION_IDX``
      - Quartile coefficient of dispersion of the pixels' 1-based bin indices: (P75 minus P25) divided by (P75 plus P25).
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``IH_ENTROPY_IDX``
      - Shannon entropy (base 2) of the histogram's bin probabilities; equal to IH_ENTROPY_VAL.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``IH_UNIFORMITY_IDX``
      - Sum of the squared bin probabilities of the histogram; equal to IH_UNIFORMITY_VAL.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``IH_MAX_GRADIENT``
      - Largest gradient of the histogram's bin counts, in pixels per bin, using central differences inside and one-sided differences at the first and last bins; can be 0 or negative, as it is for a histogram that never rises.
      - vetted: MIRP
@@ -1203,52 +1203,52 @@ Definitions, formulas and settings: :doc:`/Math/f_glszm`.
      - Validation
    * - ``GLSZM_SAE``
      - Small area emphasis: the mean over all zones of one over the squared zone size, which is high when small zones dominate (fine texture); IBSI calls it small zone emphasis.
-     - vetted: analytic, MIRP, PyRadiomics
+     - vetted: analytic, IBSI, MIRP, PyRadiomics
    * - ``GLSZM_LAE``
      - Large area emphasis: the mean over all zones of the squared zone size, which is high when large zones dominate (coarse texture); IBSI calls it large zone emphasis.
-     - vetted: analytic, MIRP, PyRadiomics
+     - vetted: analytic, IBSI, MIRP, PyRadiomics
    * - ``GLSZM_GLN``
      - Grey level non-uniformity: the sum over grey levels of the squared number of zones at that level, divided by the number of zones; it is low when zones are spread evenly over the grey levels.
-     - vetted: MIRP, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLSZM_GLNN``
      - Grey level non-uniformity normalized: grey level non-uniformity divided by the number of zones once more, giving a value between 0 and 1.
-     - vetted: MIRP, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLSZM_SZN``
      - Size zone non-uniformity: the sum over zone sizes of the squared number of zones of that size, divided by the number of zones; it is low when zone sizes are spread evenly.
-     - vetted: MIRP, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLSZM_SZNN``
      - Size zone non-uniformity normalized: size zone non-uniformity divided by the number of zones once more, giving a value between 0 and 1.
-     - vetted: MIRP, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLSZM_ZP``
      - Zone percentage: the number of zones divided by the number of pixels in zones, which is high for fine texture.
-     - vetted: MIRP, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLSZM_GLV``
      - Grey level variance: the variance of the grey level over all zones.
-     - vetted: MIRP, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLSZM_ZV``
      - Zone variance: the variance of the zone size over all zones.
-     - vetted: MIRP, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLSZM_ZE``
      - Zone entropy: the base-2 entropy of the joint distribution of zone grey level and zone size.
-     - vetted: MIRP, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLSZM_LGLZE``
      - Low grey level zone emphasis: the mean over all zones of one over the squared grey level, which is high when dark zones dominate.
-     - vetted: MIRP, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLSZM_HGLZE``
      - High grey level zone emphasis: the mean over all zones of the squared grey level, which is high when bright zones dominate.
-     - vetted: MIRP, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLSZM_SALGLE``
      - Small area low grey level emphasis: the mean over all zones of one over the squared zone size times the squared grey level, which is high for small dark zones.
-     - vetted: MIRP, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLSZM_SAHGLE``
      - Small area high grey level emphasis: the mean over all zones of the squared grey level over the squared zone size, which is high for small bright zones.
-     - vetted: MIRP, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLSZM_LALGLE``
      - Large area low grey level emphasis: the mean over all zones of the squared zone size over the squared grey level, which is high for large dark zones.
-     - vetted: MIRP, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLSZM_LAHGLE``
      - Large area high grey level emphasis: the mean over all zones of the squared zone size times the squared grey level, which is high for large bright zones.
-     - vetted: MIRP, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
 
 .. _features-gldm:
 
@@ -1268,46 +1268,46 @@ Definitions, formulas and settings: :doc:`/Math/f_gldm`.
      - Validation
    * - ``GLDM_SDE``
      - Small dependence emphasis: the mean over all pixels of one over the squared dependence, which is high when pixels have few same-level neighbours (heterogeneous texture).
-     - vetted: PyRadiomics
+     - vetted: IBSI, PyRadiomics
    * - ``GLDM_LDE``
      - Large dependence emphasis: the mean over all pixels of the squared dependence, which is high when pixels have many same-level neighbours (homogeneous texture).
-     - vetted: PyRadiomics
+     - vetted: IBSI, PyRadiomics
    * - ``GLDM_GLN``
      - Grey level non-uniformity: the sum over grey levels of the squared number of pixels at that level, divided by the number of pixels; it is low when the grey levels are evenly represented.
-     - vetted: PyRadiomics
+     - vetted: IBSI, PyRadiomics
    * - ``GLDM_DN``
      - Dependence non-uniformity: the sum over dependence values of the squared number of pixels with that dependence, divided by the number of pixels; it is low when dependences are spread evenly.
-     - vetted: PyRadiomics
+     - vetted: IBSI, PyRadiomics
    * - ``GLDM_DNN``
      - Dependence non-uniformity normalized: dependence non-uniformity divided by the number of pixels once more, giving a value between 0 and 1.
-     - vetted: PyRadiomics
+     - vetted: IBSI, PyRadiomics
    * - ``GLDM_GLV``
      - Grey level variance: the variance of the grey level over the dependence matrix.
-     - vetted: PyRadiomics
+     - vetted: IBSI, PyRadiomics
    * - ``GLDM_DV``
      - Dependence variance: the variance of the dependence over the dependence matrix.
-     - vetted: PyRadiomics
+     - vetted: IBSI, PyRadiomics
    * - ``GLDM_DE``
      - Dependence entropy: the base-2 entropy of the joint distribution of grey level and dependence.
-     - vetted: PyRadiomics
+     - vetted: IBSI, PyRadiomics
    * - ``GLDM_LGLE``
      - Low grey level emphasis: the mean over all pixels of one over the squared grey level, which is high when dark pixels dominate.
-     - vetted: PyRadiomics
+     - vetted: IBSI, PyRadiomics
    * - ``GLDM_HGLE``
      - High grey level emphasis: the mean over all pixels of the squared grey level, which is high when bright pixels dominate.
-     - vetted: PyRadiomics
+     - vetted: IBSI, PyRadiomics
    * - ``GLDM_SDLGLE``
      - Small dependence low grey level emphasis: the mean over all pixels of one over the squared dependence times the squared grey level, which is high for dark pixels with few same-level neighbours.
-     - vetted: PyRadiomics
+     - vetted: IBSI, PyRadiomics
    * - ``GLDM_SDHGLE``
      - Small dependence high grey level emphasis: the mean over all pixels of the squared grey level over the squared dependence, which is high for bright pixels with few same-level neighbours.
-     - vetted: PyRadiomics
+     - vetted: IBSI, PyRadiomics
    * - ``GLDM_LDLGLE``
      - Large dependence low grey level emphasis: the mean over all pixels of the squared dependence over the squared grey level, which is high for dark pixels with many same-level neighbours.
-     - vetted: PyRadiomics
+     - vetted: IBSI, PyRadiomics
    * - ``GLDM_LDHGLE``
      - Large dependence high grey level emphasis: the mean over all pixels of the squared dependence times the squared grey level, which is high for bright pixels with many same-level neighbours.
-     - vetted: PyRadiomics
+     - vetted: IBSI, PyRadiomics
 
 .. _features-gldzm:
 
@@ -1327,49 +1327,49 @@ Definitions, formulas and settings: :doc:`/Math/f_gldzm`.
      - Validation
    * - ``GLDZM_SDE``
      - Small distance emphasis: the mean over all zones of one over the squared zone distance, which is high when zones lie close to the ROI edge.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``GLDZM_LDE``
      - Large distance emphasis: the mean over all zones of the squared zone distance, which is high when zones lie deep inside the ROI.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``GLDZM_LGLZE``
      - Low grey level zone emphasis: the mean over all zones of one over the squared grey level, which is high when dark zones dominate.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``GLDZM_HGLZE``
      - High grey level zone emphasis: the mean over all zones of the squared grey level, which is high when bright zones dominate.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``GLDZM_SDLGLE``
      - Small distance low grey level emphasis: the mean over all zones of one over the squared zone distance times the squared grey level, which is high for dark zones near the ROI edge.
      - vetted: MIRP
    * - ``GLDZM_SDHGLE``
      - Small distance high grey level emphasis: the mean over all zones of the squared grey level over the squared zone distance, which is high for bright zones near the ROI edge.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``GLDZM_LDLGLE``
      - Large distance low grey level emphasis: the mean over all zones of the squared zone distance over the squared grey level, which is high for dark zones deep inside the ROI.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``GLDZM_LDHGLE``
      - Large distance high grey level emphasis: the mean over all zones of the squared zone distance times the squared grey level, which is high for bright zones deep inside the ROI.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``GLDZM_GLNU``
      - Grey level non-uniformity: the sum over grey levels of the squared number of zones at that level, divided by the number of zones; it is low when zones are spread evenly over the grey levels.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``GLDZM_GLNUN``
      - Grey level non-uniformity normalized: grey level non-uniformity divided by the number of zones once more, giving a value between 0 and 1.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``GLDZM_ZDNU``
      - Zone distance non-uniformity: the sum over distances of the squared number of zones at that distance, divided by the number of zones; it is low when zone distances are spread evenly.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``GLDZM_ZDNUN``
      - Zone distance non-uniformity normalized: zone distance non-uniformity divided by the number of zones once more, giving a value between 0 and 1.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``GLDZM_ZP``
      - Zone percentage: the number of zones divided by the number of ROI pixels, which is high for fine texture.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``GLDZM_GLM``
      - Grey level mean: the mean grey level over all zones.
      - regression
    * - ``GLDZM_GLV``
      - Grey level variance: the variance of the grey level over all zones.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``GLDZM_ZDM``
      - Zone distance mean: the mean zone distance over all zones.
      - regression
@@ -1378,7 +1378,7 @@ Definitions, formulas and settings: :doc:`/Math/f_gldzm`.
      - vetted: MIRP
    * - ``GLDZM_ZDE``
      - Zone distance entropy: the base-2 entropy of the joint distribution of zone grey level and zone distance.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
 
 .. _features-ngldm:
 
@@ -1398,61 +1398,61 @@ Definitions, formulas and settings: :doc:`/Math/f_ngldm`.
      - Validation
    * - ``NGLDM_LDE``
      - Low dependence emphasis: the mean over all ROI pixels of one over the squared dependence count, which is high when pixels have few same-level neighbours.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``NGLDM_HDE``
      - High dependence emphasis: the mean over all ROI pixels of the squared dependence count, which is high when pixels have many same-level neighbours.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``NGLDM_LGLCE``
      - Low grey level count emphasis: the mean over all ROI pixels of one over the squared grey level, which is high when dark pixels dominate.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``NGLDM_HGLCE``
      - High grey level count emphasis: the mean over all ROI pixels of the squared grey level, which is high when bright pixels dominate.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``NGLDM_LDLGLE``
      - Low dependence low grey level emphasis: the mean over all ROI pixels of one over the squared dependence count times the squared grey level, which is high for dark pixels with few same-level neighbours.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``NGLDM_LDHGLE``
      - Low dependence high grey level emphasis: the mean over all ROI pixels of the squared grey level over the squared dependence count, which is high for bright pixels with few same-level neighbours.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``NGLDM_HDLGLE``
      - High dependence low grey level emphasis: the mean over all ROI pixels of the squared dependence count over the squared grey level, which is high for dark pixels with many same-level neighbours.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``NGLDM_HDHGLE``
      - High dependence high grey level emphasis: the mean over all ROI pixels of the squared dependence count times the squared grey level, which is high for bright pixels with many same-level neighbours.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``NGLDM_GLNU``
      - Grey level non-uniformity: the sum over grey levels of the squared number of pixels at that level, divided by the number of pixels; it is low when the grey levels are evenly represented.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``NGLDM_GLNUN``
      - Grey level non-uniformity normalized: grey level non-uniformity divided by the number of pixels once more, giving a value between 0 and 1.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``NGLDM_DCNU``
      - Dependence count non-uniformity: the sum over dependence counts of the squared number of pixels with that count, divided by the number of pixels; it is low when dependence counts are spread evenly.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``NGLDM_DCNUN``
      - Dependence count non-uniformity normalized: dependence count non-uniformity divided by the number of pixels once more, giving a value between 0 and 1.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``NGLDM_DCP``
      - Dependence count percentage: the fraction of ROI pixels that serve as neighbourhood centres; every ROI pixel is one, so the value is always 1.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``NGLDM_GLM``
      - Grey level mean: the mean grey level over the dependence matrix.
      - regression
    * - ``NGLDM_GLV``
      - Grey level variance: the variance of the grey level over the dependence matrix.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``NGLDM_DCM``
      - Dependence count mean: the mean dependence count over the dependence matrix.
      - regression
    * - ``NGLDM_DCV``
      - Dependence count variance: the variance of the dependence count over the dependence matrix.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``NGLDM_DCENT``
      - Dependence count entropy: the base-2 entropy of the joint distribution of grey level and dependence count.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
    * - ``NGLDM_DCENE``
      - Dependence count energy: the sum of the squared probabilities of the dependence matrix, which is high when a few combinations of grey level and dependence count dominate.
-     - vetted: MIRP
+     - vetted: IBSI, MIRP
 
 .. _features-ngtdm:
 
@@ -1472,19 +1472,19 @@ Definitions, formulas and settings: :doc:`/Math/f_ngtdm`.
      - Validation
    * - ``NGTDM_COARSENESS``
      - Coarseness: one over the probability-weighted sum of the differences between each grey level and its neighbourhood averages, which is high when intensity changes slowly (large uniform patches).
-     - vetted: MIRP, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``NGTDM_CONTRAST``
      - Contrast: the spread of the grey levels present multiplied by the mean difference between a pixel and its neighbourhood average, which is high when both the dynamic range and the local variation are large.
-     - vetted: MIRP, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``NGTDM_BUSYNESS``
      - Busyness: the probability-weighted neighbourhood differences divided by the summed differences between probability-weighted grey levels, which is high when intensity changes rapidly from pixel to pixel.
-     - vetted: MIRP, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``NGTDM_COMPLEXITY``
      - Complexity: the grey-level differences between pairs of levels weighted by their neighbourhood differences, which is high when the image has many abrupt intensity changes.
-     - vetted: MIRP, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
    * - ``NGTDM_STRENGTH``
      - Strength: the probability-weighted squared differences between grey levels divided by the summed neighbourhood differences, which is high when the image has large, distinct regions of different intensity.
-     - vetted: MIRP, PyRadiomics
+     - vetted: IBSI, MIRP, PyRadiomics
 
 .. _features-shape-moments:
 

@@ -26,7 +26,7 @@ got, per row, rather than leaving the strongest to be assumed of all of them:
 
   `feature`     the tree was read for the FEATURE. The row claims an oracle and some oracle test
                 asserts that feature -- not necessarily the assertion this row describes. Every row
-                whose `test_name` is empty gets this, and 438 of them are.
+                whose `test_name` is empty gets this.
   `row`         `test_name` named a gtest case, the case resolved through test_all.cc to the
                 function it runs, and THAT function asserts the feature at the row's own kind.
   `row+config`  and the function is one the family's `recipe_reader` says asserts at the row's

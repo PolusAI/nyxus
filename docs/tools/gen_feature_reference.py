@@ -9,9 +9,8 @@ descriptions come from docs/feature_descriptions.toml, keyed by family and code;
 on a code that has no entry there and on an entry that names no code. The validation column
 comes from tests/vetting/oracle_coverage.csv, rolled up per feature: a feature takes the
 strongest status of its rows (vetted, then invariant, then regression, then untested), and a
-vetted feature lists the oracles of its vetted rows. tests/vetting/check_coverage.py ranks
-invariant and regression equally for its counts; the feature list ranks invariant higher, as
-docs/source/validation.rst describes.
+vetted feature lists the oracles of its vetted rows. tests/vetting/check_coverage.py counts with the
+same order, which docs/source/validation.rst describes.
 """
 
 import argparse

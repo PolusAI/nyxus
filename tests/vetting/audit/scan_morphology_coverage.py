@@ -71,6 +71,26 @@ FAMILY = scanlib.Family(
     # in the comprehension that builds the compared column list, then loops that list while
     # asserting, so no name reaches an assertion line. Same concession the C++ equivalence tests get.
     py_loop_tables=True,
+    # assertions with no row of their kind yet, not_covered.md A.4
+    unclaimed={
+        "analytic": {"FRACT_DIM_BOXCOUNT", "FRACT_DIM_PERIMETER"},
+        "invariant": {"ALLCHORDS_MAX", "ALLCHORDS_MAX_ANG", "ALLCHORDS_MEAN", "ALLCHORDS_MIN_ANG",
+            "DIAMETER_CIRCUMSCRIBING_CIRCLE", "EROSIONS_2_VANISH", "FRACT_DIM_BOXCOUNT",
+            "MAXCHORDS_MAX", "MAXCHORDS_MAX_ANG", "MAXCHORDS_MEAN", "MAXCHORDS_MIN_ANG",
+            "SOLIDITY", "STAT_MARTIN_DIAM_MAX", "STAT_MARTIN_DIAM_MEAN",
+            "STAT_NASSENSTEIN_DIAM_MAX", "STAT_NASSENSTEIN_DIAM_MEAN"},
+        "regression": {"ALLCHORDS_MIN", "AREA_PIXELS_COUNT", "AREA_UM2", "ASPECT_RATIO", "BBOX_HEIGHT",
+            "BBOX_WIDTH", "BBOX_XMIN", "BBOX_YMIN", "CENTROID_X", "CENTROID_Y",
+            "DIAMETER_EQUAL_AREA", "DIAMETER_MIN_ENCLOSING_CIRCLE", "ECCENTRICITY",
+            "ELONGATION", "EULER_NUMBER", "EXTENT", "MAJOR_AXIS_LENGTH", "MINOR_AXIS_LENGTH",
+            "ROUNDNESS", "STAT_FERET_DIAM_MAX", "STAT_FERET_DIAM_MEAN",
+            "STAT_FERET_DIAM_MEDIAN", "STAT_FERET_DIAM_MIN", "STAT_FERET_DIAM_STDDEV",
+            "STAT_MARTIN_DIAM_MAX", "STAT_MARTIN_DIAM_MEAN", "STAT_MARTIN_DIAM_MEDIAN",
+            "STAT_MARTIN_DIAM_MIN", "STAT_MARTIN_DIAM_STDDEV", "STAT_NASSENSTEIN_DIAM_MAX",
+            "STAT_NASSENSTEIN_DIAM_MEAN", "STAT_NASSENSTEIN_DIAM_MEDIAN",
+            "STAT_NASSENSTEIN_DIAM_MIN", "STAT_NASSENSTEIN_DIAM_STDDEV", "WEIGHTED_CENTROID_X",
+            "WEIGHTED_CENTROID_Y"},
+    },
 )
 
 if __name__ == "__main__":

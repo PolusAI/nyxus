@@ -1,5 +1,5 @@
 """Validate tests/vetting/oracle_coverage.csv and regenerate coverage_report.md. Stdlib only."""
-import csv, os, re, sys, argparse
+import csv, glob, os, re, sys, argparse
 
 COLUMNS = ["dim","feature","family","status","oracle","agreement","config_recipe",
            "tolerance","current_test","target_test","candidate_oracle","flag","source","notes",
@@ -105,6 +105,53 @@ def validate_test_names(rows, test_all_cc):
     return errs
 
 
+# a test the file defines, not one it declares: `void test_x();` has no body
+CPP_TEST = re.compile(r"^(?:(?:static|inline)\s+)*void\s+test_\w+\s*\([^;{]*\{", re.M)
+PY_TEST = re.compile(r"^\s*def\s+test_\w+\s*\(", re.M)
+
+
+def claiming_test_files(tests_dir):
+    """-> the test files whose name claims a value: an oracle token, `regression` or `invariant`.
+
+    A `mechanics` file claims none and has no row by construction (SPEC 2), so it is left out, and so
+    is a file that defines no test."""
+    out = set()
+    for pattern, test in (("test_*.h", CPP_TEST), ("test_*.cc", CPP_TEST),
+                          (os.path.join("python", "test_*.py"), PY_TEST)):
+        for path in glob.glob(os.path.join(tests_dir, pattern)):
+            kind = os.path.splitext(os.path.basename(path))[0].rsplit("_", 1)[-1]
+            if kind in ALLOWED_ORACLES | {"regression", "invariant"}:
+                with open(path, encoding="utf-8", errors="replace") as fh:
+                    if test.search(fh.read()):
+                        out.add(os.path.basename(path))
+    return out
+
+
+def files_without_rows(not_covered_md):
+    """-> the files not_covered.md A.2 lists: they claim values and no row cites them."""
+    if not os.path.exists(not_covered_md):
+        return set()
+    with open(not_covered_md, encoding="utf-8") as fh:
+        section = re.search(r"^### A\.2 .*?(?=^##)", fh.read(), re.M | re.S)
+    return set(re.findall(r"^\| `(test_\w+\.\w+)` \|", section.group(0), re.M)) if section else set()
+
+
+def validate_test_files(rows, tests_dir, not_covered_md):
+    """Every file that claims a value is some row's current_test, or is listed as having no row.
+
+    The other checks start from a row, so a test file added without one passes them all. A listed file
+    that a row does cite, or that is gone, is an error too: the list is only the open gaps."""
+    cited = {t.strip() for r in rows for t in (r.get("current_test") or "").split(";")}
+    listed, name = files_without_rows(not_covered_md), os.path.basename(not_covered_md)
+    present = claiming_test_files(tests_dir)
+    errs = [f"{f}: asserts values, but no registry row names it in current_test and {name} A.2 "
+            f"does not list it" for f in sorted(present - cited - listed)]
+    errs += [f"{f}: listed in {name} A.2, but "
+             + ("a registry row names it" if f in cited else "no such oracle, regression or invariant "
+                "test file exists") for f in sorted(listed - (present - cited))]
+    return errs
+
+
 def validate_rows(rows):
     errs = []
     if rows:
@@ -143,12 +190,12 @@ def validate_rows(rows):
 def coverage_stats(rows):
     # The registry is one row per assertion, so several oracle rows may cover one feature. Roll up
     # by (dimension, feature) for the headline metric instead of counting assertion rows as features.
-    # `invariant` ranks with `regression`: both say "an assertion covers this" and neither says an
-    # oracle agreed, so neither may raise the headline. It is a separate bucket rather than folded
-    # into regression because the two make different claims -- a snapshot pins a value, an invariant
-    # pins a relation between two code paths -- and a reader who cannot tell them apart will read
-    # path-equality as evidence of correctness.
-    rank = {"untested": 0, "regression": 1, "invariant": 1, "vetted": 2}
+    # `invariant` and `regression` both say "an assertion covers this" and neither says an oracle
+    # agreed, so neither may raise the headline. They are separate buckets because the two make
+    # different claims -- a snapshot pins a value, an invariant pins a required relation between two
+    # code paths. A feature with both counts as invariant, the stronger claim and the order the
+    # documentation's feature list uses; a tie would leave the bucket to the order of the rows.
+    rank = {"untested": 0, "regression": 1, "invariant": 2, "vetted": 3}
     features = {}
     for r in rows:
         key = (r["dim"], r["feature"])
@@ -229,6 +276,8 @@ def main(argv=None):
                                                        "config_recipes.md"))
     errs += validate_test_names(rows, os.path.join(
         os.path.dirname(os.path.dirname(a.registry)) or ".", "test_all.cc"))
+    errs += validate_test_files(rows, os.path.dirname(os.path.dirname(a.registry)) or ".",
+                                os.path.join(os.path.dirname(a.registry) or ".", "not_covered.md"))
     if a.check:
         # The report is generated from the registry and says so in its own header, but until now
         # nothing checked that it still matched, so "re-run --write after editing the registry"

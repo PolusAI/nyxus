@@ -28,7 +28,6 @@ ORACLE_SUFFIX = {"skimage": "skimage", "pyradiomics": "pyradiomics", "mirp": "mi
 COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 TABLE = re.compile(r"ref_vals_list<GeomomentGoldenValue>\s+(\w+)\s*\{(.*?)\n\};", re.S)
 ENTRY = re.compile(r'\{\s*Nyxus::Feature2D::(\w+)\s*,\s*"(\w+)"')
-FUNC = re.compile(r"^void\s+(test_2d_moments_\w+)\s*\(", re.M)
 USES = re.compile(r"assert_2d_geomoment_features\s*\([^,]+,\s*(\w+)")
 
 NORMALIZED = re.compile(r"^(NORM_SPAT_MOMENT|IMOM_NRM)_\d\d$")
@@ -58,18 +57,19 @@ def collect(fam, feat_re):
                     print(f"ERROR: {rel}: enum/name mismatch {m.group(1)} vs {m.group(2)}")
                 feats.add(m.group(1))
             tables[name] = feats
-        marks = [(m.start(), m.group(1)) for m in FUNC.finditer(text)]
-        for i, (pos, fn) in enumerate(marks):
-            block = text[pos:marks[i + 1][0] if i + 1 < len(marks) else len(text)]
+
+        def by_line(block):
+            """the shared rule: a feature named in an assertion"""
+            return scanlib.block_features(fam, rel, block, feat_re)
+
+        helped = scanlib.cpp_helper_credit(text, by_line)
+        for fn, block in scanlib.test_blocks(rel, text):
             where[fn] = os.path.basename(rel)
             for tbl in USES.findall(block):
                 for feat in tables.get(tbl, ()):
                     covers.setdefault(feat, set()).add(fn)
-            # the shared rule: a feature named on an assertion line
-            for line in block.splitlines():
-                if scanlib.ASSERTION.search(line):
-                    for feat in feat_re.findall(line):
-                        covers.setdefault(feat, set()).add(fn)
+            for feat in by_line(block) | helped.get(fn, set()):
+                covers.setdefault(feat, set()).add(fn)
 
     asserted, oracles, regression, other = {}, {}, {}, {}
     for feat, fns in covers.items():
@@ -91,6 +91,18 @@ FAMILY = scanlib.Family(
     oracle_suffix=ORACLE_SUFFIX,
     notes=note,
     collect_override=collect,
+    # assertions with no row of their kind yet, not_covered.md A.4
+    unclaimed={
+        "regression": {"IMOM_NRM_00", "IMOM_NRM_01", "IMOM_NRM_02", "IMOM_NRM_03", "IMOM_NRM_10",
+            "IMOM_NRM_11", "IMOM_NRM_12", "IMOM_NRM_13", "IMOM_NRM_20", "IMOM_NRM_21",
+            "IMOM_NRM_22", "IMOM_NRM_23", "IMOM_NRM_30", "IMOM_NRM_31", "IMOM_NRM_32",
+            "IMOM_NRM_33", "NORM_SPAT_MOMENT_00", "NORM_SPAT_MOMENT_01", "NORM_SPAT_MOMENT_02",
+            "NORM_SPAT_MOMENT_03", "NORM_SPAT_MOMENT_10", "NORM_SPAT_MOMENT_11",
+            "NORM_SPAT_MOMENT_12", "NORM_SPAT_MOMENT_13", "NORM_SPAT_MOMENT_20",
+            "NORM_SPAT_MOMENT_21", "NORM_SPAT_MOMENT_22", "NORM_SPAT_MOMENT_23",
+            "NORM_SPAT_MOMENT_30", "NORM_SPAT_MOMENT_31", "NORM_SPAT_MOMENT_32",
+            "NORM_SPAT_MOMENT_33"},
+    },
 )
 
 if __name__ == "__main__":

@@ -80,6 +80,47 @@ def test_vetting_coverage_stats_and_report_mechanics(tmp_path):
     assert "Features vetted by >=1 oracle: 1/4" in rep
     assert "invariant: 1" in rep
 
+def test_vetting_feature_takes_its_strongest_status_mechanics(tmp_path):
+    """A feature is counted under the strongest status of its rows, whatever order they are in."""
+    order = ["untested", "regression", "invariant", "vetted"]
+    for i, weaker in enumerate(order):
+        for stronger in order[i + 1:]:
+            pair = [{"dim": "2D", "feature": "A", "family": "x", "status": s,
+                     "oracle": "ibsi" if s == "vetted" else ""} for s in (weaker, stronger)]
+            for rows in (pair, pair[::-1]):
+                s = cc.coverage_stats(cc.load_registry(_write(tmp_path, rows)))
+                assert (s["total"], s[stronger], s[weaker]) == (1, 1, 0), (weaker, stronger)
+
+
+def test_vetting_test_file_without_a_row_flagged_mechanics(tmp_path):
+    """A test file that claims values has a row or an entry in not_covered.md A.2, never neither and
+    never both. A mechanics file, a fixture and a header that only declares its tests need neither."""
+    tests, vetting = tmp_path / "tests", tmp_path / "tests" / "vetting"
+    vetting.mkdir(parents=True)
+    (tests / "python").mkdir()
+    body = "()\n{\n    ASSERT_TRUE (true);\n}\n"
+    (tests / "test_2d_x_ibsi.h").write_text("void test_2d_x_a_ibsi" + body)
+    (tests / "test_2d_x_regression.h").write_text("static inline void test_2d_x_a_regression" + body)
+    (tests / "python" / "test_2d_x_invariant.py").write_text("def test_2d_x_a_invariant():\n    pass\n")
+    (tests / "test_2d_x_mechanics.h").write_text("void test_2d_x_a_mechanics" + body)
+    (tests / "test_2d_x_common.h").write_text("static void assert_x" + body)
+    (tests / "test_2d_x_mirp.h").write_text("void test_2d_x_a_mirp();\n")
+    doc = vetting / "not_covered.md"
+    head, tail = "## A. Files\n\n### A.2 Gaps\n\n| file |\n|---|\n", "\n### A.3 Other\n\n| `test_2d_x_ibsi.h` | 1 |\n"
+
+    def errors(cited, listed):
+        doc.write_text(head + "".join(f"| `{f}` | 1 |\n" for f in listed) + tail)
+        return cc.validate_test_files([{"current_test": ";".join(cited)}], str(tests), str(doc))
+
+    ibsi, regression, invariant = "test_2d_x_ibsi.h", "test_2d_x_regression.h", "test_2d_x_invariant.py"
+    assert errors([ibsi, regression], [invariant]) == []
+    assert [e.split(":")[0] for e in errors([], [])] == [ibsi, invariant, regression]
+    both = errors([ibsi, regression, invariant], [invariant])
+    assert len(both) == 1 and "a registry row names it" in both[0]
+    gone = errors([ibsi, regression, invariant], ["test_2d_y_ibsi.h"])
+    assert len(gone) == 1 and "test_2d_y_ibsi.h" in gone[0] and "exists" in gone[0]
+
+
 def test_vetting_drift_and_main_write_mechanics(tmp_path):
     path = _write(tmp_path, [
         {"dim":"2D","feature":"A","family":"glcm","status":"vetted","oracle":"pyradiomics",
