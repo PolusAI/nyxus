@@ -56,6 +56,10 @@ FAMILY = scanlib.Family(
     # regression and mechanics files are reported in report_output.csv, not required in the registry.
     current_exempt=("test_2d_gldm_regression.h", "test_2d_gldm_mechanics.h",
                     "test_2d_gldm_mechanics.py"),
+    # assertions with no row of their kind yet, not_covered.md A.4
+    unclaimed={
+        "regression": "*",
+    },
 )
 
 if __name__ == "__main__":

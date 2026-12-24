@@ -19,6 +19,11 @@ Every case here is a shape that once read as evidence and is not:
   an assertion beside the loop, not about it       the loop variable has to reach the assertion
   an oracle case under a regression row, with      a row without a test_name still has a kind
     no test_name to scope it
+  a C++ helper below a test                        its assertions are its callers', not the test's
+  a C++ helper that reads without comparing        coverage is an assertion, there as anywhere
+  a feature named after the assertion's statement  the statement is what asserts, not the lines by it
+  a group code handed to some other helper         only the declared one compares every column
+  an assertion of a kind no row records            the checks that start from a row cannot see it
 
 Each is written twice, once where the feature IS covered and once where the same text stops just
 short of covering it, because a check that only ever sees the passing half is not a check.
@@ -42,16 +47,16 @@ def check(name, got, want):
     print(f"  {'ok  ' if got == want else 'FAIL'}  {name}")
 
 
-def scanned(text, names, **kw):
-    """-> {function: features} for `text` written to a temp .py and read by the shared scan."""
+def scanned(text, names, suffix=".py", **kw):
+    """-> {function: features} for `text` written to a temp file and read by the shared scan."""
     fam = scanlib.Family(dim="2D", family="selftest", sources=[],
                          oracle_suffix={"analytic": "analytic"}, **kw)
-    fd, path = tempfile.mkstemp(suffix=".py")
+    fd, path = tempfile.mkstemp(suffix=suffix)
     os.close(fd)
     try:
         with open(path, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(text)
-        return scanlib.scan(fam, path, scanlib.feature_re(names))
+        return scanlib.scan(fam, path, scanlib.feature_re(names), names)
     finally:
         os.remove(path)
 
@@ -190,6 +195,159 @@ def helpers():
           {"FRACT_DIM_BOXCOUNT"})
 
 
+# ---------------------------------------------------------------- C++ helper attribution
+# The concession: a C++ case asserts through a helper whose name, not whose features, is on the call
+# line. The control: the helper sits between two cases, and only the one that calls it is credited.
+CPP_HELPERS = r'''
+void test_2d_selftest_first_analytic()
+{
+    ASSERT_TRUE (agrees_gt (area, 1.0)) << "AREA actual=" << area;
+}
+
+static void assert_box (bool single)
+{
+    printf ("{ unbalanced on purpose");
+    ASSERT_TRUE (agrees_gt (volume, 1.0))
+        << "PERIMETER actual=" << volume;
+}
+
+static void assert_both (bool single)
+{
+    assert_box (single);
+    ASSERT_EQ (hull, 2.0) << "CIRCULARITY";
+}
+
+void test_2d_selftest_direct_analytic()
+{
+    assert_box (true);
+}
+
+void test_2d_selftest_chained_analytic()
+{
+    assert_both (true);
+}
+'''
+
+
+def cpp_helpers():
+    print("C++ helper attribution")
+    names = {"AREA", "PERIMETER", "CIRCULARITY", "ECCENTRICITY"}
+    hits = scanned(CPP_HELPERS, names, suffix=".h")
+    check("the case above a helper keeps only its own assertions",
+          hits["test_2d_selftest_first_analytic"], {"AREA"})
+    check("the case that calls the helper gets the helper's",
+          hits["test_2d_selftest_direct_analytic"], {"PERIMETER"})
+    check("a helper reached through a helper is credited too",
+          hits["test_2d_selftest_chained_analytic"], {"PERIMETER", "CIRCULARITY"})
+
+    reading = CPP_HELPERS.replace("ASSERT_TRUE (agrees_gt (volume, 1.0))\n        <<", "std::cout <<")
+    check("a helper that prints a feature credits nobody with it",
+          scanned(reading, names, suffix=".h").get("test_2d_selftest_direct_analytic", set()), set())
+
+    uncalled = CPP_HELPERS.replace("    assert_box (true);\n", "    ASSERT_TRUE (ran);\n")
+    check("a helper nothing calls credits nobody",
+          scanned(uncalled, names, suffix=".h")["test_2d_selftest_direct_analytic"], set())
+
+    # an unnamed namespace indents the helpers it holds; `else if (...) {` is no function
+    head, rest = CPP_HELPERS.split("static void assert_box", 1)
+    box, rest = rest.split("static void assert_both", 1)
+    box = ("static void assert_box" + box).replace(
+        "    ASSERT_TRUE", "    if (single) {\n    }\n    else if (volume > 0) {\n    }\n    ASSERT_TRUE", 1)
+    inside = "namespace\n{\n" + "".join(f"    {ln}\n" for ln in box.splitlines()) + "}\n\n"
+    namespaced = head + inside + "static void assert_both" + rest
+    hits = scanned(namespaced, names, suffix=".h")
+    check("an indented helper credits the case that calls it",
+          hits["test_2d_selftest_direct_analytic"], {"PERIMETER"})
+    check("an indented helper credits no other case",
+          hits["test_2d_selftest_first_analytic"], {"AREA"})
+    check("a control-flow keyword is not read as a function",
+          [n for n, _ in scanlib.cpp_functions(namespaced)],
+          ["test_2d_selftest_first_analytic", "assert_box", "assert_both",
+           "test_2d_selftest_direct_analytic", "test_2d_selftest_chained_analytic"])
+    loose = "TEST (A, B)\n{\n    if (x) {\n    }\n    else if (y) {\n    }\n}\n"
+    check("nor is one in a block that is no function itself", scanlib.cpp_functions(loose), [])
+
+    templated = CPP_HELPERS.replace("    assert_box (true);", "    assert_box <std::vector<int>> (true);")
+    check("a call with template arguments reaches the helper",
+          scanned(templated, names, suffix=".h")["test_2d_selftest_direct_analytic"], {"PERIMETER"})
+
+    beyond = CPP_HELPERS.replace('<< "AREA actual=" << area;',
+                                 '<< "AREA";\n    double e = fvals[ECCENTRICITY][0];')
+    check("a read below the asserting statement is NOT credited",
+          scanned(beyond, names, suffix=".h")["test_2d_selftest_first_analytic"], {"AREA"})
+
+
+# ---------------------------------------------------------------- whole-group comparison
+GROUPS = '''
+def _ooc_vs_ram(tmp_path, feats):
+    a, b = _run(feats)
+    assert not [c for c in a if a[c] != b[c]]
+
+
+def _named_only(feats):
+    assert _run(feats)["AREA"] > 0
+
+
+def test_2d_selftest_group_mechanics():
+    _ooc_vs_ram(tmp_path, ["*SELF*", "*OTHER*"])
+
+
+def test_2d_selftest_foreign_mechanics():
+    """not *SELF*"""
+    _ooc_vs_ram(tmp_path, ["*OTHER*"])
+
+
+def test_2d_selftest_named_mechanics():
+    _named_only(["*SELF*"])
+'''
+
+
+def group_comparison():
+    print("whole-group comparison")
+    names = {"AREA", "PERIMETER"}
+    kw = dict(group_compare=("_ooc_vs_ram", "*SELF*"))
+    hits = scanned(GROUPS, names, **kw)
+    check("the family's group through the comparing helper is the whole family",
+          hits.get("test_2d_selftest_group_mechanics", set()), names)
+    check("another family's group through it is NOT credited",
+          hits.get("test_2d_selftest_foreign_mechanics", set()), set())
+    check("the family's group through another helper is NOT credited",
+          hits.get("test_2d_selftest_named_mechanics", set()), set())
+    silent = GROUPS.replace("assert not [", "print([").replace("!= b[c]]", "!= b[c]])")
+    check("a helper that prints the comparison is NOT credited",
+          scanned(silent, names, **kw).get("test_2d_selftest_group_mechanics", set()), set())
+    check("the concession is opt-in",
+          scanned(GROUPS, names).get("test_2d_selftest_group_mechanics", set()), set())
+
+
+# ---------------------------------------------------------------- assertions with no row
+def unclaimed():
+    print("assertions with no row")
+
+    def found(statuses, **kw):
+        fam = scanlib.Family(dim="2D", family="selftest", sources=[],
+                             oracle_suffix={"ibsi": "ibsi", "mirp": "mirp"}, **kw)
+        rows = [{"feature": "AREA", "status": s, "oracle": o} for s, o in statuses]
+        cov = scanlib.Coverage(rows, {"AREA": {"test_a_ibsi", "test_a_mirp"}},
+                               {"AREA": {"ibsi", "mirp"}}, {"AREA": {"test_a_regression"}},
+                               {"AREA": {"test_a_invariant", "test_a_mechanics"}}, {})
+        return [("ibsi" in p, "mirp" in p, "regression" in p, "invariant" in p, "left" in p)
+                for p in scanlib.unclaimed_assertions(fam, cov)]
+
+    every = [("vetted", "ibsi"), ("vetted", "mirp"), ("regression", ""), ("invariant", "")]
+    check("a row of each kind leaves nothing", found(every), [])
+    for i, kind in enumerate(("ibsi", "mirp", "regression", "invariant")):
+        gap = tuple(j == i for j in range(4)) + (False,)
+        rest = every[:i] + every[i + 1:]
+        check(f"no {kind} row", found(rest), [gap])
+        check(f"no {kind} row, the gap declared", found(rest, unclaimed={kind: {"AREA"}}), [])
+        check(f"no {kind} row, the kind declared", found(rest, unclaimed={kind: "*"}), [])
+        check(f"a declared {kind} gap that is closed",
+              found(every, unclaimed={kind: {"AREA"}}), [gap[:4] + (True,)])
+        check(f"a declared {kind} kind that is closed",
+              found(every, unclaimed={kind: "*"}), [gap[:4] + (True,)])
+
+
 # ---------------------------------------------------------------- case -> function
 # test_all.cc writes a fifth of its registrations on one line. A body read to the first `}` at the
 # start of a line runs past every one of them into the next multi-line case.
@@ -309,6 +467,9 @@ def verdicts():
 def main():
     literals()
     helpers()
+    cpp_helpers()
+    group_comparison()
+    unclaimed()
     registrations()
     verdicts()
     for f in FAILURES:
