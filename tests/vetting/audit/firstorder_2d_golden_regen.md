@@ -17,8 +17,15 @@ rule. The exact functions, config, tolerances and three unsupported semantics ar
 `firstorder_2d_matlab_vetting_report.md`.
 
 Do not reconstruct `UNIFORMITY`, `MEDIAN_ABSOLUTE_DEVIATION`, or `ROBUST_MEAN` in this generator.
-Their dispositions are intentional: PyRadiomics for `UNIFORMITY`, regression for the two semantic
-mismatches.
+Their dispositions are intentional: PyRadiomics for `UNIFORMITY`, MIRP for the two whose MATLAB
+namesakes are different quantities.
+
+## MIRP
+
+`tests/vetting/oracles/gen_firstorder_mirp.py`, run in the `nyxus_mirp` environment of `TOOLS.md`,
+computes `MEDIAN_ABSOLUTE_DEVIATION` and `ROBUST_MEAN` for both dimensions, checks every pin of
+`test_{2d,3d}_firstorder_mirp.h` for equality and exits non-zero on a mismatch. The recipe and the
+window check are in `firstorder_mirp_vetting_report.md`.
 
 ## PyRadiomics
 

@@ -88,7 +88,7 @@
    * - :ref:`MEDIAN_ABSOLUTE_DEVIATION <feature-median-absolute-deviation>`
      - Median absolute deviation
      - N72L
-     - regression
+     - analytic (rel. 1e-12), IBSI (rel. 1e-2), MIRP (rel. 1e-9)
      - 0.92
    * - :ref:`MIN <feature-min>`
      - Minimum
@@ -143,7 +143,7 @@
    * - :ref:`ROBUST_MEAN <feature-robust-mean>`
      - Robust mean
      - —
-     - regression
+     - analytic (rel. 1e-12), MIRP (rel. 1e-9)
      - 2.5
    * - :ref:`ROBUST_MEAN_ABSOLUTE_DEVIATION <feature-robust-mean-absolute-deviation>`
      - Robust mean absolute deviation

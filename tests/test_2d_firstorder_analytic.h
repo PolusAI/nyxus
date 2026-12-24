@@ -123,6 +123,43 @@ void test_2d_firstorder_cov_biased_analytic()
 	}
 }
 
+// MEDIAN_ABSOLUTE_DEVIATION is the mean of |x - median| and ROBUST_MEAN the mean of the samples in
+// [P10, P90], ends included. On {1, ..., 9, 31, 101} the ranks h = 10q put P10 = 2 and P90 = 31 on
+// samples, so the window's ends count: 2 to 9 and 31 sum to 75 over 9 samples (without the ends the
+// mean is 6). The median is 6 and the deviations from it sum to 141 over 11 samples (their median is 3).
+// On {1, 2, 3, 4, 10} the window [1.4, 7.6] falls between samples and holds 2, 3 and 4; the median is 3
+// and the deviations sum to 11. The first set scaled by 1000 on the quantized slide (x = 24.5 + 0.005 u)
+// reads 24.5 + 5 {1, ...} in the slide's own units: the mean moves with the offset and the scale, the
+// deviation with the scale alone.
+void test_2d_firstorder_robust_stats_analytic()
+{
+	const double tol = 1e-12;
+	Dataset ds;
+	ds.dataset_props.push_back (covered_range_quantized_slide());
+
+	auto [ram_ends, ooc_ends] = firstorder_2d_both_paths ({ 31, 4, 9, 1, 101, 6, 2, 8, 3, 7, 5 }, ds, -1);
+	for (const auto* v : { &ram_ends, &ooc_ends })
+	{
+		EXPECT_NEAR ((*v)[(int)Feature2D::ROBUST_MEAN][0], 25. / 3., tol * 25. / 3.);
+		EXPECT_NEAR ((*v)[(int)Feature2D::MEDIAN_ABSOLUTE_DEVIATION][0], 141. / 11., tol * 141. / 11.);
+	}
+
+	auto [ram_between, ooc_between] = firstorder_2d_both_paths ({ 4, 10, 1, 3, 2 }, ds, -1);
+	for (const auto* v : { &ram_between, &ooc_between })
+	{
+		EXPECT_NEAR ((*v)[(int)Feature2D::ROBUST_MEAN][0], 3., tol * 3.);
+		EXPECT_NEAR ((*v)[(int)Feature2D::MEDIAN_ABSOLUTE_DEVIATION][0], 11. / 5., tol * 11. / 5.);
+	}
+
+	auto [ram_mapped, ooc_mapped] = firstorder_2d_both_paths (
+		{ 31000, 4000, 9000, 1000, 101000, 6000, 2000, 8000, 3000, 7000, 5000 }, ds, 0);
+	for (const auto* v : { &ram_mapped, &ooc_mapped })
+	{
+		EXPECT_NEAR ((*v)[(int)Feature2D::ROBUST_MEAN][0], 24.5 + 125. / 3., tol * (24.5 + 125. / 3.));
+		EXPECT_NEAR ((*v)[(int)Feature2D::MEDIAN_ABSOLUTE_DEVIATION][0], 705. / 11., tol * 705. / 11.);
+	}
+}
+
 // COVERED_IMAGE_INTENSITY_RANGE is the ROI's grey-level range over the slide's, both taken on the map
 // the loader stored the slide with (see covered_range_offset_slide and covered_range_quantized_slide).
 // A ROI from level 0 to 101 spans the whole offset-mapped slide and covers it exactly once, although

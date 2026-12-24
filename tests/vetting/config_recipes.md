@@ -131,11 +131,23 @@ chosen reference tool (SPEC 5). Oracle tests reference a recipe by id; this file
   `rel=1e-2`.
 - Used by: `test_2d_firstorder_ibsi.h`.
 
-## firstorder2d.regression_default
-- `bench_irregular13x18_intensity`, with default settings. Snapshot-only coverage for
-  `MEDIAN_ABSOLUTE_DEVIATION` and `ROBUST_MEAN`, whose Nyxus semantics do not match MATLAB's native
-  `mad(...,1)` and `trimmean` semantics.
-- Used by: `test_2d_firstorder_regression.h`.
+## firstorder2d.robust_stats_analytic
+- `bench_robust_window_rois`: MEDIAN_ABSOLUTE_DEVIATION and ROBUST_MEAN under default settings,
+  through `PixelIntensityFeatures` in RAM and out of core, as grey levels and, scaled by 1000, on the
+  quantized slide of `covered_range_quantized_slide()`.
+- Oracle: `analytic`, worked by hand: the mean absolute deviation about the median, and the mean of
+  the samples in [P10, P90], ends included. {1, ..., 9, 31, 101} gives 141/11 and 25/3, and 705/11 and
+  24.5 + 125/3 on the quantized slide; {1, 2, 3, 4, 10} gives 11/5 and 3. Asserted at `rel=1e-12`.
+- Used by: `test_2d_firstorder_analytic.h`.
+
+## firstorder2d.mirp_statistics
+- `bench_irregular13x18_intensity`, default settings, against MIRP 2.6.0's intensity-based statistics
+  on the original intensities (`by_slice=False`, no resampling or discretisation).
+- MEDIAN_ABSOLUTE_DEVIATION is `stat_medad`. ROBUST_MEAN is `stat_mean` of a second run on the samples
+  in the first run's [`stat_p10`, `stat_p90`]; the second run's `stat_mad` equals the first's
+  `stat_rmad`, so the window is the one MIRP's own robust statistic takes.
+- Both sides take numpy's linear percentiles, so the band is `rel=1e-9`.
+- Used by: `test_2d_firstorder_mirp.h`. Generator: `oracles/gen_firstorder_mirp.py`.
 
 ## firstorder2d.regression_greydepth20
 - `bench_irregular13x18_intensity`, with `GREYDEPTH=20`, `IBSI=false`, and `USEGPU=false`.
@@ -208,9 +220,22 @@ chosen reference tool (SPEC 5). Oracle tests reference a recipe by id; this file
   with the hand-worked values and band of `firstorder2d.cov_analytic`.
 - Used by: `test_3d_firstorder_analytic.h`.
 
+## firstorder3d.robust_stats_analytic
+- `bench_robust_window_rois` as voxels: 3MEDIAN_ABSOLUTE_DEVIATION and 3ROBUST_MEAN through
+  `D3_VoxelIntensityFeatures` in RAM and out of core, with the hand-worked values and band of
+  `firstorder2d.robust_stats_analytic`.
+- Used by: `test_3d_firstorder_analytic.h`.
+
+## firstorder3d.mirp_statistics
+- `bench_ut57_3d`, label 57, default settings, against MIRP 2.6.0 as in `firstorder2d.mirp_statistics`.
+  The volume holds whole values only, so Nyxus' reported domain is the file's own.
+- The band is `rel=1e-9`: on these 274432 voxels trimming by rank instead of by the percentile values
+  is only 2.3e-5 away, and the mean absolute deviation about the mean 3.3e-4.
+- Used by: `test_3d_firstorder_mirp.h`. Generator: `oracles/gen_firstorder_mirp.py`.
+
 ## firstorder3d.regression_ut_phantom
-- `bench_ut57_3d`, label 57, with the same default settings. Snapshot-only coverage for first-order
-  features with no equivalent native MATLAB function; establishes no oracle vetting.
+- `bench_ut57_3d`, label 57, with the same default settings. Snapshot-only coverage for
+  3COVERED_IMAGE_INTENSITY_RANGE, which no external tool computes; establishes no oracle vetting.
 - Used by: `test_3d_firstorder_regression.h`.
 
 ## firstorder.preserve_hu
