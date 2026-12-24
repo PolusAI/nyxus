@@ -55,9 +55,9 @@ namespace
 		return ok;
 	}
 
-	// The layout GpuCache<Pixel2> and GpuCache<GpuContourBorder> share: a solid buffer of 'total_len' items on
-	// the host and the device, and per ROI a length and an offset into it, the offsets mirrored on the
-	// device. A failure frees what was allocated.
+	// The layout of GpuCache<Pixel2>: a solid buffer of 'total_len' items on the host and the device, and
+	// per ROI a length and an offset into it, the offsets mirrored on the device. A failure frees what was
+	// allocated.
 	template <class T>
 	bool alloc_with_offsets (GpuCache<T>& c, size_t total_len, size_t num_rois)
 	{
@@ -95,13 +95,11 @@ namespace
 		return total_len * sizeof(T) + num_rois * sizeof(size_t);
 	}
 
-	// uploads the first n_items of the buffer (at most its total_len) and every ROI's offset
+	// uploads the buffer and every ROI's offset
 	template <class T>
-	bool upload_with_offsets (GpuCache<T>& c, size_t n_items)
+	bool upload_with_offsets (GpuCache<T>& c)
 	{
-		if (n_items > c.total_len)
-			return false;
-		if (n_items && !GpusideCache::upload_on_device((void*)c.devbuffer, (void*)c.hobuffer, n_items * sizeof(T)))
+		if (c.total_len && !GpusideCache::upload_on_device((void*)c.devbuffer, (void*)c.hobuffer, c.total_len * sizeof(T)))
 			return false;
 		if (!GpusideCache::upload_on_device((void*)c.dev_offsets, (void*)c.ho_offsets, c.num_rois * sizeof(size_t)))
 			return false;
@@ -125,36 +123,6 @@ template<>
 bool GpuCache<size_t>::clear()
 {
 	return clear_cache(*this);
-}
-
-template<>
-bool GpuCache<GpuContourBorder>::clear()
-{
-	return clear_cache(*this);
-}
-
-template<>
-bool GpuCache<GpuContourBorder>::alloc (size_t total_len__, size_t num_rois__)
-{
-	return alloc_with_offsets(*this, total_len__, num_rois__);
-}
-
-template<>
-size_t GpuCache<GpuContourBorder>::szb (size_t total_len, size_t num_rois)
-{
-	return szb_with_offsets<GpuContourBorder>(total_len, num_rois);
-}
-
-template<>
-bool GpuCache<GpuContourBorder>::upload()
-{
-	return upload_with_offsets(*this, total_len);
-}
-
-template<>
-bool GpuCache<GpuContourBorder>::upload (size_t n_items)
-{
-	return upload_with_offsets(*this, n_items);
 }
 
 template<>
@@ -185,7 +153,7 @@ size_t GpuCache<gpureal>::szb(size_t total_len, size_t num_rois)
 template<>
 bool GpuCache<Pixel2>::upload()
 {
-	return upload_with_offsets(*this, total_len);
+	return upload_with_offsets(*this);
 }
 
 template<>

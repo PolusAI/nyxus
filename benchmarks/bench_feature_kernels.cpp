@@ -97,7 +97,6 @@ struct Dependencies
 	std::vector<std::vector<Pixel2>> multicontour;
 	std::vector<bool> multicontour_hole;
 	std::vector<Pixel2> contour_pixels, convex_hull;
-	std::vector<size_t> contour_border_ends;
 	std::vector<std::vector<StatsReal>> fvals;
 
 	void take (const LR& r)
@@ -105,7 +104,6 @@ struct Dependencies
 		multicontour = r.multicontour_;
 		multicontour_hole = r.multicontour_hole_;
 		contour_pixels = r.contour_pixels_;
-		contour_border_ends = r.contour_border_ends_;
 		convex_hull = r.convHull_CH;
 		fvals = r.fvals;
 	}
@@ -114,7 +112,6 @@ struct Dependencies
 		r.multicontour_ = multicontour;
 		r.multicontour_hole_ = multicontour_hole;
 		r.contour_pixels_ = contour_pixels;
-		r.contour_border_ends_ = contour_border_ends;
 		r.convHull_CH = convex_hull;
 		r.fvals = fvals;
 	}

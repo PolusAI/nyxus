@@ -1,7 +1,7 @@
 # Audit: 2D moments vs a fresh scikit-image run
 
-**Verdict: 118 of 180 rows are vetted against scikit-image; 62 stay `regression` for a measured
-reason.** The 32 rows that carried a `vetted` verdict with no in-tree oracle assertion
+**Verdict: all 180 features are vetted against scikit-image**, the 62 distance-weighted ones on an
+image weighted by an exact distance transform. The 32 rows that carried a `vetted` verdict with no in-tree oracle assertion
 (`NORM_SPAT_MOMENT_ij`, `IMOM_NRM_ij`) now have one, and they reproduce skimage **exactly** - a
 relative difference of 0.0e+00 on all 32.
 
@@ -10,10 +10,11 @@ Covers `tests/test_2d_moments_skimage.h`, `tests/test_2d_moments_common.h` (fixt
 
 ## Method
 
-- **Tool**: scikit-image **0.26.0**, numpy 2.4.6, conda env `nyxus_mirp`
-  (`conda create -n nyxus_mirp -c conda-forge python=3.11 mirp numpy scikit-image`).
+- **Tool**: scikit-image **0.26.0**, scipy 1.17.1, numpy 2.4.6, conda env `nyxus_mirp`
+  (`conda create -n nyxus_mirp -c conda-forge python=3.11 mirp numpy scipy scikit-image`).
 - **Fixtures**: the pinned 48x40 rectangle of `test_2d_moments_common.h` -
-  `I(x,y) = 10 + 3x + 5y + (x*y)%7` - and the thin right wedge (`5y <= x`) for the Hu invariants.
+  `I(x,y) = 10 + 3x + 5y + (x*y)%7` - the thin right wedge (`5y <= x`) for the Hu invariants, and a
+  disk of radius 30 with an off-centre hole for the distance-weighted moments.
 - **Convention**: Nyxus `m_pq` has `p` on x and `q` on y, so the generator indexes arrays `A[x, y]`
   and skimage's `moments(A)[i, j]` lands on `i == p`, `j == q` with no transposition and no h7 sign
   flip. Getting this wrong silently swaps `m_12` with `m_21`.
@@ -22,8 +23,8 @@ Covers `tests/test_2d_moments_skimage.h`, `tests/test_2d_moments_common.h` (fixt
 The fixture reconstruction is self-checking: skimage's `m_00` comes out 1920 on the shape fixture
 and 346635 on the intensity one, which are exactly the pinned `SPAT_MOMENT_00` / `IMOM_RM_00`.
 
-**Every** golden in `test_2d_moments_skimage.h` is re-verified against the run, not a sample: 142 of
-142 across both fixtures, none without a skimage counterpart. The generator previously validated a
+**Every** golden in `test_2d_moments_skimage.h` is re-verified against the run, not a sample: 204 of
+204 across the three fixtures, none without a skimage counterpart. The generator previously validated a
 hand-picked list of 25 names, which is the kind of subset that stops covering whatever is added
 later.
 
@@ -63,35 +64,39 @@ The generator asserts, as a guard, that normalized-raw and `moments_normalized` 
 A closed form alone would only restate Nyxus. Here the tool supplies the quantity and agreement is
 exact.
 
-## The 62 rows that stay `regression`
+## The 62 distance-weighted moments
 
-All 62 are the distance-to-contour **weighted** moments (`WEIGHTED_SPAT_MOMENT_*`,
-`WEIGHTED_CENTRAL_MOMENT_*`, `WT_NORM_CTR_MOM_*`, `WEIGHTED_HU_M*`, and the `IMOM_W*` intensity
-twins). Nyxus weights each pixel by `I(p) * log(dist(p, contour) + eps)`, `eps = 0.001`, and takes
-`dist` from `Pixel2::min_sqdist` - an approximate hill-descent whose own doc comment warns that it
-overestimates and says to use `exact_min_sqdist` where correctness matters.
+`WEIGHTED_SPAT_MOMENT_*`, `WEIGHTED_CENTRAL_MOMENT_*`, `WT_NORM_CTR_MOM_*`, `WEIGHTED_HU_M*` and the
+`IMOM_W*` intensity twins weigh each pixel by `I(p) * ln(1 + d(p))`, `d` being the exact Euclidean
+distance to the nearest contour pixel (`BasicGeomoms2D::apply_dist2contour_weighting`,
+`Nyxus::exact_sqdists_to_sites`). The reference is built from two independent tools: SciPy's
+`distance_transform_edt`, seeded at the ROI pixels with a 4-neighbour outside the ROI, gives `d`, and
+scikit-image takes the raw, central, normalized and Hu moments of the weighted image. The logarithm
+is Nyxus' own definition, stated in the feature reference, and is taken from there.
 
-Re-measured against current code on the pinned 48x40 fixture. For a solid rectangle the contour is
-the outermost ring, so the exact Euclidean distance from a pixel to the contour is
-`min(x, y, W-1-x, H-1-y)` and needs no distance transform:
+Measured on the holed disk (2541 pixels, two borders), all 62 values:
 
-| | `WEIGHTED_SPAT_MOMENT_00` |
-|---|---|
-| exact distance to contour | 1821.28398639964 |
-| Nyxus (pinned) | 1895.0047386658844 |
-| ratio | **1.040x**, i.e. a 4.0% overestimate |
+```
+worst relative difference: 1.2e-12
+```
 
-These values therefore match no external tool by construction, which is why they are pinned as drift
-guards and claim no oracle. **Fixing it is deliberately out of scope here**: it changes 62 published
-feature values and swaps an O(pixels x contour) hill-descent for a distance transform, which is a
-behaviour and performance change, not a vetting change.
+Why this fixture: on a symmetric shape the odd-order weighted moments and Hu invariants 3-7 are 0, so
+a comparison there tests rounding, not the distance. The hole sits off the centre, no value is 0, and
+the assertion is relative to each value (1e-6) with no absolute floor, which the Hu invariants, down
+to 1e-22, need. What it discriminates: a distance search that visits only part of a border fails it, as
+does the weight `I(p) * ln(d(p) + 0.001)` of the releases up to 0.13.0. On the 48x40 rectangle that
+search puts `WEIGHTED_SPAT_MOMENT_00` at 3432.2 against 3383.6, 1.4% off.
 
-One correction to the record for whoever takes that on: the blast radius is smaller than previously
-noted. There is exactly **one live** weighting path,
-`BasicGeomoms2D::apply_dist2contour_weighting` (`src/nyx/features/2d_geomoments_basic.cpp`), plus a
-whole-slide variant. A second implementation using a *different* formula, `inten / (dist + eps)`,
-exists at `src/nyx/features/image_matrix.cpp` - and is **called by nothing in the repository**; and
-no GPU kernel performs dist-to-contour weighting at all.
+A contour pixel weighs 0. On a ROI of contour pixels only - a single pixel, a line, a bar two pixels wide,
+a ring one pixel wide - the weights sum to 0: the raw weighted moments are 0, and the other 42 features
+have no value (`--noval`), in memory, out of core and on the GPU
+(`test_2d_moments_all_contour_roi_mechanics`, `test_2d_moments_gpu_all_contour_roi_mechanics`).
+
+The out-of-core path runs the same function over the ROI's pixels. The GPU sums weights that
+the same function computed on the CPU, and is held to the CPU's zeroth and higher raw moments by
+`test_2d_moments_gpu_weighted_distance_parity_mechanics`, in builds with a GPU. The whole-slide
+variant measures distance to the slide's edge pixels. It has an invariant, and gives the values of a mask
+that covers the slide (`test_2d_moments_wholeslide_full_mask_parity_mechanics`).
 
 ## What this report does and does not establish
 

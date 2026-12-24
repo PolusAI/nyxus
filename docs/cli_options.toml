@@ -113,7 +113,7 @@ values = "non-empty file name without extension"
 build = ""
 summary = "Base name of the result file for singlecsv, arrowipc and parquet output."
 notes = "Ignored with separatecsv, which names each file after its image pair."
-evidence = "environment.cpp:79, 361-362, 618-622; output_2_csv.cpp:212-219; workflow_2d_segmented.cpp:341-344"
+evidence = "environment.cpp:79, 361-362, 618-622; output_2_csv.cpp:212-219; workflow_2d_segmented.cpp:325-328"
 
 [[option]]
 name = "--noval"
@@ -149,7 +149,7 @@ values = "true | false | t | f (case-insensitive)"
 build = ""
 summary = "When true, writes one row per image holding the mean of each feature over that image's ROIs, labelled ROI -1, instead of one row per ROI."
 notes = "Applies only to CSV output (separatecsv or singlecsv) for images with masks. Arrow, Parquet and whole-slide output ignore it. Values the features substituted with --noval enter the mean at that value. A value still NaN at output time contributes the full --noval rather than --noval divided by the number of ROIs, and an infinite value is not replaced, so the aggregated cell can be inf."
-evidence = "cli_result_options.h:46-52, 77; output_2_csv.cpp:522-574; workflow_2d_segmented.cpp:425-427; workflow_3d_segmented.cpp:261-263"
+evidence = "cli_result_options.h:46-52, 77; output_2_csv.cpp:522-574; workflow_2d_segmented.cpp:409-411; workflow_3d_segmented.cpp:261-263"
 
 [[option]]
 name = "--annot"
@@ -161,7 +161,7 @@ values = "true | false | t | f (case-insensitive)"
 build = ""
 summary = "When true, adds annotation columns (anno0, anno1, ...) to CSV output. Their values come from the mask file name split at underscores."
 notes = "Only the part of the mask file name before the first dot is used, and empty pieces are dropped. Annotation columns appear in CSV output only. With Arrow IPC or Parquet output, --annot=true currently stops the run with a crash and leaves an unreadable file (known defect, https://github.com/PolusAI/nyxus/issues/517)."
-evidence = "cli_result_options.h:54-60, 78; slideprops.cpp:518-537; output_2_csv.cpp:71-79, 603-607"
+evidence = "cli_result_options.h:54-60, 78; slideprops.cpp:515-534; output_2_csv.cpp:71-79, 603-607"
 
 [[option]]
 name = "--annotsep"
@@ -173,7 +173,7 @@ values = "string"
 build = ""
 summary = "Separator for splitting file names into annotations."
 notes = "The value is accepted but annotations are always split at '_'."
-evidence = "cli_result_options.h:62-65, 79; slideprops.cpp:531 (hard-coded \"_\"); no other reader of the stored separator"
+evidence = "cli_result_options.h:62-65, 79; slideprops.cpp:528 (hard-coded \"_\"); no other reader of the stored separator"
 
 [[option]]
 name = "--features"
@@ -231,7 +231,7 @@ values = "label[,label...]  or  maskfile:label[,label...][;maskfile:label...]"
 build = ""
 summary = "Leaves ROIs with the listed labels out of feature calculation and output, either in every image or only in named mask files."
 notes = "File names are mask file names without directories. A plain label list applies to every image and takes precedence over file-specific lists. Not used in whole-slide mode."
-evidence = "environment.cpp:750-758; roi_blacklist.cpp:7-75, 77-135, 147-169; workflow_2d_segmented.cpp:105-120; workflow_3d_segmented.cpp:94"
+evidence = "environment.cpp:750-758; roi_blacklist.cpp:7-75, 77-135, 147-169; workflow_2d_segmented.cpp:112-128; workflow_3d_segmented.cpp:94"
 
 [[option]]
 name = "--pixelDistance"
@@ -405,7 +405,7 @@ values = "real number, less than --fpimgmax"
 build = ""
 summary = "Lower end of the intensity range that floating-point images are rescaled from before conversion to integer grey levels."
 notes = "Giving any of --fpimgmin, --fpimgmax or --fpimgdr switches every float image from its own scanned min/max to the fixed range [--fpimgmin, --fpimgmax]. Unset ends then default to 0 and 1. A min that is not below the max stops the run with an error. Integer images are not affected."
-evidence = "cli_fpimage_options.h:65-67; cli_fpimage_options.cpp:7-41, 73-78; slideprops.cpp:585-602; environment.cpp:787-795"
+evidence = "cli_fpimage_options.h:65-67; cli_fpimage_options.cpp:7-41, 73-78; slideprops.cpp:572-589; environment.cpp:787-795"
 
 [[option]]
 name = "--fpimgmax"
@@ -416,7 +416,7 @@ values = "real number, greater than --fpimgmin"
 build = ""
 summary = "Upper end of the intensity range that floating-point images are rescaled from before conversion to integer grey levels."
 notes = "See --fpimgmin: giving any --fpimg* option replaces each image's own range with the fixed [min, max] range. A non-numeric value stops the run with an error."
-evidence = "cli_fpimage_options.h:65-67; cli_fpimage_options.cpp:22-41; slideprops.cpp:585-602"
+evidence = "cli_fpimage_options.h:65-67; cli_fpimage_options.cpp:22-41; slideprops.cpp:572-589"
 
 [[option]]
 name = "--fpimgdr"
@@ -428,7 +428,7 @@ values = "integer >= 1"
 build = ""
 summary = "Number of integer grey levels that floating-point intensities are rescaled into."
 notes = "Giving only --fpimgdr also switches float images to the fixed range 0 to 1 (the --fpimgmin/--fpimgmax defaults) instead of each image's own range. Pair it with --fpimgmin and --fpimgmax."
-evidence = "cli_fpimage_options.h:67; cli_fpimage_options.cpp:43-56, 73-78; slideprops.cpp:585-602"
+evidence = "cli_fpimage_options.h:67; cli_fpimage_options.cpp:43-56, 73-78; slideprops.cpp:572-589"
 
 [[option]]
 name = "--preserve-hu"
@@ -440,7 +440,7 @@ values = "true | false | t | f (case-insensitive)"
 build = ""
 summary = "Loads floating-point and rescaled DICOM/NIfTI images with one grey level per intensity unit (offset by the image minimum) instead of min-max rescaling or the stored-integer map."
 notes = "Not needed to get Hounsfield units in the output: intensity features are reported in the image's own units either way. '1', 'on' and 'yes' are rejected with an error. Shape and texture features are unaffected."
-evidence = "cli_fpimage_options.h:68; cli_fpimage_options.cpp:58-68; environment.cpp:783-795; slideprops.cpp:585-636; helpers/helpers.h:143-152"
+evidence = "cli_fpimage_options.h:68; cli_fpimage_options.cpp:58-68; environment.cpp:783-795; slideprops.cpp:572-623; helpers/helpers.h:143-152"
 
 [[option]]
 name = "--anisox"
@@ -488,7 +488,7 @@ values = "true | t | 1 | on | yes (case-insensitive); any other value means fals
 build = ""
 summary = "In 3D, uses each volume's OME PhysicalSize values, scaled so the smallest axis is 1, as the voxel spacing by which the shape features scale their coordinates."
 notes = "3D only. Any --aniso* value other than 1 replaces the physical spacing on all three axes. Invalid values are not reported; they silently mean false. Physical spacing columns are written to the output whether or not this is on."
-evidence = "environment.h:111-117; environment.cpp:831-836; phase2_3d.cpp:29-66; slideprops.cpp:325-327, 506"
+evidence = "environment.h:111-117; environment.cpp:831-836; phase2_3d.cpp:29-66; slideprops.cpp:316-319"
 
 [[option]]
 name = "--reduceThreads"
@@ -511,7 +511,7 @@ values = "integer megabytes >= 0, not above available RAM"
 build = ""
 summary = "Memory budget in megabytes. ROIs whose estimated footprint reaches it are processed out of core, and the rest are batched to fit within it."
 notes = "The value is read as its leading integer: 100.5 and 100MB both run as 100. A value above available RAM, a negative value, or a value that does not start with an integer stops the run with an error."
-evidence = "environment.cpp:139-140, 714-733, 990-1006; workflow_2d_segmented.cpp:123-148; workflow_3d_segmented.cpp:103-133"
+evidence = "environment.cpp:139-140, 714-733, 990-1006; workflow_2d_segmented.cpp:130-147; workflow_3d_segmented.cpp:103-133"
 
 [[option]]
 name = "--tempDir"
@@ -566,7 +566,7 @@ values = "SUM | MEAN | MIN | MAX | WMA | NONE (uppercase only)"
 build = ""
 summary = "How the features of a parent's children are combined into the parent's row. NONE lists every child's features side by side."
 notes = "Uppercase only. WMA is the mean of the children's values weighted by their pixel counts, sum(w * f) / sum(w), so a larger child counts for more; with one child it equals MEAN. There is no default: nested-ROI analysis runs only when all four nested options are given."
-evidence = "cli_nested_roi_options.cpp:61-91, 200-213, 644-671; roi_cache.h:108-119; workflow_2d_segmented.cpp:93-96"
+evidence = "cli_nested_roi_options.cpp:61-91, 200-213, 644-671; roi_cache.h:103-114; workflow_2d_segmented.cpp:92-95"
 
 [[option]]
 name = "--verbose"
@@ -578,7 +578,7 @@ values = "integer >= 0"
 build = ""
 summary = "Amount of console output. The version banner, the list of recognized arguments, and errors and warnings are printed at every level; 1 adds the run summary, and higher levels add timing, per-ROI and diagnostic detail."
 notes = "At level 2 and above, ROI metric files are also written to the output directory."
-evidence = "environment_basic.h:28; environment.cpp:517-521, 703-711; main_nyxus.cpp:15, 20; workflow_2d_segmented.cpp:101; environment.h:321-325"
+evidence = "environment_basic.h:28; environment.cpp:517-521, 703-711; main_nyxus.cpp:15, 20; workflow_2d_segmented.cpp:108; environment.h:321-325"
 
 [[option]]
 name = "--exclusivetiming"

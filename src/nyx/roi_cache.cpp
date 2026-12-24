@@ -66,7 +66,6 @@ void LR::recycle_aux_obj (RoiDataCacheItem itm)
 		multicontour_.clear();
 		multicontour_hole_.clear();
 		contour_pixels_.clear();
-		contour_border_ends_.clear();
 		break;
 	case CONVEX_HULL:
 		convHull_CH.clear();
@@ -124,20 +123,12 @@ void LR::initialize_fvals()
 void LR::merge_multicontour()
 {
 	contour_pixels_.clear();
-	contour_border_ends_.clear();
 
 	std::unordered_set<uint64_t> seen;
 	for (const std::vector<Pixel2> &c : multicontour_)
-	{
-		const size_t begin = contour_pixels_.size();
 		for (const Pixel2 &p : c)
 			if (seen.insert ((uint64_t(uint32_t(p.x)) << 32) | uint32_t(p.y)).second)
 				contour_pixels_.push_back (p);
-
-		// a border all of whose pixels earlier borders hold adds no run
-		if (contour_pixels_.size() > begin)
-			contour_border_ends_.push_back (contour_pixels_.size());
-	}
 }
 
 

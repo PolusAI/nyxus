@@ -382,7 +382,6 @@ void test_2d_contour_line_analytic()
 	ASSERT_NEAR (r.fvals[(int)Nyxus::Feature2D::EDGE_INTEGRATED_INTENSITY][0], inten_sum, 1e-9);
 
 	ASSERT_EQ (r.contour_pixels_.size(), size_t(n));
-	ASSERT_EQ (r.contour_border_ends_, std::vector<size_t>{ size_t(n) });
 }
 
 // A single pixel is its own border: one contour of one pixel, and PERIMETER 0.

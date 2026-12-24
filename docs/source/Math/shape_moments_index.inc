@@ -308,155 +308,155 @@
    * - :ref:`WEIGHTED_SPAT_MOMENT_00 <feature-weighted-spat-moment-00>`
      - Weighted raw moment (0, 0)
      - —
-     - invariant
-     - −95.4
+     - scikit-image (rel. 1e-6)
+     - 19.23
    * - :ref:`WEIGHTED_SPAT_MOMENT_01 <feature-weighted-spat-moment-01>`
      - Weighted raw moment (0, 1)
      - —
-     - regression
-     - −296
+     - scikit-image (rel. 1e-6)
+     - 57
    * - :ref:`WEIGHTED_SPAT_MOMENT_02 <feature-weighted-spat-moment-02>`
      - Weighted raw moment (0, 2)
      - —
-     - regression
-     - −1415
+     - scikit-image (rel. 1e-6)
+     - 194.7
    * - :ref:`WEIGHTED_SPAT_MOMENT_03 <feature-weighted-spat-moment-03>`
      - Weighted raw moment (0, 3)
      - —
-     - regression
-     - −7333
+     - scikit-image (rel. 1e-6)
+     - 732.2
    * - :ref:`WEIGHTED_SPAT_MOMENT_10 <feature-weighted-spat-moment-10>`
      - Weighted raw moment (1, 0)
      - —
-     - regression
-     - −360.2
+     - scikit-image (rel. 1e-6)
+     - 62.3
    * - :ref:`WEIGHTED_SPAT_MOMENT_11 <feature-weighted-spat-moment-11>`
      - Weighted raw moment (1, 1)
      - —
-     - regression
-     - −1007
+     - scikit-image (rel. 1e-6)
+     - 182.7
    * - :ref:`WEIGHTED_SPAT_MOMENT_12 <feature-weighted-spat-moment-12>`
      - Weighted raw moment (1, 2)
      - —
-     - regression
-     - −4467
+     - scikit-image (rel. 1e-6)
+     - 615.3
    * - :ref:`WEIGHTED_SPAT_MOMENT_20 <feature-weighted-spat-moment-20>`
      - Weighted raw moment (2, 0)
      - —
-     - regression
-     - −1864
+     - scikit-image (rel. 1e-6)
+     - 239.2
    * - :ref:`WEIGHTED_SPAT_MOMENT_21 <feature-weighted-spat-moment-21>`
      - Weighted raw moment (2, 1)
      - —
-     - regression
-     - −5023
+     - scikit-image (rel. 1e-6)
+     - 692.6
    * - :ref:`WEIGHTED_SPAT_MOMENT_30 <feature-weighted-spat-moment-30>`
      - Weighted raw moment (3, 0)
      - —
-     - regression
-     - −10600
+     - scikit-image (rel. 1e-6)
+     - 1029
    * - :ref:`WEIGHTED_CENTRAL_MOMENT_02 <feature-weighted-central-moment-02>`
      - Weighted central moment (0, 2)
      - —
-     - regression
-     - −496.9
+     - scikit-image (rel. 1e-6)
+     - 25.8
    * - :ref:`WEIGHTED_CENTRAL_MOMENT_03 <feature-weighted-central-moment-03>`
      - Weighted central moment (0, 3)
      - —
-     - regression
-     - 141.3
+     - scikit-image (rel. 1e-6)
+     - 2.097
    * - :ref:`WEIGHTED_CENTRAL_MOMENT_11 <feature-weighted-central-moment-11>`
      - Weighted central moment (1, 1)
      - —
-     - regression
-     - 110.8
+     - scikit-image (rel. 1e-6)
+     - −1.913
    * - :ref:`WEIGHTED_CENTRAL_MOMENT_12 <feature-weighted-central-moment-12>`
      - Weighted central moment (1, 2)
      - —
-     - regression
-     - 190
+     - scikit-image (rel. 1e-6)
+     - −4.251
    * - :ref:`WEIGHTED_CENTRAL_MOMENT_20 <feature-weighted-central-moment-20>`
      - Weighted central moment (2, 0)
      - —
-     - regression
-     - −504.2
+     - scikit-image (rel. 1e-6)
+     - 37.33
    * - :ref:`WEIGHTED_CENTRAL_MOMENT_21 <feature-weighted-central-moment-21>`
      - Weighted central moment (2, 1)
      - —
-     - regression
-     - −74.72
+     - scikit-image (rel. 1e-6)
+     - −3.935
    * - :ref:`WEIGHTED_CENTRAL_MOMENT_30 <feature-weighted-central-moment-30>`
      - Weighted central moment (3, 0)
      - —
-     - regression
-     - 244.2
+     - scikit-image (rel. 1e-6)
+     - 11.89
    * - :ref:`WT_NORM_CTR_MOM_02 <feature-wt-norm-ctr-mom-02>`
      - Weighted normalized central moment (0, 2)
      - —
-     - regression
-     - −0.05459
+     - scikit-image (rel. 1e-6)
+     - 0.06976
    * - :ref:`WT_NORM_CTR_MOM_03 <feature-wt-norm-ctr-mom-03>`
      - Weighted normalized central moment (0, 3)
      - —
-     - regression
-     - 0
+     - scikit-image (rel. 1e-6)
+     - 0.001293
    * - :ref:`WT_NORM_CTR_MOM_11 <feature-wt-norm-ctr-mom-11>`
      - Weighted normalized central moment (1, 1)
      - —
-     - regression
-     - 0.01217
+     - scikit-image (rel. 1e-6)
+     - −0.005174
    * - :ref:`WT_NORM_CTR_MOM_12 <feature-wt-norm-ctr-mom-12>`
      - Weighted normalized central moment (1, 2)
      - —
-     - regression
-     - 0
+     - scikit-image (rel. 1e-6)
+     - −0.002621
    * - :ref:`WT_NORM_CTR_MOM_20 <feature-wt-norm-ctr-mom-20>`
      - Weighted normalized central moment (2, 0)
      - —
-     - regression
-     - −0.05539
+     - scikit-image (rel. 1e-6)
+     - 0.1009
    * - :ref:`WT_NORM_CTR_MOM_21 <feature-wt-norm-ctr-mom-21>`
      - Weighted normalized central moment (2, 1)
      - —
-     - regression
-     - 0
+     - scikit-image (rel. 1e-6)
+     - −0.002427
    * - :ref:`WT_NORM_CTR_MOM_30 <feature-wt-norm-ctr-mom-30>`
      - Weighted normalized central moment (3, 0)
      - —
-     - regression
-     - 0
+     - scikit-image (rel. 1e-6)
+     - 0.007334
    * - :ref:`WEIGHTED_HU_M1 <feature-weighted-hu-m1>`
      - Weighted Hu invariant 1
      - —
-     - regression
-     - −0.11
+     - scikit-image (rel. 1e-6)
+     - 0.1707
    * - :ref:`WEIGHTED_HU_M2 <feature-weighted-hu-m2>`
      - Weighted Hu invariant 2
      - —
-     - regression
-     - 0.0005931
+     - scikit-image (rel. 1e-6)
+     - 0.001079
    * - :ref:`WEIGHTED_HU_M3 <feature-weighted-hu-m3>`
      - Weighted Hu invariant 3
      - —
-     - regression
-     - 0
+     - scikit-image (rel. 1e-6)
+     - 0.0003044
    * - :ref:`WEIGHTED_HU_M4 <feature-weighted-hu-m4>`
      - Weighted Hu invariant 4
      - —
-     - regression
-     - 0
+     - scikit-image (rel. 1e-6)
+     - 2.349e−05
    * - :ref:`WEIGHTED_HU_M5 <feature-weighted-hu-m5>`
      - Weighted Hu invariant 5
      - —
-     - regression
-     - 0
+     - scikit-image (rel. 1e-6)
+     - 1.949e−09
    * - :ref:`WEIGHTED_HU_M6 <feature-weighted-hu-m6>`
      - Weighted Hu invariant 6
      - —
-     - regression
-     - 0
+     - scikit-image (rel. 1e-6)
+     - 7.63e−07
    * - :ref:`WEIGHTED_HU_M7 <feature-weighted-hu-m7>`
      - Weighted Hu invariant 7
      - —
-     - regression
-     - 0
+     - scikit-image (rel. 1e-6)
+     - 3.838e−10

@@ -369,8 +369,6 @@ public:
 	// by default, based on computed min and max
 	void histogram(double* bins, unsigned short nbins, bool imhist = false, const Moments2& in_stats = Moments2()) const; 
 
-	// Based on X.Shu, Q.Zhang, J.Shi and Y.Qi - "A Comparative Study on Weighted Central Moment and Its Application in 2D Shape Retrieval" (2016) https://pdfs.semanticscholar.org/8927/2bef7ba9496c59081ae102925ebc0134bceb.pdf
-	void apply_distance_to_contour_weights(const std::vector<Pixel2>& raw_pixels, const std::vector<Pixel2>& contour_pixels);
 
 	// Returns chord length at x
 	int get_chlen(int col);
@@ -425,12 +423,3 @@ public:
 		}
 	}
 };
-
-/// @brief Applies to distance-to-contour weighting to intensities of pixel cloud 
-void apply_dist2contour_weighting(
-	// input & output
-	std::vector<Pixel2>& cloud,
-	// input
-	const std::vector<Pixel2>& contour,
-	const double epsilon);
-

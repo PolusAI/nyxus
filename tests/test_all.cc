@@ -236,32 +236,8 @@ TEST(TEST_NYXUS, TEST_2D_CONTOUR_OUT_OF_CORE_TRACES_THE_SAME_BORDERS_INVARIANT) 
 	ASSERT_NO_THROW(test_2d_contour_out_of_core_traces_the_same_borders_invariant());
 }
 
-TEST(TEST_NYXUS, TEST_2D_CONTOUR_DISTANCE_SEARCH_SHORT_WALK_INVARIANT) {
-	ASSERT_NO_THROW(test_2d_contour_distance_search_short_walk_invariant());
-}
-
-TEST(TEST_NYXUS, TEST_2D_CONTOUR_DISTANCE_SEARCH_BORDERS_INVARIANT) {
-	ASSERT_NO_THROW(test_2d_contour_distance_search_borders_invariant());
-}
-
-TEST(TEST_NYXUS, TEST_2D_CONTOUR_BORDERED_CONTOUR_BINDS_LVALUES_MECHANICS) {
-	ASSERT_NO_THROW(test_2d_contour_bordered_contour_binds_lvalues_mechanics());
-}
-
-TEST(TEST_NYXUS, TEST_2D_CONTOUR_BORDERED_CONTOUR_LAYOUT_MECHANICS) {
-	ASSERT_NO_THROW(test_2d_contour_bordered_contour_layout_mechanics());
-}
-
 TEST(TEST_NYXUS, TEST_2D_CONTOUR_MERGE_SKIPS_COVERED_BORDER_MECHANICS) {
 	ASSERT_NO_THROW(test_2d_contour_merge_skips_covered_border_mechanics());
-}
-
-TEST(TEST_NYXUS, TEST_2D_CONTOUR_BORDERS_ROW_RUNS_BOUND_MECHANICS) {
-	ASSERT_NO_THROW(test_2d_contour_borders_row_runs_bound_mechanics());
-}
-
-TEST(TEST_NYXUS, TEST_2D_CONTOUR_PRESCAN_ROW_RUNS_MECHANICS) {
-	ASSERT_NO_THROW(test_2d_contour_prescan_row_runs_mechanics());
 }
 
 TEST(TEST_NYXUS, TEST_2D_CONTOUR_BLOB97_OPENCV) {
@@ -1360,10 +1336,6 @@ TEST(TEST_NYXUS, TEST_2D_ANISOTROPY_WEIGHTED_GEOMETRY_SCALE_INVARIANT_MECHANICS)
 
 TEST(TEST_NYXUS, TEST_2D_ANISOTROPY_RADIAL_ZERNIKE_EDGE_SCALE_INVARIANT_MECHANICS) {
 	ASSERT_NO_THROW(test_2d_anisotropy_radial_zernike_edge_scale_invariant_mechanics());
-}
-
-TEST(TEST_NYXUS, TEST_2D_PIXEL_SCALED_DISTANCES_MECHANICS) {
-	ASSERT_NO_THROW(test_2d_pixel_scaled_distances_mechanics());
 }
 
 //***** ROI buffers built from a cloud *****
@@ -2831,6 +2803,56 @@ TEST(TEST_NYXUS, TEST_2D_MOMENTS_WEIGHTED_DISK_COPIES_INVARIANT)
 	ASSERT_NO_THROW(test_2d_moments_weighted_disk_copies_invariant());
 }
 
+TEST(TEST_NYXUS, TEST_2D_MOMENTS_WEIGHTED_SHAPE_SKIMAGE)
+{
+	ASSERT_NO_THROW(test_2d_moments_weighted_shape_skimage());
+}
+
+TEST(TEST_NYXUS, TEST_2D_MOMENTS_WEIGHTED_INTENSITY_SKIMAGE)
+{
+	ASSERT_NO_THROW(test_2d_moments_weighted_intensity_skimage());
+}
+
+TEST(TEST_NYXUS, TEST_2D_MOMENTS_SITE_DISTANCE_EXACT_INVARIANT)
+{
+	ASSERT_NO_THROW(test_2d_moments_site_distance_exact_invariant());
+}
+
+TEST(TEST_NYXUS, TEST_2D_MOMENTS_WHOLESLIDE_ROTATION_INVARIANT)
+{
+	ASSERT_NO_THROW(test_2d_moments_wholeslide_rotation_invariant());
+}
+
+TEST(TEST_NYXUS, TEST_2D_MOMENTS_GPU_BATCH_WEIGHTS_THREADS_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_moments_gpu_batch_weights_threads_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_MOMENTS_BATCH_WEIGHTS_BY_GROUPS_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_moments_batch_weights_by_groups_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_MOMENTS_GPU_WEIGHTED_DISTANCE_PARITY_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_moments_gpu_weighted_distance_parity_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_MOMENTS_ALL_CONTOUR_ROI_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_moments_all_contour_roi_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_MOMENTS_GPU_ALL_CONTOUR_ROI_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_moments_gpu_all_contour_roi_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_MOMENTS_WHOLESLIDE_FULL_MASK_PARITY_MECHANICS)
+{
+	ASSERT_NO_THROW(test_2d_moments_wholeslide_full_mask_parity_mechanics());
+}
+
 TEST(TEST_NYXUS, TEST_2D_MOMENTS_WHOLESLIDE_THIN_SLIDE_MECHANICS)
 {
 	ASSERT_NO_THROW(test_2d_moments_wholeslide_thin_slide_mechanics());
@@ -2841,19 +2863,14 @@ TEST(TEST_NYXUS, TEST_2D_MOMENTS_GPU_CACHE_CLEAR_MECHANICS)
 	ASSERT_NO_THROW(test_2d_moments_gpu_cache_clear_mechanics());
 }
 
-TEST(TEST_NYXUS, TEST_2D_MOMENTS_GPU_BORDER_UPLOAD_MECHANICS)
+TEST(TEST_NYXUS, TEST_2D_MOMENTS_GPU_BATCH_UPLOAD_MECHANICS)
 {
-	ASSERT_NO_THROW(test_2d_moments_gpu_border_upload_mechanics());
+	ASSERT_NO_THROW(test_2d_moments_gpu_batch_upload_mechanics());
 }
 
 TEST(TEST_NYXUS, TEST_2D_MOMENTS_GPU_CPU_PARITY_MECHANICS)
 {
 	ASSERT_NO_THROW(test_2d_moments_gpu_cpu_parity_mechanics());
-}
-
-TEST(TEST_NYXUS, TEST_2D_MOMENTS_GPU_MANY_BORDERS_PARITY_MECHANICS)
-{
-	ASSERT_NO_THROW(test_2d_moments_gpu_many_borders_parity_mechanics());
 }
 
 TEST(TEST_NYXUS, TEST_2D_MOMENTS_GPU_CACHE_SIZES_MECHANICS)

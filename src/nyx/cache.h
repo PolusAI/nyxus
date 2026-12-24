@@ -87,10 +87,6 @@ enum GpusideState
 
 class LR;
 
-// One border of a ROI's contour as the GPU reads it: where its run of contour pixels begins and ends
-// (LR::contour_border_ends_) and its bounding box, both in the frame the contour is uploaded in
-using GpuContourBorder = BorderedContour::Border;
-
 template <class T>
 class GpuCache
 {
@@ -105,7 +101,6 @@ public:
 	bool alloc(size_t total_len, size_t num_rois);
 	static size_t szb(size_t total_len, size_t num_rois);
 	bool upload();
-	bool upload(size_t n_items);	// the first n_items of the buffer, and every ROI's offset
 	bool download();
 	bool clear();
 	~GpuCache() { clear(); }
@@ -120,8 +115,6 @@ public:
 	/*--extern--*/ GpuCache<gpureal> gpu_featurestatebuf;	// n_rois * GeomomentsState::__COUNT__
 
 	/*--extern--*/ GpuCache<Pixel2> gpu_roiclouds_2d;	// continuous ROI clouds
-	/*--extern--*/ GpuCache<Pixel2> gpu_roicontours_2d;	// continuous ROI contours (LR::contour_pixels_)
-	/*--extern--*/ GpuCache<GpuContourBorder> gpu_roicontourborders_2d;	// per ROI, each border of its contour; sized by the memory plan's bound on a batch's borders
 
 	// helper buffers of 2D moments features
 	/*--extern--*/ RealPixIntens* dev_realintens = nullptr;	// max cloud size over batch
@@ -145,13 +138,10 @@ public:
 	//
 
 	size_t ram_comsumption_szb(
-		bool needContour,
 		bool needErosion,
 		bool needGabor,
 		bool needMoments,
 		size_t roi_cloud_len,
-		size_t roi_kontur_cloud_len,
-		size_t roi_kontur_borders,	// the most contour borders a batch can have
 		size_t n_rois,
 		size_t roi_w,
 		size_t roi_h,
@@ -161,8 +151,6 @@ public:
 	std::optional<std::string> allocate_gpu_cache(
 		// out
 		GpuCache<Pixel2>& clouds,
-		GpuCache<Pixel2>& konturs,
-		GpuCache<GpuContourBorder>& kontur_borders,
 		RealPixIntens** realintens,
 		double** prereduce,
 		GpuCache<gpureal>& state,
@@ -176,13 +164,10 @@ public:
 		GpuCache <cufftDoubleComplex>& gabor_linear_kernel,
 		GpuCache <RealPixIntens>& gabor_energy,
 		// in
-		bool needContour,
 		bool needErosion,
 		bool needGabor,
 		bool needMoments,
 		size_t roi_cloud_len,
-		size_t roi_kontur_cloud_len,
-		size_t roi_kontur_borders,	// the most contour borders a batch can have
 		size_t n_rois,
 		size_t roi_area,
 		size_t roi_w,
@@ -192,8 +177,6 @@ public:
 
 	bool free_gpu_cache(
 		GpuCache<Pixel2>& clouds,
-		GpuCache<Pixel2>& konturs,
-		GpuCache<GpuContourBorder>& kontur_borders,
 		RealPixIntens*& realintens,
 		double*& prereduce,
 		GpuCache<gpureal>& intermediate,
@@ -212,8 +195,6 @@ public:
 	void send_roi_batch_data_2_gpu(
 		// out
 		GpuCache<Pixel2>& cloud,
-		GpuCache<Pixel2>& contours,
-		GpuCache<GpuContourBorder>& contour_borders,
 		RealPixIntens** real_intens,
 		double** prereduce,
 		GpuCache<gpureal>& intermediate,
@@ -246,10 +227,6 @@ public:
 	// for tests: makes the next host allocation of a GpuCache fail; reset by that allocation
 	static bool test_fail_next_host_alloc;
 #endif
-
-protected:
-
-	bool using_contour = false;
 
 };
 

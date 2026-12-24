@@ -308,155 +308,155 @@
    * - :ref:`IMOM_WRM_00 <feature-imom-wrm-00>`
      - Intensity weighted raw moment (0, 0)
      - —
-     - invariant
-     - −331.7
+     - scikit-image (rel. 1e-6)
+     - 75.11
    * - :ref:`IMOM_WRM_01 <feature-imom-wrm-01>`
      - Intensity weighted raw moment (0, 1)
      - —
-     - regression
-     - −988.6
+     - scikit-image (rel. 1e-6)
+     - 222.7
    * - :ref:`IMOM_WRM_02 <feature-imom-wrm-02>`
      - Intensity weighted raw moment (0, 2)
      - —
-     - regression
-     - −4817
+     - scikit-image (rel. 1e-6)
+     - 761.5
    * - :ref:`IMOM_WRM_03 <feature-imom-wrm-03>`
      - Intensity weighted raw moment (0, 3)
      - —
-     - regression
-     - −25120
+     - scikit-image (rel. 1e-6)
+     - 2861
    * - :ref:`IMOM_WRM_10 <feature-imom-wrm-10>`
      - Intensity weighted raw moment (1, 0)
      - —
-     - regression
-     - −1092
+     - scikit-image (rel. 1e-6)
+     - 247.3
    * - :ref:`IMOM_WRM_11 <feature-imom-wrm-11>`
      - Intensity weighted raw moment (1, 1)
      - —
-     - regression
-     - −2983
+     - scikit-image (rel. 1e-6)
+     - 729.7
    * - :ref:`IMOM_WRM_12 <feature-imom-wrm-12>`
      - Intensity weighted raw moment (1, 2)
      - —
-     - regression
-     - −14100
+     - scikit-image (rel. 1e-6)
+     - 2470
    * - :ref:`IMOM_WRM_20 <feature-imom-wrm-20>`
      - Intensity weighted raw moment (2, 0)
      - —
-     - regression
-     - −5135
+     - scikit-image (rel. 1e-6)
+     - 967.6
    * - :ref:`IMOM_WRM_21 <feature-imom-wrm-21>`
      - Intensity weighted raw moment (2, 1)
      - —
-     - regression
-     - −13840
+     - scikit-image (rel. 1e-6)
+     - 2831
    * - :ref:`IMOM_WRM_30 <feature-imom-wrm-30>`
      - Intensity weighted raw moment (3, 0)
      - —
-     - regression
-     - −27060
+     - scikit-image (rel. 1e-6)
+     - 4238
    * - :ref:`IMOM_WCM_02 <feature-imom-wcm-02>`
      - Intensity weighted central moment (0, 2)
      - —
-     - regression
-     - −1871
+     - scikit-image (rel. 1e-6)
+     - 101.1
    * - :ref:`IMOM_WCM_03 <feature-imom-wcm-03>`
      - Intensity weighted central moment (0, 3)
      - —
-     - regression
-     - 388.9
+     - scikit-image (rel. 1e-6)
+     - 3.782
    * - :ref:`IMOM_WCM_11 <feature-imom-wcm-11>`
      - Intensity weighted central moment (1, 1)
      - —
-     - regression
-     - 270.9
+     - scikit-image (rel. 1e-6)
+     - −3.643
    * - :ref:`IMOM_WCM_12 <feature-imom-wcm-12>`
      - Intensity weighted central moment (1, 2)
      - —
-     - regression
-     - 137.7
+     - scikit-image (rel. 1e-6)
+     - −15.84
    * - :ref:`IMOM_WCM_20 <feature-imom-wcm-20>`
      - Intensity weighted central moment (2, 0)
      - —
-     - regression
-     - −1542
+     - scikit-image (rel. 1e-6)
+     - 153.4
    * - :ref:`IMOM_WCM_21 <feature-imom-wcm-21>`
      - Intensity weighted central moment (2, 1)
      - —
-     - regression
-     - −312.9
+     - scikit-image (rel. 1e-6)
+     - −14.62
    * - :ref:`IMOM_WCM_30 <feature-imom-wcm-30>`
      - Intensity weighted central moment (3, 0)
      - —
-     - regression
-     - −7.447
+     - scikit-image (rel. 1e-6)
+     - 41.64
    * - :ref:`IMOM_WNCM_02 <feature-imom-wncm-02>`
      - Intensity weighted normalized central moment (0, 2)
      - —
-     - regression
-     - −0.01701
+     - scikit-image (rel. 1e-6)
+     - 0.01792
    * - :ref:`IMOM_WNCM_03 <feature-imom-wncm-03>`
      - Intensity weighted normalized central moment (0, 3)
      - —
-     - regression
-     - 0
+     - scikit-image (rel. 1e-6)
+     - 7.734e−05
    * - :ref:`IMOM_WNCM_11 <feature-imom-wncm-11>`
      - Intensity weighted normalized central moment (1, 1)
      - —
-     - regression
-     - 0.002463
+     - scikit-image (rel. 1e-6)
+     - −0.0006457
    * - :ref:`IMOM_WNCM_12 <feature-imom-wncm-12>`
      - Intensity weighted normalized central moment (1, 2)
      - —
-     - regression
-     - 0
+     - scikit-image (rel. 1e-6)
+     - −0.000324
    * - :ref:`IMOM_WNCM_20 <feature-imom-wncm-20>`
      - Intensity weighted normalized central moment (2, 0)
      - —
-     - regression
-     - −0.01402
+     - scikit-image (rel. 1e-6)
+     - 0.0272
    * - :ref:`IMOM_WNCM_21 <feature-imom-wncm-21>`
      - Intensity weighted normalized central moment (2, 1)
      - —
-     - regression
-     - 0
+     - scikit-image (rel. 1e-6)
+     - −0.0002989
    * - :ref:`IMOM_WNCM_30 <feature-imom-wncm-30>`
      - Intensity weighted normalized central moment (3, 0)
      - —
-     - regression
-     - 0
+     - scikit-image (rel. 1e-6)
+     - 0.0008516
    * - :ref:`IMOM_WHU1 <feature-imom-whu1>`
      - Intensity weighted Hu invariant 1
      - —
-     - regression
-     - −0.03103
+     - scikit-image (rel. 1e-6)
+     - 0.04511
    * - :ref:`IMOM_WHU2 <feature-imom-whu2>`
      - Intensity weighted Hu invariant 2
      - —
-     - regression
-     - 3.318e−05
+     - scikit-image (rel. 1e-6)
+     - 8.777e−05
    * - :ref:`IMOM_WHU3 <feature-imom-whu3>`
      - Intensity weighted Hu invariant 3
      - —
-     - regression
-     - 0
+     - scikit-image (rel. 1e-6)
+     - 4.275e−06
    * - :ref:`IMOM_WHU4 <feature-imom-whu4>`
      - Intensity weighted Hu invariant 4
      - —
-     - regression
-     - 0
+     - scikit-image (rel. 1e-6)
+     - 3.275e−07
    * - :ref:`IMOM_WHU5 <feature-imom-whu5>`
      - Intensity weighted Hu invariant 5
      - —
-     - regression
-     - 0
+     - scikit-image (rel. 1e-6)
+     - 2.959e−13
    * - :ref:`IMOM_WHU6 <feature-imom-whu6>`
      - Intensity weighted Hu invariant 6
      - —
-     - regression
-     - 0
+     - scikit-image (rel. 1e-6)
+     - 2.43e−09
    * - :ref:`IMOM_WHU7 <feature-imom-whu7>`
      - Intensity weighted Hu invariant 7
      - —
-     - regression
-     - 0
+     - scikit-image (rel. 1e-6)
+     - 2.503e−13

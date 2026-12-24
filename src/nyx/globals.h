@@ -57,11 +57,10 @@ namespace Nyxus
 		const std::string& outputPath);
 
 	// What the segmented 2D workflow sizes the GPU cache by, for its ROIs as the trivial pipeline
-	// holds them: the largest ROI's pixel count, the most pixels a batch holds (cloud and contour),
-	// and the most contour borders a batch has
+	// holds them: the largest ROI's pixel count and the most pixels a batch's clouds hold
 	struct GpuCacheSizes
 	{
-		size_t roi_area, roicloud_len, kontur_len, kontur_borders;
+		size_t roi_area, roicloud_len;
 	};
 	GpuCacheSizes gpu_cache_sizes (const Environment& env);
 

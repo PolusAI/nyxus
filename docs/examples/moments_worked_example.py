@@ -67,21 +67,20 @@ px, py = xx.ravel().astype(float)[:, None], yy.ravel().astype(float)[:, None]
 
 def weight_sum(cx, cy):
     d = np.sqrt(np.min((px - cx[None, :]) ** 2 + (py - cy[None, :]) ** 2, axis=1))
-    return float(np.sum(np.log(d + 0.001)))
+    return float(np.sum(np.log(1 + d)))
 
 
-assert same(w00, 1895.0), w00
-assert same(weight_sum(bx, by), 1821.3)
+assert same(w00, 3383.6), w00
+assert math.isclose(w00, weight_sum(bx, by), rel_tol=1e-12)
 
-# Digital disks: the sum of the weights changes sign between radius 5 and radius 12, and the
-# odd-order normalized weighted moments follow it
-for r, m00, ncm30 in ((5, -153.9, 0.0), (12, 2.195, -33355.0), (20, 1210.6, -0.001704)):
+# Digital disks: small ones have all their weighted moments too
+for r, m00, ncm20 in ((2, 3.654, 0.1038), (5, 50.92, 0.07099), (12, 556.4, 0.04305), (20, 2113.6, 0.03456)):
     n = 2 * r + 3
     yy, xx = np.mgrid[0:n, 0:n]
     disk = (((yy - r - 1) ** 2 + (xx - r - 1) ** 2) <= r * r).astype(np.uint32)
-    got = Nyxus(["WEIGHTED_SPAT_MOMENT_00", "WT_NORM_CTR_MOM_30"]).featurize(disk, disk)
+    got = Nyxus(["WEIGHTED_SPAT_MOMENT_00", "WT_NORM_CTR_MOM_20"]).featurize(disk, disk)
     assert same(got["WEIGHTED_SPAT_MOMENT_00"][0], m00), (r, got["WEIGHTED_SPAT_MOMENT_00"][0])
-    assert same(got["WT_NORM_CTR_MOM_30"][0], ncm30, rel=2e-3), (r, got["WT_NORM_CTR_MOM_30"][0])
+    assert same(got["WT_NORM_CTR_MOM_20"][0], ncm20), (r, got["WT_NORM_CTR_MOM_20"][0])
 
 # Intensities times 10
 scaled = nyx.featurize(img * 10, mask)
@@ -97,8 +96,19 @@ assert zero["SPAT_MOMENT_00"][0] == 9
 dot = np.zeros((3, 3), dtype=np.uint32)
 dot[1, 1] = 7
 single = nyx.featurize(dot, (dot > 0).astype(np.uint32))
-assert same(single["WEIGHTED_SPAT_MOMENT_00"][0], -6.908)
 assert single["CENTRAL_MOMENT_20"][0] == 0 and single["NORM_CENTRAL_MOMENT_20"][0] == 0
+
+# ROIs of contour pixels only: every weighted moment is 0, the raw ones as computed and the others as
+# the missing value, while the unweighted moments are computed
+weighted = [c for c in codes if c.startswith(("WEIGHTED_", "WT_NORM_", "IMOM_W"))]
+assert len(weighted) == 62
+ring = np.ones((3, 3), dtype=np.uint32)
+ring[1, 1] = 0
+for roi in (np.ones((1, 1)), np.ones((1, 6)), np.ones((2, 6)), ring):
+    roi = np.pad(roi.astype(np.uint32), 1)
+    thin = nyx.featurize(roi * 7, roi)
+    assert all(thin[c][0] == 0 for c in weighted)
+    assert thin["SPAT_MOMENT_00"][0] == roi.sum() and thin["IMOM_RM_00"][0] == 7 * roi.sum()
 
 # mu01 and mu10 are rounding residues of order 1e-14
 for code in ("CENTRAL_MOMENT_01", "CENTRAL_MOMENT_10", "IMOM_CM_01", "IMOM_CM_10"):
@@ -125,10 +135,6 @@ def ellipse(n, cx, cy):
     return ((((xx - cx) / 10) ** 2 + ((yy - cy) / 8) ** 2) <= 1).astype(np.uint16)
 
 
-weighted = [c for c in codes if c.startswith(("WEIGHTED_", "WT_NORM_", "IMOM_W"))]
-assert len(weighted) == 62
-
-
 def same_on_both_paths(mask_image):
     mem, out = from_files(mask_image), from_files(mask_image, ram_limit=0)
     for code in codes:
@@ -140,10 +146,11 @@ for n, cx, cy, corner in ((30, 12, 10, (2, 2)), (26, 13, 13, (3, 5)), (40, 20, 2
     e = ellipse(n, cx, cy)
     ys, xs = np.nonzero(e)
     assert e.sum() == 245 and (xs.min(), ys.min()) == corner
-    assert same(same_on_both_paths(e)["WEIGHTED_SPAT_MOMENT_00"][0], -93.36)
+    assert same(same_on_both_paths(e)["WEIGHTED_SPAT_MOMENT_00"][0], 250.4)
 mem = same_on_both_paths(ellipse(30, 12, 10)[2:, 2:])
-assert same(mem["WEIGHTED_SPAT_MOMENT_10"][0], -1158.2)
+assert same(mem["WEIGHTED_SPAT_MOMENT_10"][0], 2503.9)
 holed = np.zeros((20, 20), dtype=np.uint16)
 holed[:9, :9] = 1
 holed[3:6, 3:6] = 0
-assert same(same_on_both_paths(holed)["WEIGHTED_SPAT_MOMENT_00"][0], -274.2)
+assert same(same_on_both_paths(holed)["WEIGHTED_SPAT_MOMENT_00"][0], 19.41)
+same_on_both_paths(np.pad(np.ones((2, 6), dtype=np.uint16), 3))

@@ -839,10 +839,10 @@ The workflow fills the scan fields before any feature runs; features then read t
      - The ROI's borders, written by ``ContourFeature``: one closed walk per outer border of each
        fragment and per hole, with ``multicontour_hole_`` marking the holes. Depend on
        ``PERIMETER`` to have it.
-   * - ``std::vector<Pixel2> contour_pixels_``, ``std::vector<size_t> contour_border_ends_``
-     - The contour pixels, each once, border after border, and where each border's run ends.
-       ``ContourFeature`` fills them once per ROI with ``merge_multicontour()``; a feature reads
-       them instead of merging the borders itself.
+   * - ``std::vector<Pixel2> contour_pixels_``
+     - The contour pixels, each once, border after border. ``ContourFeature`` fills them once per
+       ROI with ``merge_multicontour()``; a feature reads them instead of merging the borders
+       itself.
    * - ``std::vector<Pixel2> convHull_CH``
      - The convex hull, written by ``ConvexHullFeature``. Depend on ``CONVEX_HULL_AREA`` to have it.
    * - ``std::vector<int> aux_neighboring_labels``
@@ -987,13 +987,14 @@ the command line, ``use_gpu_device`` in Python). All CUDA-dependent C++ code is 
      - Error-checking macros (``CHECKERR``, ``OK``), which throw in the Python module and print
        elsewhere; ``NyxusGpu::gpu_initialize``, which selects the device.
    * - ``cache.cu``, ``gpucache.cu``
-     - Device memory helpers of ``GpusideCache`` (``cache.h``), which holds the uploaded ROI clouds,
-       contours and intermediate buffers. The cache is allocated per dataset in
+     - Device memory helpers of ``GpusideCache`` (``cache.h``), which holds the uploaded ROI clouds
+       and intermediate buffers. The cache is allocated per dataset in
        ``workflow_2d_segmented.cpp``.
    * - ``erosion.cu``
      - ``EROSIONS_2_VANISH``. ``EROSIONS_2_VANISH_COMPLEMENT`` stays on the CPU.
    * - ``geomoments_*.cu``, ``geomoments.cuh``
      - Shape and intensity geometric moments: raw, central, normalized, Hu, weighted.
+       The weights of the weighted moments are computed on the CPU (``BasicGeomoms2D::calc_weights``).
    * - ``gabor.cu``, ``gabor.cuh``
      - Gabor filtering with cuFFT.
    * - ``glszm.cu``

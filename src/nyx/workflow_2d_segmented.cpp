@@ -22,7 +22,6 @@
 #include "constants.h"
 #include "dirs_and_files.h"
 #include "environment.h"
-#include "features/contour.h"
 #include "features/erosion.h"
 #include "features/gabor.h"
 #include "features/2d_geomoments.h"
@@ -169,9 +168,7 @@ namespace Nyxus
 	GpuCacheSizes gpu_cache_sizes (const Environment& env)
 	{
 		// The trivial pipeline resamples a ROI only with custom anisotropy (--anisox, --anisoy; not
-		// the physical pixel size), each pixel to at most ceil(ax) columns and ceil(ay) rows. A
-		// resampled row holds the runs of the row it repeats, so a slide's borders, at most twice its
-		// row runs (SlideProps::n_row_runs), grow by ceil(ay) only.
+		// the physical pixel size), each pixel to at most ceil(ax) columns and ceil(ay) rows.
 		size_t rx = 1, ry = 1;
 		if (env.anisoOptions.customized())
 		{
@@ -183,12 +180,6 @@ namespace Nyxus
 		GpuCacheSizes s;
 		s.roi_area = env.dataset.dataset_max_roi_area * rx * ry;
 		s.roicloud_len = env.dataset.dataset_max_combined_roicloud_len * rx * ry;
-		s.kontur_len = env.singleROI ? 4 : s.roicloud_len;	// a whole slide's contour is its 4 corners
-
-		s.kontur_borders = 1;	// a whole slide's contour is one border
-		if (!env.singleROI)
-			for (const SlideProps& p : env.dataset.dataset_props)
-				s.kontur_borders = (std::max) (s.kontur_borders, 2 * p.n_row_runs * ry);
 		return s;
 	}
 
@@ -199,7 +190,7 @@ namespace Nyxus
 		if (! env.using_gpu())
 			return true;
 		GpusideCache& g = env.devCache;
-		return g.free_gpu_cache(g.gpu_roiclouds_2d, g.gpu_roicontours_2d, g.gpu_roicontourborders_2d, g.dev_realintens,
+		return g.free_gpu_cache(g.gpu_roiclouds_2d, g.dev_realintens,
 			g.dev_prereduce, g.gpu_featurestatebuf, g.dev_devicereduce_temp_storage, g.dev_imat1, g.dev_imat2,
 			g.gabor_linear_image, g.gabor_result, g.gabor_linear_kernel, g.gabor_energy_image);
 	}
@@ -276,9 +267,7 @@ namespace Nyxus
 			needGabor = GaborFeature::required(env.theFeatureSet),
 			needImoments = Imoms2D_feature::required(env.theFeatureSet),
 			needSmoments = Smoms2D_feature::required(env.theFeatureSet),
-			needMoments = needImoments || needSmoments,
-			// the moments' kernels take the contour of every ROI, weighted moments requested or not
-			needContour = needMoments || ContourFeature::required(env.theFeatureSet);
+			needMoments = needImoments || needSmoments;
 
 		const GpuCacheSizes gsz = gpu_cache_sizes (env);
 
@@ -289,8 +278,6 @@ namespace Nyxus
 			auto allocErr = env.devCache.allocate_gpu_cache(
 				// out
 				env.devCache.gpu_roiclouds_2d,
-				env.devCache.gpu_roicontours_2d,
-				env.devCache.gpu_roicontourborders_2d,
 				&env.devCache.dev_realintens,
 				&env.devCache.dev_prereduce,
 				env.devCache.gpu_featurestatebuf,
@@ -304,13 +291,10 @@ namespace Nyxus
 				env.devCache.gabor_result,
 				env.devCache.gabor_energy_image,
 				// in
-				needContour,
 				needErosion,
 				needGabor,
 				needMoments,
 				gsz.roicloud_len, // desired totCloLen,
-				gsz.kontur_len, // desired totKontLen,
-				gsz.kontur_borders,
 				env.dataset.dataset_max_n_rois,	// labels.size()
 				gsz.roi_area,
 				env.dataset.dataset_max_roi_w,

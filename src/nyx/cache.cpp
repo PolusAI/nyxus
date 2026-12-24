@@ -9,25 +9,11 @@
 	return std::string("error due to ") + detl + " at " + __FILE__ + ":" + std::to_string(__LINE__); \
 } \
 
-namespace
-{
-	// Borders the contour buffers hold: at most the bound the caller gives and,
-	// since every border holds a contour pixel, at most the contour buffer's capacity
-	size_t kontur_borders_capacity (size_t roi_kontur_borders, size_t kontur_capacity)
-	{
-		return (std::max) ((std::min) (roi_kontur_borders, kontur_capacity), size_t(1));
-	}
-}
-
-
 	size_t GpusideCache::ram_comsumption_szb (
-		bool needContour,
 		bool needErosion,
 		bool needGabor,
 		bool needMoments,
 		size_t roi_cloud_len,
-		size_t roi_kontur_cloud_len,
-		size_t roi_kontur_borders,
 		size_t n_rois,
 		size_t roi_w,
 		size_t roi_h,
@@ -36,14 +22,6 @@ namespace
 	{
 		size_t szb_clo = GpuCache<Pixel2>::/*clouds.*/szb(roi_cloud_len, n_rois),
 			szb_state = GpuCache<gpureal>::/*state.*/szb(GpusideState::__COUNT__, n_rois);
-
-		size_t szb_kon = 0;
-		if (needContour)
-		{
-			// the contour pixels, and each border's run of them and bounding box
-			szb_kon = GpuCache<Pixel2>::/*konturs.*/szb(roi_kontur_cloud_len, n_rois) +
-				GpuCache<GpuContourBorder>::/*kontur_borders.*/szb(kontur_borders_capacity(roi_kontur_borders, roi_cloud_len), n_rois);
-		}
 
 		size_t szb_mom_ri = 0,
 			szb_moms_pr = 0,
@@ -71,7 +49,6 @@ namespace
 		}
 
 		size_t szb = szb_clo +
-			szb_kon +
 			szb_mom_ri +
 			szb_moms_pr +
 			szb_state +
@@ -86,8 +63,6 @@ namespace
 	std::optional<std::string> GpusideCache::allocate_gpu_cache(
 		// out
 		GpuCache<Pixel2>& clouds,	// geo moments
-		GpuCache<Pixel2>& konturs,
-		GpuCache<GpuContourBorder>& kontur_borders,
 		RealPixIntens** realintens,
 		double** prereduce,
 		GpuCache<gpureal>& intermediate,
@@ -101,13 +76,10 @@ namespace
 		GpuCache <cufftDoubleComplex>& gabor_linear_kernel,
 		GpuCache <RealPixIntens>& gabor_energy_image,
 		// in
-		bool needContour,
 		bool needErosion,
 		bool needGabor,
 		bool needMoments,
 		size_t roi_cloud_len,
-		size_t roi_kontur_cloud_len,
-		size_t roi_kontur_borders,
 		size_t n_rois,
 		size_t roi_area,
 		size_t roi_w,
@@ -117,7 +89,7 @@ namespace
 	{
 		// the cache as an earlier run left it, every buffer that is set: a run that failed may not have
 		// freed it, and a buffer kept would have the size that run gave it
-		OKDETL(free_gpu_cache(clouds, konturs, kontur_borders, *realintens, *prereduce, intermediate, *devicereduce_buf, *imat1, *imat2,
+		OKDETL(free_gpu_cache(clouds, *realintens, *prereduce, intermediate, *devicereduce_buf, *imat1, *imat2,
 			gabor_linear_image, gabor_result, gabor_linear_kernel, gabor_energy_image), "freeing the previous GPU cache");
 
 		//****** plan GPU memory
@@ -129,13 +101,10 @@ namespace
 		// Calculate the amt of required memory
 		size_t ccl0 = roi_area * n_rois;	// combined cloud length, initial
 		size_t szb = ram_comsumption_szb(
-			needContour,
 			needErosion,
 			needGabor,
 			needMoments,
 			ccl0,
-			roi_kontur_cloud_len,
-			roi_kontur_borders,
 			n_rois, roi_w, roi_h, n_gabFilters, gabor_ker_side);
 
 		batch_len = n_rois;
@@ -152,11 +121,10 @@ namespace
 
 				size_t ccl = roi_area * try_nrois;	// combined cloud length
 				size_t try_szb = ram_comsumption_szb(
-					needContour,
 					needErosion,
 					needGabor,
 					needMoments,
-					ccl, ccl, roi_kontur_borders, try_nrois, roi_w, roi_h, n_gabFilters, gabor_ker_side);
+					ccl, try_nrois, roi_w, roi_h, n_gabFilters, gabor_ker_side);
 
 				if (critAmt > try_szb)
 				{
@@ -181,16 +149,6 @@ namespace
 			// ROI clouds (always on)
 
 			OKDETL(clouds.alloc(batch_roi_cloud_len, batch_len), "clouds.alloc()");
-
-			// contours
-
-			if (needContour)
-			{
-				OKDETL(konturs.alloc(batch_roi_cloud_len, batch_len), "konturs.alloc()");
-
-				// one record per border, as many as the plan counts
-				OKDETL(kontur_borders.alloc(kontur_borders_capacity(roi_kontur_borders, batch_roi_cloud_len), batch_len), "kontur_borders.alloc()");
-			}
 
 			// moments
 
@@ -246,20 +204,17 @@ namespace
 
 		if (auto err = allocate_buffers())
 		{
-			free_gpu_cache(clouds, konturs, kontur_borders, *realintens, *prereduce, intermediate, *devicereduce_buf, *imat1, *imat2,
+			free_gpu_cache(clouds, *realintens, *prereduce, intermediate, *devicereduce_buf, *imat1, *imat2,
 				gabor_linear_image, gabor_result, gabor_linear_kernel, gabor_energy_image);
 			return err;
 		}
 
-		using_contour = needContour;
 		return std::nullopt;
 	}
 
 	void GpusideCache::send_roi_batch_data_2_gpu(
 		// out
 		GpuCache<Pixel2>& clouds,
-		GpuCache<Pixel2>& konturs,
-		GpuCache<GpuContourBorder>& kontur_borders,
 		RealPixIntens** realintens,
 		double** prereduce,
 		GpuCache<gpureal>& intermediate,
@@ -300,73 +255,14 @@ namespace
 			}
 		}
 
-		//****** contours as a solid buffer
-
-		if (using_contour)
-		{
-			off = 0;
-			roiIdx = 0;
-			size_t offBorders = 0;
-			for (size_t i = batch_offset; i < batch_offset + batch_len; i++)
-			{
-				int lbl = labels[i];
-				LR& roi = roi_data[lbl];
-
-				const std::vector<Pixel2>& K = roi.contour_pixels_;
-				const std::vector<size_t>& ends = roi.contour_border_ends_;
-
-				// the kernels read the borders as the CPU searches do (BorderedContour), and a buffer
-				// sized by the memory plan holds them only if every border holds a contour pixel
-				if (!border_ends_cover (K.size(), ends))
-					throw std::runtime_error ("ROI " + std::to_string(lbl) + ": contour border ends do not cover its " + std::to_string(K.size()) + " contour pixels");
-				if (! konturs.hobuffer || ! kontur_borders.hobuffer || off + K.size() > konturs.total_len || offBorders + ends.size() > kontur_borders.total_len)
-					throw std::runtime_error ("ROI " + std::to_string(lbl) + ": the batch's contours exceed the GPU contour buffers");
-
-				konturs.ho_lengths[roiIdx] = K.size();
-				konturs.ho_offsets[roiIdx] = off;
-
-				auto xmin = roi.aabb.get_xmin();
-				auto ymin = roi.aabb.get_ymin();
-
-				// each border: its run of contour pixels, relative to the ROI's first contour pixel, and
-				// its bounding box, which the kernel tests before searching the border; in the ROI's
-				// frame, like the contour pixels below
-				kontur_borders.ho_offsets[roiIdx] = offBorders;
-				kontur_borders.ho_lengths[roiIdx] = ends.size();
-				for (GpuContourBorder b : BorderedContour (K, ends).borders)
-				{
-					b.xmin -= xmin;
-					b.xmax -= xmin;
-					b.ymin -= ymin;
-					b.ymax -= ymin;
-					kontur_borders.hobuffer[offBorders++] = b;
-				}
-				roiIdx++;
-
-				// save to buffer fixing pixel coordinates
-				for (Pixel2 p : K)	// copy, not reference
-				{
-					p.x -= xmin;
-					p.y -= ymin;
-					konturs.hobuffer[off++] = p;
-				}
-			}
-
-			// only the batch's borders, not the whole capacity
-			if (!kontur_borders.upload (offBorders))
-				throw std::runtime_error ("uploading the contour borders to the GPU failed");
-		}
-
 		//****** upload
 
-		if (!clouds.upload() || (using_contour && !konturs.upload()))
-			throw std::runtime_error ("uploading the batch's ROI clouds or contours to the GPU failed");
+		if (!clouds.upload())
+			throw std::runtime_error ("uploading the batch's ROI clouds to the GPU failed");
 	}
 
 	bool GpusideCache::free_gpu_cache(
 		GpuCache<Pixel2>& clouds,
-		GpuCache<Pixel2>& konturs,
-		GpuCache<GpuContourBorder>& kontur_borders,
 		RealPixIntens*& realintens,
 		double*& prereduce,
 		GpuCache<gpureal>& intermediate,
@@ -391,8 +287,6 @@ namespace
 
 		// every free runs, whether or not an earlier one failed
 		bool ok = clouds.clear();
-		ok = konturs.clear() && ok;
-		ok = kontur_borders.clear() && ok;
 		ok = free_device(realintens) && ok;
 		ok = free_device(prereduce) && ok;
 		ok = intermediate.clear() && ok;
@@ -404,7 +298,6 @@ namespace
 		ok = gabor_linear_kernel.clear() && ok;
 		ok = gabor_energy_image.clear() && ok;
 
-		using_contour = false;
 		if (!ok)
 			std::cerr << "gpu cache related error in " << __FILE__ << ":" << __LINE__ << ": freeing the GPU cache\n";
 		return ok;
@@ -417,8 +310,6 @@ namespace
 		send_roi_batch_data_2_gpu(
 			// out
 			gpu_roiclouds_2d,
-			gpu_roicontours_2d,
-			gpu_roicontourborders_2d,
 			&dev_realintens,
 			&dev_prereduce,
 			gpu_featurestatebuf,

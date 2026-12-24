@@ -156,7 +156,6 @@ namespace Nyxus
 
 		// iterate abstract tiles (in a tiled slide /e.g. tiled tiff/ they correspond to physical tiles, in a nontiled slide /e.g. scanline tiff or strip tiff/ they correspond to )
 		int cnt = 1;
-		size_t nRowRuns = 0;
 		for (unsigned int row = 0; row < ntVert; row++)
 			for (unsigned int col = 0; col < ntHor; col++)
 			{
@@ -171,7 +170,6 @@ namespace Nyxus
 				}
 
 				// Iterate the tile's pixels inside the image
-				uint32_t prevMsk = 0;	// the label of the pixel to the left in the tile's row
 				walk_tile_pixels (row, col, tw, th, fullwidth, fullheight, [&](size_t i, size_t x, size_t y)
 				{
 					// the offset the loader will apply, and the slide range COVERED_IMAGE_INTENSITY_RANGE
@@ -195,13 +193,6 @@ namespace Nyxus
 					if (!wholeslide)
 						msk = ilo.get_cur_tile_seg_pixel(i);
 
-					// a row run of a ROI starts where the label changes along a tile's row, or at the row's
-					// start
-					if (i % tw == 0)
-						prevMsk = 0;
-					const bool runStart = msk != prevMsk;
-					prevMsk = msk;
-
 					// Skip non-mask pixels
 					if (!msk)
 						return;
@@ -212,9 +203,6 @@ namespace Nyxus
 						slide_I_max = (std::max)(slide_I_max, dxequiv_I);
 						slide_I_min = (std::min)(slide_I_min, dxequiv_I);
 					}
-
-					if (runStart)
-						nRowRuns++;
 
 					// Update pixel's ROI metrics
 					//		- the following block mocks feed_pixel_2_metrics (x, y, dataI[i], msk, tidx)
@@ -304,7 +292,6 @@ namespace Nyxus
 
 		p.max_roi_area = maxArea;
 		p.n_rois = R.size();
-		p.n_row_runs = nRowRuns;
 		p.max_roi_w = max_w;
 		p.max_roi_h = max_h;
 
