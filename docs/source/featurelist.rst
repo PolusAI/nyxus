@@ -682,7 +682,7 @@ Definitions, formulas and settings: :doc:`/Math/f_morphology`.
      - vetted: analytic
    * - ``MAX_FERET_ANGLE``
      - Rotation angle in degrees (0 to 170, in 10-degree steps) at which the ROI's convex hull has its largest Feret diameter.
-     - regression
+     - vetted: IMEA
    * - ``STAT_FERET_DIAM_MIN``
      - Smallest Feret (caliper) diameter of the ROI's convex hull over rotations from 0 to 170 degrees in 10-degree steps, in pixels.
      - vetted: analytic, IMEA
@@ -784,52 +784,52 @@ Definitions, formulas and settings: :doc:`/Math/f_morphology`.
      - Validation
    * - ``MAXCHORDS_MAX``
      - Largest of the ROI's maximum chords, in pixels. At each of 20 rotations from 0 to 171 degrees in 9-degree steps, a chord is the longest vertical run of ROI pixels in a sampled column of the ROI rotated and rasterized by nearest neighbour (every column under 200 pixels of width, otherwise every (width/100)-th), and the maximum chord is the longest of them.
-     - vetted: analytic
+     - vetted: analytic, IMEA
    * - ``MAXCHORDS_MAX_ANG``
      - Rotation angle in radians at which MAXCHORDS_MAX occurs.
-     - regression
+     - vetted: IMEA
    * - ``MAXCHORDS_MIN``
      - Smallest of the ROI's per-rotation maximum chords (see MAXCHORDS_MAX), one for each of the 20 rotations that has a chord, in pixels.
-     - vetted: analytic
+     - vetted: analytic, IMEA
    * - ``MAXCHORDS_MIN_ANG``
      - Rotation angle in radians at which MAXCHORDS_MIN occurs.
-     - vetted: analytic
+     - vetted: analytic, IMEA
    * - ``MAXCHORDS_MEDIAN``
      - Median of the ROI's per-rotation maximum chords, one for each of the 20 rotations that has a chord, in pixels.
-     - regression
+     - vetted: IMEA
    * - ``MAXCHORDS_MEAN``
      - Mean of the ROI's per-rotation maximum chords, one for each of the 20 rotations that has a chord, in pixels.
-     - regression
+     - vetted: IMEA
    * - ``MAXCHORDS_MODE``
      - Most frequent length among the ROI's per-rotation maximum chords, one for each of the 20 rotations that has a chord, in pixels; the smallest such length on ties.
-     - regression
+     - vetted: IMEA
    * - ``MAXCHORDS_STDDEV``
      - Unbiased (n-1) standard deviation of the ROI's per-rotation maximum chords, one for each of the 20 rotations that has a chord, in pixels.
-     - regression
+     - vetted: IMEA
    * - ``ALLCHORDS_MAX``
      - Longest of all the ROI's chords, in pixels: one chord per column, the column's longest vertical run of ROI pixels, over the columns of the ROI rotated by 0 to 171 degrees in 9-degree steps and rasterized by nearest neighbour; every column when the rotated ROI is under 200 pixels wide, otherwise every (width/100)-th column.
-     - regression
+     - vetted: IMEA
    * - ``ALLCHORDS_MAX_ANG``
      - Rotation angle in radians at which ALLCHORDS_MAX occurs.
-     - regression
+     - vetted: IMEA
    * - ``ALLCHORDS_MIN``
      - Shortest of all the ROI's chords (see ALLCHORDS_MAX), in pixels.
      - vetted: IMEA
    * - ``ALLCHORDS_MIN_ANG``
      - Rotation angle in radians at which ALLCHORDS_MIN occurs.
-     - regression
+     - invariant
    * - ``ALLCHORDS_MEDIAN``
      - Median length of all the ROI's chords, in pixels.
-     - regression
+     - vetted: IMEA
    * - ``ALLCHORDS_MEAN``
      - Mean length of all the ROI's chords, in pixels.
-     - regression
+     - vetted: IMEA
    * - ``ALLCHORDS_MODE``
      - Most frequent length among all the ROI's chords, in pixels; the smallest such length on ties.
-     - regression
+     - vetted: IMEA
    * - ``ALLCHORDS_STDDEV``
      - Unbiased (n-1) standard deviation of the lengths of all the ROI's chords, in pixels.
-     - regression
+     - vetted: IMEA
 
 .. _features-neighbors:
 

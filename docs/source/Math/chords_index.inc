@@ -13,80 +13,80 @@
    * - :ref:`MAXCHORDS_MAX <feature-maxchords-max>`
      - Maximum chords, maximum
      - —
-     - analytic (abs. 1)
+     - analytic (abs. 1), IMEA (abs. 1, abs. 2)
      - 14
    * - :ref:`MAXCHORDS_MAX_ANG <feature-maxchords-max-ang>`
      - Maximum chords, angle of the maximum
      - —
-     - regression
+     - IMEA (exact)
      - 0.6283
    * - :ref:`MAXCHORDS_MIN <feature-maxchords-min>`
      - Maximum chords, minimum
      - —
-     - analytic (exact)
+     - analytic (exact), IMEA (exact)
      - 12
    * - :ref:`MAXCHORDS_MIN_ANG <feature-maxchords-min-ang>`
      - Maximum chords, angle of the minimum
      - —
-     - analytic (exact)
+     - analytic (exact), IMEA (exact)
      - 0
    * - :ref:`MAXCHORDS_MEDIAN <feature-maxchords-median>`
      - Maximum chords, median
      - —
-     - regression
+     - IMEA (abs. 0.5)
      - 13
    * - :ref:`MAXCHORDS_MEAN <feature-maxchords-mean>`
      - Maximum chords, mean
      - —
-     - regression
+     - IMEA (rel. 1e-2)
      - 13.05
    * - :ref:`MAXCHORDS_MODE <feature-maxchords-mode>`
      - Maximum chords, mode
      - —
-     - regression
+     - IMEA (exact)
      - 13
    * - :ref:`MAXCHORDS_STDDEV <feature-maxchords-stddev>`
      - Maximum chords, standard deviation
      - —
-     - regression
+     - IMEA (rel. 2e-2)
      - 0.7592
    * - :ref:`ALLCHORDS_MAX <feature-allchords-max>`
      - All chords, maximum
      - —
-     - regression
+     - IMEA (abs. 1, abs. 2)
      - 14
    * - :ref:`ALLCHORDS_MAX_ANG <feature-allchords-max-ang>`
      - All chords, angle of the maximum
      - —
-     - regression
+     - IMEA (exact)
      - 0.6283
    * - :ref:`ALLCHORDS_MIN <feature-allchords-min>`
      - All chords, minimum
      - —
-     - IMEA (rel. 6e-2)
+     - IMEA (exact)
      - 1
    * - :ref:`ALLCHORDS_MIN_ANG <feature-allchords-min-ang>`
      - All chords, angle of the minimum
      - —
-     - regression
+     - invariant
      - 0.1571
    * - :ref:`ALLCHORDS_MEDIAN <feature-allchords-median>`
      - All chords, median
      - —
-     - regression
+     - IMEA (exact)
      - 7
    * - :ref:`ALLCHORDS_MEAN <feature-allchords-mean>`
      - All chords, mean
      - —
-     - regression
+     - IMEA (rel. 1e-2)
      - 7.824
    * - :ref:`ALLCHORDS_MODE <feature-allchords-mode>`
      - All chords, mode
      - —
-     - regression
+     - IMEA (exact)
      - 12
    * - :ref:`ALLCHORDS_STDDEV <feature-allchords-stddev>`
      - All chords, standard deviation
      - —
-     - regression
+     - IMEA (rel. 1e-2)
      - 3.477

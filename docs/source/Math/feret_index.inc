@@ -18,7 +18,7 @@
    * - :ref:`MAX_FERET_ANGLE <feature-max-feret-angle>`
      - Angle of the largest Feret diameter
      - —
-     - regression
+     - IMEA (exact)
      - 50
    * - :ref:`STAT_FERET_DIAM_MIN <feature-stat-feret-diam-min>`
      - Feret diameter, minimum

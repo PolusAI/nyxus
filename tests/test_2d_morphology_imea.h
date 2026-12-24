@@ -9,10 +9,11 @@
 
 #include "test_ref_vals.h"
 
-// imea goldens, one table per benchmark. They cannot be one table: the same features are measured on
-// two fixtures and every shared key differs by roughly 5x (STAT_FERET_DIAM_MIN is 4.473 on the
-// shape2d mask and 21.0 on the a=20/b=10 ellipse), so merging would collide keys and drop one
-// fixture's numbers. SPEC 6.3.1 covers this with the _<subject> qualifier.
+// imea goldens, one table per benchmark: the shape2d mask, the a=20/b=10 ellipse, the 81x31
+// rectangle, the oblique disk-and-ellipse outline and the double sector. They cannot be one table: the
+// same feature is measured on more than one fixture with different values (MAXCHORDS_MAX is 86 on the rectangle and
+// 139 on the oblique outline), so merging would collide keys and drop one fixture's numbers.
+// SPEC 6.3.1 covers this with the _<subject> qualifier.
 //
 // This table holds only what imea actually produces on the shape2d fixture: the two ISO transforms.
 // The caliper/chord statistics are NOT comparable to imea on this 8x8 raster -- its own values there
@@ -61,6 +62,83 @@ static const ref_vals_map<double> morphology_2d_imea_ellipse_ref_vals{
 	// distance approximation (not a true geometric circle). On the r=15 circle Nyxus gives 30 and
 	// 28.07, twice the largest and smallest distance from the centre to an edge pixel.
 	{"DIAMETER_MIN_ENCLOSING_CIRCLE", 40.00019836425781},
+};
+
+// The chords, and the angle of the largest Feret diameter. imea turns the mask by nearest neighbour,
+// as Nyxus does, and a step of 9 degrees gives it the 20 rotations of ChordsFeature (0 to 171 degrees);
+// the Feret angle comes from a run at a step of 10, the step of the Feret caliper.
+//
+// Two conversions, both done by the generator. The standard deviations are the n-1 ones of imea's
+// own lengths, because imea divides by n. imea turns the mask the other way and measures across
+// Nyxus' axis: its chords are runs along rows, Nyxus' along columns, and its Feret diameter is the
+// vertical extent, Nyxus' the horizontal one. For both, its rotation a is Nyxus' rotation 90 - a
+// (mod 180). imea gets each mask cropped to its bounding box, as its own shape_measurements_2d
+// crops it: an empty margin moves the rotated raster by a fraction of a pixel, and the lengths with it.
+//
+// Provenance (SPEC 6.4): tool=imea 0.3.5 on scikit-image 0.26.0, whose rotate() makes the rasters;
+// env=nyxus_mirp (conda); config=imea.measure_2d.statistical_length.compute_statistical_lengths(mask, 9),
+// mask cropped to its bounding box, and (mask, 10) for the Feret angle;
+// generator=tests/vetting/oracles/gen_morphology_imea.py.
+//
+// The solid rectangle 81 wide and 31 tall. At every rotation each column of its raster is one run, so
+// imea's chords, every run, and Nyxus' chords, the longest run of each column, are the same set.
+// MAXCHORDS_MODE is absent: the rectangle is symmetric about the image axes, so its longest chords come
+// in equal pairs and no length is the most frequent. ALLCHORDS_STDDEV does not
+// tell n - 1 from n, which differ by 0.04% over the rectangle's 1416 chords; MAXCHORDS_STDDEV, over 20, does.
+static const ref_vals_map<double> morphology_2d_imea_chords_rectangle_ref_vals{
+	{"MAXCHORDS_MAX", 86.0},
+	{"MAXCHORDS_MIN", 31.0},
+	{"MAXCHORDS_MEDIAN", 43.5},
+	{"MAXCHORDS_MEAN", 52.8},
+	{"MAXCHORDS_STDDEV", 21.199801389337786},
+	{"ALLCHORDS_MAX", 86.0},
+	{"ALLCHORDS_MIN", 1.0},
+	{"ALLCHORDS_MEDIAN", 33.0},
+	{"ALLCHORDS_MEAN", 35.45268361581921},
+	{"ALLCHORDS_MODE", 31.0},
+	{"ALLCHORDS_STDDEV", 18.39674325538148},
+};
+
+// The disk joined with an oblique ellipse (disk_ellipse_roi_rows). It has no mirror symmetry about
+// the image axes and one longest direction, so each angle here belongs to one rotation only: the
+// longest chord, 139, is 8 pixels longer than any other rotation's in both tools. The ALLCHORDS
+// median, mean, mode and standard deviation are absent: a column can cross the raster of a curved
+// outline in several runs, and the two tools then count different chords. The longest of them is the
+// same. MAXCHORDS_STDDEV is absent too: imea's own value moves by 1.99% with the raster, which would
+// leave almost nothing of its 2% band. So is MAXCHORDS_MODE: it is the disk's width,
+// which is the shortest of the longest chords as well. And so is MAXCHORDS_MIN: imea's is 40 or 41 as the
+// raster moves and Nyxus' is 41, a pixel of rounding, while the other two outlines hold it exactly.
+// ALLCHORDS_MIN is one pixel here too, as on the ellipse and the rectangle, where it is compared.
+static const ref_vals_map<double> morphology_2d_imea_chords_oblique_ref_vals{
+	{"MAXCHORDS_MAX", 139.0},
+	{"MAXCHORDS_MEDIAN", 43.0},
+	{"MAXCHORDS_MEAN", 59.4},
+	{"ALLCHORDS_MAX", 139.0},
+	{"MAXCHORDS_MAX_ANG", 0.6283185307179586},	// 36 degrees
+	{"ALLCHORDS_MAX_ANG", 0.6283185307179586},
+	{"MAX_FERET_ANGLE", 130.0},
+};
+// The smallest and the largest of imea's own values of the two maxima as the raster moves; 139 above is
+// its value on the cropped mask. The test holds Nyxus to this range, because 139 +/- 2 would let 137 pass, which imea
+// never gives. The generator fails if its draws give another range.
+static const ref_vals_map<double> morphology_2d_imea_chords_oblique_low_ref_vals{
+	{"MAXCHORDS_MAX", 138.0},
+	{"ALLCHORDS_MAX", 138.0},
+};
+static const ref_vals_map<double> morphology_2d_imea_chords_oblique_high_ref_vals{
+	{"MAXCHORDS_MAX", 141.0},
+	{"ALLCHORDS_MAX", 141.0},
+};
+
+// The double sector (double_sector_roi_rows), for the mode and the minimum of the longest chords. imea's
+// longest chord is 81 at 5 rotations and no other length occurs twice, so the mode is unique, and it is 10
+// pixels or more from the shortest, the median and the longest of them in both tools, so none of those
+// passes for it. The minimum, 47, is that of one rotation, wherever the raster falls, on an outline without
+// mirror symmetry, so its angle is compared too.
+static const ref_vals_map<double> morphology_2d_imea_chords_sector_ref_vals{
+	{"MAXCHORDS_MODE", 81.0},
+	{"MAXCHORDS_MIN", 47.0},
+	{"MAXCHORDS_MIN_ANG", 2.5132741228718345},	// 144 degrees
 };
 
 static void assert_iso_transform_imea(const std::vector<std::vector<double>>& fvals,
@@ -185,8 +263,8 @@ void test_2d_morphology_caliper_martin_nassenstein_imea()
 }
 // Vets the Feret diameter distribution against imea on the same filled ellipse. Feret is a correct
 // rotating-calipers implementation; robust stats (min/max/mean/median) agree with imea within the
-// hull-vs-raster convention tolerance. (MIN/MAX_FERET_ANGLE stay regression — they are a Nyxus-frame
-// angle convention with no directly comparable imea output.)
+// hull-vs-raster convention tolerance. (MAX_FERET_ANGLE is compared on the oblique outline
+// of test_2d_morphology_chords_oblique_imea, since this ellipse is symmetric about its axes.)
 void test_2d_morphology_caliper_feret_imea()
 {
 	std::vector<std::vector<double>> fvals;
@@ -211,4 +289,120 @@ void test_2d_morphology_min_enclosing_circle_imea()
 	calculate_circle_shape_values(cir);
 	const double d = cir[static_cast<int>(Nyxus::Feature2D::DIAMETER_MIN_ENCLOSING_CIRCLE)][0];
 	ASSERT_NEAR(d, 30.0, 30.0 * 0.05) << "circle min-enclosing nyxus=" << d << " expected~30";
+}
+
+// The tolerances of the chord features, absolute (pixels, radians, degrees) and relative. The generator
+// reads these tables. A run is rounded to whole pixels by where the rotated raster falls, which differs
+// between the tools, so a tolerance has to cover how far imea's own value moves when only that changes.
+// The generator measures it, with 0 to 35 empty pixels drawn for each side of the mask, and fails if a
+// tolerance is narrower: a maximum moves by one pixel on the rectangle (on the oblique outline it is held
+// to a range instead, in the tables above), MAXCHORDS_MEDIAN by half, MAXCHORDS_STDDEV by
+// 1.2% and the other means and standard deviations by 0.7%; the relative tolerances round these up.
+// Dividing by n rather than n - 1
+// would put MAXCHORDS_STDDEV 2.5% off. The minima, the modes, ALLCHORDS_MEDIAN and
+// the angles compared here do not move: on
+// the rectangle the most frequent length of all chords, 31, is far more frequent than the next and one pixel
+// from what the longest chords alone would give, and an angle is a rotation of the sweep, so it is the same
+// one or a different one.
+static const ref_vals_map<double> morphology_2d_imea_chords_abs_ref_tols{
+	{"MAXCHORDS_MAX", 1.0},
+	{"MAXCHORDS_MIN", 1e-9},
+	{"MAXCHORDS_MEDIAN", 0.5},
+	{"MAXCHORDS_MODE", 1e-9},
+	{"MAXCHORDS_MAX_ANG", 1e-9},
+	{"MAXCHORDS_MIN_ANG", 1e-9},
+	{"ALLCHORDS_MAX", 1.0},
+	{"ALLCHORDS_MIN", 1e-9},
+	{"ALLCHORDS_MEDIAN", 1e-9},
+	{"ALLCHORDS_MODE", 1e-9},
+	{"ALLCHORDS_MAX_ANG", 1e-9},
+	{"MAX_FERET_ANGLE", 1e-9},
+};
+static const ref_vals_map<double> morphology_2d_imea_chords_rel_ref_tols{
+	{"MAXCHORDS_MEAN", 1e-2},
+	{"MAXCHORDS_STDDEV", 2e-2},
+	{"ALLCHORDS_MEAN", 1e-2},
+	{"ALLCHORDS_STDDEV", 1e-2},
+};
+
+// Each chord feature against imea's value for the same ROI.
+static void assert_chords_imea(const std::vector<std::vector<double>>& fvals,
+	const ref_vals_map<double>& ref_vals, Nyxus::Feature2D feature, const std::string& feature_name)
+{
+	SCOPED_TRACE(std::string("CHORDS_VS_IMEA__") + feature_name);
+	ASSERT_TRUE(ref_vals.count(feature_name) > 0);
+	const double imea_ref = ref_vals.at(feature_name);
+	const auto rel = morphology_2d_imea_chords_rel_ref_tols.find(feature_name);
+	const double tolerance = rel != morphology_2d_imea_chords_rel_ref_tols.end() ? rel->second * imea_ref
+		: morphology_2d_imea_chords_abs_ref_tols.at(feature_name);
+	ASSERT_NEAR(fvals[static_cast<int>(feature)][0], imea_ref, tolerance) << feature_name;
+}
+
+// A maximum on the oblique outline against the range of imea's own values.
+static void assert_chords_in_imea_range(const std::vector<std::vector<double>>& fvals,
+	Nyxus::Feature2D feature, const std::string& feature_name)
+{
+	SCOPED_TRACE(std::string("CHORDS_IN_IMEA_RANGE__") + feature_name);
+	const double value = fvals[static_cast<int>(feature)][0];
+	ASSERT_GE(value, morphology_2d_imea_chords_oblique_low_ref_vals.at(feature_name)) << feature_name;
+	ASSERT_LE(value, morphology_2d_imea_chords_oblique_high_ref_vals.at(feature_name)) << feature_name;
+}
+
+void test_2d_morphology_chords_rectangle_imea()
+{
+	std::vector<std::vector<double>> fvals;
+	calculate_drawn_roi_shape_values (std::vector<std::string>(31, std::string(81, 'X')), 4, 4, fvals);
+
+	const auto& ref = morphology_2d_imea_chords_rectangle_ref_vals;
+	assert_chords_imea(fvals, ref, Nyxus::Feature2D::MAXCHORDS_MAX, "MAXCHORDS_MAX");
+	assert_chords_imea(fvals, ref, Nyxus::Feature2D::MAXCHORDS_MIN, "MAXCHORDS_MIN");
+	assert_chords_imea(fvals, ref, Nyxus::Feature2D::MAXCHORDS_MEDIAN, "MAXCHORDS_MEDIAN");
+	assert_chords_imea(fvals, ref, Nyxus::Feature2D::MAXCHORDS_MEAN, "MAXCHORDS_MEAN");
+	assert_chords_imea(fvals, ref, Nyxus::Feature2D::MAXCHORDS_STDDEV, "MAXCHORDS_STDDEV");
+	assert_chords_imea(fvals, ref, Nyxus::Feature2D::ALLCHORDS_MAX, "ALLCHORDS_MAX");
+	assert_chords_imea(fvals, ref, Nyxus::Feature2D::ALLCHORDS_MIN, "ALLCHORDS_MIN");
+	assert_chords_imea(fvals, ref, Nyxus::Feature2D::ALLCHORDS_MEDIAN, "ALLCHORDS_MEDIAN");
+	assert_chords_imea(fvals, ref, Nyxus::Feature2D::ALLCHORDS_MEAN, "ALLCHORDS_MEAN");
+	assert_chords_imea(fvals, ref, Nyxus::Feature2D::ALLCHORDS_MODE, "ALLCHORDS_MODE");
+	assert_chords_imea(fvals, ref, Nyxus::Feature2D::ALLCHORDS_STDDEV, "ALLCHORDS_STDDEV");
+}
+
+void test_2d_morphology_chords_oblique_imea()
+{
+	// the generator builds the same mask and checks the same pixel count
+	const std::vector<std::string> rows = disk_ellipse_roi_rows();
+	size_t n = 0;
+	for (const auto& row : rows)
+		n += std::count(row.begin(), row.end(), 'X');
+	ASSERT_EQ(n, 3005u);
+
+	std::vector<std::vector<double>> fvals;
+	calculate_drawn_roi_shape_values (rows, 0, 0, fvals);
+
+	const auto& ref = morphology_2d_imea_chords_oblique_ref_vals;
+	assert_chords_in_imea_range(fvals, Nyxus::Feature2D::MAXCHORDS_MAX, "MAXCHORDS_MAX");
+	assert_chords_imea(fvals, ref, Nyxus::Feature2D::MAXCHORDS_MEDIAN, "MAXCHORDS_MEDIAN");
+	assert_chords_imea(fvals, ref, Nyxus::Feature2D::MAXCHORDS_MEAN, "MAXCHORDS_MEAN");
+	assert_chords_in_imea_range(fvals, Nyxus::Feature2D::ALLCHORDS_MAX, "ALLCHORDS_MAX");
+	assert_chords_imea(fvals, ref, Nyxus::Feature2D::MAXCHORDS_MAX_ANG, "MAXCHORDS_MAX_ANG");
+	assert_chords_imea(fvals, ref, Nyxus::Feature2D::ALLCHORDS_MAX_ANG, "ALLCHORDS_MAX_ANG");
+	assert_chords_imea(fvals, ref, Nyxus::Feature2D::MAX_FERET_ANGLE, "MAX_FERET_ANGLE");
+}
+
+void test_2d_morphology_chords_sector_imea()
+{
+	// the generator builds the same mask and checks the same pixel count
+	const std::vector<std::string> rows = double_sector_roi_rows();
+	size_t n = 0;
+	for (const auto& row : rows)
+		n += std::count(row.begin(), row.end(), 'X');
+	ASSERT_EQ(n, 3505u);
+
+	std::vector<std::vector<double>> fvals;
+	calculate_drawn_roi_shape_values (rows, 0, 0, fvals);
+
+	const auto& ref = morphology_2d_imea_chords_sector_ref_vals;
+	assert_chords_imea(fvals, ref, Nyxus::Feature2D::MAXCHORDS_MODE, "MAXCHORDS_MODE");
+	assert_chords_imea(fvals, ref, Nyxus::Feature2D::MAXCHORDS_MIN_ANG, "MAXCHORDS_MIN_ANG");
+	assert_chords_imea(fvals, ref, Nyxus::Feature2D::MAXCHORDS_MIN, "MAXCHORDS_MIN");
 }
