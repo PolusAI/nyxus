@@ -423,6 +423,49 @@ static std::vector<std::string> disk_roi_rows (int R)
 	return rows;
 }
 
+// An outline with no mirror symmetry about the image axes, as rows of text: a disk of radius 20 joined with an ellipse of
+// semi-axes 80 and 10 through its centre (86, 86). The ellipse's long axis runs along
+// (0.6428, 0.7660) = (sin 40, cos 40), rounded, so that no trigonometric function decides which
+// pixels belong to it. 3005 pixels, 103 wide and 123 tall.
+static std::vector<std::string> disk_ellipse_roi_rows ()
+{
+	const int side = 173, c = 86;
+	std::vector<std::string> rows (side, std::string(side, '.'));
+	for (int y = 0; y < side; y++)
+		for (int x = 0; x < side; x++)
+		{
+			const double dx = x - c, dy = y - c,
+				u = (dx * 0.6428 + dy * 0.7660) / 80.0,
+				v = (dx * 0.7660 - dy * 0.6428) / 10.0;
+			if (dx * dx + dy * dy <= 400.0 || u * u + v * v <= 1.0)
+				rows[y][x] = 'X';
+		}
+	return rows;
+}
+
+// An outline whose longest chord is the same length at many rotations, and longer or shorter at the rest:
+// a disk of radius 20, a double sector of radius 40.4 within 45 degrees of the axis
+// (0.6428, 0.7660) and an ellipse of semi-axes 64 and 6 along it, all centred at (62, 62). The double
+// sector sets the most frequent length, 81, and the shortest, 47, the width of one of its halves; the disk
+// keeps the other short ones above that, and the ellipse sets the longer ones.
+// 3505 pixels, 83 wide and 99 tall.
+static std::vector<std::string> double_sector_roi_rows ()
+{
+	const int side = 125, c = 62;
+	std::vector<std::string> rows (side, std::string(side, '.'));
+	for (int y = 0; y < side; y++)
+		for (int x = 0; x < side; x++)
+		{
+			const double dx = x - c, dy = y - c, r2 = dx * dx + dy * dy,
+				u = dx * 0.6428 + dy * 0.7660,
+				v = dx * 0.7660 - dy * 0.6428;
+			if (r2 <= 400.0 || (r2 <= 1632.0 && std::abs(v) <= std::abs(u)) ||
+				u * u / 4096.0 + v * v / 36.0 <= 1.0)
+				rows[y][x] = 'X';
+		}
+	return rows;
+}
+
 // Build a filled circle (r=15) ROI and compute basic morphology + contour + the 3 circle diameters.
 static void calculate_circle_shape_values(std::vector<std::vector<double>>& fvals)
 {

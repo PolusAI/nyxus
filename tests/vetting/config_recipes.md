@@ -598,11 +598,114 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
 - `dalpha=10` matches Nyxus' own caliper sweep (`rot_angle_increment = 10` degrees, `caliper.h`), so
   both sample the same angles, 0 to 170 degrees. Worst residual across the 17 pinned goldens is
   4.76% (`STAT_FERET_DIAM_MIN`: imea measures the raster's pixel extent, Nyxus the hull of pixel
-  centres); the assertions use `reltol=0.06` for the definitional hull-vs-raster gap.
+  centres); the assertions use `reltol=0.06` for the definitional hull-vs-raster gap, and 0.05 for
+  `DIAMETER_MIN_ENCLOSING_CIRCLE`.
+- `ALLCHORDS_MIN` is the exception: `ChordsFeature` turns the ROI in steps of 9 degrees, not 10. The shortest
+  chord is one pixel in imea at either step and in Nyxus, and the assertion is exact.
 - The `_MODE` statistics are **excluded**: imea's own mode ranges over 19..24 as `dalpha` goes 5 to
   30, further than the Nyxus-imea gap, so no tolerance distinguishes agreement from sampling noise.
   They stay `regression`. The caliper statistics on the coarse 8x8 raster are excluded for the same
   class of reason - there imea's own values differ from Nyxus by 3.9-79.3%.
+
+## morphology.chord_rectangle
+- ROI: a solid rectangle 81 wide and 31 tall, `bench_rect81x31_chords`, drawn by
+  `calculate_drawn_roi_shape_values()` (`test_2d_morphology_common.h`) at `make_shape2d_settings()`. It
+  is under 200 pixels wide at every rotation, so Nyxus reads every column. Oracle: `imea` 0.3.5
+  `measure_2d.statistical_length.compute_statistical_lengths(mask, 9)`, whose per-rotation lengths
+  are the ones behind `shape_measurements_2d`. Generator: `oracles/gen_morphology_imea.py`.
+  Used by: `test_2d_morphology_imea.h`.
+- The step of 9 degrees gives the 20 rotations of `ChordsFeature` (0 to 171 degrees). It is passed by
+  position, because imea 0.3.5 spells that parameter `daplha`. imea's rotation `a` is Nyxus'
+  rotation `90 - a` (mod 180): it turns the mask the other way and measures across Nyxus' axis, its
+  chords being runs along rows and Nyxus' along columns.
+- imea gets the mask cropped to its bounding box, as its `shape_measurements_2d` crops it. An empty
+  margin moves the rotated raster by a fraction of a pixel and some lengths with it.
+- The standard deviations of imea's lengths are taken with `n - 1`, as Nyxus takes them.
+- Each line of the rectangle's raster is one run at every rotation, so imea's chords, every run, and
+  Nyxus' chords, the longest run of a column, are the same set, and the statistics of both `MAXCHORDS`
+  and `ALLCHORDS` are compared. `MAXCHORDS_MODE` is not: the rectangle's symmetry pairs its longest chords,
+  so it would be the smallest of several ties.
+- The tolerances cover how far imea's own value moves with 0 to 35 empty pixels drawn for each side of
+  the mask, here and on the outlines of `morphology.chord_oblique` and `morphology.chord_sector`, which the
+  generator prints and checks: one pixel for a maximum on the rectangle, half a pixel for `MAXCHORDS_MEDIAN`, 1.2% for
+  `MAXCHORDS_STDDEV`, 0.7% for the other means and standard deviations and nothing for
+  `ALLCHORDS_MEDIAN` or a minimum where one is compared. Hence
+  `abs=1` for a maximum on the rectangle, `abs=0.5` for `MAXCHORDS_MEDIAN`, an exact `ALLCHORDS_MEDIAN` and minimum and, rounded up, `rel=2e-2` for
+  `MAXCHORDS_STDDEV` and `rel=1e-2` for the others. Dividing by `n` instead of `n - 1` puts `MAXCHORDS_STDDEV` 2.5% off, outside
+  its band; over the 1416 chords of `ALLCHORDS_STDDEV` the two differ by 0.04%, which its band does not
+  tell apart. `ALLCHORDS_MODE`, 31, does not move and is exact: it is far more frequent than the next
+  length.
+
+## morphology.chord_oblique
+- ROI: a disk of radius 20 joined with an oblique ellipse of semi-axes 80 and 10, 3005 pixels,
+  `bench_ellipse80x10_disk20_oblique`. Everything else is as in `morphology.chord_rectangle`, plus
+  `compute_statistical_lengths(mask, 10)`, the step of the calipers, for the Feret angle: imea's Feret diameter is the vertical
+  extent, Nyxus' the horizontal, so its rotation `a` is Nyxus' `90 - a` too. Used by:
+  `test_2d_morphology_imea.h`.
+- It vets the angles. It has no mirror symmetry about the image axes and one longest direction, so a
+  sweep turned the wrong way, or measured along the other axis, reports another angle. The angles do
+  not move with the margin and are exact.
+- The two maxima are held to the range of imea's own values, 138 to 141 over the same draws, and not to
+  a band about the 139 of the cropped mask: 139 +/- 2 would let 137 pass, which imea never gives. The
+  generator fails if the draws give another range. The registry's `abs=2` is the farther side.
+- `MAXCHORDS_MODE` is not compared: it is the disk's width, which is also the shortest of the longest
+  chords, so a minimum would pass for it. Nor is `MAXCHORDS_MIN`: imea reads 40 or 41 as the raster moves and
+  Nyxus 41, a pixel of rounding, and the other two outlines hold it exactly. `MAXCHORDS_STDDEV` is not compared either:
+  imea's own value moves by 1.99% with the raster, which would leave almost nothing of its 2% band. In the 173 x 173 frame the outline is drawn in, imea's longest chord is 141 instead of 139.
+- A curved outline's raster can cross a line in several runs, so the `ALLCHORDS` median, mean, mode and
+  standard deviation are not compared: imea's mean chord is 25.1 counting every run and 27.7 taking the
+  longest run of each line, and Nyxus' is 27.7.
+
+## morphology.chord_sector
+- ROI: a double sector of radius 40.4 joined with a disk of radius 20 and an ellipse of semi-axes 64 and 6
+  along its axis, 3505 pixels, `bench_sector40_chord_mode`. Everything else is as in
+  `morphology.chord_rectangle`. Used by: `test_2d_morphology_imea.h`.
+- It vets `MAXCHORDS_MODE`, the double sector's 81 pixels. imea has that length at 5 of its 20 rotations
+  and no other twice; wherever the margin moves the raster it stays 81 and unique, which the
+  generator checks, so it is exact. The shortest, the median and the longest of imea's longest chords are
+  47, 70.5 and 105, all 10 pixels or more from the mode over the same draws, so none of them passes for it.
+- `MAXCHORDS_MIN` is compared here as well as on the rectangle, and `MAXCHORDS_MIN_ANG` here only: 47 at 144
+  degrees, at one rotation wherever the margin moves the raster, which the generator checks, so both are exact.
+
+## morphology.chord_wide_raster
+- `bench_rect130x400_wide_raster` drawn at (2, 2) by `calculate_drawn_roi_shape_values()` at
+  `make_shape2d_settings()`. Oracles: none. Used by: `test_2d_morphology_regression.h`.
+- A raster 200 or more pixels wide has every `floor(width/100)`-th column read. The bar's is up to about 420
+  wide, so its values depend on that step, and the test fails when the step changes. `rel=1e-6` is less than one
+  chord a pixel longer makes to `ALLCHORDS_MEAN`.
+- The rows are snapshots and claim no correctness. The step is set per rotation, so a wide rotation weighs less
+  in `ALLCHORDS_*`, and whether it stays is undecided. imea's values on the bar are printed by
+  `oracles/gen_morphology_imea.py`, under `wide raster`; no pin is compared with them.
+- `MAXCHORDS_MIN` and `MAXCHORDS_MIN_ANG` have no row here: `morphology.caliper_chord_closed_forms` holds them on
+  the same bar.
+
+## morphology.chord_wholeslide
+- A whole slide 130 wide and 400 tall, the frame of `bench_rect130x400_wide_raster`, featurised with
+  `single_roi=True` at the default `ram_limit`. Oracles: none. Used by:
+  `tests/python/test_2d_morphology_regression.py`.
+- The rows are snapshots of all 16 chord outputs and claim no correctness. Two open questions are in them: the
+  column step of `morphology.chord_wide_raster`, and the whole-slide bounding box, 131 x 401 for this
+  frame (#493), which moves the pixel the chords are rotated about. `ALLCHORDS_MEAN` is 180.79382 where the same
+  rectangle as a segmented ROI has 180.79503.
+- A whole slide over the RAM limit is refused, so there is no out-of-core counterpart.
+
+## morphology.chord_wide_raster_forced_ooc
+- `bench_square200_gradient` featurised through the Python API at `ram_limit=0`, which forces the oversized
+  branch for any ROI, against the same pair in memory. Oracles: none. Used by:
+  `tests/python/test_2d_ooc_invariant.py`.
+- Its raster is 200 or more pixels wide at every rotation, so both paths have to read the same columns. All 16
+  chord outputs carry `status=invariant` rows.
+
+## morphology.one_pixel_roi_forced_ooc
+- `bench_square30_pixel_dark3` featurised through the Python API at `ram_limit=0`, which forces the
+  oversized branch for any ROI, so `ChordsFeature::osized_calculate()` runs on the three ROIs in turn
+  with one feature instance, against the same pair in memory. Oracles: none. Used by:
+  `tests/python/test_2d_ooc_invariant.py`.
+- `MAXCHORDS_MAX`, `MAXCHORDS_MEAN`, `ALLCHORDS_MAX` and `ALLCHORDS_MEAN` carry `status=invariant` rows:
+  they equal the in-RAM values on every ROI, and are 1 on the one-pixel ROI and 0 on the ROI of
+  intensity 0, so a value left over from the ROI before it fails.
+- The same test compares the maximum and the mean of the Martin and Nassenstein diameters, which the
+  registry does not list at this recipe.
 
 ## morphology.caliper_chord_closed_forms
 - ROIs drawn as rows of text by `calculate_drawn_roi_shape_values()` (`test_2d_morphology_common.h`),
@@ -623,7 +726,8 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
 - Feret, Martin and Nassenstein MIN at a right angle: a 9x5 rectangle, hull 8 x 4, whose minima are
   the short side 4 exactly (`MIN_FERET_ANGLE` 90), at (2, 2) and 50000 pixels out.
 - Chords: a 3x5 rectangle, whose raster columns are runs of 3 unrotated and of 5 turned by 90
-  degrees, so `MAXCHORDS_MIN` is 3 at angle 0; a standing bar 130 wide and 400 tall, whose shortest
+  degrees, so `MAXCHORDS_MIN` is 3 at angle 0; a standing bar 130 wide and 400 tall
+  (`bench_rect130x400_wide_raster`), whose shortest
   maximum chord is 130 at 90 degrees (a tilt of 9 degrees lengthens it to 131.6) and whose `MAXCHORDS_MAX`
   lies between its 400 at angle 0 and its diagonal, 420.3 (a sanity bound that tells the maximum from
   the minimum; the `abs=1` of `MAXCHORDS_MAX` is the disks' band); digital disks of radius 10 and 20, whose longest chord

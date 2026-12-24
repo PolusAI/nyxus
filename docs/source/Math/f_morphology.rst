@@ -1168,8 +1168,17 @@ longest chords of :math:`2R` or :math:`2R + 1` at every rotation. A pixel whose 
 holds no raster pixel's centre is missing from the raster. An isolated ROI pixel or a
 one-pixel-wide diagonal line can drop out at some rotations: two pixels at :math:`(2,2)` and
 :math:`(4,4)` have no raster pixel at all at 27°, so that rotation adds no chord. Likewise a hole of
-one pixel can close at some rotations, and a chord then runs across it. A ROI pixel of grey level 0 is a
-gap. Setting one pixel of ROI 1 to 0 lowers ``MAXCHORDS_MEAN`` from 13.05 to 12.8 and
+one pixel can close at some rotations, and a chord then runs across it. A column that crosses the
+raster in several runs, at a hole, a concavity or the ragged rim of a curved outline, gives one chord,
+the longest run; imea counts every run, so on a filled ellipse of semi-axes 20 and 10 its
+mean chord is 18.2 where ``ALLCHORDS_MEAN`` is 19.8. The longest chord of a rotation is the same
+under both definitions, so the ``MAXCHORDS_*`` codes do not depend on it. Reading only some columns of a rotated raster
+200 or more pixels wide makes wide rotations weigh less in ``ALLCHORDS_*``: on a solid 130 × 400 bar
+``ALLCHORDS_MEAN`` is 180.8, where imea, which reads every line, gives 154.6. A skipped column can also
+hold a rotation's longest chord, so the ``MAXCHORDS_*`` codes can change too: on the same bar
+``MAXCHORDS_MAX`` is 418, where reading every column gives 419 and imea, whose raster falls
+differently, 420. A ROI pixel of grey
+level 0 is a gap. Setting one pixel of ROI 1 to 0 lowers ``MAXCHORDS_MEAN`` from 13.05 to 12.8 and
 ``ALLCHORDS_MEAN`` from 7.824 to 7.46, although the mask is unchanged.
 
 
@@ -1382,9 +1391,20 @@ The test suite checks the morphology features against six references:
   ``PERIMETER`` exactly, the summed closed length of every border, on an irregular blob and on a
   ROI with a hole.
 - **imea** 0.3.5: ``DIAMETER_EQUAL_PERIMETER``, ``GEODETIC_LENGTH`` and ``THICKNESS`` exactly,
-  computed from Nyxus' own area and perimeter; ``DIAMETER_MIN_ENCLOSING_CIRCLE``, the minimum,
-  maximum, mean, median and standard deviation of the Feret, Martin and Nassenstein diameters, and
-  ``ALLCHORDS_MIN`` to a relative 6 × 10\ :sup:`-2`, on an ellipse.
+  computed from Nyxus' own area and perimeter; ``DIAMETER_MIN_ENCLOSING_CIRCLE`` to a relative
+  5 × 10\ :sup:`-2` and the minimum,
+  maximum, mean, median and standard deviation of the Feret, Martin and Nassenstein diameters
+  to a relative 6 × 10\ :sup:`-2`, and ``ALLCHORDS_MIN`` exactly, on an ellipse; on an 81 × 31
+  rectangle, the maximum of the ``MAXCHORDS_*`` and ``ALLCHORDS_*`` lengths to a pixel,
+  ``MAXCHORDS_MEDIAN`` to half a pixel, both means and ``ALLCHORDS_STDDEV`` to a relative 10\ :sup:`-2`, ``MAXCHORDS_STDDEV`` to
+  2 × 10\ :sup:`-2`, and both minima, ``ALLCHORDS_MEDIAN`` and
+  ``ALLCHORDS_MODE`` exactly; on an oblique
+  outline of a disk and an ellipse, the maximum of the ``MAXCHORDS_*`` and ``ALLCHORDS_*`` lengths
+  within the 138 to 141 pixels that imea gives as its raster moves (Nyxus gives 139), ``MAXCHORDS_MEDIAN`` to half a pixel, ``MAXCHORDS_MEAN`` to a relative 10\ :sup:`-2`, and
+  ``MAXCHORDS_MAX_ANG``, ``ALLCHORDS_MAX_ANG`` and ``MAX_FERET_ANGLE`` exactly; on a double sector
+  joined with a disk and a thin ellipse, ``MAXCHORDS_MODE``, ``MAXCHORDS_MIN`` and
+  ``MAXCHORDS_MIN_ANG`` exactly.
+  Every raster of these three outlines is under 200 pixels wide.
 - **Analytic** values: ``PERIMETER`` exactly on squares, a square with a hole, two separate
   squares under one label, one-pixel-wide lines and a single pixel; ``EDGE_INTEGRATED_INTENSITY``
   exactly on a one-pixel-wide line, whose walk passes its inner pixels twice, each counted once;
@@ -1408,16 +1428,18 @@ The test suite checks the morphology features against six references:
 is checked through its relation to ``EDGE_STDDEV_INTENSITY_BIASED`` on the same contour, in memory
 and out of core, and by a regression value.
 ``COMPACTNESS``, ``POLYGONALITY_AVE``, ``HEXAGONALITY_AVE``,
-``HEXAGONALITY_STDDEV``, ``MAX_FERET_ANGLE``, the three ``*_DIAM_MODE``
-codes and every chord code except ``ALLCHORDS_MIN``, ``MAXCHORDS_MIN``, ``MAXCHORDS_MIN_ANG``
-and ``MAXCHORDS_MAX`` are regression-only. The
+``HEXAGONALITY_STDDEV`` and the three ``*_DIAM_MODE``
+codes are regression-only. ``ALLCHORDS_MIN_ANG`` has no reference either: it has regression values and
+the out-of-core check below. Regression-only too are the chord codes of a
+whole slide, and those on a rotated raster 200 pixels or more wide, where only some columns are read,
+except ``MAXCHORDS_MIN``, ``MAXCHORDS_MIN_ANG`` and the bound on ``MAXCHORDS_MAX`` on the bar above. The
 out-of-core values of every code except the neighbour features, ``POLYGONALITY_AVE`` and
 ``HEXAGONALITY_*`` are checked against the in-memory values of the same build, on ROIs away from
 the image origin, with a diagonal boundary, with a hole, in two fragments, across several tiles
 and with anisotropy. The *Example* values and the values the
-worked-example script checks beside them are pinned by that script. The comparisons with
-``skimage.measure.regionprops``, the merged-ROI alternative and the out-of-core, anisotropy and
-whole-slide values are measured but not pinned.
+worked-example script checks beside them, the whole-slide ones included, are pinned by that script. The comparisons with
+``skimage.measure.regionprops`` and with imea's chords on an ellipse and on the 130 × 400
+bar, the bar's longest chord with every column read, the merged-ROI alternative and the out-of-core and anisotropy values are measured but not pinned.
 
 
 References

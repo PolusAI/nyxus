@@ -1,4 +1,4 @@
-"""Whole-slide (single-ROI) contour and edge-intensity behaviour, pinned.
+"""Whole-slide (single-ROI) contour, edge-intensity, radius and chord behaviour, pinned.
 
 Kind: *regression* per tests/vetting/SPEC.md 2 -- these pin CURRENT behaviour and establish no
 vetting. They exist because `SINGLEROI=true` is a reachable production configuration for these
@@ -30,6 +30,9 @@ CellProfiler vets (test_2d_morphology_cellprofiler.h), which is why the vetted r
 scope as the segmented in-RAM path only. Pinning the degeneracy here is what stops a reader assuming
 the CellProfiler evidence carries over to whole-slide mode, and makes any change to
 `buildWholeSlideContour()` visible.
+
+The chords (`MAXCHORDS_*`, `ALLCHORDS_*`) are pinned here too and read no contour either:
+`ChordsFeature` takes them from the rotated frame. Their own test states what is open about them.
 """
 import os
 
@@ -186,3 +189,59 @@ def test_2d_morphology_whole_slide_roi_radius_is_corner_distance_regression(tmp_
            for c in ("ROI_RADIUS_MEAN", "ROI_RADIUS_MAX", "ROI_RADIUS_MEDIAN")}
     assert got["ROI_RADIUS_MEAN"] > 4.0 * seg["ROI_RADIUS_MEAN"]
     assert got["ROI_RADIUS_MAX"] > 2.0 * seg["ROI_RADIUS_MAX"]
+
+
+# The chords of a whole slide 130 wide and 400 tall, the frame of bench_rect130x400_wide_raster.
+WHOLE_SLIDE_CHORDS = {
+    "MAXCHORDS_MAX": 418.0,
+    "MAXCHORDS_MAX_ANG": 0.3141592653589793,
+    "MAXCHORDS_MIN": 130.0,
+    "MAXCHORDS_MIN_ANG": 1.5707963267948966,
+    "MAXCHORDS_MEDIAN": 184.0,
+    "MAXCHORDS_MEAN": 235.70000000000002,
+    "MAXCHORDS_MODE": 132.0,
+    "MAXCHORDS_STDDEV": 112.66769956964504,
+    "ALLCHORDS_MAX": 418.0,
+    "ALLCHORDS_MAX_ANG": 0.3141592653589793,
+    "ALLCHORDS_MIN": 1.0,
+    "ALLCHORDS_MIN_ANG": 0.3141592653589793,
+    "ALLCHORDS_MEDIAN": 146.0,
+    "ALLCHORDS_MEAN": 180.79382270357,
+    "ALLCHORDS_MODE": 146.0,
+    "ALLCHORDS_STDDEV": 109.1190795655306,
+}
+
+
+def test_2d_morphology_whole_slide_chords_regression(tmp_path):
+    """The chords of a whole slide, pinned as they are and not endorsed.
+
+    ChordsFeature takes the frame as one rectangular ROI. Two open questions are in these values. A frame
+    200 or more pixels wide at some rotation has only every floor(width/100)-th column read, and
+    the whole-slide bounding box reports 131 x 401 for this frame, one pixel more than its extent
+    (#493), which moves the pixel the chords are rotated about. So ALLCHORDS_MEAN and ALLCHORDS_STDDEV
+    are not those of the same rectangle as a segmented ROI, 180.79503 and 109.11807, which
+    test_2d_morphology_regression.h pins. A change to either re-pins this table.
+
+    rel=1e-6 is below the 7e-6 between the two means."""
+    inten = np.arange(1, 130 * 400 + 1, dtype=np.uint32).reshape(400, 130)
+    path = str(tmp_path / "slide.tif")
+    tifffile.imwrite(path, inten)
+    df = nyxus.Nyxus(list(WHOLE_SLIDE_CHORDS)).featurize_files([path], None, single_roi=True)
+    got = {c: float(df[c].iloc[0]) for c in WHOLE_SLIDE_CHORDS}
+
+    assert got["MAXCHORDS_MAX"] == pytest.approx(WHOLE_SLIDE_CHORDS["MAXCHORDS_MAX"], rel=1e-6)
+    assert got["MAXCHORDS_MAX_ANG"] == pytest.approx(WHOLE_SLIDE_CHORDS["MAXCHORDS_MAX_ANG"], rel=1e-6)
+    assert got["MAXCHORDS_MIN"] == pytest.approx(WHOLE_SLIDE_CHORDS["MAXCHORDS_MIN"], rel=1e-6)
+    assert got["MAXCHORDS_MIN_ANG"] == pytest.approx(WHOLE_SLIDE_CHORDS["MAXCHORDS_MIN_ANG"], rel=1e-6)
+    assert got["MAXCHORDS_MEDIAN"] == pytest.approx(WHOLE_SLIDE_CHORDS["MAXCHORDS_MEDIAN"], rel=1e-6)
+    assert got["MAXCHORDS_MEAN"] == pytest.approx(WHOLE_SLIDE_CHORDS["MAXCHORDS_MEAN"], rel=1e-6)
+    assert got["MAXCHORDS_MODE"] == pytest.approx(WHOLE_SLIDE_CHORDS["MAXCHORDS_MODE"], rel=1e-6)
+    assert got["MAXCHORDS_STDDEV"] == pytest.approx(WHOLE_SLIDE_CHORDS["MAXCHORDS_STDDEV"], rel=1e-6)
+    assert got["ALLCHORDS_MAX"] == pytest.approx(WHOLE_SLIDE_CHORDS["ALLCHORDS_MAX"], rel=1e-6)
+    assert got["ALLCHORDS_MAX_ANG"] == pytest.approx(WHOLE_SLIDE_CHORDS["ALLCHORDS_MAX_ANG"], rel=1e-6)
+    assert got["ALLCHORDS_MIN"] == pytest.approx(WHOLE_SLIDE_CHORDS["ALLCHORDS_MIN"], rel=1e-6)
+    assert got["ALLCHORDS_MIN_ANG"] == pytest.approx(WHOLE_SLIDE_CHORDS["ALLCHORDS_MIN_ANG"], rel=1e-6)
+    assert got["ALLCHORDS_MEDIAN"] == pytest.approx(WHOLE_SLIDE_CHORDS["ALLCHORDS_MEDIAN"], rel=1e-6)
+    assert got["ALLCHORDS_MEAN"] == pytest.approx(WHOLE_SLIDE_CHORDS["ALLCHORDS_MEAN"], rel=1e-6)
+    assert got["ALLCHORDS_MODE"] == pytest.approx(WHOLE_SLIDE_CHORDS["ALLCHORDS_MODE"], rel=1e-6)
+    assert got["ALLCHORDS_STDDEV"] == pytest.approx(WHOLE_SLIDE_CHORDS["ALLCHORDS_STDDEV"], rel=1e-6)

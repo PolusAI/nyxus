@@ -964,3 +964,103 @@ Recipes: `radial.cellprofiler_8bin`.
 
 Tests reaching it today: `test_2d_radial_{cellprofiler,invariant,mechanics}.h` (through
 `test_2d_radial_common.h`).
+
+---
+
+## `bench_ellipse20x10_calipers` — a filled ellipse of semi-axes 20 and 10
+
+| | |
+|---|---|
+| Data | built by `calculate_ellipse_caliper_values()` in `tests/test_2d_morphology_common.h`, centred at (26, 16), at `make_shape2d_settings()` |
+| ROI | the pixels with `((x - 26) / 20)^2 + ((y - 16) / 10)^2 <= 1` |
+| Why it exists | a clean convex outline, large enough that the calipers of the pixel centres' hull and of the raster differ by a few percent only |
+
+Recipes: `morphology.caliper_ellipse`.
+
+Tests reaching it today: `test_2d_morphology_imea.h`.
+
+---
+
+## `bench_rect81x31_chords` — a solid rectangle 81 wide and 31 tall
+
+| | |
+|---|---|
+| Data | 31 rows of 81 `X`, written out in the test and drawn at (4, 4) by `calculate_drawn_roi_shape_values()` (`tests/test_2d_morphology_common.h`) at `make_shape2d_settings()` |
+| ROI | 2511 pixels |
+| Why it exists | every line across it, at any rotation, is one run of pixels, so counting every run and counting the longest run of each line give the same chords |
+
+Recipes: `morphology.chord_rectangle`.
+
+Tests reaching it today: `test_2d_morphology_imea.h`.
+
+---
+
+## `bench_rect130x400_wide_raster` — a solid standing bar 130 wide and 400 tall
+
+| | |
+|---|---|
+| Data | 400 rows of 130 `X`, written out in the test and drawn at (2, 2) by `calculate_drawn_roi_shape_values()` (`tests/test_2d_morphology_common.h`) at `make_shape2d_settings()`; as a whole slide, an image of that size with intensities 1 to 52000 in row order |
+| ROI | 52000 pixels |
+| Why it exists | its rotated raster is up to about 420 pixels wide, and `ChordsFeature` reads only every few columns of a raster 200 or more wide, so its chord values move with the column step |
+
+Recipes: `morphology.chord_wide_raster`, `morphology.chord_wholeslide`,
+`morphology.caliper_chord_closed_forms`.
+
+Tests reaching it today: `test_2d_morphology_regression.h`, `test_2d_morphology_regression.py`, and
+`test_2d_morphology_analytic.h`, which draws the same bar for its closed forms.
+
+---
+
+## `bench_square200_gradient` — a 200 × 200 image that is one ROI
+
+| | |
+|---|---|
+| Data | `_make_pair_2d(size=200)` in `tests/python/test_2d_ooc_invariant.py`, written as a TIFF pair: intensity `1 + x + 256y` |
+| ROI | the whole image, 40000 pixels |
+| Why it exists | its rotated raster is 200 or more pixels wide at every rotation, where `ChordsFeature` reads only every few columns |
+
+Recipes: `morphology.chord_wide_raster_forced_ooc`.
+
+Tests reaching it today: `test_2d_ooc_invariant.py`.
+
+---
+
+## `bench_ellipse80x10_disk20_oblique` — a disk joined with an oblique ellipse
+
+| | |
+|---|---|
+| Data | `disk_ellipse_roi_rows()` in `tests/test_2d_morphology_common.h`, drawn by `calculate_drawn_roi_shape_values()` at `make_shape2d_settings()` |
+| ROI | 3005 pixels, 103 × 123: a disk of radius 20 and an ellipse of semi-axes 80 and 10 with the same centre |
+| Why it exists | it has no mirror symmetry about the image axes and one longest direction, so the angle of its longest chord and of its largest Feret diameter each belong to one rotation |
+
+Recipes: `morphology.chord_oblique`.
+
+Tests reaching it today: `test_2d_morphology_imea.h`.
+
+---
+
+## `bench_sector40_chord_mode` — a double sector joined with a disk and a thin ellipse
+
+| | |
+|---|---|
+| Data | `double_sector_roi_rows()` in `tests/test_2d_morphology_common.h`, drawn by `calculate_drawn_roi_shape_values()` at `make_shape2d_settings()` |
+| ROI | 3505 pixels, 83 × 99: a double sector of radius 40.4 within 45 degrees of an oblique axis, a disk of radius 20 and an ellipse of semi-axes 64 and 6 along the axis, all with the same centre |
+| Why it exists | the double sector gives several rotations the same longest chord and one rotation the shortest, the disk keeps the other short ones above that and the ellipse gives longer ones, so the mode of the longest chords is far from their minimum, median and maximum |
+
+Recipes: `morphology.chord_sector`.
+
+Tests reaching it today: `test_2d_morphology_imea.h`.
+
+---
+
+## `bench_square30_pixel_dark3` — a square, one pixel and a square of intensity 0 in one image
+
+| | |
+|---|---|
+| Data | built in `test_2d_ooc_2d_one_pixel_roi_after_ordinary_roi_matches_in_ram_invariant` (`tests/python/test_2d_ooc_invariant.py`): a 64 × 64 image of intensities 1 to 4096 in row order, written as a TIFF pair |
+| ROI | three: label 1 a 30 × 30 square, label 2 one pixel, label 3 a 3 × 3 square whose pixels are set to intensity 0 |
+| Why it exists | out of core one feature instance serves every ROI, and the second and third ROI have a chord of one pixel and no chord at all, so a value left over from the ROI before shows |
+
+Recipes: `morphology.one_pixel_roi_forced_ooc`.
+
+Tests reaching it today: `test_2d_ooc_invariant.py`.
