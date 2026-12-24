@@ -56,11 +56,6 @@ TABLE_OF = {
 
 ORACLE_SUFFIX = {"opencv": "opencv", "cellprofiler": "cellprofiler", "pydom": "pydom", "analytic": "analytic"}
 
-FUNC = re.compile(r"^(?:inline\s+)?(?:static\s+)?void\s+(test_\w+)", re.M)
-# This family asserts through per-oracle helpers (assert_imq_opencv, assert_imq_cellprofiler,
-# assert_imq_pydom_on), so the line that names the feature is the helper call, not a bare
-# ASSERT_ macro. No trailing \b after `assert` for the same reason.
-ASSERTION = re.compile(r"\b(ASSERT_|EXPECT_|assert)")
 # The golden-table key a test reads, as the quoted SCREAMING_SNAKE literal it passes to its helper.
 PIN_KEY = re.compile(r'"([A-Z][A-Z0-9_]*)"')
 # SCOPED_TRACE labels are the other SCREAMING_SNAKE literal in these functions and pin nothing, so
@@ -112,14 +107,17 @@ def scan(path, feat_re):
     keys = table_keys(text, table) if table else set()
 
     hits, read = {}, {}
-    marks = [(m.start(), m.group(1)) for m in FUNC.finditer(text)]
-    for i, (pos, fn) in enumerate(marks):
-        block = text[pos:marks[i + 1][0] if i + 1 < len(marks) else len(text)]
-        if not ASSERTION.search(block):
+
+    def asserted_in(block):
+        """the shared rule: a feature named in an assertion"""
+        return {f for statement in scanlib.assertion_text(path, block)
+                for f in feat_re.findall(statement)}
+
+    helped = scanlib.cpp_helper_credit(text, asserted_in)
+    for fn, block in scanlib.test_blocks(path, text):
+        if not scanlib.ASSERTION.search(block):
             continue
-        for line in block.splitlines():
-            if ASSERTION.search(line):
-                hits.setdefault(fn, set()).update(feat_re.findall(line))
+        hits[fn] = asserted_in(block) | helped.get(fn, set())
         # The pin key a function reads, taken from the literal it passes rather than inferred from
         # the feature it names. A cell outside the family's one recipe pins a QUALIFIED key -- the
         # feature plus the cell, e.g. MIN_SATURATION_CONSTANT_ROI -- so a feature name no longer
@@ -278,6 +276,10 @@ FAMILY = scanlib.Family(
     # every built-in check is replaced by the per-kind model above, registration included
     checks=frozenset(),
     extra_problems=disagreements,
+    # assertions with no row of their kind yet, not_covered.md A.4
+    unclaimed={
+        "invariant": {"FOCUS_SCORE", "LOCAL_FOCUS_SCORE"},
+    },
 )
 
 if __name__ == "__main__":

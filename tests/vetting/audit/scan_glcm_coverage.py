@@ -68,6 +68,22 @@ FAMILY = scanlib.Family(
         "glcm_2d_mirp_one_row_ref_vals": "test_2d_glcm_one_row_ave_mirp",
         "glcm_2d_pyradiomics_ref_vals": "test_2d_glcm_family_pyradiomics",
     },
+    # assertions with no row of their kind yet, not_covered.md A.4
+    unclaimed={
+        "ibsi": {"GLCM_ACOR", "GLCM_ACOR_AVE", "GLCM_ASM", "GLCM_ASM_AVE", "GLCM_CLUPROM",
+            "GLCM_CLUSHADE", "GLCM_CLUTEND", "GLCM_CONTRAST", "GLCM_CONTRAST_AVE",
+            "GLCM_CORRELATION", "GLCM_CORRELATION_AVE", "GLCM_DIFAVE", "GLCM_DIFENTRO",
+            "GLCM_DIFVAR", "GLCM_DIS", "GLCM_ENTROPY", "GLCM_HOM2", "GLCM_ID", "GLCM_IDM",
+            "GLCM_IDMN", "GLCM_IDMN_AVE", "GLCM_IDN", "GLCM_IDN_AVE", "GLCM_INFOMEAS1",
+            "GLCM_INFOMEAS2", "GLCM_IV", "GLCM_JAVE", "GLCM_JE", "GLCM_JMAX", "GLCM_JVAR",
+            "GLCM_SUMAVERAGE", "GLCM_SUMAVERAGE_AVE", "GLCM_SUMENTROPY", "GLCM_SUMVARIANCE"},
+        "mirp": {"GLCM_ASM", "GLCM_CLUPROM", "GLCM_CLUTEND", "GLCM_CONTRAST", "GLCM_CORRELATION",
+            "GLCM_DIFAVE", "GLCM_DIFENTRO", "GLCM_DIFVAR", "GLCM_DIS", "GLCM_ENERGY",
+            "GLCM_HOM1", "GLCM_ID", "GLCM_IDM", "GLCM_IDMN", "GLCM_IDN", "GLCM_INFOMEAS2",
+            "GLCM_IV", "GLCM_JE", "GLCM_JMAX", "GLCM_SUMENTROPY", "GLCM_SUMVARIANCE",
+            "GLCM_VARIANCE"},
+        "regression": "*",
+    },
 )
 
 if __name__ == "__main__":

@@ -33,6 +33,10 @@ FAMILY = scanlib.Family(
     oracle_suffix={"cellprofiler": "cellprofiler"},
     notes=NOTE,
     checks=scanlib.DEFAULT_CHECKS | scanlib.IDENTITY_CHECKS,
+    # assertions with no row of their kind yet, not_covered.md A.4
+    unclaimed={
+        "invariant": {"FRAC_AT_D", "MEAN_FRAC", "RADIAL_CV"},
+    },
 )
 
 if __name__ == "__main__":

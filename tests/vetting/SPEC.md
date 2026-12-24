@@ -89,11 +89,12 @@ The primary rollup, per feature: **is there at least one row with `status=vetted
 report (`tests/vetting/coverage_report.md`) shows, per family and overall, the features vetted by
 ≥1 oracle against the real features (the number we drive to 100%), and how many of the rest are
 covered only by `regression`, only by `invariant`, or are `untested`. A feature takes the
-strongest status among its rows; `regression` and `invariant` rank equal, below `vetted`.
+strongest status among its rows, `vetted`, then `invariant`, then `regression`.
 
 `tests/vetting/check_coverage.py` generates this report and validates the registry: the columns,
 the `status`, `oracle` and `source` values, `oracle` set exactly on `vetted` rows, and that every
-`benchmark`, `config_recipe` and `test_name` resolves. Whether the test tree actually asserts what
+`benchmark`, `config_recipe` and `test_name` resolves. It also requires every oracle, regression and
+invariant test file to be some row's `current_test` or to be listed in `not_covered.md` A.2. Whether the test tree actually asserts what
 a row claims is checked by the per-family scanners (`audit/scan_<family>_coverage.py`) and
 reported per row by `report_features.py` in `report_output.md`, which also lists every oracle a
 feature was matched against.
@@ -527,10 +528,10 @@ toward 100% continues one family at a time; the current figure is the headline o
 
 | step | fails when |
 |------|------------|
-| `check_coverage.py --check` | the registry breaks §3/§4, or `coverage_report.md` is stale or missing |
+| `check_coverage.py --check` | the registry breaks §3/§4, a test file that claims values has neither a row nor an entry in `not_covered.md` A.2, or `coverage_report.md` is stale or missing |
 | `check_test_names.py --check` | a test file, function, gtest case, `#include` or golden table breaks §6 |
 | `audit/scanlib_selftest.py` | the scanners' coverage rule misses one of its planted negative controls |
-| `audit/run_scanners.py` | any family's registry rows disagree with what its tests assert |
+| `audit/run_scanners.py` | any family's registry rows disagree with what its tests assert, or a feature is asserted at a kind (an oracle, regression, invariant) no row of it records and the family does not declare that gap |
 | `report_features.py --check` | `report_output.csv` / `report_output.md` are stale, a row's verdict is neither `agree` nor `unscanned` and is not allowlisted, an `unscanned` family is not in `KNOWN_UNSCANNED` (empty), or two rows share the key dim, feature, oracle, recipe |
 
 `tests/python/test_vetting_mechanics.py` runs the first two checkers against planted defects as
