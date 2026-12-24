@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.14.0](https://github.com/PolusAI/nyxus/compare/v0.13.0...v0.14.0) (2026-12-24)
+
+
+### ⚠ BREAKING CHANGES
+
+* **features:** all 24 FRAC_AT_D_*, MEAN_FRAC_* and RADIAL_CV_* columns change value. No other column changes.
+* **image quality:** SHARPNESS takes new values, between 0 and sqrt(2), on every ROI with an edge. MIN_SATURATION and MAX_SATURATION change for a ROI that does not fill its bounding box and in whole-image mode, where pixels outside the ROI are no longer counted, and MIN_SATURATION of a constant ROI is 1 instead of 0.
+* **intensity histogram:** in IBSI mode the values of IH_P10, IH_P90, IH_INTERQUANTILE_RANGE, IH_QUANTILE_COEFFICIENT_OF_DISPERSION, IH_ROBUST_MEAN and IH_ROBUST_MEAN_ABSOLUTE_DEVIATION change, in both the _IDX and _VAL forms. In a ROI of two pixels the four robust features return the --noval substitute.
+* **features:** on such degenerate ROIs these columns change at the default --noval=0: an infinite IH ratio reads 0 and a flat-hull Martin residue reads 0.
+* **features:** count the pixel at the Zernike disk centre in the m = 0 moments
+
+### Bug Fixes
+
+* **build:** read .nii.gz in every build and carry the release version in version.h ([2b707e4](https://github.com/PolusAI/nyxus/commit/2b707e4124ea59b1179eea4cf1bb959d1185509b))
+* **cli:** refuse an unsupported or repeated --glcmAngles entry ([5adccc8](https://github.com/PolusAI/nyxus/commit/5adccc8a49e77ec49f6ed83661e644ff84246bf9))
+* **features:** count the pixel at the Zernike disk centre in the m = 0 moments ([9321167](https://github.com/PolusAI/nyxus/commit/93211673971eb44372f802e68eeb32e7136632f2))
+* **features:** fit the enclosing circle in linear time and report --noval for flat calipers and zero histogram denominators ([206e54e](https://github.com/PolusAI/nyxus/commit/206e54eba38405477f3ce5c0782a1b712b31e9ae))
+* **features:** make feature selection follow every requested name ([13f9253](https://github.com/PolusAI/nyxus/commit/13f9253e4ec6f0860e931e115574fbe8f653de5d)), closes [#489](https://github.com/PolusAI/nyxus/issues/489) [#519](https://github.com/PolusAI/nyxus/issues/519)
+* **features:** measure the 2D radial distribution as CellProfiler does ([3e94d0c](https://github.com/PolusAI/nyxus/commit/3e94d0c5a3159f6efa5f83a4a7a89ea8751ede29))
+* **image quality:** compute SHARPNESS as the DOM measure and count saturations over the ROI ([29fef3d](https://github.com/PolusAI/nyxus/commit/29fef3d9dc191d6187d8bdba1ec6c51367a54b64))
+* **intensity histogram:** take the IH percentiles between ranks of the bin values, as MIRP does ([84c4803](https://github.com/PolusAI/nyxus/commit/84c480315efa031caa8b72a9ec2add46e838d67d))
+* **io:** pair images by the mapping file in a shared folder and resolve bare 3D names ([01e0853](https://github.com/PolusAI/nyxus/commit/01e08531189fd9225958dd1373a4647934b25dd7))
+* **ooc:** reset NGTDM grey levels between ROIs and seek 2D temp files past 2 GB ([8a0bca4](https://github.com/PolusAI/nyxus/commit/8a0bca4a37c1f8efb780c48557aaf4cd147ce432)), closes [#512](https://github.com/PolusAI/nyxus/issues/512)
+
+
+### Code Refactoring
+
+* **ngtdm:** keep the IBSI grey-level loop and rely on clear_buffers alone ([025ad77](https://github.com/PolusAI/nyxus/commit/025ad77d75a7eed89a21be699cfce47e6696b3f8))
+
 ## [0.13.0](https://github.com/PolusAI/nyxus/compare/v0.12.1...v0.13.0) (2026-12-18)
 
 
