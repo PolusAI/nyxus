@@ -96,16 +96,13 @@ Four features absent from the MATLAB table retain native PyRadiomics coverage fr
 `3ROBUST_MEAN_ABSOLUTE_DEVIATION` and the percentile group are also asserted against their
 hand-worked closed form in `test_3d_firstorder_analytic.h`.
 
-Three features remain regression-only:
+Three features have no MATLAB counterpart and are vetted elsewhere:
 
-| Feature | Reason |
-|---|---|
-| `3COVERED_IMAGE_INTENSITY_RANGE` | Nyxus-specific slide/ROI ratio with no matching external feature |
-| `3MEDIAN_ABSOLUTE_DEVIATION` | MATLAB `mad(x,1)` takes the median absolute deviation; Nyxus averages deviations about the median |
-| `3ROBUST_MEAN` | MATLAB `trimmean` trims by rank; Nyxus selects values through the P10/P90 thresholds |
-
-The distinction is intentional: the regression pins preserve current Nyxus behavior but establish
-no external correctness claim.
+| Feature | Why not MATLAB | Oracle |
+|---|---|---|
+| `3COVERED_IMAGE_INTENSITY_RANGE` | Nyxus-specific slide/ROI ratio | closed form, `test_3d_firstorder_analytic.h`; also pinned as a regression on this fixture |
+| `3MEDIAN_ABSOLUTE_DEVIATION` | `mad(x,1)` takes the median absolute deviation; Nyxus averages deviations about the median | MIRP, `firstorder_mirp_vetting_report.md` |
+| `3ROBUST_MEAN` | `trimmean` trims by rank; Nyxus selects values through the P10/P90 thresholds | MIRP, `firstorder_mirp_vetting_report.md` |
 
 ## What was removed from the Octave path
 

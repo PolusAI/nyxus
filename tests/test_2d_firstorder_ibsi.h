@@ -18,6 +18,7 @@ static const ref_vals_map<double> firstorder_2d_ibsi_ref_vals {
     {"RANGE", 5},
     {"MEAN_ABSOLUTE_DEVIATION", 1.55},
     {"ROBUST_MEAN_ABSOLUTE_DEVIATION", 1.11},
+    {"MEDIAN_ABSOLUTE_DEVIATION", 1.15},
     {"ENERGY", 567},
     {"ROOT_MEAN_SQUARED", 2.77}
 };
@@ -131,6 +132,12 @@ void test_2d_firstorder_mean_absolute_deviation_ibsi()
 void test_2d_firstorder_robust_mean_absolute_deviation_ibsi()
 {
     assert_firstorder_feature_ibsi(Nyxus::Feature2D::ROBUST_MEAN_ABSOLUTE_DEVIATION, "ROBUST_MEAN_ABSOLUTE_DEVIATION");
+}
+
+// The mean absolute deviation about the median, 1: 1.1486 on the phantom.
+void test_2d_firstorder_median_absolute_deviation_ibsi()
+{
+    assert_firstorder_feature_ibsi(Nyxus::Feature2D::MEDIAN_ABSOLUTE_DEVIATION, "MEDIAN_ABSOLUTE_DEVIATION");
 }
 
 void test_2d_firstorder_energy_ibsi()

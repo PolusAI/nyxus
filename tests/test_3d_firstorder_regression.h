@@ -9,13 +9,7 @@ static const ref_vals_map<double> firstorder_3d_regression_ref_vals
 {
     // ROI 57 spans [0, 2000] of the volume's [-1024, 2000]. ut_inten.nii holds whole values only,
     // so the offset map stores both ranges exactly and the ratio is 2000 / 3024.
-    { "3COVERED_IMAGE_INTENSITY_RANGE", 0.66137566137566139 },
-    // MATLAB mad(x,1) takes the median absolute deviation; Nyxus takes the mean absolute
-    // deviation about its median. Keep regression-only until the intended definition is resolved.
-    { "3MEDIAN_ABSOLUTE_DEVIATION", 507.12380480410445 },
-    // MATLAB trimmean removes samples by rank; Nyxus selects values through the P10/P90 thresholds.
-    // Keep regression-only until the intended trimming semantics are resolved.
-    { "3ROBUST_MEAN", 952.57039303536953 }
+    { "3COVERED_IMAGE_INTENSITY_RANGE", 0.66137566137566139 }
 };
 
 static void assert_3d_firstorder_feature_regression(
@@ -43,14 +37,4 @@ static void assert_3d_firstorder_feature_regression(
 void test_3d_firstorder_covered_image_intensity_range_regression()
 {
     assert_3d_firstorder_feature_regression(Nyxus::Feature3D::COVERED_IMAGE_INTENSITY_RANGE, "3COVERED_IMAGE_INTENSITY_RANGE");
-}
-
-void test_3d_firstorder_median_absolute_deviation_regression()
-{
-    assert_3d_firstorder_feature_regression(Nyxus::Feature3D::MEDIAN_ABSOLUTE_DEVIATION, "3MEDIAN_ABSOLUTE_DEVIATION");
-}
-
-void test_3d_firstorder_robust_mean_regression()
-{
-    assert_3d_firstorder_feature_regression(Nyxus::Feature3D::ROBUST_MEAN, "3ROBUST_MEAN");
 }

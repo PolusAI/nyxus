@@ -928,7 +928,7 @@ Anisotropy on 2D images read from files
 Validation
 ----------
 
-The test suite checks the intensity features against three references and a closed form:
+The test suite checks the intensity features against four references and a closed form:
 
 - **MATLAB** (R2026a), on test ROIs, for every feature except ``ENTROPY``, ``UNIFORMITY``,
   ``ROBUST_MEAN``, ``ROBUST_MEAN_ABSOLUTE_DEVIATION``, ``MEDIAN_ABSOLUTE_DEVIATION`` and
@@ -941,10 +941,13 @@ The test suite checks the intensity features against three references and a clos
   ``RANGE``, ``ROBUST_MEAN_ABSOLUTE_DEVIATION``, ``ROOT_MEAN_SQUARED``, ``SKEWNESS``,
   ``UNIFORMITY`` and ``VARIANCE_BIASED`` to a relative 10\ :sup:`-6`. PyRadiomics ``Variance``
   divides by :math:`N_v`, so ``VARIANCE`` is not compared with it.
+- **MIRP** 2.6.0, for ``MEDIAN_ABSOLUTE_DEVIATION`` and ``ROBUST_MEAN`` to a relative
+  10\ :sup:`-9`. MIRP does not report a robust mean; the reference is its mean over the pixels in
+  its own :math:`[P_{10}, P_{90}]`.
 - **IBSI** published values on the IBSI digital phantom, at their three significant figures
   (relative 10\ :sup:`-2`), for ``ENERGY``, ``EXCESS_KURTOSIS``, ``INTERQUARTILE_RANGE``, ``MEAN``,
-  ``MEAN_ABSOLUTE_DEVIATION``, ``MEDIAN``, ``MIN``, ``P10``, ``P90``, ``RANGE``,
-  ``ROBUST_MEAN_ABSOLUTE_DEVIATION``, ``ROOT_MEAN_SQUARED`` and ``SKEWNESS``.
+  ``MEAN_ABSOLUTE_DEVIATION``, ``MEDIAN``, ``MEDIAN_ABSOLUTE_DEVIATION``, ``MIN``, ``P10``,
+  ``P90``, ``RANGE``, ``ROBUST_MEAN_ABSOLUTE_DEVIATION``, ``ROOT_MEAN_SQUARED`` and ``SKEWNESS``.
 - **The closed form** of the linear percentile rule, worked by hand on two small sample sets,
   for the six percentiles, ``INTERQUARTILE_RANGE``, ``QCOD`` and
   ``ROBUST_MEAN_ABSOLUTE_DEVIATION``, to an absolute 10\ :sup:`-12`. Also the closed forms of
@@ -953,12 +956,13 @@ The test suite checks the intensity features against three references and a clos
   10\ :sup:`-12`, of ``ENERGY`` (exactly) and ``ROOT_MEAN_SQUARED`` on grey levels above
   65535, in memory and out of core, of ``ENTROPY`` (2) and ``UNIFORMITY`` (1/4) on four levels in
   four of 100 bins, one of them exactly on an inner bin edge, in memory and out of core, to an
-  absolute 10\ :sup:`-12`, and of ``COV`` and ``COV_BIASED`` on a hand-worked sample, in memory and
-  out of core, as whole grey levels and on a fractional image, to a relative 10\ :sup:`-12`.
+  absolute 10\ :sup:`-12`, and of ``COV``, ``COV_BIASED``, ``MEDIAN_ABSOLUTE_DEVIATION`` and
+  ``ROBUST_MEAN`` on hand-worked samples, in memory and out of core, as whole grey levels and on a
+  fractional image, to a relative 10\ :sup:`-12`.
 
 ``HISTOGRAM`` is checked against hand-computed bin counts to a relative 10\ :sup:`-4`, and exactly
 on a level on an inner bin edge, in memory and out of core.
-``MEDIAN_ABSOLUTE_DEVIATION`` and ``ROBUST_MEAN`` are regression-only: MATLAB's ``mad`` and
+``MEDIAN_ABSOLUTE_DEVIATION`` and ``ROBUST_MEAN`` are not compared with MATLAB, whose ``mad`` and
 trimmed mean use different definitions. Out-of-core results are checked against in-memory results
 of the same build. The worked-example values quoted on this page, the comparisons with the IBSI
 standardizations, the MATLAB percentiles and the CT ``UNIFORMITY_PIU`` example among them, are

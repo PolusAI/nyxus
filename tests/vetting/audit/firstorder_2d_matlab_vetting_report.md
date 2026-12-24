@@ -82,11 +82,10 @@ off a 100-bin histogram, which misses these goldens by 1.6e-3 to 5.0e-2.
 
 - `UNIFORMITY` remains vetted by PyRadiomics. Producing it in MATLAB would require recreating
   Nyxus' histogram discretization, which is not an independent oracle.
-- `MEDIAN_ABSOLUTE_DEVIATION` is regression-only: MATLAB `mad(x,1)` takes the median absolute
-  deviation, while Nyxus takes the mean absolute deviation about the median.
-- `ROBUST_MEAN` is regression-only: MATLAB `trimmean` removes samples by rank, while Nyxus selects
-  values through the P10/P90 thresholds.
+- `MEDIAN_ABSOLUTE_DEVIATION` is vetted by MIRP and IBSI: MATLAB `mad(x,1)` takes the median absolute
+  deviation, while Nyxus takes IBSI's mean absolute deviation about the median.
+- `ROBUST_MEAN` is vetted by MIRP: MATLAB `trimmean` removes samples by rank, while Nyxus selects
+  values through the P10/P90 thresholds. See `firstorder_mirp_vetting_report.md` for both.
 - `ENTROPY` and `ROBUST_MEAN_ABSOLUTE_DEVIATION` are already vetted by PyRadiomics.
 
-This yields 35 of 37 2D first-order features vetted by at least one oracle; the two unresolved
-semantic mismatches remain explicit regression rows.
+Every 2D first-order feature is vetted by at least one oracle.

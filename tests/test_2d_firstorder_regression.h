@@ -8,12 +8,6 @@
 
 static const ref_vals_map<double> firstorder_2d_regression_ref_vals {
 	{"ENTROPY", 4.12733},
-	// MATLAB mad(x,1) is the median absolute deviation; Nyxus takes the mean absolute
-	// deviation about its median. Keep regression-only until the intended definition is resolved.
-	{"MEDIAN_ABSOLUTE_DEVIATION", 1.269384415584416e+04},
-	// MATLAB trimmean removes samples by rank; Nyxus selects values through the P10/P90
-	// thresholds. Keep regression-only until the intended trimming semantics are resolved.
-	{"ROBUST_MEAN", 3.142136800000000e+04},
 };
 
 // Computes the canonical ROI once and compares one feature against its pinned Nyxus value.
@@ -39,13 +33,4 @@ void test_2d_firstorder_entropy_regression()
     s[(int)NyxSetting::IBSI].bval = false;
 
     assert_firstorder_feature_regression(Nyxus::Feature2D::ENTROPY, "ENTROPY", 1000., s);
-}
-
-void test_2d_firstorder_median_absolute_deviation_regression()
-{
-    assert_firstorder_feature_regression(Nyxus::Feature2D::MEDIAN_ABSOLUTE_DEVIATION, "MEDIAN_ABSOLUTE_DEVIATION");
-}
-void test_2d_firstorder_robust_mean_regression()
-{
-    assert_firstorder_feature_regression(Nyxus::Feature2D::ROBUST_MEAN, "ROBUST_MEAN");
 }
