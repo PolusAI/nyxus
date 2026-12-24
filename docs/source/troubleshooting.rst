@@ -164,7 +164,7 @@ Restrict ``file_pattern`` to the image files to avoid it.
 A build without an optional part refuses its files or outputs:
 
 * OME-Zarr: ``This version of Nyxus was not build with OmeZarr support``;
-* compressed NIfTI (``.nii.gz``) in a build without OME-Zarr: ``failed to find header file for
+* compressed NIfTI (``.nii.gz``) in a build without zlib: ``failed to find header file for
   '<file>.nii.gz'``;
 * DICOM: ``This version of Nyxus was not build with DICOM support``;
 * Arrow IPC and Parquet on the command line: ``Error: Nyxus must be built with Apache Arrow enabled

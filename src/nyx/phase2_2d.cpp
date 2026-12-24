@@ -457,7 +457,7 @@ namespace Nyxus
 			LR& r = roiData[lab];
 
 			// matrix data
-			size_t imatrSize = r.aabb.get_width() * r.aabb.get_height();
+			size_t imatrSize = r.aabb.get_area();
 			r.aux_image_matrix.allocate (r.aabb.get_width(), r.aabb.get_height());
 			baseIdx += imatrSize;	
 

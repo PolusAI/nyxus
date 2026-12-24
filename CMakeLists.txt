@@ -289,12 +289,6 @@ if(USE_Z5)
 		list(APPEND Nyxus_LIBRARIES ${BLOSC_LIBRARIES})
 	endif()
 
-	if (ZLIB_FOUND)
-		list(APPEND Nyxus_LIBRARIES ${ZLIB_LIBRARIES} )
-		include_directories (${ZLIB_INCLUDE_DIR})
-		add_definitions(-DHAVE_ZLIB)	# telling NIFTI code of zlib availability, otherwise it'll support only uncompressed NIFTI
-	endif()
-
 	# zstd: the DEFAULT codec of Zarr v3 (OME-Zarr 0.5). z5's ZstdCompressor is gated by
 	# WITH_ZSTD; without it, zstd-compressed v3 chunks fail to decode. Optional: if zstd
 	# isn't found we still read uncompressed / blosc / zlib v3 stores. Defining WITH_ZSTD
@@ -316,6 +310,20 @@ if(USE_Z5)
 	if(nlohmann_json_FOUND)
 		include_directories(${nlohmann_json_INCLUDE_DIR})
 	endif()
+endif()
+
+#== Required for compressed NIfTI (.nii.gz). NIfTI is built into every configuration, so this does
+# not depend on the optional formats; OMEZarr above uses the same zlib. The library follows Blosc
+# and zstd in the link order because a static Blosc needs it.
+find_package(ZLIB)
+if(ZLIB_FOUND)
+	list(APPEND Nyxus_LIBRARIES ${ZLIB_LIBRARIES})
+	include_directories(${ZLIB_INCLUDE_DIRS})
+	add_definitions(-DHAVE_ZLIB)	# tells the NIfTI library that zlib is available
+	set(NIFTI_GZ ON)
+else()
+	set(NIFTI_GZ OFF)
+	message(WARNING "zlib not found. Compressed NIfTI (.nii.gz) will not be readable.")
 endif()
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
@@ -535,6 +543,7 @@ message(STATUS "Z5      | ${Z5_REQUESTED} | ${USE_Z5}")
 message(STATUS "Arrow   | ${ARROW_REQUESTED} | ${USE_ARROW}")
 message(STATUS "Dicom   | ${DCMTK_REQUESTED} | ${USE_DCMTK}")
 message(STATUS "CUDA    | ${CUDA_REQUESTED} | ${USEGPU}")
+message(STATUS ".nii.gz | ON | ${NIFTI_GZ}")	# zlib is looked for in every configuration
 
 # Release wheels set this, so that none of them can ship without a file format.
 if(REQUIRE_ALLEXTRAS)

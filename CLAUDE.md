@@ -23,10 +23,11 @@ tiles and files.
 - Upstream is [PolusAI/nyxus](https://github.com/PolusAI/nyxus). C++20,
   CMake build system. Releases are cut by release-please
   (`release-please-config.json`, `.release-please-manifest.json`) from the
-  Conventional Commit subjects on `main`; on each release the release and
-  wheel builds run `ci-utils/sync_version.py` to stamp the version into
-  `.version`, `src/nyx/version.h` (`PROJECT_VER`, printed by the CLI) and
-  `plugin.json` of the build.
+  Conventional Commit subjects on `main`. The release commit bumps
+  `CITATION.cff`, `src/nyx/version.h` and the fallback version in `setup.py`;
+  the release and wheel builds run `ci-utils/sync_version.py` to stamp the
+  version into `.version`, `src/nyx/version.h` (`PROJECT_VER`, printed by the
+  CLI) and `plugin.json` of the build.
   The Python package version is derived from the release's git tag via
   `setuptools_scm`.
 
@@ -187,7 +188,7 @@ cross-test state pollution (e.g. a mutable-default-argument leak surfaced only
 because an alphabetically-earlier test seeded shared state). Selecting a single
 test can hide such failures. Requires an importable `nyxus.backend` (`.pyd` on
 `PYTHONPATH`, dependency DLLs on `PATH`). Markers (`pytest.ini`): `arrow`,
-`serial`, `skip_ci`. Key files: `test_nyxus.py` (main API) plus the oracle /
+`zlib`, `serial`, `skip_ci`. Key files: `test_nyxus.py` (main API) plus the oracle /
 regression suites listed under "Feature validation" below.
 
 **C++ (GoogleTest, `tests/`)** — target `runAllTests` (enabled with

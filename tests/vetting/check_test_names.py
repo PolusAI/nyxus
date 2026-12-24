@@ -107,6 +107,7 @@ DIM_AGNOSTIC = {
         "the 2D and 3D cloud-to-buffer writers and the AABB they check against, asserted side by side",
     "test_matrix_index_mechanics.h":
         "the cell count and offset of the 2D matrix, the pixel plane and the 3D cube, asserted side by side",
+    "test_lstsq_mechanics.h": "the least-squares solver, a matrix routine; no image is read",
     "test_texture_binning_mechanics.h": "the grey-binning helpers every 2D and 3D texture family shares",
     "test_grey_bin_index_mechanics.h":
         "the bin index of a grey level, which the 2D and 3D first-order histograms, IH_* and NGLDM share",
@@ -124,6 +125,7 @@ DIM_AGNOSTIC = {
     "test_docs_cli_reference_mechanics.py": "the CLI reference generator's checks; no image is read",
     "test_docs_conf_mechanics.py": "the Sphinx configuration's release and title; no image is read",
     "test_release_tag_mechanics.py": "the release tag's name and the release tooling that reads it; no image is read",
+    "test_plugin_manifest_mechanics.py": "the plugin manifest's feature names against the names Nyxus accepts",
     "test_docs_feature_reference_mechanics.py": "the feature reference generator's checks; no image is read",
     "test_ooc_mechanics.py": "out-of-core streaming machinery, asserted for both dims at once",
     "test_physical_calibration_regression.py": "physical voxel spacing read from OME metadata, not from an image of either dimension",

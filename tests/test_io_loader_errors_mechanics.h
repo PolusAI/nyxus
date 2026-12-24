@@ -16,6 +16,8 @@
 //     holds every voxel; a volume with extents past t, which neither loader addresses, is refused,
 //     and so is one whose voxel count is not the product of its x, y, z and t extents, and a file
 //     nifti_image_read cannot read is refused by NiftiLoader in every build;
+//   - a compressed NIfTI (.nii.gz) reads as its uncompressed twin in both NIfTI loaders, in a build
+//     with or without the optional formats, and a truncated or damaged one is refused;
 //   - NyxusGrayscaleTiffTileLoader refuses a real-valued tile read for a mask with a
 //     std::runtime_error, which every workflow and the Python binding report with its text;
 //   - both TIFF strip loaders close the file when their constructor refuses it.
@@ -215,6 +217,67 @@ void test_io_nifti_unreadable_file_refused_mechanics()
     auto buf = std::make_shared<std::vector<uint32_t>> ();
     nyxus_ut_expect_refusal ([&] { ldr.loadTileFromFile (buf, 0, 0, 0, 0, 0, 0); },
         "NiftiLoader (read)", "failed to read an image from");
+}
+
+// A gzip-compressed volume holds every voxel of its uncompressed twin, through both NIfTI loaders.
+// NIfTI is a core format, so this holds in a build without the optional ones too.
+void test_io_nifti_gz_reads_as_uncompressed_mechanics()
+{
+#ifndef HAVE_ZLIB
+    GTEST_SKIP() << "built without zlib";
+#endif
+    const int64_t dims[8] = { 3, 16, 12, 4, 1, 1, 1, 1 };
+    for (const char* ext : { ".nii", ".nii.gz" })
+    {
+        NyxusUtLeFile f (nyxus_ut_fixture_path ("le_nii_gz_twin", ext));
+        ASSERT_NO_THROW (nyxus_ut_le_write_nifti (f.path, dims)) << ext;
+
+        // precondition: the .gz one is gzip data, not a plain NIfTI under that name
+        std::ifstream is (f.path, std::ios::binary);
+        const int b0 = is.get(), b1 = is.get();
+        is.close();
+        ASSERT_EQ (b0 == 0x1f && b1 == 0x8b, std::string (ext) == ".nii.gz") << ext;
+
+        EXPECT_NO_FATAL_FAILURE (nyxus_ut_le_assert_nifti_read (f.path, 16, 12, 4, ext));
+    }
+}
+
+// Negative: a compressed volume cut short, with bytes of its compressed stream overwritten, or with
+// another checksum than its data has, is refused by both loaders when they read the voxels. The last
+// two still inflate to a whole volume: only the checksum that ends the stream tells them from a
+// sound file. The overwritten one inflates to a few bytes more than the volume holds.
+void test_io_nifti_gz_damaged_refused_mechanics()
+{
+#ifndef HAVE_ZLIB
+    GTEST_SKIP() << "built without zlib";
+#endif
+    const int64_t dims[8] = { 3, 64, 64, 8, 1, 1, 1, 1 };
+    for (const std::string what : { "cut", "overwritten", "checksum" })
+    {
+        NyxusUtLeFile f (nyxus_ut_fixture_path (("le_nii_gz_" + what).c_str(), ".nii.gz"));
+        ASSERT_NO_THROW (nyxus_ut_le_write_nifti (f.path, dims)) << what;
+
+        std::ifstream is (f.path, std::ios::binary);
+        std::vector<char> bytes ((std::istreambuf_iterator<char> (is)), std::istreambuf_iterator<char>());
+        is.close();
+        ASSERT_GT (bytes.size(), (size_t) 256) << what;
+        if (what == "cut")
+            bytes.resize (bytes.size() / 2);
+        else if (what == "overwritten")
+            std::fill_n (bytes.begin() + bytes.size() / 2, 64, (char) 0xff);
+        else
+            bytes[bytes.size() - 8] ^= (char) 0xff;    // the CRC-32 is 8 bytes from the end
+        std::ofstream os (f.path, std::ios::binary | std::ios::trunc);
+        os.write (bytes.data(), (std::streamsize) bytes.size());
+        os.close();
+
+        nyxus_ut_expect_refusal ([&] { RawNiftiLoader l (f.path); }, "RawNiftiLoader", "failed to read NIfTI image from");
+        nyxus_ut_expect_refusal ([&] {
+                NiftiLoader<uint32_t> ldr (f.path, 0.0, false);
+                auto buf = std::make_shared<std::vector<uint32_t>> ();
+                ldr.loadTileFromFile (buf, 0, 0, 0, 0, 0, 0);
+            }, "NiftiLoader", "failed to read an image from");
+    }
 }
 
 // Write a 16 x 16 TIFF of `spp` samples per pixel, each `bps` bits of `fmt`, one 16 x 16 tile when

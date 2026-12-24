@@ -6751,8 +6751,31 @@ int nifti_image_load( nifti_image *nim )
       return -1 ;  /* errors were printed in nifti_read_buffer() */
    }
 
+   /**- a gzip stream ends with a checksum of its data, which zlib compares only
+        when a read gets there, so read on to the end of a compressed file. A
+        read that meets the error after some bytes returns those, and the next
+        one fails, so only a read of 0 bytes is the end. */
+   int damaged = 0 ;
+   if( nifti_is_gzfile(nim->iname) ){
+      char   rest[4096] ;
+      size_t nrest ;
+      do nrest = znzread( rest , 1 , sizeof(rest) , fp ) ;
+      while( nrest > 0 && nrest <= sizeof(rest) ) ;
+      damaged = nrest > 0 ;   /* znzread returns -1 on error */
+   }
+
    /**- close the file */
    znzclose( fp ) ;
+
+   if( damaged ){
+      if( g_opts.debug > 0 )
+         fprintf(stderr,"** ERROR: nifti_image_load: reading '%s' to its end failed after the last voxel "
+                 "(gzip checksum mismatch, damaged data or a read error)\n",
+                 nim->iname) ;
+      free(nim->data) ;
+      nim->data = NULL ;
+      return -1 ;
+   }
 
    return 0 ;
 }

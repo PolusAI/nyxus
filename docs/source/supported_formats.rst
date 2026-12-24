@@ -36,9 +36,8 @@ in a directory are read, so a file with an unsupported extension that matches th
 run with that error.
 
 OME-Zarr and DICOM support are optional parts of a source build (see the CMake options in
-:doc:`building`). The PyPI and conda packages include both. Reading ``.nii.gz`` needs zlib,
-which a build includes together with OME-Zarr support, so a source build without OME-Zarr does not
-read ``.nii.gz`` either.
+:doc:`building`). The PyPI and conda packages include both. Every build reads
+``.nii``; ``.nii.gz`` needs zlib, which a source build uses when CMake finds it.
 
 TIFF and OME-TIFF
 -----------------
@@ -87,7 +86,10 @@ sixth or seventh dimension is longer than 1 is refused with an error, as is one 
 is not the product of its X, Y, Z and time extents, or whose extents multiply to more than
 2\ :sup:`63` − 1 voxels, the most the NIfTI library's signed voxel count holds. The ``scl_slope``
 and ``scl_inter`` rescale is applied to the reported intensities (see :ref:`intensity-units`). The
-voxel spacing in the header is not read, so NIfTI volumes are treated as having unit spacing.
+voxel spacing in the header is not read, so NIfTI volumes are treated as having unit spacing. A
+``.nii.gz`` file that ends before its last voxel, or whose data does not match its gzip checksum, is
+refused with an error. A file cut inside the checksum that follows the voxels is read without the
+comparison.
 
 DICOM
 -----

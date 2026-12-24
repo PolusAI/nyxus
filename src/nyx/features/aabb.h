@@ -50,7 +50,8 @@ public:
 	inline StatsInt get_width() const { return xmax - xmin + 1; }
 	inline StatsInt get_z_depth() const { return zmax - zmin + 1; }
 
-	inline StatsInt get_area() const { return get_width() * get_height(); }
+	// taken in size_t: StatsInt is 32 bits wide on Windows, less than a box past 2^31 pixels needs
+	inline size_t get_area() const { return size_t(get_width()) * size_t(get_height()); }
 	inline StatsInt get_xmin() const { return xmin; }
 	inline StatsInt get_xmax() const { return xmax; }
 	inline StatsInt get_ymin() const { return ymin; }

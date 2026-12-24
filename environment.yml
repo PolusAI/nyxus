@@ -10,6 +10,7 @@ dependencies:
   - nlohmann_json
   - cmake
   - libtiff
+  - zlib
   - pybind11[version='>=2.10.0']
   - dcmtk[version='>=3.6.9']
   - blosc

@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PLUGIN_JSON = ROOT / "plugin.json"
 VERSION_H = ROOT / "src" / "nyx" / "version.h"
 VERSION_FILE = ROOT / ".version"
+MANIFEST = ROOT / ".release-please-manifest.json"
 
 
 def read_git_tag() -> str:
@@ -83,15 +84,41 @@ def update_version_h(version: str) -> None:
     VERSION_H.write_text(new_text, encoding="utf-8")
 
 
+def check_version_h() -> None:
+    """Exit with an error unless version.h carries the version of the last release."""
+    released = json.loads(MANIFEST.read_text(encoding="utf-8"))["."]
+    match = re.search(
+        r'^#define\s+PROJECT_VER\s+\"([^\"]*)\"',
+        VERSION_H.read_text(encoding="utf-8"),
+        re.MULTILINE,
+    )
+    found = f"PROJECT_VER is {match.group(1)}" if match else "PROJECT_VER is not defined"
+    if match is None or match.group(1) != released:
+        raise SystemExit(
+            f"src/nyx/version.h: {found}, {MANIFEST.name} has {released}."
+        )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Sync plugin.json and version.h with a release version."
     )
-    parser.add_argument(
+    # the check reads the version to expect from the manifest, so it takes none
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--check",
+        action="store_true",
+        help="Write nothing; fail unless version.h has the release manifest's version.",
+    )
+    mode.add_argument(
         "--version",
         help="Version to write (defaults to latest git tag).",
     )
     args = parser.parse_args()
+
+    if args.check:
+        check_version_h()
+        return
 
     if args.version:
         version = normalize_version(args.version)

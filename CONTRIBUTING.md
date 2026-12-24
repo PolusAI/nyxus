@@ -52,7 +52,8 @@ bumps the patch version (`bump-minor-pre-major`, `bump-patch-for-minor-pre-major
 
 Do not edit version numbers or `CHANGELOG.md` by hand. When the release pull request that
 release-please keeps open is merged, the release workflow (`.github/workflows/release-please.yml`)
-tags the release and starts the PyPI and Docker publish workflows. The release and wheel builds
+tags the release and starts the PyPI and Docker publish workflows. The release commit bumps
+`CITATION.cff`, `src/nyx/version.h` and the fallback version in `setup.py`. The release and wheel builds
 run `ci-utils/sync_version.py` to stamp the version into `.version`, `src/nyx/version.h` and
 `plugin.json` of the build. The Python
 package takes its version from the release tag through `setuptools_scm`.
@@ -135,8 +136,9 @@ python -m pytest tests/python/ -vv
 
 Run the full directory rather than selected files: some defects only show as state carried from one
 test to the next, and running a single file hides them. The markers in `pytest.ini` are `arrow`,
-`serial` and `skip_ci`. In a build without Arrow (`ALLEXTRAS=OFF`) the `arrow` tests fail with
-"Apache Arrow functionality is not available"; that is expected.
+`zlib`, `serial` and `skip_ci`. In a build without Arrow (`ALLEXTRAS=OFF`) the `arrow` tests fail with
+"Apache Arrow functionality is not available"; that is expected. The `zlib` tests likewise fail in a
+build without zlib.
 
 **C++.** Build with `-DRUN_GTEST=ON` and run `runAllTests` from the build directory
 (`build-cli/tests/runAllTests`, or `build-cli\tests\Release\runAllTests.exe` with a

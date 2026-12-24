@@ -209,6 +209,13 @@ jobs:
       working-directory: ${{github.workspace}}
       run: python3 tests/vetting/report_features.py --check
 
+    - name: Check that version.h carries the released version
+      # after the vetting checks and whatever they found, so neither result hides the other
+      if: ${{ !cancelled() }}
+      working-directory: ${{github.workspace}}
+      # this job builds the files as committed; the wheel jobs stamp version.h before they build
+      run: python3 ci-utils/sync_version.py --check
+
     - name: Run the performance harness tests
       # last, so a harness failure cannot keep the registry and naming checks above from running,
       # and run whatever they found, so their failure cannot hide one in the harness either; but

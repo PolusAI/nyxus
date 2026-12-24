@@ -203,7 +203,7 @@ Not dead, listed to avoid double-counting: `assert_gldzm_matrix_ibsi`,
 `assert_ngldm_matrix_ibsi_mode`, `assert_ngldm_matrix_nonibsi_mode` take no arguments and have no `TEST()`
 of their own, but each is called by a registered case — they are helpers wearing a `test_` prefix.
 
-### B.3 Registered but excluded by a build flag — 73 cases
+### B.3 Registered but excluded by a build flag — 75 cases
 
 Not dead; they run only where the feature is compiled in. A CPU/tiff-only build silently omits them,
 so a green local run is not a green matrix.
@@ -213,6 +213,7 @@ so a green local run is not a green matrix.
 | `USE_ARROW` | `TEST_ARROW_IPC_MECHANICS`, `TEST_ARROW_PARQUET_MECHANICS`, `TEST_ARROW_FILE_NAMING_MECHANICS`, `TEST_ARROW_IPC_UNOPENABLE_PATH_MECHANICS`, `TEST_ARROW_PARQUET_UNOPENABLE_PATH_MECHANICS` |
 | `OMEZARR_SUPPORT` | the 61 `TEST_*OMEZARR*_MECHANICS` cases in `test_all.cc`; `TEST_OMEZARR_V3_ZSTD_MECHANICS` also needs `WITH_ZSTD` |
 | `DICOM_SUPPORT` | `TEST_2D_HU_LOADER_DICOM_{U16,I16}_PRESERVE_MECHANICS`, `TEST_2D_HU_LOADER_DICOM_CT_SMALL_{PRESERVE,BASELINE}_MECHANICS`, `TEST_2D_HU_LOADER_DICOM_FRACTIONAL_SLOPE_{ROUNDS_UNDER_PRESERVE_HU,TRUNCATES_WITHOUT_ROUND_OFFSET}_MECHANICS`, `TEST_2D_HU_DICOM_FRACTIONAL_SLOPE_LOAD_PATH_MECHANICS` |
+| `HAVE_ZLIB` | `TEST_IO_NIFTI_GZ_{READS_AS_UNCOMPRESSED,DAMAGED_REFUSED}_MECHANICS`; without zlib both are reported as skipped |
 
 ### B.4 Python tests skipped at runtime
 

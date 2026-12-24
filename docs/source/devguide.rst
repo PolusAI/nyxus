@@ -1053,7 +1053,8 @@ whole directory, as CI does:
    python -m pytest tests/python/ -vv
 
 Running single files can hide failures caused by state that one test leaves for another.
-``pytest.ini`` defines the markers ``arrow`` (needs an Arrow build), ``serial`` and ``skip_ci``.
+``pytest.ini`` defines the markers ``arrow`` (needs an Arrow build), ``zlib`` (needs a build with zlib),
+``serial`` and ``skip_ci``.
 
 The vetting system
 ^^^^^^^^^^^^^^^^^^
@@ -1399,9 +1400,11 @@ are made by `release-please <https://github.com/googleapis/release-please>`_ fro
 
 #. On every push to ``main``, ``.github/workflows/release-please.yml`` runs release-please with
    ``release-please-config.json`` and ``.release-please-manifest.json``. It keeps a release pull
-   request open that bumps the version in the manifest and in ``CITATION.cff``, whose version line
-   carries the ``x-release-please-version`` marker. ``.version`` is also listed under
-   ``extra-files`` but has no marker.
+   request open that bumps the version in the manifest and in the two files under ``extra-files``
+   whose version line carries the ``x-release-please-version`` marker: ``CITATION.cff`` and
+   ``src/nyx/version.h`` (``PROJECT_VER``). ``.version`` is also listed there but has no marker.
+   ``python ci-utils/sync_version.py --check`` fails when ``version.h`` and the manifest disagree;
+   the Ubuntu pytest job runs it.
 #. The commit types decide the bump. Before 1.0, a breaking change bumps the minor version and a
    ``feat`` bumps the patch version (``bump-minor-pre-major`` and
    ``bump-patch-for-minor-pre-major``). They also decide the release-notes section: ``feat``,
@@ -1415,9 +1418,9 @@ are made by `release-please <https://github.com/googleapis/release-please>`_ fro
    configured tag against all three. The workflow then runs
    ``python ci-utils/sync_version.py --version <version>``, which writes the version to
    ``.version``, ``plugin.json`` (``version`` and the container tag) and
-   ``src/nyx/version.h`` (``PROJECT_VER``) on its own runner; the tagged tree keeps the files
-   as committed, and release-please's own release commit bumps ``CITATION.cff`` and the
-   setuptools_scm fallback version in ``setup.py`` but not ``.version``.
+   ``src/nyx/version.h`` on its own runner; the tagged tree keeps the files as committed, and
+   release-please's own release commit bumps ``CITATION.cff``, ``src/nyx/version.h`` and the
+   setuptools_scm fallback version in ``setup.py`` but not ``.version`` or ``plugin.json``.
    It uploads ``.version`` to the release and starts ``publish_pypi.yml``,
    ``publish_cuda11_pypi.yml``, ``publish_cuda12_pypi.yml`` and ``publish_docker.yml`` on the
    tag.

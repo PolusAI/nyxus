@@ -2,10 +2,12 @@
 
 - A NIfTI header's extents past dim[0], which the standard leaves unused and writers fill with 0 or
   1, read as 1, so a 3D volume whose dim[4] is 0 featurizes as the same volume with dim[4] = 1.
+- A compressed NIfTI (.nii.gz) featurizes as its uncompressed twin.
 - A tiled real-valued mask is refused with the loader's own message, in 2D and in 3D.
 - The montage entry point compares the label stack's shape with the intensity stack's, and refuses
   a label stack of another frame count or frame size before reading it.
 """
+import gzip
 import os
 import struct
 import subprocess
@@ -13,6 +15,7 @@ import sys
 import textwrap
 
 import numpy as np
+import pandas as pd
 import pytest
 
 import nyxus
@@ -85,6 +88,28 @@ def test_io_nifti_dim4_zero_reads_as_one_frame_mechanics(tmp_path):
         results[dim4] = float(mean)
         assert results[dim4] == pytest.approx(want, rel=1e-12), "dim[4]=%d" % dim4
     assert results[0] == results[1]
+
+
+@pytest.mark.zlib
+def test_io_nifti_gz_featurizes_as_uncompressed_mechanics(tmp_path):
+    """Every 3D feature of a .nii.gz pair equals the .nii pair's; the files are compressed by
+    Python's gzip, not by the library that reads them."""
+    ip, mp, want = _nifti_pair(tmp_path, 1)
+    # in a directory of their own: the NIfTI library reads the voxels of x.nii.gz from an x.nii
+    # that stands next to it
+    (tmp_path / "gz").mkdir()
+    packed = []
+    for p in (ip, mp):
+        packed.append(tmp_path / "gz" / (p.name + ".gz"))
+        packed[-1].write_bytes(gzip.compress(p.read_bytes()))
+
+    features = ["*3D_ALL_INTENSITY*", "*3D_ALL_MORPHOLOGY*", "*3D_GLSZM*"]
+    nyx = nyxus.Nyxus3D(features)
+    plain = nyx.featurize_files([str(ip)], [str(mp)], False)
+    gz = nyx.featurize_files([str(packed[0])], [str(packed[1])], False)
+    assert float(plain["3MEAN"].iloc[0]) == pytest.approx(want, rel=1e-12)
+    names = [c for c in plain.columns if c not in ("intensity_image", "mask_image")]
+    pd.testing.assert_frame_equal(plain[names], gz[names], check_exact=True)
 
 
 # --- a tiled real-valued mask -------------------------------------------------------------------

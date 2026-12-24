@@ -138,6 +138,7 @@
 #include "test_buffer_from_cloud_mechanics.h"	// a pixel outside the box that sizes its buffer is refused
 #include "test_matrix_index_mechanics.h"	// buffers past INT_MAX cells are sized and addressed whole
 #include "test_2d_ooc_disk_mechanics.h"	// the 2D out-of-core temp files past 2 GB and INT_MAX cells
+#include "test_lstsq_mechanics.h"	// the least-squares solver, defined in a header two translation units include
 #include "test_3d_morphology_pyradiomics.h"
 #include "test_3d_ngldm_mirp.h"
 #include "test_3d_ngldm_regression.h"
@@ -1401,6 +1402,10 @@ TEST(TEST_NYXUS, TEST_MATRIX_INDEX_CELLS_AND_OFFSETS_PAST_INT_MAX_MECHANICS) {
 	ASSERT_NO_THROW(test_matrix_index_cells_and_offsets_past_int_max_mechanics());
 }
 
+TEST(TEST_NYXUS, TEST_MATRIX_INDEX_BOX_AREA_AND_RAM_FOOTPRINT_PAST_INT_MAX_MECHANICS) {
+	ASSERT_NO_THROW(test_matrix_index_box_area_and_ram_footprint_past_int_max_mechanics());
+}
+
 TEST(TEST_NYXUS, TEST_MATRIX_INDEX_SIMPLE_MATRIX_CONSTRUCTOR_PAST_INT_MAX_MECHANICS) {
 	ASSERT_NO_THROW(test_matrix_index_simple_matrix_constructor_past_int_max_mechanics());
 }
@@ -1445,6 +1450,12 @@ TEST(TEST_NYXUS, TEST_2D_OOC_DISK_MATRIX_INDEX_PAST_INT_MAX_MECHANICS) {
 
 TEST(TEST_NYXUS, TEST_2D_OOC_DISK_ORDINARY_SIZES_UNCHANGED_MECHANICS) {
 	ASSERT_NO_THROW(test_2d_ooc_disk_ordinary_sizes_unchanged_mechanics());
+}
+
+//***** Least squares *****
+
+TEST(TEST_NYXUS, TEST_LSTSQ_LINE_FIT_MECHANICS) {
+	ASSERT_NO_THROW(test_lstsq_line_fit_mechanics());
 }
 
 //***** 3D voxel spacing *****
@@ -7144,6 +7155,12 @@ TEST(TEST_NYXUS, TEST_IO_NIFTI_EXTENTS_PAST_A_64_BIT_COUNT_REFUSED_MECHANICS) {
 }
 TEST(TEST_NYXUS, TEST_IO_NIFTI_UNREADABLE_FILE_REFUSED_MECHANICS) {
 	ASSERT_NO_FATAL_FAILURE (test_io_nifti_unreadable_file_refused_mechanics());
+}
+TEST(TEST_NYXUS, TEST_IO_NIFTI_GZ_READS_AS_UNCOMPRESSED_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE (test_io_nifti_gz_reads_as_uncompressed_mechanics());
+}
+TEST(TEST_NYXUS, TEST_IO_NIFTI_GZ_DAMAGED_REFUSED_MECHANICS) {
+	ASSERT_NO_FATAL_FAILURE (test_io_nifti_gz_damaged_refused_mechanics());
 }
 TEST(TEST_NYXUS, TEST_IO_TILED_FLOAT_MASK_REFUSED_AS_RUNTIME_ERROR_MECHANICS) {
 	ASSERT_NO_FATAL_FAILURE (test_io_tiled_float_mask_refused_as_runtime_error_mechanics());
