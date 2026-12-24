@@ -18,9 +18,20 @@ or on any pin it cannot produce. Run them from the repository root.
 
 Fixtures are **not** copied into the generators. The MATLAB generator downloads `tests/test_data.h`
 from the moving `PolusAI/nyxus` main tree; the Python generators read the same checked-in file
-locally. The ellipse benchmark is the one exception: it is generated arithmetically from
-`a=20, b=10, cx=26, cy=16`, mirroring `calculate_ellipse_caliper_values()` in
-`test_2d_morphology_common.h`.
+locally. Five benchmarks of the imea generator are the exceptions, built arithmetically there and in
+the C++ tests, so a change to one side has to be made on the other:
+
+- the ellipse, `a=20, b=10, cx=26, cy=16`: `ellipse_mask()` mirrors
+  `calculate_ellipse_caliper_values()` in `test_2d_morphology_common.h`;
+- the 81x31 rectangle: `rectangle_mask()` mirrors the rows drawn in
+  `test_2d_morphology_chords_rectangle_imea()` in `test_2d_morphology_imea.h`;
+- the disk joined with an oblique ellipse: `disk_ellipse_mask()` mirrors `disk_ellipse_roi_rows()` in
+  `test_2d_morphology_common.h`; both sides check that it has 3005 pixels;
+- the double sector: `double_sector_mask()` mirrors `double_sector_roi_rows()` in
+  `test_2d_morphology_common.h`; both sides check that it has 3505 pixels;
+- the solid 130x400 bar of the `wide raster` block, which `test_2d_morphology_analytic.h`,
+  `test_2d_morphology_regression.h` and `test_2d_morphology_regression.py` draw too. No pin is compared
+  with imea's values on it; the registry, the recipes and the documentation quote them.
 
 ## MATLAB — `test_2d_morphology_matlab.h`
 
@@ -87,9 +98,9 @@ there. Note also that `nnz(bwperim(...))` counts perimeter *pixels* (846) and MA
 python tests/vetting/oracles/gen_morphology_imea.py
 ```
 
-Expect `20 verified, 0 failed, 0 unproducible`, plus two evidence blocks printed for the record.
+Expect `41 verified, 0 failed, 0 unproducible`, plus seven evidence blocks printed for the record.
 
-Two benchmarks with different scopes:
+Three groups of benchmarks with different scopes:
 
 - **shape2d, the ISO transforms only.** `macro.perimeter_equal_diameter(P)` and
   `macro.geodeticlength_and_thickness(A, P)` fed the **Nyxus** area and perimeter. This vets the
@@ -98,7 +109,16 @@ Two benchmarks with different scopes:
 - **the a=20/b=10 ellipse, for the calipers.**
   `imea.shape_measurements_2d(mask, spatial_resolution_xy=1.0, dalpha=10)`.
 
-**Use `dalpha=10`.** It matches Nyxus' own `rot_angle_increment` (`src/nyx/features/caliper.h`), so
+- **the 81x31 rectangle, the oblique disk-and-ellipse outline and the double sector, for the chords
+  and the angle of the largest Feret diameter.** `imea.measure_2d.statistical_length.compute_statistical_lengths(mask, 9)`,
+  and `(mask, 10)` for the Feret angle, on each mask cropped to its bounding box: an empty margin moves
+  imea's lengths by a pixel or two. The step in degrees goes in by position: imea 0.3.5 spells that
+  parameter `daplha`, so `dalpha=9` is a `TypeError` here though not in `shape_measurements_2d`.
+  It returns the lengths of every rotation, so the angle of the largest one is `90 - angles[argmax]`
+  (mod 180) in Nyxus' frame. Take the standard deviations of the returned lengths with `n - 1`; imea's own
+  `maxchords_std` and `allchords_std` divide by `n`.
+
+**Use `dalpha=10` for the calipers.** It matches Nyxus' own `rot_angle_increment` (`src/nyx/features/caliper.h`), so
 both sample the same angles. Mixing steps is what left the previous goldens inconsistent and forced
 an inflated tolerance.
 
@@ -108,8 +128,11 @@ Name mapping: `martin_{min,max,mean,median,std}`, `nassenstein_*`, `feret_*` →
 
 **Do not regenerate as oracle values:**
 
-- the `_MODE` statistics — imea's own mode ranges over 19..24 as `dalpha` goes 5 → 30, further than
+- `STAT_{FERET,MARTIN,NASSENSTEIN}_DIAM_MODE` — imea's own mode ranges over 19..24 as `dalpha` goes 5 → 30, further than
   the Nyxus-imea gap. They are regression rows.
+- the `ALLCHORDS` median, mean, mode and standard deviation on a curved outline — imea counts every run
+  of a line, Nyxus the longest run of a column. They are compared on the rectangle, where the two are
+  the same.
 - any caliper statistic on the 8×8 shape2d raster — imea's values there differ from Nyxus by
   3.9–79.3%. Those are regression snapshots in `test_2d_morphology_regression.h`.
 

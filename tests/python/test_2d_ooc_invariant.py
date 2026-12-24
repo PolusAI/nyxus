@@ -239,6 +239,22 @@ def test_2d_ooc_2d_morphology_matches_in_ram_invariant(tmp_path):
     _ooc_vs_ram_2d(tmp_path, ["*ALL_MORPHOLOGY*"])
 
 
+def test_2d_ooc_2d_chords_wide_raster_match_in_ram_invariant(tmp_path):
+    """The 16 chord features of a 200 x 200 ROI. Its raster is 200 or more pixels wide at every
+    rotation, where the chords read every few columns, so both paths have to read the same ones."""
+    feats = ["MAXCHORDS_MAX", "MAXCHORDS_MAX_ANG", "MAXCHORDS_MIN", "MAXCHORDS_MIN_ANG",
+             "MAXCHORDS_MEDIAN", "MAXCHORDS_MEAN", "MAXCHORDS_MODE", "MAXCHORDS_STDDEV",
+             "ALLCHORDS_MAX", "ALLCHORDS_MAX_ANG", "ALLCHORDS_MIN", "ALLCHORDS_MIN_ANG",
+             "ALLCHORDS_MEDIAN", "ALLCHORDS_MEAN", "ALLCHORDS_MODE", "ALLCHORDS_STDDEV"]
+    df_ram = _ooc_vs_ram_2d(tmp_path, feats, size=200)
+    for c in feats:
+        assert np.isfinite(df_ram[c].iloc[0]), c    # equal NaNs would pass the comparison
+    # and so would the zeros of a ROI without chords: a square's longest chord is its side at rotations
+    # 0 and 90 degrees and more at every other, up to its diagonal, 282.8
+    assert df_ram["MAXCHORDS_MIN"].iloc[0] == 200
+    assert 200 < df_ram["MAXCHORDS_MAX"].iloc[0] <= 283
+
+
 # The fixture every _ooc_vs_ram_2d test above uses is a full-image RECTANGLE at the image origin, and
 # that shape cannot discriminate the contour features: every step around a rectangle's boundary is an
 # axis-aligned unit step, so the contour's pixel count and its length are the same number, and its

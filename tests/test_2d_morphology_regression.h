@@ -71,10 +71,11 @@ void test_2d_morphology_caliper_shape2d_regression()
 
 static const ref_vals_map<double> morphology_2d_regression_caliper_chords_ref_vals{
 	{"MIN_FERET_ANGLE", 40.0},
-	// The Feret angles are a Nyxus-frame convention with no comparable imea output, so they are
-	// drift guards only. They tie between near-equal per-angle diameters, which makes them sensitive
-	// to the float-precision hull rotation (rotation.cpp rotate_around_center_fp); the diameters
-	// themselves are vetted against imea on the ellipse in test_2d_morphology_imea.h.
+	// On this 8x8 mask the Feret angles are drift guards: they tie between near-equal per-angle
+	// diameters, which makes them sensitive to the float-precision hull rotation (rotation.cpp
+	// rotate_around_center_fp). MAX_FERET_ANGLE is vetted against imea on the oblique outline, and the
+	// diameters on the ellipse, in test_2d_morphology_imea.h; MIN_FERET_ANGLE is vetted in closed form
+	// in test_2d_morphology_analytic.h.
 	{"MAX_FERET_ANGLE", 110.0},
 	{"MAXCHORDS_MAX", 7.0},
 	{"MAXCHORDS_MIN", 5.0},
@@ -375,6 +376,64 @@ void test_2d_morphology_chord_angle_regression()
 	assert_morphology_polygonality_chords_regression(fvals, Nyxus::Feature2D::MAXCHORDS_MIN_ANG, "MAXCHORDS_MIN_ANG");
 	assert_morphology_polygonality_chords_regression(fvals, Nyxus::Feature2D::ALLCHORDS_MAX_ANG, "ALLCHORDS_MAX_ANG");
 	assert_morphology_polygonality_chords_regression(fvals, Nyxus::Feature2D::ALLCHORDS_MIN_ANG, "ALLCHORDS_MIN_ANG");
+}
+
+// Snapshots of the chord statistics on a solid bar 130 pixels wide and 400 tall. Turned, its raster is up
+// to about 420 pixels wide, and ChordsFeature reads every floor(width/100)-th column of a raster 200 or more
+// wide, so these values move with that step. They claim no correctness: the step is set per rotation, which
+// makes a wide rotation weigh less in the ALLCHORDS statistics. imea, which reads every line, gives an
+// ALLCHORDS_MEAN of 154.594, a MEDIAN of 137 and a STDDEV of 84.632 on the same bar. Whether the step stays
+// is undecided, and a change to it is meant to fail here and re-pin the table. MAXCHORDS_MIN and its
+// angle are absent because the closed form in test_2d_morphology_analytic.h holds them on this bar.
+//
+// The tolerance is relative 1e-6: one chord a pixel longer among the bar's 2493 moves ALLCHORDS_MEAN by 2e-6.
+static const ref_vals_map<double> morphology_2d_regression_chords_wide_raster_ref_vals{
+	{"MAXCHORDS_MAX", 418.0},
+	{"MAXCHORDS_MAX_ANG", 0.3141592653589793},
+	{"MAXCHORDS_MEDIAN", 184.0},
+	{"MAXCHORDS_MEAN", 235.70000000000002},
+	{"MAXCHORDS_MODE", 132.0},
+	{"MAXCHORDS_STDDEV", 112.66769956964504},
+	{"ALLCHORDS_MAX", 418.0},
+	{"ALLCHORDS_MAX_ANG", 0.3141592653589793},
+	{"ALLCHORDS_MIN", 1.0},
+	{"ALLCHORDS_MIN_ANG", 0.3141592653589793},
+	{"ALLCHORDS_MEDIAN", 146.0},
+	{"ALLCHORDS_MEAN", 180.79502607300435},
+	{"ALLCHORDS_MODE", 146.0},
+	{"ALLCHORDS_STDDEV", 109.11806500337865},
+};
+
+static void assert_chords_wide_raster_regression(
+	const std::vector<std::vector<double>>& fvals,
+	Nyxus::Feature2D feature,
+	const std::string& feature_name)
+{
+	SCOPED_TRACE(std::string("REGRESSION__WIDE_RASTER__") + feature_name);
+	ASSERT_TRUE(morphology_2d_regression_chords_wide_raster_ref_vals.count(feature_name) > 0) << feature_name;
+	const double ref_val = morphology_2d_regression_chords_wide_raster_ref_vals.at(feature_name);
+	ASSERT_NEAR(fvals[static_cast<int>(feature)][0], ref_val, 1e-6 * ref_val) << feature_name;
+}
+
+void test_2d_morphology_chords_wide_raster_regression()
+{
+	std::vector<std::vector<double>> fvals;
+	calculate_drawn_roi_shape_values (std::vector<std::string>(400, std::string(130, 'X')), 2, 2, fvals);
+
+	assert_chords_wide_raster_regression(fvals, Nyxus::Feature2D::MAXCHORDS_MAX, "MAXCHORDS_MAX");
+	assert_chords_wide_raster_regression(fvals, Nyxus::Feature2D::MAXCHORDS_MAX_ANG, "MAXCHORDS_MAX_ANG");
+	assert_chords_wide_raster_regression(fvals, Nyxus::Feature2D::MAXCHORDS_MEDIAN, "MAXCHORDS_MEDIAN");
+	assert_chords_wide_raster_regression(fvals, Nyxus::Feature2D::MAXCHORDS_MEAN, "MAXCHORDS_MEAN");
+	assert_chords_wide_raster_regression(fvals, Nyxus::Feature2D::MAXCHORDS_MODE, "MAXCHORDS_MODE");
+	assert_chords_wide_raster_regression(fvals, Nyxus::Feature2D::MAXCHORDS_STDDEV, "MAXCHORDS_STDDEV");
+	assert_chords_wide_raster_regression(fvals, Nyxus::Feature2D::ALLCHORDS_MAX, "ALLCHORDS_MAX");
+	assert_chords_wide_raster_regression(fvals, Nyxus::Feature2D::ALLCHORDS_MAX_ANG, "ALLCHORDS_MAX_ANG");
+	assert_chords_wide_raster_regression(fvals, Nyxus::Feature2D::ALLCHORDS_MIN, "ALLCHORDS_MIN");
+	assert_chords_wide_raster_regression(fvals, Nyxus::Feature2D::ALLCHORDS_MIN_ANG, "ALLCHORDS_MIN_ANG");
+	assert_chords_wide_raster_regression(fvals, Nyxus::Feature2D::ALLCHORDS_MEDIAN, "ALLCHORDS_MEDIAN");
+	assert_chords_wide_raster_regression(fvals, Nyxus::Feature2D::ALLCHORDS_MEAN, "ALLCHORDS_MEAN");
+	assert_chords_wide_raster_regression(fvals, Nyxus::Feature2D::ALLCHORDS_MODE, "ALLCHORDS_MODE");
+	assert_chords_wide_raster_regression(fvals, Nyxus::Feature2D::ALLCHORDS_STDDEV, "ALLCHORDS_STDDEV");
 }
 
 void test_2d_morphology_polygonality_hexagonality_regression()

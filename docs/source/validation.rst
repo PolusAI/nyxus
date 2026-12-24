@@ -106,7 +106,7 @@ Reference tools
    * - CellProfiler
      - Shape, neighbour, radial distribution and image quality measurements.
    * - IMEA, FracLac, OpenCV
-     - Feret and other diameters, fractal dimension, and image quality measurements.
+     - Feret and other diameters, chords, fractal dimension, and image quality measurements.
    * - pydom
      - The image quality feature ``SHARPNESS``.
    * - analytic
@@ -127,6 +127,10 @@ ones are:
 * Morphology: the calipers measure the convex hull of the pixel centres, so the Feret diameters
   come out about a pixel below those of imea and scikit-image, which measure to the pixels' edges.
   See :ref:`Feret diameters <feature-stat-feret-diam-max>`.
+* Morphology: a chord is the longest run of pixels in a column of the rotated ROI, where imea counts
+  every run, which changes the ``ALLCHORDS_*`` statistics of a curved or concave outline. A rotated
+  ROI 200 pixels wide or more has only some of its columns read, which changes ``ALLCHORDS_*`` and,
+  by less, ``MAXCHORDS_*``. See :ref:`Chords <feature-maxchords-max>`.
 * Moments: the weighted moments use an approximate distance search. See
   :ref:`moments-possible-issues`.
 * GLCM: the matrix is asymmetric by default, so several features differ from PyRadiomics and

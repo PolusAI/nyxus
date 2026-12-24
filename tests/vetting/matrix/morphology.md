@@ -1,8 +1,9 @@
-# 2D morphology config matrix — contour and edge-intensity cells
+# 2D morphology config matrix — contour, edge-intensity, radius and chord cells
 
 Axes = the settings the feature actually reads; verdicts are **measured**, per SPEC §5.2, not
-hand-labelled. The three run-mode cells are measured on `bench_disk64_diagonal_boundary`
-(`benchmarks.md`), built by `tests/python/test_data.py::disk64_arrays` so that every module reading
+hand-labelled. The three run-mode cells of the contour, `MASS_DISPLACEMENT` and `ROI_RADIUS_*` are measured
+on `bench_disk64_diagonal_boundary` (`benchmarks.md`), the chords on the fixtures their own section names.
+The disk is built by `tests/python/test_data.py::disk64_arrays` so that every module reading
 it reads one definition. The CellProfiler oracle cell for the `EDGE_*` statistics is measured on
 `bench_shape8_concave_holed`, which is the fixture its recipe pins.
 
@@ -17,23 +18,25 @@ The out-of-core cells here are none of those and are labelled accordingly:
 
 **Scope.** This file covers the features `ContourFeature` produces — `PERIMETER`,
 `DIAMETER_EQUAL_PERIMETER` and the five `EDGE_*` statistics — plus `MASS_DISPLACEMENT` and
-`ROI_RADIUS_*`, which have their own producers and their own axes. The rest of the family (hull,
+`ROI_RADIUS_*` and the chords, which have their own producers and their own axes. The rest of the family (hull,
 caliper, moments-fit ellipse, fractal) has no rows here yet; its recipes are in `config_recipes.md`
 and that gap is stated rather than left to read as covered.
 
-## Three producers, three axes
+## The producers and their axes
 
 `MASS_DISPLACEMENT` does **not** inherit a contour-builder cell, and no statement about
 `buildWholeSlideContour()` or `buildRegularContour_nontriv()` applies to it. It is computed by
 `BasicMorphologyFeatures::calculate()` from the geometric and intensity-weighted centroids, reads no
 contour at any setting, and has its own `BasicMorphologyFeatures::osized_calculate()`.
 
-`ROI_RADIUS_*` is a third producer, `RoiRadiusFeature`. It *does* consume the contour, but it is not
+`ROI_RADIUS_*` comes from `RoiRadiusFeature`. It *does* consume the contour, but it is not
 `ContourFeature`'s output feature, and it consumes the contour differently — as a set of positions
 measured against every ROI pixel, rather than as a walk. That distinction is why its out-of-core
 cell is asserted on its own rather than read off `PERIMETER`'s: `PERIMETER` tells two paths that
 *summarise* the contour differently, `ROI_RADIUS_*` two paths that place its pixels differently. Its
 section is below.
+
+The chords come from `ChordsFeature`, which reads no contour. Its axes are in its section below.
 
 ### `ContourFeature` — the axis is which contour builder runs
 
@@ -155,6 +158,94 @@ same in both frames, so its row records the agreement without discriminating the
 `test_2d_ooc_2d_contour_features_match_in_ram_invariant` holds the three on eight further fixtures,
 among them a 3 × 5 rectangle away from the origin whose analytic values
 `test_2d_ooc_2d_offset_rectangle_contour_features_are_analytic_invariant` asserts on both paths.
+
+## `ChordsFeature` — the axes are the outline, the raster's width and the run mode
+
+The feature reads no setting. It takes one chord per column, the column's longest run, where imea takes
+every run of a line, and it reads every column of a rotated raster under 200 pixels wide and every
+`floor(width/100)`-th column of a wider one, where imea reads every line.
+
+Five cells: in memory with every line of the raster one run (a rectangle), in memory on an outline that a
+line can cross in several runs (a curved one), in memory on a raster 200 pixels wide or more at some
+rotation, out of core, and a whole slide. The recipes named are `morphology.<name>`; a snapshot is the
+`morphology.shape2d_native` one, on an 8 × 8 mask. The measured values and gaps of the imea cells are in
+`audit/morphology_2d_imea_vetting_report.md`.
+
+| output | in-RAM, one run per line, under 200 | in-RAM, several runs, under 200 | in-RAM, 200 or wider | out-of-core | whole-slide |
+|---|---|---|---|---|---|
+| `MAXCHORDS_MAX` | **VALID** — imea, `chord_rectangle` | **VALID** — imea, `chord_oblique`; analytic, `caliper_chord_closed_forms` | **VALID-BUT-PRODUCTION-ONLY** — `chord_wide_raster` (a) | **INVARIANT** | **VALID-BUT-PRODUCTION-ONLY** — `chord_wholeslide` |
+| `MAXCHORDS_MAX_ANG` | **INVALID** — tied (b) | **VALID** — imea, `chord_oblique` | **VALID-BUT-PRODUCTION-ONLY** — `chord_wide_raster` (g) | **INVARIANT** | **VALID-BUT-PRODUCTION-ONLY** — `chord_wholeslide` |
+| `MAXCHORDS_MIN` | **VALID** — imea, `chord_rectangle`; analytic, `caliper_chord_closed_forms` | **VALID** — imea, `chord_sector`; analytic, `caliper_chord_closed_forms` (h) | **VALID** — analytic, `caliper_chord_closed_forms` | **INVARIANT** | **VALID-BUT-PRODUCTION-ONLY** — `chord_wholeslide` |
+| `MAXCHORDS_MIN_ANG` | **VALID** — analytic, `caliper_chord_closed_forms` | **VALID** — imea, `chord_sector` (c) | **VALID** — analytic, `caliper_chord_closed_forms` | **INVARIANT** | **VALID-BUT-PRODUCTION-ONLY** — `chord_wholeslide` |
+| `MAXCHORDS_MEDIAN` | **VALID** — imea, `chord_rectangle` | **VALID** — imea, `chord_oblique` | **VALID-BUT-PRODUCTION-ONLY** — `chord_wide_raster` | **INVARIANT** | **VALID-BUT-PRODUCTION-ONLY** — `chord_wholeslide` |
+| `MAXCHORDS_MEAN` | **VALID** — imea, `chord_rectangle` | **VALID** — imea, `chord_oblique` | **VALID-BUT-PRODUCTION-ONLY** — `chord_wide_raster` | **INVARIANT** | **VALID-BUT-PRODUCTION-ONLY** — `chord_wholeslide` |
+| `MAXCHORDS_MODE` | **INVALID** — tied (b) | **VALID** — imea, `chord_sector` | **VALID-BUT-PRODUCTION-ONLY** — `chord_wide_raster` (g) | **INVARIANT** | **VALID-BUT-PRODUCTION-ONLY** — `chord_wholeslide` |
+| `MAXCHORDS_STDDEV` | **VALID** — imea, `chord_rectangle` | **VALID-BUT-PRODUCTION-ONLY** — snapshot (d) | **VALID-BUT-PRODUCTION-ONLY** — `chord_wide_raster` | **INVARIANT** | **VALID-BUT-PRODUCTION-ONLY** — `chord_wholeslide` |
+| `ALLCHORDS_MAX` | **VALID** — imea, `chord_rectangle` | **VALID** — imea, `chord_oblique` | **VALID-BUT-PRODUCTION-ONLY** — `chord_wide_raster` | **INVARIANT** | **VALID-BUT-PRODUCTION-ONLY** — `chord_wholeslide` |
+| `ALLCHORDS_MAX_ANG` | **INVALID** — tied (b) | **VALID** — imea, `chord_oblique` | **VALID-BUT-PRODUCTION-ONLY** — `chord_wide_raster` (g) | **INVARIANT** | **VALID-BUT-PRODUCTION-ONLY** — `chord_wholeslide` |
+| `ALLCHORDS_MIN` | **VALID** — imea, `chord_rectangle` | **VALID** — imea, `caliper_ellipse` | **VALID-BUT-PRODUCTION-ONLY** — `chord_wide_raster` | **INVARIANT** | **VALID-BUT-PRODUCTION-ONLY** — `chord_wholeslide` |
+| `ALLCHORDS_MIN_ANG` | **INVALID** — tied (e) | **VALID-BUT-PRODUCTION-ONLY** — snapshot (e) | **VALID-BUT-PRODUCTION-ONLY** — `chord_wide_raster` (g) | **INVARIANT** | **VALID-BUT-PRODUCTION-ONLY** — `chord_wholeslide` |
+| `ALLCHORDS_MEDIAN` | **VALID** — imea, `chord_rectangle` | **VALID-BUT-PRODUCTION-ONLY** — snapshot (f) | **VALID-BUT-PRODUCTION-ONLY** — `chord_wide_raster` | **INVARIANT** | **VALID-BUT-PRODUCTION-ONLY** — `chord_wholeslide` |
+| `ALLCHORDS_MEAN` | **VALID** — imea, `chord_rectangle` | **VALID-BUT-PRODUCTION-ONLY** — snapshot (f) | **VALID-BUT-PRODUCTION-ONLY** — `chord_wide_raster` | **INVARIANT** | **VALID-BUT-PRODUCTION-ONLY** — `chord_wholeslide` |
+| `ALLCHORDS_MODE` | **VALID** — imea, `chord_rectangle` | **VALID-BUT-PRODUCTION-ONLY** — snapshot (f) | **VALID-BUT-PRODUCTION-ONLY** — `chord_wide_raster` | **INVARIANT** | **VALID-BUT-PRODUCTION-ONLY** — `chord_wholeslide` |
+| `ALLCHORDS_STDDEV` | **VALID** — imea, `chord_rectangle`, not its divisor (i) | **VALID-BUT-PRODUCTION-ONLY** — snapshot (f) | **VALID-BUT-PRODUCTION-ONLY** — `chord_wide_raster` | **INVARIANT** | **VALID-BUT-PRODUCTION-ONLY** — `chord_wholeslide` |
+
+- (a) The closed forms also bound it, to [400, 421] on the 130 × 400 bar.
+- (b) The rectangle is symmetric about the image axes, so an oblique rotation and its mirror image have the
+  same longest chord. In imea the largest length is at two rotations, and seven lengths occur twice each, so
+  none is the most frequent.
+- (c) Not compared on `chord_oblique`: its shortest longest chord is the disk's width, which ten of imea's
+  rotations share to within a pixel.
+- (d) Not compared on `chord_oblique`: imea's own value moves by 1.99% with the raster, which would leave
+  almost nothing of the 2% band.
+- (e) The shortest chord, one pixel, occurs at several rotations.
+- (f) imea counts every run of a line and Nyxus the longest, so the two take statistics of different chords. The
+  medians of `caliper_ellipse` are both 19, which is chance: they are 20 and 21 on `chord_oblique` and 24 and 36
+  on `chord_sector`.
+- (g) The bar is symmetric too, so its value is tied. Other wide outlines have an untied one, so the cell is
+  valid, and on the bar the snapshot also holds which of the tied values is taken.
+- (h) Not compared on `chord_oblique`: imea reads 40 or 41 as the raster moves and Nyxus 41.
+- (i) Over the rectangle's 1416 chords `n` and `n - 1` differ by 0.04%, inside the tolerance.
+
+**The wide and the whole-slide cells are snapshots, not endorsements.** They record what Nyxus gives today on a
+130 × 400 frame. Whether the column step of a wide raster stays is undecided, and the whole-slide bounding box, one
+pixel larger than the frame in each direction, is a known defect (#493); a change to either is
+meant to fail the pins and re-pin them.
+`test_2d_morphology_chords_wide_raster_regression` fails when the step is 1, `width/20`, `width/50` or
+`width/110` instead of `width/100`. A whole slide over the RAM limit is refused, so it has no out-of-core cell.
+
+**The out-of-core cell** is a required relation between two code paths:
+`ChordsFeature::osized_calculate()` reads the ROI back into memory and calls `calculate()`. These tests in
+`test_2d_ooc_invariant.py` compare it with the in-RAM value:
+
+- `test_2d_ooc_2d_one_pixel_roi_after_ordinary_roi_matches_in_ram_invariant` names `MAXCHORDS_MAX`,
+  `MAXCHORDS_MEAN`, `ALLCHORDS_MAX` and `ALLCHORDS_MEAN`, on a square, a one-pixel ROI and a ROI of
+  intensity 0 in one image. These four have `status=invariant` rows, recipe
+  `morphology.one_pixel_roi_forced_ooc`.
+- `test_2d_ooc_2d_contour_features_match_in_ram_invariant` (eight fixtures, among them a disk, a holed square
+  and two fragments), `test_2d_ooc_2d_striped_over_one_tile_matches_in_ram_invariant` and, on a full-image
+  square, `test_2d_ooc_2d_morphology_matches_in_ram_invariant`,
+  `test_2d_ooc_2d_all_groups_match_in_ram_invariant` and `test_2d_ooc_2d_blank_matches_in_ram_invariant`
+  compare all 16 outputs, as columns of the whole frame, on rasters under 200 pixels wide.
+- `test_2d_ooc_2d_chords_wide_raster_match_in_ram_invariant` names all 16 outputs, on a 200 × 200 square whose
+  raster is 200 or more wide at every rotation. They have `status=invariant` rows, recipe
+  `morphology.chord_wide_raster_forced_ooc`.
+
+**Why the wide cell is not vetted.** Reading every few columns can miss the longest one, and it gives a
+rotation with a wide raster fewer chords than it has columns, so the rotations do not weigh in
+`ALLCHORDS_*` as they do in imea. No tool reads every few columns, so where imea's value does match on the bar,
+as for `ALLCHORDS_MIN` (1) and `ALLCHORDS_MODE` (146), that rests on the bar's shape. Measured on the solid 130 × 400 bar, whose every line is one run, with Nyxus' column step and with a step of 1,
+which leaves only where the two rasters fall. The step 1 column is not pinned: it is what
+`test_2d_morphology_chords_wide_raster_regression` reports in a build whose `step` in
+`ChordsFeature::calculate()` is set to 1. The imea column is the generator's `wide raster` block:
+
+| | Nyxus | Nyxus, step 1 | imea |
+|---|---:|---:|---:|
+| `MAXCHORDS_MAX` | 418 | 419 | 420 |
+| `MAXCHORDS_MEAN` | 235.7 | 235.8 | 235.85 |
+| `ALLCHORDS_MEDIAN` | 146 | 137 | 137 |
+| `ALLCHORDS_MEAN` | 180.795 | 154.600 | 154.594 |
+| `ALLCHORDS_STDDEV` | 109.118 | 84.648 | 84.632 |
 
 ## The out-of-core contour is the in-RAM contour
 
