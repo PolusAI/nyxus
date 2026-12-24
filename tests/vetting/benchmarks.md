@@ -505,6 +505,19 @@ Tests reaching it today: `test_3d_glrlm_analytic.h`.
 
 ---
 
+## `bench_ooc_volume8x90x90` — a volume past a 1 MB memory limit
+
+| | |
+|---|---|
+| Data | `_make_volume_pair()` in `tests/python/test_ooc_mechanics.py`, written as an OME-TIFF pair per test |
+| ROI | one label filling the volume, 64,800 voxels |
+| Shape | 8×90×90 (z, y, x), intensity `1 + x + 256 y + 10000 z` |
+| Why it exists | its in-memory footprint passes `ram_limit=1`, so one volume runs in RAM and out of core, and its intensity varies along all three axes |
+
+Recipes: `glrlm3d.ooc_parity`. No oracle row uses it.
+
+---
+
 ## `bench_glrlm_3d_high_grey_pair` — two 3D voxels at 1 and 70,000
 
 | | |
@@ -804,6 +817,19 @@ lies away from the image origin, with its bounding box at (12, 12), so `ROI_RADI
 **It is built rather than added to `test_data.h`** because it is a one-line closed form a reader can
 evaluate by hand, and because a 4096-pixel literal table would be far less checkable than the two
 lines that generate it.
+
+---
+
+## `bench_two_rois128` — a gradient ROI beside a constant one
+
+| | |
+|---|---|
+| Data | `_make_pair_2d_two_rois()` in `tests/python/test_2d_ooc_invariant.py`, written as a TIFF pair per test |
+| ROI | two, each 64 wide and 128 tall: label 1, the left half, at `1 + x + 256 y`; label 2, the right half, at 42 everywhere |
+| Shape | a 128×128 image the two ROIs fill |
+| Why it exists | a degenerate ROI right after an ordinary one, in one image, which is what shows a feature instance keeping the first ROI's values |
+
+Recipes: `morphology.two_rois_forced_ooc`. No oracle row uses it.
 
 ---
 

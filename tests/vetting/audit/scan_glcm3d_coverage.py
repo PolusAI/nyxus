@@ -123,6 +123,13 @@ FAMILY = scanlib.Family(
     # the in-memory against out-of-core invariant cases range-loop the calculator's own featureset
     featureset_loop=re.compile(r"for\s*\(\s*auto\s+\w+\s*:\s*D3_GLCM_feature::featureset\s*\)"),
     collect_override=collect,
+    # the no-pairs guard loops the whole featureset; it is not a vetting claim, so current_test need
+    # not name it
+    current_exempt=("test_3d_glcm_mechanics.h",),
+    # assertions with no row of their kind yet, not_covered.md A.4
+    unclaimed={
+        "regression": "*",
+    },
 )
 
 if __name__ == "__main__":

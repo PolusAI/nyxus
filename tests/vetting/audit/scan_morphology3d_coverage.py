@@ -61,6 +61,10 @@ FAMILY = scanlib.Family(
     # rows, not each row alone, with each row additionally required to name its own oracle's file
     current_scope="feature",
     checks=scanlib.DEFAULT_CHECKS | scanlib.ORACLE_FILE_CHECK,
+    # assertions with no row of their kind yet, not_covered.md A.4
+    unclaimed={
+        "regression": {"3VOLUME_CONVEXHULL", "3VOXEL_VOLUME"},
+    },
 )
 
 if __name__ == "__main__":

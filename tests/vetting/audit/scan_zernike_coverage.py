@@ -37,6 +37,11 @@ FAMILY = scanlib.Family(
     # this family carries rows that claim no oracle, so the reverse of oracle_mismatch
     # applies: an oracle-suffixed test asserting one of them is a claim gone stale
     checks=scanlib.DEFAULT_CHECKS | scanlib.NO_ORACLE_CLAIMED_CHECK,
+    # assertions with no row of their kind yet, not_covered.md A.4
+    unclaimed={
+        "invariant": {"ZERNIKE2D"},
+        "regression": {"ZERNIKE2D"},
+    },
 )
 
 if __name__ == "__main__":

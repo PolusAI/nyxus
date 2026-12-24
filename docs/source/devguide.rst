@@ -1159,11 +1159,14 @@ cover it.
 What the checks do:
 
 - ``check_coverage.py`` validates the registry's columns and values, resolves every
-  ``config_recipe``, ``benchmark`` and ``test_name``, and with ``--check`` fails if
-  ``coverage_report.md`` is not what ``--write`` would produce.
+  ``config_recipe``, ``benchmark`` and ``test_name``, requires a row, or an entry in
+  ``not_covered.md`` section A.2, for every oracle, regression and invariant test file, and with
+  ``--check`` fails if ``coverage_report.md`` is not what ``--write`` would produce.
 - ``check_test_names.py`` checks file, function, case, helper and table names, file purity and
   cross-family includes. Exceptions live in lists in the script, each with its reason.
 - ``audit/run_scanners.py`` runs the per-family scanners that find the assertions in the test tree.
+  It fails on a row the tests do not back, and on a feature asserted against an oracle, as a
+  regression or as an invariant with no row of that kind, unless the scanner declares the gap.
 - ``report_features.py`` joins each registry row with what the scanners found and, with
   ``--check``, fails when ``report_output.csv`` or ``report_output.md`` is stale, and on any row
   whose verdict is not ``agree`` or ``unscanned`` and is not in its ``ALLOWLIST``: a vetted row

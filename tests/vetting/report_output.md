@@ -9,7 +9,7 @@ what [`oracle_coverage.csv`](oracle_coverage.csv) CLAIMS to what the test tree A
 ## Coverage
 
 Features vetted by >=1 oracle: 667/763 (87%)
-regression: 96  invariant: 0  untested: 0
+regression: 93  invariant: 3  untested: 0
 
 | family | total | vetted | regression | invariant | untested |
 |---|---|---|---|---|---|
@@ -22,8 +22,8 @@ regression: 96  invariant: 0  untested: 0
 | glszm | 32 | 32 | 0 | 0 | 0 |
 | imq | 6 | 6 | 0 | 0 | 0 |
 | intensity_histogram | 47 | 47 | 0 | 0 | 0 |
-| moments | 180 | 118 | 62 | 0 | 0 |
-| morphology | 114 | 93 | 21 | 0 | 0 |
+| moments | 180 | 118 | 60 | 2 | 0 |
+| morphology | 114 | 93 | 20 | 1 | 0 |
 | neighbor | 9 | 9 | 0 | 0 | 0 |
 | ngldm | 38 | 33 | 5 | 0 | 0 |
 | ngtdm | 10 | 10 | 0 | 0 | 0 |
@@ -32,11 +32,11 @@ regression: 96  invariant: 0  untested: 0
 
 ## Verdicts
 
-1749 of 1749 assertion rows agree with the tree.
+1913 of 1913 assertion rows agree with the tree.
 
 | verdict | rows | meaning |
 |---|---:|---|
-| `agree` | 1749 | the claim and the tree say the same thing |
+| `agree` | 1913 | the claim and the tree say the same thing |
 
 ### How far each verdict reaches
 
@@ -45,8 +45,8 @@ regression: 96  invariant: 0  untested: 0
 
 | scope | rows | what was compared |
 |---|---:|---|
-| `feature` | 786 | `test_name` is empty, so the tree was read for the feature and not for this row's own assertion |
-| `row` | 718 | the case named in `test_name` asserts this feature, at this row's kind; its configuration is unchecked, the family declaring no recipe reader |
+| `row` | 844 | the case named in `test_name` asserts this feature, at this row's kind; its configuration is unchecked, the family declaring no recipe reader |
+| `feature` | 824 | `test_name` is empty, so the tree was read for the feature and not for this row's own assertion |
 | `row+config` | 245 | the case named in `test_name` asserts this feature at this `config_recipe` |
 
 ## Every oracle a feature was matched against

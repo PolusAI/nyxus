@@ -96,6 +96,18 @@ for _f in ["IH_MAX_GRADIENT", "IH_MIN_GRADIENT"]:
     NOTE[_f] = "histogram-gradient magnitude; carries no domain"
 
 
+def block_features(block):
+    """-> the features one block asserts or reads out, by this family's rule (module docstring)."""
+    out = set()
+    if ASSERTION.search(block):
+        for line in block.splitlines():
+            if ASSERTION.search(line) or READOUT.search(line):
+                out.update(FEATURE.findall(line))
+        for m in scanlib.LOOP_LIST.finditer(block):
+            out.update(FEATURE.findall(m.group(1) or m.group(2) or ""))
+    return out
+
+
 def scan(path):
     """-> {test function name: {features it covers}}."""
     with open(path, encoding="utf-8", errors="replace") as fh:
@@ -112,16 +124,12 @@ def scan(path):
                 name if name.startswith(("IH_", "HISTO")) else "IH_" + name)
         text = text.replace(body, "")   # keep the table out of the block scan below
 
-    marks = [(m.start(), m.group(1) or m.group(2)) for m in scanlib.FUNC.finditer(text)]
-    for i, (pos, fn) in enumerate(marks):
-        block = text[pos:marks[i + 1][0] if i + 1 < len(marks) else len(text)]
-        if not ASSERTION.search(block):
-            continue
-        for line in block.splitlines():
-            if ASSERTION.search(line) or READOUT.search(line):
-                hits.setdefault(fn, set()).update(FEATURE.findall(line))
-        for m in scanlib.LOOP_LIST.finditer(block):
-            hits.setdefault(fn, set()).update(FEATURE.findall(m.group(1) or m.group(2) or ""))
+    for fn, block in scanlib.test_blocks(path, text):
+        if ASSERTION.search(block):
+            hits.setdefault(fn, set()).update(block_features(block))
+    if not path.endswith(".py"):
+        for fn, feats in scanlib.cpp_helper_credit(text, block_features).items():
+            hits.setdefault(fn, set()).update(feats)
     return hits
 
 
@@ -149,6 +157,17 @@ FAMILY = scanlib.Family(
     oracle_suffix=ORACLE_SUFFIX,
     notes=NOTE,
     collect_override=collect,
+    # assertions with no row of their kind yet, not_covered.md A.4
+    # (the ibsi entry is final: IBSI publishes no _VAL value, those four are held to a vetted _IDX one)
+    unclaimed={
+        "analytic": {"IH_MAX_GRADIENT", "IH_MINIMUM_IDX", "IH_MIN_GRADIENT",
+            "IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_IDX"},
+        "ibsi": {"IH_COEFFICIENT_OF_VARIATION_VAL", "IH_MEAN_ABSOLUTE_DEVIATION_VAL",
+            "IH_MEDIAN_ABSOLUTE_DEVIATION_VAL", "IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_VAL"},
+        "invariant": {"IH_MAXIMUM_IDX", "IH_MEDIAN_IDX", "IH_MINIMUM_IDX", "IH_MODE_IDX", "IH_P10_IDX",
+            "IH_P90_IDX"},
+        "regression": "*",
+    },
 )
 
 if __name__ == "__main__":

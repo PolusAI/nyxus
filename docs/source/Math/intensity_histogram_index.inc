@@ -118,17 +118,17 @@
    * - :ref:`IH_VARIANCE_IDX <feature-ih-variance-idx>`
      - Discretised intensity variance
      - CH89
-     - MIRP (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (rel. 1e-9)
      - 1.44
    * - :ref:`IH_SKEWNESS_IDX <feature-ih-skewness-idx>`
      - Discretised intensity skewness
      - 88K1
-     - MIRP (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (rel. 1e-9)
      - 0.25
    * - :ref:`IH_EXCESS_KURTOSIS_IDX <feature-ih-excess-kurtosis-idx>`
      - (Excess) discretised intensity kurtosis
      - C3I7
-     - MIRP (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (rel. 1e-9)
      - −0.6667
    * - :ref:`IH_MEDIAN_IDX <feature-ih-median-idx>`
      - Median discretised intensity
@@ -163,47 +163,47 @@
    * - :ref:`IH_INTERQUANTILE_RANGE_IDX <feature-ih-interquantile-range-idx>`
      - Discretised intensity interquartile range
      - WR0O
-     - MIRP (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (rel. 1e-9)
      - 1
    * - :ref:`IH_RANGE_IDX <feature-ih-range-idx>`
      - Discretised intensity range
      - 5Z3W
-     - MIRP (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (rel. 1e-9)
      - 4
    * - :ref:`IH_MEAN_ABSOLUTE_DEVIATION_IDX <feature-ih-mean-absolute-deviation-idx>`
      - Intensity histogram mean absolute deviation
      - D2ZX
-     - MIRP (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (rel. 1e-9)
      - 0.96
    * - :ref:`IH_ROBUST_MEAN_ABSOLUTE_DEVIATION_IDX <feature-ih-robust-mean-absolute-deviation-idx>`
      - Intensity histogram robust mean absolute deviation
      - WRZB
-     - MIRP (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (rel. 1e-9)
      - 0.8182
    * - :ref:`IH_MEDIAN_ABSOLUTE_DEVIATION_IDX <feature-ih-median-absolute-deviation-idx>`
      - Intensity histogram median absolute deviation
      - 4RNL
-     - MIRP (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (rel. 1e-9)
      - 0.92
    * - :ref:`IH_COEFFICIENT_OF_VARIATION_IDX <feature-ih-coefficient-of-variation-idx>`
      - Intensity histogram coefficient of variation
      - CWYJ
-     - MIRP (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (rel. 1e-9)
      - 0.4286
    * - :ref:`IH_QUANTILE_COEFFICIENT_OF_DISPERSION_IDX <feature-ih-quantile-coefficient-of-dispersion-idx>`
      - Intensity histogram quartile coefficient of dispersion
      - SLWD
-     - MIRP (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (rel. 1e-9)
      - 0.2
    * - :ref:`IH_ENTROPY_IDX <feature-ih-entropy-idx>`
      - Discretised intensity entropy
      - TLU2
-     - MIRP (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (rel. 1e-9)
      - 2.182
    * - :ref:`IH_UNIFORMITY_IDX <feature-ih-uniformity-idx>`
      - Discretised intensity uniformity
      - BJ5W
-     - MIRP (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (rel. 1e-9)
      - 0.2416
    * - :ref:`IH_MAX_GRADIENT <feature-ih-max-gradient>`
      - Maximum histogram gradient
