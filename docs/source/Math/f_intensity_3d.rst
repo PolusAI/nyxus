@@ -703,7 +703,7 @@ Negative intensities
 Validation
 ----------
 
-The test suite checks the 3D intensity features against two references and a closed form:
+The test suite checks the 3D intensity features against three references and a closed form:
 
 - **MATLAB** (R2026a), for every feature except ``3COVERED_IMAGE_INTENSITY_RANGE``,
   ``3ENERGY``, ``3ENTROPY``, ``3MEDIAN_ABSOLUTE_DEVIATION``, ``3ROBUST_MEAN``,
@@ -718,6 +718,9 @@ The test suite checks the 3D intensity features against two references and a clo
   ``3P10``, ``3P90``, ``3RANGE``, ``3ROBUST_MEAN_ABSOLUTE_DEVIATION``, ``3ROOT_MEAN_SQUARED``,
   ``3SKEWNESS``, ``3UNIFORMITY`` and ``3VARIANCE_BIASED`` to a relative 10\ :sup:`-9`.
   PyRadiomics ``Variance`` divides by :math:`N_v`, so ``3VARIANCE`` is not compared with it.
+- **MIRP** 2.6.0, for ``3MEDIAN_ABSOLUTE_DEVIATION`` and ``3ROBUST_MEAN`` to a relative
+  10\ :sup:`-9`. MIRP does not report a robust mean; the reference is its mean over the voxels in
+  its own :math:`[P_{10}, P_{90}]`.
 - **The closed form** of the linear percentile rule, worked by hand on two small sample sets,
   for the six percentiles, ``3INTERQUARTILE_RANGE``, ``3QCOD`` and
   ``3ROBUST_MEAN_ABSOLUTE_DEVIATION``, to an absolute 10\ :sup:`-12`. Also the closed forms of
@@ -726,15 +729,15 @@ The test suite checks the 3D intensity features against two references and a clo
   of core, to an absolute 10\ :sup:`-12`, of ``3ENERGY`` (exactly) and
   ``3ROOT_MEAN_SQUARED`` on grey levels above 65535, in memory and out of core, of ``3ENTROPY`` (2)
   and ``3UNIFORMITY`` (1/4) on four levels in four of 100 bins, one of them exactly on an inner bin
-  edge, in memory and out of core, to an absolute 10\ :sup:`-12`, and of ``3COV`` and
-  ``3COV_BIASED`` on a hand-worked sample, in memory and out of core, as whole grey levels and on a
-  fractional volume, to a relative 10\ :sup:`-12`.
+  edge, in memory and out of core, to an absolute 10\ :sup:`-12`, and of ``3COV``,
+  ``3COV_BIASED``, ``3MEDIAN_ABSOLUTE_DEVIATION`` and ``3ROBUST_MEAN`` on hand-worked samples, in
+  memory and out of core, as whole grey levels and on a fractional volume, to a relative
+  10\ :sup:`-12`.
 
-``3MEDIAN_ABSOLUTE_DEVIATION`` and ``3ROBUST_MEAN`` are regression-only: no reference tool
-computes the same quantity (MATLAB's ``mad`` takes a median of the deviations and ``trimmean`` trims
-sample tails). The worked-example values quoted on this page are pinned by the worked-example
-script; the constant-ROI ``3ENTROPY`` is pinned only to below 10\ :sup:`-15` in magnitude. None is
-compared with a reference tool.
+``3MEDIAN_ABSOLUTE_DEVIATION`` and ``3ROBUST_MEAN`` are not compared with MATLAB, whose ``mad`` takes
+a median of the deviations and whose ``trimmean`` trims sample tails by rank. The worked-example
+values quoted on this page are pinned by the worked-example script; the constant-ROI ``3ENTROPY``
+is pinned only to below 10\ :sup:`-15` in magnitude. None is compared with a reference tool.
 
 
 References

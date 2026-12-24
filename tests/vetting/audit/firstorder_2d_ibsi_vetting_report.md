@@ -1,6 +1,6 @@
 # Audit: `test_2d_firstorder_ibsi.h` goldens vs. the IBSI digital phantom
 
-**Verdict: all 15 hardcoded goldens reproduce exactly (to the file's own 3-sig-fig rounding).**
+**Verdict: all 16 hardcoded goldens reproduce exactly (to the file's own 3-sig-fig rounding).**
 No drift, no oracle-mismatch.
 
 ## Method
@@ -35,6 +35,7 @@ itself - no Docker, no Octave, nothing to install.
 | RANGE | 5 | 5.0 | ✅ |
 | MEAN_ABSOLUTE_DEVIATION | 1.55 | 1.55223 | ✅ |
 | ROBUST_MEAN_ABSOLUTE_DEVIATION | 1.11 | 1.11383 | ✅ |
+| MEDIAN_ABSOLUTE_DEVIATION | 1.15 | 1.14865 | ✅ |
 | ENERGY | 567 | 567.0 | ✅ exact |
 | ROOT_MEAN_SQUARED | 2.77 | 2.76806 | ✅ |
 
@@ -43,6 +44,8 @@ itself - no Docker, no Octave, nothing to install.
 - `ROBUST_MEAN_ABSOLUTE_DEVIATION` confirms the golden (1.11). The live case
   `TEST_2D_FIRSTORDER_ROBUST_MEAN_ABSOLUTE_DEVIATION_IBSI` asserts it at `rel=1e-2`: Nyxus takes
   the window [P10, P90] = [1, 4] by numpy's linear rule and reports 1.11383.
+- `MEDIAN_ABSOLUTE_DEVIATION` is IBSI's N72L, the mean of the absolute deviations from the median.
+  The median of those deviations is 0 on the phantom, so the golden separates the two definitions.
 - `P90` is asserted without rounding: numpy's linear rule, which Nyxus takes, gives exactly 4 on
   the phantom's 74 voxels, inside the 4-4.2 spread IBSI documents across implementations.
 - No provenance gap here unlike the matlab file: the IBSI phantom and its published reference

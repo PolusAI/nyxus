@@ -86,6 +86,7 @@
 #include "test_2d_glszm_pyradiomics.h"
 #include "test_2d_firstorder_ibsi.h"
 #include "test_2d_firstorder_pyradiomics.h"
+#include "test_2d_firstorder_mirp.h"
 #include "test_2d_ngldm_ibsi.h"
 #include "test_2d_ngldm_mirp.h"
 #include "test_2d_ngldm_regression.h"
@@ -142,6 +143,7 @@
 #include "test_3d_ngldm_regression.h"
 #include "test_3d_ngldm_mechanics.h"
 #include "test_3d_firstorder_pyradiomics.h"
+#include "test_3d_firstorder_mirp.h"
 #include "test_3d_firstorder_regression.h"
 #include "test_3d_firstorder_matlab.h"
 #include "test_3d_firstorder_analytic.h"
@@ -367,6 +369,10 @@ TEST(TEST_NYXUS, TEST_3D_FIRSTORDER_COV_BIASED_ANALYTIC) {
 	ASSERT_NO_THROW(test_3d_firstorder_cov_biased_analytic());
 }
 
+TEST(TEST_NYXUS, TEST_3D_FIRSTORDER_ROBUST_STATS_ANALYTIC) {
+	ASSERT_NO_THROW(test_3d_firstorder_robust_stats_analytic());
+}
+
 TEST(TEST_NYXUS, TEST_3D_FIRSTORDER_HISTOGRAM_BIN_EDGE_ANALYTIC) {
 	ASSERT_NO_FATAL_FAILURE(test_3d_firstorder_histogram_bin_edge_analytic());
 }
@@ -387,12 +393,12 @@ TEST(TEST_NYXUS, TEST_3D_FIRSTORDER_COVERED_IMAGE_INTENSITY_RANGE_REGRESSION) {
 	ASSERT_NO_THROW(test_3d_firstorder_covered_image_intensity_range_regression());
 }
 
-TEST(TEST_NYXUS, TEST_3D_FIRSTORDER_MEDIAN_ABSOLUTE_DEVIATION_REGRESSION) {
-	ASSERT_NO_THROW(test_3d_firstorder_median_absolute_deviation_regression());
+TEST(TEST_NYXUS, TEST_3D_FIRSTORDER_MEDIAN_ABSOLUTE_DEVIATION_MIRP) {
+	ASSERT_NO_THROW(test_3d_firstorder_median_absolute_deviation_mirp());
 }
 
-TEST(TEST_NYXUS, TEST_3D_FIRSTORDER_ROBUST_MEAN_REGRESSION) {
-	ASSERT_NO_THROW(test_3d_firstorder_robust_mean_regression());
+TEST(TEST_NYXUS, TEST_3D_FIRSTORDER_ROBUST_MEAN_MIRP) {
+	ASSERT_NO_THROW(test_3d_firstorder_robust_mean_mirp());
 }
 
 //***** 3D NGTDM compatibility *****
@@ -2500,13 +2506,14 @@ TEST(TEST_NYXUS, TEST_2D_FIRSTORDER_ENTROPY_REGRESSION)
 	ASSERT_NO_THROW(test_2d_firstorder_entropy_regression());
 }
 
-TEST(TEST_NYXUS, TEST_2D_FIRSTORDER_MEDIAN_ABSOLUTE_DEVIATION_REGRESSION)
+TEST(TEST_NYXUS, TEST_2D_FIRSTORDER_MEDIAN_ABSOLUTE_DEVIATION_MIRP)
 {
-	ASSERT_NO_THROW(test_2d_firstorder_median_absolute_deviation_regression());
+	ASSERT_NO_THROW(test_2d_firstorder_median_absolute_deviation_mirp());
 }
-TEST(TEST_NYXUS, TEST_2D_FIRSTORDER_ROBUST_MEAN_REGRESSION)
+
+TEST(TEST_NYXUS, TEST_2D_FIRSTORDER_ROBUST_MEAN_MIRP)
 {
-	ASSERT_NO_THROW(test_2d_firstorder_robust_mean_regression());
+	ASSERT_NO_THROW(test_2d_firstorder_robust_mean_mirp());
 }
 
 //***** Morphology features ***** 
@@ -4700,6 +4707,11 @@ TEST(TEST_NYXUS, TEST_2D_FIRSTORDER_ROBUST_MEAN_ABSOLUTE_DEVIATION_IBSI)
 	ASSERT_NO_THROW(test_2d_firstorder_robust_mean_absolute_deviation_ibsi());
 }
 
+TEST(TEST_NYXUS, TEST_2D_FIRSTORDER_MEDIAN_ABSOLUTE_DEVIATION_IBSI)
+{
+	ASSERT_NO_THROW(test_2d_firstorder_median_absolute_deviation_ibsi());
+}
+
 TEST(TEST_NYXUS, TEST_2D_FIRSTORDER_ENERGY_IBSI) 
 {
 	ASSERT_NO_THROW(test_2d_firstorder_energy_ibsi());
@@ -4757,6 +4769,11 @@ TEST(TEST_NYXUS, TEST_2D_FIRSTORDER_HISTOGRAM_BETWEEN_EDGES_ANALYTIC)
 TEST(TEST_NYXUS, TEST_2D_FIRSTORDER_COV_BIASED_ANALYTIC)
 {
 	ASSERT_NO_THROW(test_2d_firstorder_cov_biased_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_2D_FIRSTORDER_ROBUST_STATS_ANALYTIC)
+{
+	ASSERT_NO_THROW(test_2d_firstorder_robust_stats_analytic());
 }
 
 //***** 2D first-order mechanics *****
