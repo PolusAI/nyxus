@@ -975,7 +975,7 @@
               ]
             }
           ],
-          "default": "ALL_INTENSITY",
+          "default": "*ALL_INTENSITY*",
           "widget": "select",
           "minItems": 1,
           "uniqueItems": "true"

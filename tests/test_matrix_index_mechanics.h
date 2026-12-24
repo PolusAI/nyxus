@@ -17,6 +17,7 @@
 #include <stdexcept>
 #include "../src/nyx/features/image_matrix.h"
 #include "../src/nyx/features/image_cube.h"
+#include "../src/nyx/roi_cache.h"
 
 // 2 x (2^30 + 1): the last row starts at 2^31, past INT_MAX
 static const int matrix_index_w = 2, matrix_index_h = (1 << 30) + 1;
@@ -40,6 +41,41 @@ void test_matrix_index_cells_and_offsets_past_int_max_mechanics()
 	EXPECT_EQ (cube_cells (side, side, side), 2197000000ull);
 	EXPECT_EQ (cube_offset (side, side, side - 1, side - 1, side - 1), 2196999999ull);
 	EXPECT_EQ (cube_offset (side, side, 0, 0, side - 1), 2195310000ull);
+}
+
+// A bounding box from (0, 0, 0) with the given sides
+static AABB matrix_index_box (StatsInt w, StatsInt h, StatsInt d)
+{
+	AABB b;
+	b.init_x (0); b.update_x (w - 1);
+	b.init_y (0); b.update_y (h - 1);
+	b.init_z (0); b.update_z (d - 1);
+	return b;
+}
+
+// The area of a box past INT_MAX cells, which EXTENT divides by, and the memory estimates that send
+// a ROI out of core. StatsInt is 32 bits wide on Windows, where a product of the sides taken in it
+// wraps: 65536 x 65537 to 65536, and 2048^3 to 0. No buffer is allocated.
+void test_matrix_index_box_area_and_ram_footprint_past_int_max_mechanics()
+{
+	EXPECT_EQ (matrix_index_box (65536, 65537, 1).get_area(), 4295032832ull);
+	EXPECT_EQ (matrix_index_box (12, 7, 3).get_area(), 84ull);
+
+	// two ROIs that differ in their box only, so the estimates differ by the cells of the box
+	LR one (1), flat (1), cube (1);
+	one.aux_area = flat.aux_area = cube.aux_area = 10;
+	one.aabb = matrix_index_box (1, 1, 1);
+	flat.aabb = matrix_index_box (65536, 65537, 1);
+	cube.aabb = matrix_index_box (2048, 2048, 2048);
+
+	EXPECT_EQ (flat.get_ram_footprint_estimate (1) - one.get_ram_footprint_estimate (1), (4295032832ull - 1) * sizeof(Pixel2));
+	EXPECT_EQ (cube.get_ram_footprint_estimate_3D (1) - one.get_ram_footprint_estimate_3D (1), (8589934592ull - 1) * sizeof(Pixel2));
+
+	// with a 1 GB budget both go out of core, and the one-pixel ROI stays in memory
+	const size_t budget = size_t(1) << 30;
+	EXPECT_TRUE (flat.nontrivial_roi (1, budget));
+	EXPECT_GE (cube.get_ram_footprint_estimate_3D (1), budget);
+	EXPECT_FALSE (one.nontrivial_roi (1, budget));
 }
 
 // The constructor sizes the matrix in size_t

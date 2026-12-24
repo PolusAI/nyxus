@@ -39,6 +39,8 @@ Requirements
      - DCMTK and zlib; fmjpeg2k for JPEG 2000 pixel data
    * - Arrow IPC and Parquet output
      - Apache Arrow and Parquet
+   * - Compressed NIfTI input (``.nii.gz``)
+     - zlib
    * - Python package
      - pybind11
    * - GPU
@@ -132,7 +134,8 @@ The package then includes every optional part whose libraries CMake finds. A mis
 dependency switches its part off and the build continues, except the GPU part: without a CUDA
 toolkit, configuring stops. Not every such case prints a warning (a missing DCMTK drops DICOM with
 only status lines), so check the dependency summary at the end of the configure output, which
-lists which optional parts were requested and which were found:
+lists which optional parts were requested and which were found. Compressed NIfTI (``.nii.gz``) is
+requested in every build:
 
 .. code-block:: text
 
@@ -144,6 +147,7 @@ lists which optional parts were requested and which were found:
    -- Arrow   | ON | ON
    -- Dicom   | ON | ON
    -- CUDA    | OFF | OFF
+   -- .nii.gz | ON | ON
 
 libtiff and pybind11 are required: configuring stops without them. A build without OME-Zarr or
 DICOM support refuses such files with ``This version of Nyxus was not build with OmeZarr support``
@@ -179,7 +183,8 @@ CMake options
    * - ``NOEXTRAS``
      - ``ON``
      - Turns ``USE_Z5``, ``USE_DCMTK`` and ``USE_ARROW`` off: the build reads TIFF, OME-TIFF and
-       uncompressed NIfTI only. Because it is on by default, a ``USE_*`` option has no effect
+       NIfTI only. Compressed NIfTI (``.nii.gz``) is read when zlib is found; without zlib the
+       configure warns that it will not be readable. Because it is on by default, a ``USE_*`` option has no effect
        unless you also pass ``-DNOEXTRAS=OFF``.
    * - ``ALLEXTRAS``
      - ``OFF``
@@ -192,8 +197,7 @@ CMake options
        wheels on PyPI are built with it; the ``nyxus-cuda11x`` and ``nyxus-cuda12x`` wheels are not.
    * - ``USE_Z5``
      - ``OFF``
-     - OME-Zarr input. Also enables compressed NIfTI (``.nii.gz``), which needs the zlib that this
-       option finds. Dropped with a warning when zlib, Blosc, nlohmann_json or the z5 headers
+     - OME-Zarr input. Dropped with a warning when zlib, Blosc, nlohmann_json or the z5 headers
        are missing.
    * - ``USE_DCMTK``
      - ``OFF``

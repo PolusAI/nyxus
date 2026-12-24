@@ -1,5 +1,6 @@
 z5py >=3.0.1
 libtiff <=4.7.0
+zlib
 boost >=1.63
 nlohmann_json 
 blosc 

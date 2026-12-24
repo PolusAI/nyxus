@@ -19,7 +19,7 @@
       ],
       "bump-minor-pre-major": true,
       "bump-patch-for-minor-pre-major": true,
-      "extra-files": [".version", "CITATION.cff"]
+      "extra-files": [".version", "CITATION.cff", "src/nyx/version.h"]
     }
   }
 }

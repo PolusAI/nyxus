@@ -26,7 +26,7 @@ size_t LR::get_ram_footprint_estimate (size_t n_slide_rois) const
 	size_t neighborsBytes = (n_slide_rois > 0) ? (n_slide_rois - 1) * sizeof(int) : 0;
 	size_t sz =
 		int(Nyxus::FeatureIMQ::_COUNT_) * 10 * sizeof(double) + // feature values (approximately 10 each)
-		aabb.get_width() * aabb.get_height() * sizeof(Pixel2) +	// image matrix
+		aabb.get_area() * sizeof(Pixel2) +	// image matrix
 		aux_area * sizeof(Pixel2) +	// raw pixels
 		neighborsBytes;
 	return sz;
@@ -38,7 +38,7 @@ size_t LR::get_ram_footprint_estimate_3D (size_t n_volume_rois) const
 	size_t neighborsBytes = (n_volume_rois > 0) ? (n_volume_rois - 1) * sizeof(int) : 0;
 	size_t sz =
 		int(Nyxus::FeatureIMQ::_COUNT_) * 10 * sizeof(double) + // feature values (approximately 10 each)
-		aabb.get_width() * aabb.get_height() * aabb.get_z_depth() * sizeof(Pixel2) +	// image matrix
+		aabb.get_area() * size_t(aabb.get_z_depth()) * sizeof(Pixel2) +	// image cube
 		aux_area * sizeof(Pixel2) +	// raw pixels
 		neighborsBytes;
 	return sz;

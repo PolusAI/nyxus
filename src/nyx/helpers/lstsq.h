@@ -1,11 +1,12 @@
 #pragma once
 
-#include <iostream>
-#include <vector>
 #include <cmath>
+#include <utility>
+#include <vector>
 
-
-std::vector<double> lstsq(const std::vector<std::vector<double>>& A, const std::vector<double>& b) {
+/// @brief Least-squares solution x of A x = b through the normal equations. Inline, so that every
+/// source file that includes this header can hold the definition.
+inline std::vector<double> lstsq(const std::vector<std::vector<double>>& A, const std::vector<double>& b) {
     int m = A.size(); // Number of equations
     int n = A[0].size(); // Number of unknowns
 
