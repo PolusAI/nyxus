@@ -15,6 +15,7 @@ import scanlib
 SOURCES = [
     "test_3d_firstorder_analytic.h",
     "test_3d_firstorder_matlab.h",
+    "test_3d_firstorder_mirp.h",
     "test_3d_firstorder_pyradiomics.h",
     "test_3d_firstorder_regression.h",
     "test_3d_firstorder_mechanics.h",
@@ -41,8 +42,8 @@ NOTE = {
     "3MEAN": "native mean in both tools",
     "3MEAN_ABSOLUTE_DEVIATION": "native mean absolute deviation in both tools",
     "3MEDIAN": "native median in both tools",
-    "3MEDIAN_ABSOLUTE_DEVIATION": "MATLAB median deviation differs from Nyxus mean deviation about "
-                                  "the median",
+    "3MEDIAN_ABSOLUTE_DEVIATION": "MIRP stat_medad, the IBSI mean deviation about the median; "
+                                  "analytic closed form",
     "3MIN": "native minimum in both tools",
     "3MODE": MATLAB + "mode",
     "3P01": MATLAB_PCTL + ", numpy's linear ranks; analytic closed form",
@@ -53,7 +54,8 @@ NOTE = {
     "3P99": MATLAB_PCTL + "; analytic closed form",
     "3QCOD": "defining ratio over MATLAB R2026a percentile built-ins; analytic closed form",
     "3RANGE": "native range in both tools",
-    "3ROBUST_MEAN": "MATLAB trimmean semantics differ from Nyxus P10/P90-threshold selection",
+    "3ROBUST_MEAN": "MIRP stat_mean over MIRP's own [P10, P90] window, which stat_rmad confirms; "
+                    "analytic closed form",
     "3ROBUST_MEAN_ABSOLUTE_DEVIATION": "native PyRadiomics RobustMeanAbsoluteDeviation; analytic "
                                        "closed form",
     "3ROOT_MEAN_SQUARED": "native RMS in both tools; analytic closed form above 65535",
@@ -72,7 +74,8 @@ NOTE = {
 FAMILY = scanlib.Family(
     dim="3D", family="firstorder",
     sources=SOURCES,
-    oracle_suffix={"analytic": "analytic", "matlab": "matlab", "pyradiomics": "pyradiomics"},
+    oracle_suffix={"analytic": "analytic", "matlab": "matlab", "mirp": "mirp",
+                   "pyradiomics": "pyradiomics"},
     notes=NOTE,
     enum_dim_prefix=True,
     # test_3d_firstorder_matlab loops its golden table, whose entries are written `{ "3COV", ... }`

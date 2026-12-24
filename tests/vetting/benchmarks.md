@@ -24,8 +24,8 @@ lists are what this tree shows today — the recipe ids are the stable half.
 | Why it exists | an irregular, nonuniform ROI that exercises extrema, moments, percentiles and slide-relative range without image-loader transformations |
 
 Recipes: `firstorder2d.matlab_native`, `firstorder.pyradiomics_default`,
-`firstorder2d.regression_default`, and `firstorder2d.regression_greydepth20`.
-Tests: `test_2d_firstorder_{matlab,pyradiomics,regression}.h`.
+`firstorder2d.mirp_statistics`, and `firstorder2d.regression_greydepth20`.
+Tests: `test_2d_firstorder_{matlab,mirp,pyradiomics,regression}.h`.
 
 ---
 
@@ -39,12 +39,12 @@ Tests: `test_2d_firstorder_{matlab,pyradiomics,regression}.h`.
 | Values | float32 holding whole values only, `[-1024, 2000]`, so Nyxus loads it at one grey level per unit (a float NIfTI with fractional values would be quantized instead). The values are the floor of the phantom's original fractional ones, which is what every value pinned on it was computed from |
 | Why it exists | a solid single-label 3D ROI, large enough that a 13-direction texture matrix is well populated in every direction and small enough to featurise inside a unit test |
 
-Recipes: `firstorder3d.matlab_native`, `firstorder3d.regression_ut_phantom`,
+Recipes: `firstorder3d.matlab_native`, `firstorder3d.mirp_statistics`, `firstorder3d.regression_ut_phantom`,
 `ngldm3d.regression_ut_phantom`, `ngldm3d.mirp_fbn64`, `gldzm3d.regression_ut_phantom`,
 `gldzm3d.mirp_fbn64`, `ngtdm3d.regression_ut_phantom`, `glszm3d.regression_ut_phantom`,
 `gldm3d.regression_ut_phantom`, `gldm3d.regression_ut_phantom_nobinning`.
 Tests reaching it today: `test_3d_ngldm_regression.h`, `test_3d_coverage_common.h`,
-`test_3d_{glcm,gldm,gldzm,glszm,ngtdm}_regression.h`, `test_3d_firstorder_{matlab,regression}.h`,
+`test_3d_{glcm,gldm,gldzm,glszm,ngtdm}_regression.h`, `test_3d_firstorder_{matlab,mirp,regression}.h`,
 `test_3d_morphology_matlab.h`, and the
 `get_3d_segmented_phantom()` helper the 3D `_pyradiomics` files define (several of those assert on
 `bench_compat_liver_3d` instead — the helper being present is not the same as the assertion using
@@ -422,6 +422,21 @@ levels apart against a span of 100.5 in its own units, so a slide range taken in
 | Why it exists | COV_BIASED and 3COV_BIASED on every path that computes them -- the grey-level pass in RAM and out of core, and the source-domain pass of a quantized slide -- with an n-1 slip far outside the band |
 
 Recipes: `firstorder2d.cov_analytic`, `firstorder3d.cov_analytic`.
+
+Tests reaching it today: `test_2d_firstorder_analytic.h`, `test_3d_firstorder_analytic.h`.
+
+---
+
+## `bench_robust_window_rois` — ROIs that separate the robust mean's window rules
+
+| | |
+|---|---|
+| Data | built inline by `test_2d_firstorder_robust_stats_analytic()` and `test_3d_firstorder_robust_stats_analytic()` (`tests/test_2d_firstorder_analytic.h`, `tests/test_3d_firstorder_analytic.h`) |
+| ROI | one-row ROIs carrying {1, ..., 9, 31, 101} and {1, 2, 3, 4, 10}, unsorted, as grey levels, and the first set scaled by 1000 on the quantized slide of `covered_range_quantized_slide()` |
+| Shape | P10 and P90 fall on samples (2 and 31) in the first set and between samples (1.4 and 7.6) in the second |
+| Why it exists | ROBUST_MEAN and MEDIAN_ABSOLUTE_DEVIATION on every path that computes them. The first set's mean is 25/3 with the window's ends and 6 without; trimming a tenth of the second set's five samples at each end by rank would drop none and give 4, not 3. The median of the deviations is 3 and 1 where their mean is 141/11 and 11/5 |
+
+Recipes: `firstorder2d.robust_stats_analytic`, `firstorder3d.robust_stats_analytic`.
 
 Tests reaching it today: `test_2d_firstorder_analytic.h`, `test_3d_firstorder_analytic.h`.
 

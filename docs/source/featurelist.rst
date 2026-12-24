@@ -83,7 +83,7 @@ Definitions, formulas and settings: :doc:`/Math/f_pixel_intensity`.
      - vetted: IBSI, MATLAB, PyRadiomics
    * - ``MEDIAN_ABSOLUTE_DEVIATION``
      - Mean absolute deviation of the ROI's pixel intensities from their median (differs from the median of the absolute deviations from the median).
-     - regression
+     - vetted: analytic, IBSI, MIRP
    * - ``MIN``
      - Minimum intensity value in the ROI
      - vetted: IBSI, MATLAB, PyRadiomics
@@ -116,7 +116,7 @@ Definitions, formulas and settings: :doc:`/Math/f_pixel_intensity`.
      - vetted: IBSI, MATLAB, PyRadiomics
    * - ``ROBUST_MEAN``
      - Mean of the ROI's pixel intensities that lie between P10 and P90, inclusive.
-     - regression
+     - vetted: analytic, MIRP
    * - ``ROBUST_MEAN_ABSOLUTE_DEVIATION``
      - Mean absolute deviation from ROBUST_MEAN of the ROI's pixel intensities that lie between P10 and P90, inclusive.
      - vetted: analytic, IBSI, PyRadiomics
@@ -2188,7 +2188,7 @@ Definitions, formulas and settings: :doc:`/Math/f_intensity_3d`.
      - vetted: MATLAB, PyRadiomics
    * - ``3MEDIAN_ABSOLUTE_DEVIATION``
      - Mean absolute deviation of the ROI's voxel intensities from their median (differs from the median of the absolute deviations from the median).
-     - regression
+     - vetted: analytic, MIRP
    * - ``3MIN``
      - Minimum voxel intensity in the ROI.
      - vetted: MATLAB, PyRadiomics
@@ -2221,7 +2221,7 @@ Definitions, formulas and settings: :doc:`/Math/f_intensity_3d`.
      - vetted: MATLAB, PyRadiomics
    * - ``3ROBUST_MEAN``
      - Mean of the ROI's voxel intensities that lie between 3P10 and 3P90, inclusive.
-     - regression
+     - vetted: analytic, MIRP
    * - ``3ROBUST_MEAN_ABSOLUTE_DEVIATION``
      - Mean absolute deviation from their own mean of the ROI's voxel intensities that lie between 3P10 and 3P90, inclusive.
      - vetted: analytic, PyRadiomics

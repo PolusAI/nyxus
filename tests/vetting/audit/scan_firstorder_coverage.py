@@ -16,6 +16,7 @@ SOURCES = [
     "test_2d_firstorder_analytic.h",
     "test_2d_firstorder_ibsi.h",
     "test_2d_firstorder_matlab.h",
+    "test_2d_firstorder_mirp.h",
     "test_2d_firstorder_pyradiomics.h",
     "test_2d_firstorder_regression.h",
     "test_2d_firstorder_mechanics.h",
@@ -42,10 +43,15 @@ NOTE = {
                            + PERCENTILE,
     "KURTOSIS": "PyRadiomics Kurtosis is the non-excess (+3) convention and matches KURTOSIS "
                 "directly; EXCESS_KURTOSIS is the -3 one",
+    "MEDIAN_ABSOLUTE_DEVIATION": "the IBSI definition, the mean deviation about the median: MIRP "
+                                 "stat_medad, the IBSI phantom and the analytic closed form; MATLAB "
+                                 "mad(x,1) is a different quantity",
     "MIN": "the IBSI case is test_2d_firstorder_minimum_ibsi",
     "P10": PERCENTILE,
     "P90": "IBSI documents P90 as 4-4.2 by implementation; numpy's linear rule gives exactly 4 on "
            "the phantom; " + PERCENTILE,
+    "ROBUST_MEAN": "MIRP stat_mean over MIRP's own [P10, P90] window, which stat_rmad confirms; "
+                   "analytic closed form",
     "ROBUST_MEAN_ABSOLUTE_DEVIATION": "asserted against pyradiomics twice on one golden, by the family "
                                       "table and by its own case; also against ibsi and the "
                                       "analytic closed form",
@@ -59,7 +65,7 @@ FAMILY = scanlib.Family(
     dim="2D", family="firstorder",
     sources=SOURCES,
     oracle_suffix={"analytic": "analytic", "ibsi": "ibsi", "matlab": "matlab",
-                   "pyradiomics": "pyradiomics"},
+                   "mirp": "mirp", "pyradiomics": "pyradiomics"},
     notes=NOTE,
     # the pyradiomics and matlab cases each loop a golden table keyed by feature name
     table_owner={"firstorder_2d_pyradiomics_ref_vals": "test_2d_firstorder_pyradiomics",
