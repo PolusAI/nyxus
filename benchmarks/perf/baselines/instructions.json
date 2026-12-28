@@ -91,12 +91,12 @@
    "value": 70896543.0
   },
   "kernels/ngldm/side256": {
-   "instructions": 27071455,
+   "instructions": 27072400,
    "library_instructions": 80363,
    "value": 0.7008533283292505
   },
   "kernels/ngldm/side64": {
-   "instructions": 1746918,
+   "instructions": 1747740,
    "library_instructions": 47316,
    "value": 0.7799434002563005
   },
@@ -122,17 +122,17 @@
   }
  },
  "meta": {
-  "finished": "2026-12-24T18:30:31",
+  "finished": "2026-12-28T18:02:49",
   "git_dirty": false,
-  "git_sha": "3f5ed49944bab28b1931db7ee5d4ac20f1fde3ae",
+  "git_sha": "f02ebdc50fc57dc8999988bd09abffe33e42ca2d",
   "kind": "instructions",
   "method": "valgrind callgrind Ir inside bench_kernel(), one repetition, no warm-up, no timing; GLIBC_TUNABLES=glibc.cpu.hwcaps=-SSE3,-SSSE3,-SSE4_1,-SSE4_2,-POPCNT,-AVX,-AVX2,-AVX_VNNI,-FMA,-FMA4,-F16C,-BMI1,-BMI2,-LZCNT,-MOVBE,-ERMS,-FSRM,-RTM,-AVX512F,-AVX512CD,-AVX512BW,-AVX512DQ,-AVX512VL,-AVX512_VNNI,-AVX512_BF16,-AVX512_FP16,-Fast_Rep_String,-Fast_Copy_Backward,-Fast_Unaligned_Load,-Fast_Unaligned_Copy,-Prefer_PMINUB_for_stringop,-Prefer_No_VZEROUPPER,-Prefer_ERMS,-Prefer_FSRM,-Prefer_No_AVX512,-Avoid_Short_Distance_REP_MOVSB,-Slow_SSE4_2,-Slow_BSF:glibc.cpu.x86_data_cache_size=32768:glibc.cpu.x86_shared_cache_size=1048576:glibc.cpu.x86_non_temporal_threshold=786432:glibc.cpu.x86_rep_movsb_threshold=2048:glibc.cpu.x86_rep_stosb_threshold=2048",
   "sides": [
    64,
    256
   ],
-  "source_sha": "333a734e2628e9fbb90f1c11ccfb23b44d860663",
-  "started": "2026-12-24T18:30:22",
+  "source_sha": "0dc76a4fe549904279d865301018c0b70a266242",
+  "started": "2026-12-28T18:02:37",
   "toolchain": {
    "build_type": "Release",
    "checktiming": "off",
