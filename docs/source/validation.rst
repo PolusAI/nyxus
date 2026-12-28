@@ -143,7 +143,6 @@ ones are:
   background, as CellProfiler does, where PyRadiomics and MIRP count them as a grey level;
   ``roi_zeros_as_data=True`` gives the PyRadiomics and MIRP behaviour. See
   :ref:`conventions-background`.
-* GLDZM: the distance next to background is one too large. See :ref:`gldzm-possible-issues`.
 * NGLDM: grey levels are converted differently from the other texture families. See
   :ref:`ngldm-possible-issues`.
 * Gabor: the command line and Python use different default filter pairs. See

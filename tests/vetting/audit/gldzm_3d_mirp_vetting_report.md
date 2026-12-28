@@ -93,9 +93,10 @@ voxels against the ROI's 274,432.
 
 The fix marks the ROI from `r.raw_pixels_3D`, which is the only thing that knows. Masking by
 "intensity is zero" instead would allocate nothing, but it is exactly what was wrong. The 2D NGLDM
-implementation `ngldm.cpp` builds its mask from the pixel cloud for the same reason. **2D GLDZM does
-not** — `gldzm.cpp` still reads its grey levels off the whole bounding box and still tests
-`intensity == 0` in its own `dist2border`, so it carries defects 1 and 2; see "What is left open".
+implementation `ngldm.cpp` builds its mask from the pixel cloud for the same reason. 2D GLDZM
+reads membership off its binned matrix, where level 0 is the background under every binning, and
+measures the same city-block distance to the nearest pixel outside the ROI as this family;
+`matrix/gldzm.md` lists the recipes that vet it.
 
 ### What the family allocates, and what the admission gate actually covers
 
@@ -135,8 +136,8 @@ property of the box's geometry with the ROI nowhere in it. That is the whole of 
 11.2 and `ZDV` 79.7 against 3.25.
 
 **3. `dist2border` never scanned the z axis.** Left, right, up and down, all within one z-slice, and
-the minimum of four. The 2D implementation scans the same four, which in 2D is both axes and
-therefore complete; the 3D version was that function with a `z` threaded through and never scanned.
+the minimum of four, with a `z` threaded through and never scanned. The 2D family measures the
+city-block distance too, in `GLDZMFeature::calc_dist2border()`.
 
 Defects 2 and 3 are both gone because the ray scan is gone. **The distance is now the city-block
 distance transform**, breadth-first from the ROI's surface inwards, which is the distance IBSI
@@ -253,9 +254,3 @@ phantom's size.
 - **The admission gate does not model per-feature scratch**, for this family or any other. Sized
   above; filed as its own item, since fixing it means every family declaring a worst case and the
   trivial/out-of-core decision moving repo-wide.
-- **The 2D twin carries defects 1 and 2**, and is vetted anyway because its recipe hides them.
-  `gldzm.cpp` has the same "intensity is zero means outside the ROI" test in its `dist2border` and
-  the same zero-skip only under `IBSI=true`; `gldzm.ibsi_phantom_2d` runs at `IBSI=true`, where the
-  binning is off, background stays 0 and both readings are correct. At a positive `GREYDEPTH` the 2D
-  family has the same two defects the 3D one had, and no cell of `matrix/gldzm.md` is vetted there.
-  Recorded rather than fixed here: it moves 2D goldens this branch does not own.

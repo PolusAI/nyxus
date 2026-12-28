@@ -41,6 +41,40 @@ static Fsettings make_gldzm2d_settings (bool ibsi_mode)
     return s;
 }
 
+// bench_disk15_holed: a disk of radius 7 over patches of grey levels 1..5, with one pixel left out of
+// the mask off its centre (0 = outside the mask). The disk's edge is a staircase and the hole lies off
+// most pixels' row and column, so for 20 of the 160 ROI pixels the nearest pixel outside the ROI is on
+// neither. oracles/gen_gldzm_mirp.py reads the table from here for MIRP.
+static const unsigned int gldzm_2d_disk15_holed_levels[15][15] = {
+    {0, 0, 0, 0, 0, 0, 3, 3, 3, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 0, 2, 2, 3, 3, 3, 4, 4, 0, 0, 0, 0},
+    {0, 0, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 0, 0},
+    {0, 0, 3, 4, 4, 4, 5, 5, 5, 1, 1, 1, 2, 0, 0},
+    {0, 3, 3, 4, 4, 4, 5, 5, 5, 1, 1, 1, 2, 2, 0},
+    {0, 3, 3, 4, 4, 4, 5, 5, 5, 0, 1, 1, 2, 2, 0},
+    {5, 5, 5, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4},
+    {5, 5, 5, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4},
+    {5, 5, 5, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4},
+    {0, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 1, 1, 0},
+    {0, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 1, 1, 0},
+    {0, 0, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 1, 0, 0},
+    {0, 0, 4, 5, 5, 5, 1, 1, 1, 2, 2, 2, 3, 0, 0},
+    {0, 0, 0, 0, 5, 5, 1, 1, 1, 2, 2, 0, 0, 0, 0},
+    {0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0}};
+
+static void load_gldzm_2d_disk15_holed_roi (LR& roidata)
+{
+    std::vector<NyxusPixel> intensity, mask;
+    for (size_t y = 0; y < 15; y++)
+        for (size_t x = 0; x < 15; x++)
+        {
+            const unsigned int level = gldzm_2d_disk15_holed_levels[y][x];
+            intensity.push_back (NyxusPixel {x, y, level});
+            mask.push_back (NyxusPixel {x, y, level ? 1u : 0u});
+        }
+    Nyxus::load_masked_test_roi_data (roidata, intensity.data(), mask.data(), intensity.size());
+}
+
 // Featurises the four IBSI digital-phantom slices one at a time, in z order. Each slice is its own
 // ROI and yields its own scalar; what the IBSI "2D, averaged" aggregation publishes is their mean.
 static std::vector<double> gldzm_2d_phantom_slice_values (const Feature2D& feature_)

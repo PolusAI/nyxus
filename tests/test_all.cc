@@ -79,6 +79,7 @@
 #include "test_2d_glrlm_mirp.h"
 #include "test_2d_glrlm_analytic.h"
 #include "test_2d_gldzm_ibsi.h"
+#include "test_2d_gldzm_invariant.h"
 #include "test_2d_gldzm_mirp.h"
 #include "test_2d_gldzm_regression.h"
 #include "test_2d_glszm_ibsi.h"
@@ -5243,6 +5244,12 @@ TEST(TEST_NYXUS, TEST_2D_GLDZM_NEGATIVE_GREYDEPTH_MIRP) {
 	ASSERT_NO_THROW(test_2d_gldzm_negative_greydepth_mirp());
 }
 TEST(TEST_NYXUS, TEST_2D_GLDZM_ROI_ZEROS_MIRP) { ASSERT_NO_THROW(test_2d_gldzm_roi_zeros_mirp()); }
+TEST(TEST_NYXUS, TEST_2D_GLDZM_ROI_ZEROS_HOLED_MIRP) { ASSERT_NO_THROW(test_2d_gldzm_roi_zeros_holed_mirp()); }
+TEST(TEST_NYXUS, TEST_2D_GLDZM_DISK15_HOLED_MIRP) { ASSERT_NO_THROW(test_2d_gldzm_disk15_holed_mirp()); }
+TEST(TEST_NYXUS, TEST_2D_GLDZM_BORDER_DISTANCE_EQUALS_EXHAUSTIVE_SEARCH_INVARIANT) {
+	ASSERT_NO_THROW(test_2d_gldzm_border_distance_equals_exhaustive_search_invariant());
+}
+TEST(TEST_NYXUS, TEST_2D_GLDZM_LOOSE_BOX_INVARIANT) { ASSERT_NO_THROW(test_2d_gldzm_loose_box_invariant()); }
 
 //***** 2D GLDZM drift guards *****
 

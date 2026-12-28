@@ -1,11 +1,12 @@
-"""OFFLINE mirp oracle for the 2D GLDZM features, on the IBSI digital phantom and bench_square12_graded.
+"""OFFLINE mirp oracle for the 2D GLDZM features, on the IBSI digital phantom, bench_square12_graded and
+bench_disk15_holed.
 
     python tests/vetting/oracles/gen_gldzm_mirp.py           (from the repository root)
     python tests/vetting/oracles/gen_gldzm_mirp.py --check   (verify only, no paste-ready tables)
 
 Prints the paste-ready goldens AND re-verifies every golden pinned in test_2d_gldzm_mirp.h -- the
-per-slice table, the four-slice means and the negative-grey-depth table -- exiting non-zero on any
-mismatch or on any pin this generator cannot produce.
+per-slice table, the four-slice means, the negative-grey-depth table and the holed-disk table -- exiting
+non-zero on any mismatch or on any pin this generator cannot produce.
 
 Recipe `gldzm.ibsi_phantom_2d`: the four IBSI digital-phantom slices, each featurised on its own.
 Each slice is its own ROI and yields its own scalar; their mean is what the IBSI "2D, averaged"
@@ -31,9 +32,13 @@ one bin low; square12_graded.py has the arithmetic. Every run also checks that t
 still builds the square from the same formula. The pins are printed at full precision, so they are
 held at rel 1e-12 -- a staleness check, not a vetting band.
 
-That table pins only the six features that read no zone's border distance -- GLNU, GLNUN, ZP, GLV,
-LGLZE, HGLZE. The square fills its bounding box, so its border distance cannot tell the 2D distance
-map from IBSI's, and pinning the distance features on it would claim more than it shows.
+Recipe `gldzm.mirp_disk15_holed`, table gldzm_2d_mirp_disk15_holed_ref_vals: the distance to the ROI
+border on an ROI that does not fill its bounding box. bench_disk15_holed is a disk with a hole, already
+discrete at levels 1..5, so mirp runs `by_slice=True` with `base_discretisation_method="none"` and Nyxus
+in IBSI mode. The square above fills its box, where the distance to the border is the distance to the
+box's edge; here the nearest pixel outside the ROI is a step of the disk's edge or the hole, and for 20 of the
+160 pixels it is on neither the pixel's row nor its column. The table is read from
+test_2d_gldzm_common.h, so there is one copy of the disk. Pinned and checked like the negdepth table.
 
 NOT covered here: GLDZM_GLM and GLDZM_ZDM. mirp exposes no grey-level-mean or zone-distance-mean
 column -- neither is an IBSI GLDZM feature -- so those two stay regression rows in
@@ -59,10 +64,12 @@ import mirp
 HERE = os.path.dirname(os.path.abspath(__file__))
 TESTS = os.path.dirname(os.path.dirname(HERE))
 TEST_H = os.path.join(TESTS, "test_2d_gldzm_mirp.h")
+COMMON_H = os.path.join(TESTS, "test_2d_gldzm_common.h")
 
 RELTOL = 1e-9          # this script's own golden-vs-mirp check, not the test tier; current run: rel = 0
-NEGDEPTH_RELTOL = 1e-12   # the negdepth pins are printed at %.17g; a staleness check, not a band
+FULL_RELTOL = 1e-12    # the negdepth and disk pins are printed in full; a staleness check, not a band
 NEGDEPTH_TABLE = "gldzm_2d_mirp_negdepth_ref_vals"
+DISK_TABLE = "gldzm_2d_mirp_disk15_holed_ref_vals"
 
 # Nyxus feature -> mirp column stem. mirp writes "zone" where Nyxus writes "zone level", and
 # abbreviates emphasis as lge/hge against Nyxus' LGLZE/HGLZE, so map by meaning, not by spelling.
@@ -100,8 +107,14 @@ def phantom_slices():
 
 
 SQUARE = _helper("square12_graded")
-NEGDEPTH_SCOPE = {k: MIRP_COLUMN[k] for k in
-                  ("GLDZM_GLNU", "GLDZM_GLNUN", "GLDZM_ZP", "GLDZM_GLV", "GLDZM_LGLZE", "GLDZM_HGLZE")}
+
+
+def disk15_holed():
+    """-> (intensity, mask) of bench_disk15_holed, read out of test_2d_gldzm_common.h."""
+    text = re.sub(r"//[^\n]*", "", open(COMMON_H, encoding="utf-8").read())
+    body = text.split("gldzm_2d_disk15_holed_levels[15][15]", 1)[1].split("=", 1)[1].split(";", 1)[0]
+    levels = np.array([int(v) for v in re.findall(r"\d+", body)], dtype=float).reshape(15, 15)
+    return levels, (levels > 0).astype(int)
 
 
 def parse_pins(txt, table):
@@ -115,21 +128,25 @@ def parse_pins(txt, table):
             re.findall(r'\{\s*"([A-Za-z0-9_]+)"\s*,\s*([-0-9.eE+]+)\s*\}', body)}
 
 
+def undiscretised(intensity, mask):
+    """-> {feature: (value, mirp column)} of one 2D ROI whose intensities are its grey levels."""
+    res = mirp.extract_features(image=np.asarray(intensity, dtype=float)[None, :, :],
+                                mask=(np.asarray(mask) > 0).astype(int)[None, :, :], by_slice=True,
+                                base_discretisation_method="none")
+    df = res[0] if isinstance(res, list) else res
+    out = {}
+    for feature, stem in MIRP_COLUMN.items():
+        col = stem + "_2d"
+        if col not in df.columns:
+            raise RuntimeError(f"mirp produced no column for {feature} ({stem})")
+        out[feature] = (float(df.iloc[0][col]), col)
+    return out
+
+
 def run():
     """-> {feature: [value per phantom slice, in z order]}."""
-    per_slice = {k: [] for k in MIRP_COLUMN}
-    for intensity, mask in phantom_slices():
-        image = np.asarray(intensity, dtype=float)[None, :, :]
-        roi = (np.asarray(mask) > 0).astype(int)[None, :, :]
-        res = mirp.extract_features(image=image, mask=roi, by_slice=True,
-                                    base_discretisation_method="none")
-        df = res[0] if isinstance(res, list) else res
-        for feature, stem in MIRP_COLUMN.items():
-            col = [c for c in df.columns if c == stem + "_2d"]
-            if not col:
-                raise RuntimeError(f"mirp produced no column for {feature} ({stem})")
-            per_slice[feature].append(float(df.iloc[0][col[0]]))
-    return per_slice
+    slices = [undiscretised(intensity, mask) for intensity, mask in phantom_slices()]
+    return {k: [s[k][0] for s in slices] for k in MIRP_COLUMN}
 
 
 def verify(pins, got, label):
@@ -154,11 +171,10 @@ def verify(pins, got, label):
     return nok, nfail, nmiss
 
 
-def verify_negdepth(pins, got):
-    """-> (verified, failed, unproducible) for the negdepth table: scope and values both."""
+def verify_full(table, pins, got):
+    """-> (verified, failed, unproducible) for a table pinned in full: scope and values both."""
     print("")
-    print(f"# verifying {len(pins)} goldens pinned in {NEGDEPTH_TABLE} against this run, "
-          f"at rel<={NEGDEPTH_RELTOL:g}")
+    print(f"# verifying {len(pins)} goldens pinned in {table} against this run, at rel<={FULL_RELTOL:g}")
     nok = nfail = nmiss = 0
     for name in sorted(set(pins) - set(got)):
         print(f"  MISSING {name}: pinned {pins[name]!r} but is outside this table's scope")
@@ -169,7 +185,7 @@ def verify_negdepth(pins, got):
     for name in sorted(set(pins) & set(got)):
         have, want = got[name][0], pins[name]
         rel = abs(want - have) / max(abs(have), 1e-300)
-        if rel <= NEGDEPTH_RELTOL:
+        if rel <= FULL_RELTOL:
             print(f"  OK   {name}: mirp={have!r} pinned={want!r} rel={rel:.3g}")
             nok += 1
         else:
@@ -192,10 +208,13 @@ def main():
     slices = run()
     means = {k: float(np.mean(v)) for k, v in slices.items()}
     by_slice = {f"{k}_z{z + 1}": v for k, vs in slices.items() for z, v in enumerate(vs)}
-    negdepth = SQUARE.mirp_fbn("gldzm", NEGDEPTH_SCOPE)
+    full = {
+        NEGDEPTH_TABLE: ("bench_square12_graded, fixed_bin_number n=20", SQUARE.mirp_fbn("gldzm", MIRP_COLUMN)),
+        DISK_TABLE: ("bench_disk15_holed, no discretisation", undiscretised(*disk15_holed())),
+    }
 
     print(f"# mirp {version}, numpy {np.__version__}, "
-          f"recipes gldzm.ibsi_phantom_2d and gldzm.mirp_fbn20_negdepth")
+          f"recipes gldzm.ibsi_phantom_2d, gldzm.mirp_fbn20_negdepth and gldzm.mirp_disk15_holed")
     if not args.check:
         print("# paste-ready goldens (mean over the four IBSI phantom slices)")
         for name in sorted(means):
@@ -203,14 +222,15 @@ def main():
         print("# paste-ready per-slice goldens")
         for name in sorted(by_slice):
             print(f'\t{{"{name}", {by_slice[name]!r}}},')
-        print("")
-        print(f"# paste-ready {NEGDEPTH_TABLE} (bench_square12_graded, fixed_bin_number n=20)")
-        print(f"static const ref_vals_map<double> {NEGDEPTH_TABLE}{{")
-        items = list(negdepth.items())
-        for i, (name, (v, col)) in enumerate(items):
-            sep = "," if i < len(items) - 1 else ""
-            print(f'\t\t{{ "{name}",\t{v!r} }}{sep}\t\t// {col}')
-        print("};")
+        for table, (what, got) in full.items():
+            print("")
+            print(f"# paste-ready {table} ({what})")
+            print(f"static const ref_vals_map<double> {table}{{")
+            items = list(got.items())
+            for i, (name, (v, col)) in enumerate(items):
+                sep = "," if i < len(items) - 1 else ""
+                print(f'\t\t{{ "{name}",\t{v!r} }}{sep}\t\t// {col}')
+            print("};")
 
     if not os.path.exists(TEST_H):
         print("")
@@ -227,8 +247,9 @@ def main():
     SQUARE.check_square_in_header()
     print("")
     print("# test_main_nyxus.h builds bench_square12_graded from the same formula")
-    a, b, c = verify_negdepth(parse_pins(text, NEGDEPTH_TABLE), negdepth)
-    nok, nfail, nmiss = nok + a, nfail + b, nmiss + c
+    for table, (_, got) in full.items():
+        a, b, c = verify_full(table, parse_pins(text, table), got)
+        nok, nfail, nmiss = nok + a, nfail + b, nmiss + c
 
     print("")
     print(f"{nok} verified, {nfail} failed, {nmiss} unproducible")

@@ -680,7 +680,24 @@ It lives in `test_main_nyxus.h` because three families read it (SPEC 6.3.1).
 `oracles/square12_graded.py` builds the same array for MIRP, and `oracles/gen_ngldm_mirp.py`,
 `oracles/gen_gldzm_mirp.py` and `oracles/gen_intensity_histogram_mirp.py` all load it from there; each
 of them compares the formula in the header with its own on every run, `--check` included. It fills its bounding box, so a GLDZM zone's border distance on
-it is the distance to the frame -- which is why 2D GLDZM pins only its six features that read none.
+it is the distance to the frame; `bench_disk15_holed` is the fixture for that distance.
+
+---
+
+## `bench_disk15_holed` -- a disk with a hole, for the distance to the ROI border
+
+| | |
+|---|---|
+| Data | `gldzm_2d_disk15_holed_levels` in `tests/test_2d_gldzm_common.h`, loaded by `load_gldzm_2d_disk15_holed_roi()` |
+| ROI | a disk of radius 7 in a 15x15 box, 160 pixels, at levels 1..5 in 3x3 patches; one pixel, row 5 and column 9, is left out of the mask |
+| Shape | 25 zones, at distances 1, 2 and 4. For 20 pixels the nearest pixel outside the ROI is on neither their row nor their column |
+| Why it exists | an ROI that fills its bounding box has the same border distance under any definition. Here a distance that counts one step too many beside the outside, and one that looks along the row and the column alone, both change zones' distances |
+
+Recipes: `gldzm.mirp_disk15_holed`, `gldzm.loose_box`.
+
+Tests reaching it today: `test_2d_gldzm_mirp.h`, `test_2d_gldzm_invariant.h`.
+
+`oracles/gen_gldzm_mirp.py` reads the table from the header.
 
 ---
 ## `bench_scene7_5roi_enclosed` — five labelled ROIs in one 7×7 scene
@@ -964,8 +981,8 @@ Tests reaching it today: `test_3d_ngtdm_mirp.h`, `test_3d_ngtdm_pyradiomics.h`, 
 Recipes: `glcm.pyradiomics_roi_zeros_bincount8`, `glrlm.pyradiomics_roi_zeros_bincount8`,
 `glszm.pyradiomics_roi_zeros_bincount8`, `gldm.pyradiomics_roi_zeros_bincount8`,
 `ngtdm.pyradiomics_roi_zeros_bincount8`, `ngldm.mirp_roi_zeros_fbn8` (holed),
-`ngldm.mirp_level_zero_depth4` (holed), `ngldm.mirp_roi_zeros_level_zero_depth8` (holed);
-`gldzm.mirp_roi_zeros_fbn8` (without holes).
+`ngldm.mirp_level_zero_depth4` (holed), `ngldm.mirp_roi_zeros_level_zero_depth8` (holed),
+`gldzm.mirp_roi_zeros_holed_fbn8` (holed); `gldzm.mirp_roi_zeros_fbn8` (without holes).
 
 Tests reaching it today: the `test_2d_<family>_roi_zeros_<oracle>` cases of those families' oracle
 files, the two `test_2d_ngldm_*level_zero_mirp` cases, and `test_2d_roi_zeros_as_data_mechanics.h`.
@@ -975,7 +992,8 @@ files, the two `test_2d_ngldm_*level_zero_mirp` cases, and `test_2d_roi_zeros_as
 
 `bench_square8_inroi_zeros` with `holed=true`: the 3 pixels of `square8_inroi_zeros_holes`, all of
 nonzero intensity, are left out of the mask, so the ROI has 61 pixels, 8 of them of intensity 0. See
-`bench_square8_inroi_zeros` above for its recipes and tests; every family but GLDZM reads this variant.
+`bench_square8_inroi_zeros` above for its recipes and tests; every family reads this variant, and GLDZM
+the one without holes too.
 
 ---
 

@@ -214,20 +214,29 @@ void test_2d_gldzm_zde_mirp()
 // Fixture bench_square12_graded (test_main_nyxus.h): 14 of its 144 pixels sit exactly on a bin edge at
 // 20 bins, and the 5 at 181 are the ones a division by the bin width sends one bin low.
 //
-// SCOPE: the six features that read no zone's border distance. The square fills its bounding box, so
-// its border distance cannot tell the 2D distance map from IBSI's (they part on ROIs with interior
-// background inside the ROI), and the ten distance features are left unpinned here rather than claimed.
+// The square fills its bounding box, so its border distance is the distance to the box's edge;
+// gldzm_2d_mirp_disk15_holed_ref_vals below covers the distance on an ROI that does not.
 //
 // Provenance (SPEC 6.4): tool=mirp 2.6.0, by_slice=True;
 // generator=tests/vetting/oracles/gen_gldzm_mirp.py (re-verifies every pin with --check).
-// Measured residual 6.2e-16 worst case; asserted at SPEC 7's exact tier, rel=1e-9.
+// Measured residual 3.7e-15 worst case; asserted at SPEC 7's exact tier, rel=1e-9.
 static const ref_vals_map<double> gldzm_2d_mirp_negdepth_ref_vals{
+		{ "GLDZM_SDE",	0.42637544802867383 },		// dzm_sde_2d_fbn_n20
+		{ "GLDZM_LDE",	8.508064516129032 },		// dzm_lde_2d_fbn_n20
+		{ "GLDZM_LGLZE",	0.07338174538666452 },		// dzm_lgze_2d_fbn_n20
+		{ "GLDZM_HGLZE",	146.7741935483871 },		// dzm_hgze_2d_fbn_n20
+		{ "GLDZM_SDLGLE",	0.035123888768600404 },		// dzm_sdlge_2d_fbn_n20
+		{ "GLDZM_SDHGLE",	60.14302643369176 },		// dzm_sdhge_2d_fbn_n20
+		{ "GLDZM_LDLGLE",	0.49729997801514997 },		// dzm_ldlge_2d_fbn_n20
+		{ "GLDZM_LDHGLE",	1299.2016129032259 },		// dzm_ldhge_2d_fbn_n20
 		{ "GLDZM_GLNU",	6.645161290322581 },		// dzm_glnu_2d_fbn_n20
 		{ "GLDZM_GLNUN",	0.05359001040582726 },		// dzm_glnu_norm_2d_fbn_n20
+		{ "GLDZM_ZDNU",	27.725806451612904 },		// dzm_zdnu_2d_fbn_n20
+		{ "GLDZM_ZDNUN",	0.2235952133194589 },		// dzm_zdnu_norm_2d_fbn_n20
 		{ "GLDZM_ZP",	0.8611111111111112 },		// dzm_z_perc_2d_fbn_n20
 		{ "GLDZM_GLV",	34.140478668054115 },		// dzm_gl_var_2d_fbn_n20
-		{ "GLDZM_LGLZE",	0.07338174538666452 },		// dzm_lgze_2d_fbn_n20
-		{ "GLDZM_HGLZE",	146.7741935483871 }		// dzm_hgze_2d_fbn_n20
+		{ "GLDZM_ZDV",	2.1365114464099895 },		// dzm_zd_var_2d_fbn_n20
+		{ "GLDZM_ZDE",	5.967875644872374 }		// dzm_zd_entr_2d_fbn_n20
 };
 
 void test_2d_gldzm_negative_greydepth_mirp()
@@ -253,13 +262,61 @@ void test_2d_gldzm_negative_greydepth_mirp()
 }
 
 // ---------------------------------------------------------------------------------------------------
-// roi_zeros_as_data, recipe gldzm.mirp_roi_zeros_fbn8: ROI membership is read from the mask, so a ROI pixel
-// of intensity 0 is binned into a grey level like any other, as MIRP does. Fixture bench_square8_inroi_zeros
-// (test_main_nyxus.h): an 8x8 ROI with 8 pixels of intensity 0 inside the mask, without holes.
-// GREYDEPTH=-8 bins the ROI into 8 PyRadiomics-style bins over its own [min, max], which includes 0,
-// and the tool bins it the same way for itself. The holed variant is not asserted here: Nyxus
-// measures a pixel's distance to the ROI border along its row and column only, which a hole off
-// those lines does not shorten, while MIRP measures it in every direction.
+// The distance to the ROI border, recipe gldzm.mirp_disk15_holed: IBSI mode on bench_disk15_holed
+// (test_2d_gldzm_common.h), a disk with a hole, already discrete at levels 1..5. MIRP and Nyxus both
+// take a pixel's city-block distance to the nearest pixel outside the ROI, whether that is a step of the
+// disk's edge or the hole.
+//
+// What this discriminates, measured on the ten features that read the distance: counting a pixel
+// that touches the outside as distance 2 moves all ten, and looking only along the pixel's row and
+// column moves nine (all but GLDZM_ZDE).
+//
+// Provenance (SPEC 6.4): tool=mirp 2.6.0, by_slice=True, base_discretisation_method="none";
+// generator=tests/vetting/oracles/gen_gldzm_mirp.py (re-verifies every pin with --check).
+// Measured residual 8.4e-16 worst case; asserted at SPEC 7's exact tier, rel=1e-9.
+static const ref_vals_map<double> gldzm_2d_mirp_disk15_holed_ref_vals{
+		{ "GLDZM_SDE",	0.805 },		// dzm_sde_2d
+		{ "GLDZM_LDE",	2.68 },		// dzm_lde_2d
+		{ "GLDZM_LGLZE",	0.2927222222222222 },		// dzm_lgze_2d
+		{ "GLDZM_HGLZE",	11.0 },		// dzm_hgze_2d
+		{ "GLDZM_SDLGLE",	0.23897013888888888 },		// dzm_sdlge_2d
+		{ "GLDZM_SDHGLE",	8.7425 },		// dzm_sdhge_2d
+		{ "GLDZM_LDLGLE",	0.9858555555555556 },		// dzm_ldlge_2d
+		{ "GLDZM_LDHGLE",	27.68 },		// dzm_ldhge_2d
+		{ "GLDZM_GLNU",	5.0 },		// dzm_glnu_2d
+		{ "GLDZM_GLNUN",	0.2 },		// dzm_glnu_norm_2d
+		{ "GLDZM_ZDNU",	15.24 },		// dzm_zdnu_2d
+		{ "GLDZM_ZDNUN",	0.6096 },		// dzm_zdnu_norm_2d
+		{ "GLDZM_ZP",	0.15625 },		// dzm_z_perc_2d
+		{ "GLDZM_GLV",	2.0 },		// dzm_gl_var_2d
+		{ "GLDZM_ZDV",	0.72 },		// dzm_zd_var_2d
+		{ "GLDZM_ZDE",	3.1736606896881856 }		// dzm_zd_entr_2d
+};
+
+void test_2d_gldzm_disk15_holed_mirp()
+{
+	LR roidata;
+	load_gldzm_2d_disk15_holed_roi (roidata);
+	GLDZMFeature f;
+	f.calculate (roidata, make_gldzm2d_settings (true));
+	roidata.initialize_fvals();
+	f.save_value (roidata.fvals);
+
+	for (const auto& [name, golden] : gldzm_2d_mirp_disk15_holed_ref_vals)
+	{
+		SCOPED_TRACE ("MIRP_ORACLE__" + name);
+		EXPECT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::UserFacingFeatureNames.at(name)][0], golden, 1e9)) << name;
+	}
+}
+
+// ---------------------------------------------------------------------------------------------------
+// roi_zeros_as_data, recipes gldzm.mirp_roi_zeros_fbn8 and gldzm.mirp_roi_zeros_holed_fbn8: ROI
+// membership is read from the mask, so a ROI pixel of intensity 0 is binned into a grey level like any
+// other, as MIRP does. Fixtures bench_square8_inroi_zeros (test_main_nyxus.h), an 8x8 ROI with 8 pixels
+// of intensity 0 inside the mask, and its holed variant, which leaves 3 more pixels, of nonzero
+// intensity, out of the mask. GREYDEPTH=-8 bins the ROI into 8 PyRadiomics-style bins over its own
+// [min, max], which includes 0, and the tool bins it the same way for itself. A pixel of intensity 0 is
+// inside the ROI and shortens no distance; a hole is outside it and does.
 //
 // Provenance (SPEC 6.4): tool=mirp 2.6.0, base_discretisation_method="fixed_bin_number", n_bins=8, by_slice=True;
 // generator=tests/vetting/oracles/gen_texture_roi_zeros_mirp.py (re-verifies every pin).
@@ -283,10 +340,29 @@ static const ref_vals_map<double> gldzm_2d_mirp_roi_zeros_ref_vals {
 	{ "GLDZM_ZP", 0.640625 }
 };
 
-void test_2d_gldzm_roi_zeros_mirp()
+static const ref_vals_map<double> gldzm_2d_mirp_roi_zeros_holed_ref_vals {
+	{ "GLDZM_GLNU", 5.5499999999999998 },
+	{ "GLDZM_GLNUN", 0.13875000000000001 },
+	{ "GLDZM_GLV", 6.3343749999999996 },
+	{ "GLDZM_HGLZE", 25.475000000000001 },
+	{ "GLDZM_LDE", 1.75 },
+	{ "GLDZM_LDHGLE", 39.424999999999997 },
+	{ "GLDZM_LDLGLE", 0.60385636337868476 },
+	{ "GLDZM_LGLZE", 0.25857054280045355 },
+	{ "GLDZM_SDE", 0.8125 },
+	{ "GLDZM_SDHGLE", 21.987500000000001 },
+	{ "GLDZM_SDLGLE", 0.17224908765589567 },
+	{ "GLDZM_ZDE", 3.5964393446710163 },
+	{ "GLDZM_ZDNU", 25 },
+	{ "GLDZM_ZDNUN", 0.625 },
+	{ "GLDZM_ZDV", 0.1875 },
+	{ "GLDZM_ZP", 0.65573770491803274 }
+};
+
+static void assert_2d_gldzm_roi_zeros_mirp (bool holed, const ref_vals_map<double>& ref_vals)
 {
 	std::vector<NyxusPixel> intensity, mask;
-	Nyxus::make_2d_square8_inroi_zeros_phantom (intensity, mask, false);
+	Nyxus::make_2d_square8_inroi_zeros_phantom (intensity, mask, holed);
 
 	Fsettings s = make_gldzm2d_settings (false);
 	s[(int)NyxSetting::GREYDEPTH].ival = -8;
@@ -302,10 +378,19 @@ void test_2d_gldzm_roi_zeros_mirp()
 	roidata.initialize_fvals();
 	f.save_value (roidata.fvals);
 
-	for (const auto& [name, golden] : gldzm_2d_mirp_roi_zeros_ref_vals)
+	for (const auto& [name, golden] : ref_vals)
 	{
 		SCOPED_TRACE ("MIRP_ORACLE__" + name);
-		const double frac = 1e9;
-		ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::UserFacingFeatureNames.at(name)][0], golden, frac)) << name;
+		EXPECT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::UserFacingFeatureNames.at(name)][0], golden, 1e9)) << name;
 	}
+}
+
+void test_2d_gldzm_roi_zeros_mirp()
+{
+	assert_2d_gldzm_roi_zeros_mirp (false, gldzm_2d_mirp_roi_zeros_ref_vals);
+}
+
+void test_2d_gldzm_roi_zeros_holed_mirp()
+{
+	assert_2d_gldzm_roi_zeros_mirp (true, gldzm_2d_mirp_roi_zeros_holed_ref_vals);
 }

@@ -2,7 +2,7 @@
 
 Axes = the settings `GLDZMFeature::calculate()` actually reads; verdicts are measured, not assigned
 (SPEC §5.1). The list is short, and shorter than it looks: `calculate()` passes exactly two settings
-down to `prepare_GLDZM_matrix_kit()` — `STNGS_NGREYS` and `STNGS_IBSI` (`gldzm.cpp:381`) — and the
+down to `prepare_GLDZM_matrix_kit()` — `STNGS_NGREYS` and `STNGS_IBSI` — and the
 two are coupled, because `prepare_GLDZM_matrix_kit()` overwrites `greyInfo` with `0` when
 `ibsi=true`.
 
@@ -15,8 +15,8 @@ sets it, so it is not an axis here.
 `prepare_GLDZM_matrix_kit()`, which is what IBSI defines and what GLSZM uses for the same notion of
 a zone — it is not settable, so it is not a matrix axis, and the only way to test it is to pick a
 fixture where 4- and 8-connected labelling disagree (see below). Zone *distance* likewise has no
-parameter: it is the distance from a pixel to the nearest non-ROI pixel or image margin
-(`dist2border()`), a property of the mask rather than a setting. GLDZM therefore has no distance,
+parameter: it is the city-block distance from a pixel to the nearest pixel outside the ROI
+(`calc_dist2border()`), a property of the mask rather than a setting. GLDZM therefore has no distance,
 angle or alpha axis at all, unlike GLCM, GLRLM or NGLDM.
 
 `calculate()` also reads `STNGS_ROI_ZEROS_AS_DATA`, the `roi_zeros_as_data` setting: off, ROI
@@ -27,11 +27,12 @@ outside the mask are left out either way, so it changes nothing on a ROI with no
 | ibsi | binning | levels | verdict | recipe / oracle |
 |---|---|---|---|---|
 | True | none (identity on an already-discrete fixture) | phantom's own 1..6 | VALID | `gldzm.ibsi_phantom_2d` — mirp + ibsi |
+| True | none | the disk's own 1..5 | VALID, all 16 | `gldzm.mirp_disk15_holed` — mirp on `bench_disk15_holed`, an ROI that does not fill its bounding box |
 | True | none | phantom's own 1..6 | VALID-prod-only, 2 features | `GLDZM_GLM`, `GLDZM_ZDM` — no oracle exposes either → `test_2d_gldzm_regression.h` |
 | False | MATLAB (`GREYDEPTH > 0`) | any | NOT MEASURED | see below |
-| False, `roi_zeros_as_data` on | radiomics (`GREYDEPTH = -8`) | 8 bins | VALID, all 16 | `gldzm.mirp_roi_zeros_fbn8` — mirp on `bench_square8_inroi_zeros`, without holes: on a holed ROI the row-and-column distance walk differs from MIRP's |
+| False, `roi_zeros_as_data` on | radiomics (`GREYDEPTH = -8`) | 8 bins | VALID, all 16 | `gldzm.mirp_roi_zeros_fbn8` — mirp on `bench_square8_inroi_zeros`; `gldzm.mirp_roi_zeros_holed_fbn8` — the same ROI with holes |
 | True, or `GREYDEPTH = 0`, with `roi_zeros_as_data` | none | any | INVALID | refused: raw levels keep a ROI pixel of intensity 0 at level 0, the level of the background -- `test_2d_roi_zeros_as_data_refusal_mechanics` |
-| False | radiomics (`GREYDEPTH < 0`) | 20 bins | VALID, 6 features | `gldzm.mirp_fbn20_negdepth` — mirp on `bench_square12_graded`, the six features that read no border distance; the other ten NOT MEASURED, see below |
+| False | radiomics (`GREYDEPTH < 0`) | 20 bins | VALID, all 16 | `gldzm.mirp_fbn20_negdepth` — mirp on `bench_square12_graded` |
 | any | any | constant ROI (`TextureFeature::constant_roi()`: `aux_min == aux_max`, or by default one nonzero intensity with pixels of intensity 0) | INVALID | degenerate — a blank ROI has no zones; `calculate()` returns NaN before building a matrix, guarded in code rather than by an oracle |
 
 ## Why the IBSI point is one row and not one per level count
@@ -83,6 +84,17 @@ pre-fix output, so they agreed with the defect by construction. Adding config po
 caught either half. SPEC §7's rule is what applies: a tolerance loose enough to pass a known-bad
 value is a bug in the test, and per SPEC §6.3.1 a table named `_ibsi` may not hold snapshots.
 
+## The border distance is a fixture too
+
+It is no setting, so no row of this matrix varies it, and most fixtures cannot judge it. On an ROI that
+fills its bounding box, like `bench_square12_graded`, it is the distance to the box's edge under any
+definition; on the phantom slices, whose ROIs do have pixels outside the mask, no zone's distance
+depends on which definition is used. `bench_disk15_holed` and `bench_square8_inroi_zeros_holed` do judge
+it: on both, a distance that is one too large beside the outside, or that looks along the pixel's row and
+column alone, moves features off MIRP.
+`TEST_2D_GLDZM_BORDER_DISTANCE_EQUALS_EXHAUSTIVE_SEARCH_INVARIANT` compares the distance of every pixel
+with an exhaustive search.
+
 ## Not measured
 
 The production path (`IBSI=false`) is reachable for 2D GLDZM and is a genuinely different level
@@ -93,9 +105,5 @@ assignment, in two variants: MATLAB binning at `coarse_gray_depth` and radiomics
 point rather than omitted, so the next revisit knows it was never triaged. Note this is a weaker
 position than GLDM's, which at least drift-pins its MATLAB-binned production point.
 
-**Radiomics binning** is vetted on six features, `gldzm.mirp_fbn20_negdepth`. The other ten read a
-zone's border distance, and the fixture cannot judge them: `bench_square12_graded` fills its bounding
-box, so a zone's distance to the ROI border is its distance to the frame under any definition. On a
-ROI with background inside it the 2D distance map and IBSI's part -- measured on a disk over a
-gradient at no binning, `GLDZM_SDE` 0.0607 against MIRP's 0.0993 -- so the ten wait on that, not on
-the binning.
+**Radiomics binning** is vetted on all 16 features MIRP has, at `gldzm.mirp_fbn20_negdepth` with the
+default background and at the two `roi_zeros_as_data` recipes above.

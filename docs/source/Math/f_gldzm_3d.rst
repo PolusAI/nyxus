@@ -30,9 +30,10 @@ one grey level, by how far each zone lies from the surface of the ROI. The featu
 
    The 3D family follows the IBSI definition of the matrix in every mode: zones are 26-connected,
    a zone's distance is the city-block distance to the nearest voxel outside the ROI, and voxels
-   outside the mask never form zones. The 2D family differs on the last two points. To reproduce
-   IBSI or MIRP values, run in IBSI mode (``--ibsi=true``, ``ibsi=True``), which leaves the
-   intensities unbinned.
+   outside the mask never form zones. The 2D family measures the same distance and leaves out the
+   same background, but by default it also counts the ROI's pixels of intensity 0 as outside the ROI
+   (see :ref:`conventions-background`). To reproduce IBSI or MIRP values, run in IBSI mode
+   (``--ibsi=true``, ``ibsi=True``), which leaves the intensities unbinned.
 
 
 How the matrix is built

@@ -1314,7 +1314,7 @@ Definitions, formulas and settings: :doc:`/Math/f_gldm`.
 Grey-level distance-zone matrix (GLDZM)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-A zone is an 8-connected group of pixels sharing one grey level. Its distance is the smallest, over its pixels, of the steps along a row or column to the nearest pixel of stored intensity 0 (with roi_zeros_as_data, ``--roiZerosAsData``, the nearest pixel outside the mask) plus one, or to the bounding-box edge, where a pixel on the bounding-box edge is at distance 1. Pixels of stored intensity 0, every bounding-box pixel outside the ROI included, belong to no zone under every binning unless roi_zeros_as_data (``--roiZerosAsData``) is on. The matrix counts zones by grey level and distance; each code is one value per ROI. Grey levels come from ``--coarseGrayDepth`` binning, or are the raw intensities under ``--ibsi``.
+A zone is an 8-connected group of pixels sharing one grey level. Its distance is the smallest city-block distance of any of its pixels to the nearest pixel outside the ROI, in a hole or around it, with edge pixels at distance 1. Pixels of stored intensity 0 count as outside the ROI (with roi_zeros_as_data, ``--roiZerosAsData``, only the pixels outside the mask do). Pixels of stored intensity 0, every bounding-box pixel outside the ROI included, belong to no zone under every binning unless roi_zeros_as_data (``--roiZerosAsData``) is on. The matrix counts zones by grey level and distance; each code is one value per ROI. Grey levels come from ``--coarseGrayDepth`` binning, or are the raw intensities under ``--ibsi``.
 
 Definitions, formulas and settings: :doc:`/Math/f_gldzm`.
 
@@ -1366,13 +1366,13 @@ Definitions, formulas and settings: :doc:`/Math/f_gldzm`.
      - vetted: IBSI, MIRP
    * - ``GLDZM_GLM``
      - Grey level mean: the mean grey level over all zones.
-     - regression
+     - invariant
    * - ``GLDZM_GLV``
      - Grey level variance: the variance of the grey level over all zones.
      - vetted: IBSI, MIRP
    * - ``GLDZM_ZDM``
      - Zone distance mean: the mean zone distance over all zones.
-     - regression
+     - invariant
    * - ``GLDZM_ZDV``
      - Zone distance variance: the variance of the zone distance over all zones.
      - vetted: MIRP

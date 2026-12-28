@@ -23,9 +23,9 @@ features**, by 1.3% to 60%, and the only test covering them passing anyway becau
 python tests/vetting/oracles/gen_gldzm_mirp.py
 ```
 
-Verifies every golden pinned in the header — both tables, 16 means and 64 per-slice values — and
-exits non-zero on mismatch. Current run: **80 verified, 0 failed, 0 unproducible**, every one at
-`rel = 0`.
+Verifies the 80 phantom goldens pinned in the header — both tables, 16 means and 64 per-slice values —
+and the 32 of `bench_square12_graded` and `bench_disk15_holed`, and exits non-zero on mismatch. Current
+run: **112 verified, 0 failed, 0 unproducible**, every one at `rel = 0`.
 
 GLDZM takes no distance or coarseness parameter on either side: the zone distance is a property of
 the ROI mask rather than a setting, which is why this recipe is shorter than the NGLDM one.
@@ -147,6 +147,26 @@ features hold by construction, since a golden outside its own range is the cheap
 No violations. Worth noting the pre-fix values passed these too — a range check catches a rotted
 pin, not a wrong definition, which is why it is a complement to running the oracle and not a
 substitute.
+
+## The distance to the ROI border
+
+A zone's distance is the smallest city-block distance of any of its pixels to the nearest pixel outside
+the ROI, which is the distance MIRP's distance map holds. The phantom cannot vet it: its slices have
+pixels outside the mask, but no zone's distance there depends on how the distance is defined. Two ROIs do:
+
+| Recipe | ROI | Agreement |
+|---|---|---|
+| `gldzm.mirp_disk15_holed` | `bench_disk15_holed`, IBSI mode | 16 of 16, worst relative residual 8.4e-16 |
+| `gldzm.mirp_roi_zeros_holed_fbn8` | `bench_square8_inroi_zeros_holed`, 8 bins, `roi_zeros_as_data` | 16 of 16, worst relative residual 1.2e-15 |
+
+What the two discriminate, as the number of features that leave MIRP under a wrong distance:
+
+| Distance | disk | holed square |
+|---|---|---|
+| along the pixel's row and column alone, and 2 for a pixel beside the outside | 10 | 10 |
+| along the pixel's row and column alone | 9 | 10 |
+
+The other six features, `GLNU`, `GLNUN`, `ZP`, `GLV`, `LGLZE` and `HGLZE`, read no distance.
 
 ## Registry corrections
 

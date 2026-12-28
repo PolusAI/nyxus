@@ -86,11 +86,11 @@ Whole-slide features differ from those of an ordinary ROI in these ways:
   and ``BBOX_HEIGHT`` are 257 and ``EXTENT`` is 0.992.
 
 A whole-slide run is therefore not the same as a run with a label image of ones. On a 256 x 256
-image of random intensities from 1 to 255 the two agree on the intensity, GLCM and radial
+image of random intensities from 1 to 255 the two agree on the intensity, texture and radial
 distribution features and on the weighted moments, but differ by more than a relative
-:math:`10^{-6}` in 79 of the 753 feature columns of ``*ALL*``, including contour, GLDZM, Gabor and
-Zernike features. For example, ``GLDZM_SDE`` is 0.0179 in whole-slide mode and 0.0259 with a label
-image of ones.
+:math:`10^{-6}` in 68 of the 753 feature columns of ``*ALL*``, including contour, Gabor and Zernike
+features. For example, ``PERIMETER`` is 1024 in whole-slide mode and 1020 with a label image of
+ones.
 
 A 2D image must fit in the memory budget described below. A larger image is refused with
 ``slide is non-trivial``, and the Python call raises ``RuntimeError``. A whole volume larger than
@@ -222,6 +222,11 @@ solid ROI of 30000 x 30000 pixels that is about 14 GB for the tiles and 11 GB (L
 for the pixels. A run that is killed leaves both kinds of file behind, under names that end in
 ``.nyxus``. The tiles without a ROI pixel take neither memory nor disk. A ROI in memory has all its tiles
 there, 16 bytes per pixel that the estimate compared with the RAM limit does not count.
+
+GLDZM, like most 2D texture families, makes an image of the ROI's bounding box in memory from the list of
+the ROI's pixels. The list takes 12 bytes per pixel of the ROI on Windows and 24 on Linux and macOS while
+the image is made, and the image 4 bytes per pixel of the box. GLDZM then takes 8 bytes more per pixel of
+the box, for the grey levels and for the distances to the ROI's edge.
 
 With anisotropy the features computed on the pixels as acquired (``EDGE_*``, the intensity-weighted
 centroid and moments, and ``ZERNIKE2D``) also hold the list of the ROI's pixels and an image of its
