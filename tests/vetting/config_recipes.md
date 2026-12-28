@@ -851,9 +851,27 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   edge at 20 bins (`20 (x - min)` a multiple of the range): 5 at 127, 4 at 154, 5 at 181. The 5 at
   181 are the ones a division by the bin width sends one bin low; PyRadiomics' `histogram`/`digitize`
   and MIRP put all 14 in the bin above their edge.
-- **Six features, not sixteen.** The square fills its bounding box, so a zone's border distance cannot
-  tell the 2D distance map from IBSI's -- they part on a ROI with background inside it. Only the six
-  features that read no border distance are pinned: `GLNU`, `GLNUN`, `ZP`, `GLV`, `LGLZE`, `HGLZE`.
+- **All sixteen features are pinned, but the square is no test of the border distance.** It fills its
+  bounding box, so that distance is the distance to the box's edge. `gldzm.mirp_disk15_holed` is the
+  recipe for an ROI that does not.
+
+## gldzm.mirp_disk15_holed
+- `bench_disk15_holed` (`test_2d_gldzm_common.h`) at `IBSI=true`: a disk with a hole, already discrete at
+  levels 1..5, so neither tool bins it. Oracle: `mirp` 2.6.0 with `by_slice=True` and
+  `base_discretisation_method="none"`. Generator: `oracles/gen_gldzm_mirp.py`, which reads the disk from the
+  test header (`--check` re-verifies every pin).
+- Used by `test_2d_gldzm_disk15_holed_mirp` in `test_2d_gldzm_mirp.h`, at `rel=1e-9` (measured worst
+  residual 8.4e-16), on all 16 features MIRP has.
+- **It vets the distance to the ROI border**, the city-block distance to the nearest pixel outside the
+  ROI, where that pixel is a step of the disk's edge or the hole. Two wrong distances fail it: one that
+  gives a pixel touching the outside distance 2 moves the ten features that read a distance, and one that
+  looks only along the pixel's row and column moves nine of them, all but `GLDZM_ZDE`.
+
+## gldzm.loose_box
+- `bench_disk15_holed` at `IBSI=true`, featurized in its tight bounding box and in a box with a background row and
+  column past the ROI's last ones, as whole-slide mode's box has.
+- Used by `test_2d_gldzm_loose_box_invariant` in `test_2d_gldzm_invariant.h`: all 18 features of
+  `GLDZMFeature::featureset` are equal bit for bit. An invariant, no oracle.
 
 ## ngldm.ibsi_phantom_2d
 - The four IBSI digital-phantom slices (`ibsi_phantom_z1..z4`, `test_data.h`), each featurised on
@@ -2312,8 +2330,13 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   without holes, ROI membership from the mask as in `glcm.pyradiomics_roi_zeros_bincount8`. Oracle:
   `mirp` 2.6.0 with `base_discretisation_method="fixed_bin_number"`, `base_discretisation_n_bins=8`,
   `by_slice=True`.
-- The holed variant is not asserted: Nyxus measures a pixel's distance to the ROI border along its row
-  and column only, which a hole off those lines does not shorten, while MIRP measures it in every
-  direction. The pixels of intensity 0 are inside the ROI here, so they shorten no distance.
+- The pixels of intensity 0 are inside the ROI here, so they shorten no distance.
 - Used by `test_2d_gldzm_roi_zeros_mirp` in `test_2d_gldzm_mirp.h`, at `rel=1e-9`. Generator:
   `oracles/gen_texture_roi_zeros_mirp.py`.
+
+## gldzm.mirp_roi_zeros_holed_fbn8
+- `gldzm.mirp_roi_zeros_fbn8` on `bench_square8_inroi_zeros_holed`: the 3 holes are outside the ROI, so
+  the zones beside them are at distance 1, while the pixels of intensity 0 still shorten no distance.
+  Same settings, oracle configuration and generator.
+- Used by `test_2d_gldzm_roi_zeros_holed_mirp` in `test_2d_gldzm_mirp.h`, at `rel=1e-9`, on all 16
+  features MIRP has. Measuring the distance along the pixel's row and column alone fails the ten that read it.

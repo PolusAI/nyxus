@@ -252,8 +252,8 @@ they differ in these ways:
      - GLSZM and GLDZM zones are 8-connected.
      - GLSZM and GLDZM zones are 26-connected.
    * - GLDZM distance
-     - A walk along the pixel's row and column to the first pixel of grey level 0 or the box
-       edge; a pixel next to background gets distance 2.
+     - The city-block distance to the nearest pixel outside the ROI, as IBSI defines it. A pixel of
+       intensity 0 counts as outside unless ``roi_zeros_as_data`` is on.
      - The city-block distance to the nearest voxel outside the ROI, as IBSI defines it.
    * - Background
      - Every family leaves pixels of intensity 0 out, outside the mask and inside it, in every mode,
@@ -320,7 +320,8 @@ its ROI pixels of that value are background too (see `Intensity domain`_);
      - Excluded
      - Excluded, in every mode
    * - :doc:`GLDZM <Math/f_gldzm>`
-     - In no zone, not counted in :math:`N_v`; the distance walks stop at them
+     - In no zone, not counted in :math:`N_v`; a pixel that shares an edge with one is at
+       distance 1
      - The same
      - As pixels outside the mask, in every mode
    * - :doc:`NGLDM <Math/f_ngldm>`
@@ -375,9 +376,8 @@ pixels of intensity 0 as centres and neighbours, at level 1 under PyRadiomics-st
 level 0 under its own positive scheme. The setting is the switch between the two conventions: off,
 the CellProfiler one; on, the PyRadiomics and MIRP one. Under PyRadiomics-style
 binning the 2D families then match their reference on ROIs with pixels of intensity 0, which an
-oracle test asserts for each family: GLCM, GLRLM, GLSZM, GLDM and NGTDM match PyRadiomics, NGLDM
-matches MIRP, and GLDZM matches MIRP on a mask without holes (next to a hole its distances differ,
-see :ref:`gldzm-possible-issues`).
+oracle test asserts for each family: GLCM, GLRLM, GLSZM, GLDM and NGTDM match PyRadiomics, NGLDM and
+GLDZM match MIRP.
 
 The setting needs a binning whose ROI levels start at 1, so it is refused with raw levels: with
 ``coarse_gray_depth=0`` (``--coarseGrayDepth=0``), with a ``glcm/greydepth`` of 0, and in IBSI mode,

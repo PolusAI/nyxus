@@ -61,8 +61,8 @@ holes[0, 0] = holes[0, 1] = holes[4, 4] = 0
 masked_default = gldzm(img, holes)
 masked_ibsi = gldzm(img, holes, ibsi=True)
 quoted = [(masked_default, "ZP", 0.5909), (masked_default, "LGLZE", 0.002038),
-          (masked_default, "SDE", 0.8269), (masked_default, "ZDM", 1.231),
-          (masked_ibsi, "ZP", 0.5909), (masked_ibsi, "SDE", 0.8269), (masked_ibsi, "ZDM", 1.231)]
+          (masked_default, "SDE", 0.8846), (masked_default, "ZDM", 1.154),
+          (masked_ibsi, "ZP", 0.5909), (masked_ibsi, "SDE", 0.8846), (masked_ibsi, "ZDM", 1.154)]
 for table, name, expected in quoted:
     got = table[f"GLDZM_{name}"][0]
     assert math.isclose(got, expected, rel_tol=5e-4), f"masked GLDZM_{name} = {got}, page says {expected}"
@@ -79,21 +79,21 @@ assert math.isclose(glszm["GLSZM_GLN"][0], 3.4, rel_tol=5e-4), f"GLSZM_GLN = {gl
 assert math.isclose(features["GLDZM_GLNU"][0], 3.4, rel_tol=5e-4), f"GLDZM_GLNU = {features['GLDZM_GLNU'][0]}"
 
 
-# Distance next to background: a 5x5 ROI whose centre pixel is outside the mask. The only pixel of
-# level 2 touches that hole; IBSI gives its zone distance 1, Nyxus gives 2.
+# A hole in the mask: a 5x5 ROI whose centre pixel is outside the mask. The only pixel of level 2
+# touches the hole, so its zone has distance 1, like the zone of 1s that reaches the box's edge.
 hole_img = np.ones((5, 5), dtype=np.uint32)
 hole_img[2, 1] = 2
 hole_mask = np.ones_like(hole_img)
 hole_mask[2, 2] = 0
 f = gldzm(hole_img, hole_mask, ibsi=True)
-quoted = {"SDE": 0.625, "LDE": 2.5, "ZDM": 1.5, "ZP": 0.08333}
+quoted = {"SDE": 1, "LDE": 1, "ZDM": 1, "ZP": 0.08333}
 for name, expected in quoted.items():
     got = f[f"GLDZM_{name}"][0]
     assert math.isclose(got, expected, rel_tol=5e-4), f"hole GLDZM_{name} = {got}, page says {expected}"
 
 # The same ROI with the default binning: the hole is background, as in IBSI mode
 f = gldzm(hole_img * 10, hole_mask)
-quoted = {"ZP": 0.08333, "ZDM": 1.5}
+quoted = {"ZP": 0.08333, "ZDM": 1}
 for name, expected in quoted.items():
     got = f[f"GLDZM_{name}"][0]
     assert math.isclose(got, expected, rel_tol=5e-4), f"default hole GLDZM_{name} = {got}, page says {expected}"

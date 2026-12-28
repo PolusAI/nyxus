@@ -7,12 +7,14 @@ tree. `--check` runs the acceptance checks against `oracle_coverage.csv`. The co
 checks live in scanlib.py; `report_features.py` joins the scan into `report_output.csv`. This file is
 the family's declaration.
 """
+import re
 import sys
 
 import scanlib
 
 SOURCES = [
     "test_2d_gldzm_ibsi.h",
+    "test_2d_gldzm_invariant.h",
     "test_2d_gldzm_mirp.h",
     "test_2d_gldzm_regression.h",
 ]
@@ -36,7 +38,12 @@ FAMILY = scanlib.Family(
     dim="2D", family="gldzm",
     sources=SOURCES,
     oracle_suffix={"mirp": "mirp", "ibsi": "ibsi"},
-    table_owner={"gldzm_2d_mirp_negdepth_ref_vals": "test_2d_gldzm_negative_greydepth_mirp", "gldzm_2d_mirp_roi_zeros_ref_vals": "test_2d_gldzm_roi_zeros_mirp"},
+    # the loose-box case compares every feature of the calculator's own featureset and names none
+    featureset_loop=re.compile(r"for\s*\(\s*auto\s+\w+\s*:\s*GLDZMFeature::featureset\s*\)"),
+    table_owner={"gldzm_2d_mirp_negdepth_ref_vals": "test_2d_gldzm_negative_greydepth_mirp",
+                 "gldzm_2d_mirp_disk15_holed_ref_vals": "test_2d_gldzm_disk15_holed_mirp",
+                 "gldzm_2d_mirp_roi_zeros_ref_vals": "test_2d_gldzm_roi_zeros_mirp",
+                 "gldzm_2d_mirp_roi_zeros_holed_ref_vals": "test_2d_gldzm_roi_zeros_holed_mirp"},
     notes=scanlib.dual_oracle_notes(NOTE, DUAL_ORACLE),
 )
 

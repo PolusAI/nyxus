@@ -2,21 +2,22 @@
 
     python tests/vetting/oracles/gen_texture_roi_zeros_mirp.py     (from the repository root)
 
-Prints the paste-ready goldens of ngldm_2d_mirp_roi_zeros_ref_vals (test_2d_ngldm_mirp.h) and
-gldzm_2d_mirp_roi_zeros_ref_vals (test_2d_gldzm_mirp.h), and verifies both tables in both directions:
-every pin reproduces, and every feature the mapping covers is pinned. Exits non-zero on any mismatch.
+Prints the paste-ready goldens of ngldm_2d_mirp_roi_zeros_ref_vals (test_2d_ngldm_mirp.h),
+gldzm_2d_mirp_roi_zeros_ref_vals and gldzm_2d_mirp_roi_zeros_holed_ref_vals (test_2d_gldzm_mirp.h), and
+verifies every table in both directions: every pin reproduces, and every feature the mapping covers is
+pinned. Exits non-zero on any mismatch.
 
-Recipes `ngldm.mirp_roi_zeros_fbn8` and `gldzm.mirp_roi_zeros_fbn8` (config_recipes.md): MIRP reads
+Recipes `ngldm.mirp_roi_zeros_fbn8`, `gldzm.mirp_roi_zeros_fbn8` and
+`gldzm.mirp_roi_zeros_holed_fbn8` (config_recipes.md): MIRP reads
 ROI membership from the mask, so the 8 pixels of intensity 0 inside it are ROI pixels, and bins them
 itself with base_discretisation_method="fixed_bin_number", base_discretisation_n_bins=8 over the
 ROI's own [min, max], which includes 0; by_slice=True, NGLDM distance 1 and difference level 0. On the
 Nyxus side that is roi_zeros_as_data=true with GREYDEPTH=-8, IBSI=false.
 
-NGLDM runs on bench_square8_inroi_zeros_holed, GLDZM on bench_square8_inroi_zeros (no holes): Nyxus'
-2D GLDZM measures a pixel's distance to the ROI border along its row and column only, which a hole off
-those lines does not shorten, while MIRP measures it in every direction. The holed fixture
-would compare that, not the handling of zeros. Both fixtures come from oracles/square8_inroi_zeros.py,
-which reads them from test_main_nyxus.h.
+NGLDM runs on bench_square8_inroi_zeros_holed. GLDZM runs on it and on bench_square8_inroi_zeros, the
+same ROI without holes: a hole is ROI border, so the two differ in the zones' distances and only the
+holed one shows whether a hole shortens them. Both fixtures come from
+oracles/square8_inroi_zeros.py, which reads them from test_main_nyxus.h.
 
 Provenance: tool=mirp 2.6.0 (version printed); env=nyxus_mirp (conda). Run offline; CI never invokes it.
 """
@@ -57,11 +58,12 @@ GLDZM = {
     "GLDZM_GLV": "dzm_gl_var", "GLDZM_ZDV": "dzm_zd_var", "GLDZM_ZDE": "dzm_zd_entr",
 }
 
-# family -> (MIRP family, name map, holed fixture)
-FAMILIES = {
-    "ngldm": ("ngldm", NGLDM, True),
-    "gldzm": ("gldzm", GLDZM, False),
-}
+# (family, also MIRP's name for it; name map; holed fixture; recipe; golden table)
+RUNS = [
+    ("ngldm", NGLDM, True, "ngldm.mirp_roi_zeros_fbn8", "ngldm_2d_mirp_roi_zeros_ref_vals"),
+    ("gldzm", GLDZM, False, "gldzm.mirp_roi_zeros_fbn8", "gldzm_2d_mirp_roi_zeros_ref_vals"),
+    ("gldzm", GLDZM, True, "gldzm.mirp_roi_zeros_holed_fbn8", "gldzm_2d_mirp_roi_zeros_holed_ref_vals"),
+]
 
 
 def run(mirp_family, name_map, holed):
@@ -104,11 +106,10 @@ def verify(header, table_name, computed):
 
 def main():
     ok = True
-    for fam, (mirp_family, name_map, holed) in FAMILIES.items():
-        computed = run(mirp_family, name_map, holed)
-        tname = f"{fam}_2d_mirp_roi_zeros_ref_vals"
+    for fam, name_map, holed, recipe, tname in RUNS:
+        computed = run(fam, name_map, holed)
         header = os.path.join(TESTS, f"test_2d_{fam}_mirp.h")
-        print(f"\n// {fam}: mirp {metadata.version('mirp')}, recipe {fam}.mirp_roi_zeros_fbn8, "
+        print(f"\n// {fam}: mirp {metadata.version('mirp')}, recipe {recipe}, "
               f"{'holed' if holed else 'hole-free'} fixture")
         for name in sorted(computed):
             print('    {"%s", %.17g},' % (name, computed[name]))

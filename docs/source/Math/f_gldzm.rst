@@ -27,8 +27,7 @@ areas deep inside the ROI give large ones.
 
    To reproduce IBSI or MIRP values, run in IBSI mode: ``--ibsi=true`` on the command line,
    ``ibsi=True`` in Python. With the default settings the intensities are binned into 64 grey
-   levels, which changes the grey-level-weighted features. In every mode a pixel next to background
-   inside the bounding box gets distance 2 where IBSI gives 1 (see :ref:`gldzm-possible-issues`).
+   levels, which changes the grey-level-weighted features.
 
 
 How the matrix is built
@@ -42,11 +41,11 @@ distance :math:`j`.
 
 - **Connectivity:** 8-connected, as IBSI defines for 2D. Two pixels of one grey level that touch
   only at a corner belong to the same zone.
-- **Distance:** from a pixel, Nyxus walks left, right, up and down along its row and column. Each
-  walk stops at the first pixel of grey level 0 or at the last pixel of the bounding box. The
-  pixel's distance is the shortest walk plus 1, and at least 1. A pixel on the edge of the bounding
-  box has distance 1, the next ring inwards distance 2, and so on. A pixel next to a pixel of grey
-  level 0 has distance 2 (see :ref:`gldzm-possible-issues`).
+- **Distance:** a pixel's distance is the smallest number of steps left, right, up or down that
+  leaves the ROI: the city-block distance to the nearest pixel outside it, as IBSI defines. A pixel
+  on the ROI's edge has distance 1, the next ring inwards distance 2, and so on. Pixels of grey
+  level 0 and everything beyond the bounding box are outside the ROI, so a pixel that shares an edge
+  with a hole has distance 1 too. One that meets the outside only at a corner has distance 2.
 - **Directions:** none. One matrix is built per ROI, and each feature has one value.
 - **Grey levels:** intensities are first binned into :math:`N` grey levels, as set by
   ``--coarseGrayDepth`` (64 by default). A pixel of intensity :math:`x` gets level
@@ -54,16 +53,17 @@ distance :math:`j`.
   the ROI's largest intensity. In IBSI mode they are not binned: each integer intensity is a grey
   level.
 - **Background:** pixels of intensity 0 belong to no zone and are not counted in :math:`N_v`,
-  whether they lie outside the mask or inside it, and the distance walks stop at them, under every
+  whether they lie outside the mask or inside it, and distances are measured to them, under every
   binning, as in CellProfiler. MATLAB-style binning would put intensity 0 at level 1; Nyxus keeps it
   at level 0, the background.
 - **roi_zeros_as_data:** with ``roi_zeros_as_data=True`` (``--roiZerosAsData=true``) ROI membership
   comes from the mask instead: every ROI pixel, intensity 0 included, gets a grey level of 1 or more,
   and only the bounding-box pixels outside the mask are background, under PyRadiomics-style and
-  MATLAB-style binning alike. A pixel of intensity 0 is then in a zone, and the distance walks stop only at pixels outside the mask. The setting is refused with raw levels (``--coarseGrayDepth=0``
+  MATLAB-style binning alike. A pixel of intensity 0 is then in a zone, and distances are measured
+  only to pixels outside the mask. The setting is refused with raw levels (``--coarseGrayDepth=0``
   or IBSI mode), where a pixel of intensity 0 keeps level 0. Under PyRadiomics-style binning the
-  features then match MIRP on ROIs with pixels of intensity 0 whose mask has no holes; next to a
-  hole the distances differ (see :ref:`gldzm-possible-issues` and :ref:`conventions-background`).
+  features then match MIRP on ROIs with pixels of intensity 0, with holes in the mask or without
+  (see :ref:`conventions-background`).
 
 
 Worked example
@@ -178,12 +178,12 @@ Settings
    * - IBSI mode
      - ``--ibsi=true``
      - ``Nyxus(..., ibsi=True)``
-     - No binning; pixels of intensity 0 are excluded from zones and stop the distance walks.
+     - No binning; pixels of intensity 0 are in no zone and count as outside the ROI.
    * - Mask membership
      - ``--roiZerosAsData=true``
      - ``Nyxus(..., roi_zeros_as_data=True)``
-     - ROI pixels of intensity 0 are grey levels and form zones; only pixels outside the mask stop
-       the distance walks. Not with raw levels.
+     - ROI pixels of intensity 0 are grey levels and form zones; distances are measured only to
+       pixels outside the mask. Not with raw levels.
 
 The 2D family has no direction, distance or metaparameter settings, and zone connectivity is fixed.
 No ``set_metaparam`` parameter applies to ``GLDZM_*`` or ``3GLDZM_*``. All options are listed in the
@@ -318,9 +318,6 @@ The mean over all zones of the squared zone distance. High when zones lie deep i
 
    \mathrm{LDE} = \frac{1}{N_s}\sum_{j=1}^{N_d} j^2\, m_j
 
-**Possible issues.** Pixels next to background inside the bounding box get a distance one too large
-(see :ref:`gldzm-possible-issues`).
-
 
 .. _feature-gldzm-ldhgle:
 
@@ -386,9 +383,6 @@ ROI edge.
 .. math::
 
    \mathrm{SDE} = \frac{1}{N_s}\sum_{j=1}^{N_d} \frac{m_j}{j^2}
-
-**Possible issues.** Pixels next to background inside the bounding box get a distance one too large,
-which lowers this value (see :ref:`gldzm-possible-issues`).
 
 
 .. _feature-gldzm-sdhgle:
@@ -525,46 +519,26 @@ small.
 Possible issues
 ---------------
 
-Distance next to background is one too large
-   The distance walk stops on the first pixel of grey level 0 and counts it as a step, so a pixel
-   that touches background inside the bounding box gets distance 2. IBSI erodes the ROI with the
-   4-connected cross and gives every pixel on the ROI edge distance 1, so its distance is the
-   city-block distance to the nearest pixel outside the ROI. Take this 5 × 5 ROI, whose centre pixel
-   lies outside the mask:
-
-   .. math::
-
-      \begin{bmatrix}
-      1 & 1 & 1 & 1 & 1\\
-      1 & 1 & 1 & 1 & 1\\
-      1 & 2 & \cdot & 1 & 1\\
-      1 & 1 & 1 & 1 & 1\\
-      1 & 1 & 1 & 1 & 1 \end{bmatrix}
-
-   In IBSI mode the zone of the single 2 has distance 2 in Nyxus and 1 under IBSI. Small distance
-   emphasis is 0.625 instead of 1, large distance emphasis 2.5 instead of 1 and zone distance mean
-   1.5 instead of 1. The walk also looks only along the pixel's row and column, so background that
-   is nearest along a diagonal is not seen. Over 200 random 9 × 9 masks with a fifth of the
-   interior left out, 40 % of the ROI pixels get a different distance, almost all of them one more
-   than IBSI's, and none gets less. A zone's distance changes only when its closest pixel is
-   affected, so ROIs that fill their bounding box, and many others, are not affected. On the worked
-   example with three pixels of the bounding box left out of the mask, small distance emphasis is
-   0.8269 instead of 0.8846 and zone distance mean 1.231 instead of 1.154, in IBSI mode and with the
-   default settings alike. The issue is the same under every binning, because the walks stop at
-   level 0, the background, in each.
-
 Pixels outside the mask
    They are background under every binning: they belong to no zone, are not counted in
-   :math:`N_v`, and stop the distance walks. On the worked example with three pixels of the bounding
-   box left out of the mask, the default settings give a zone percentage of 0.5909, 13 zones over
-   22 pixels as in IBSI mode, and a low grey level zone emphasis of 0.002038, the value of IBSI mode
-   on the example binned to 64 levels by hand. On the ROI with a hole above, the default settings
-   give the IBSI-mode zone percentage of 0.08333 and zone distance mean of 1.5.
+   :math:`N_v`, and a zone that shares an edge with one has distance 1. On the worked example with
+   three pixels of the bounding box left out of the mask, the default settings give a zone
+   percentage of 0.5909, 13 zones over 22 pixels as in IBSI mode, and a low grey level zone emphasis
+   of 0.002038, the value of IBSI mode on the example binned to 64 levels by hand. Small distance
+   emphasis is 0.8846 and zone distance mean 1.154 in both modes.
+
+Holes in the mask
+   A hole is outside the ROI, so the zones that share an edge with it have distance 1 however deep
+   inside the ROI they lie, and a mask with many small holes has few large distances. This is
+   IBSI's definition. In a 5 × 5 ROI of level 1 whose centre pixel is outside the mask, a single
+   pixel of level 2 beside the hole is a zone at distance 1, and small distance emphasis, large
+   distance emphasis and zone distance mean are all 1. Fill holes that are segmentation errors
+   before computing GLDZM.
 
 Pixels of intensity 0 inside the mask
    By default a pixel of intensity 0 is background like a pixel outside the mask, under every
-   binning: it belongs to no zone, stops the distance walks of its neighbours and is not counted in
-   :math:`N_v`, as in CellProfiler.
+   binning: it belongs to no zone, is not counted in :math:`N_v`, and acts as a hole in the ROI: the
+   pixels that share an edge with it have distance 1. CellProfiler also leaves such pixels out.
    With ``roi_zeros_as_data=True`` it is a ROI pixel with a grey level of its own, as in
    PyRadiomics and MIRP.
 
@@ -584,12 +558,18 @@ compared with IBSI's published consensus values at a relative 10\ :sup:`-2`, the
 values are published to; that comparison is a consistency check, not one of the validations in
 the index. Grey level mean and zone distance mean have no independent implementation and are
 covered by regression tests.
-Three of the phantom slices have pixels outside the mask inside the bounding box, and 6 of their
-pixels get a larger distance from Nyxus than from IBSI, but no zone's distance changes, so these
-comparisons do not cover the distance issue described above. In the default mode only the values
-quoted on this page are pinned, by the worked-example script; no other test checks the default mode
-against recorded or reference values. A mechanics test checks that the default binning leaves
-pixels outside the mask and pixels of intensity 0 out, as PyRadiomics-style binning does.
+
+The same 16 features are checked against MIRP on ROIs where the distance needs more than the
+bounding box: a disk with a hole in IBSI mode, and an 8 × 8 ROI with three holes and pixels of
+intensity 0 under PyRadiomics-style binning with ``roi_zeros_as_data=True``, next to the same ROI
+without holes. A 12 × 12 square covers PyRadiomics-style binning with the default background. All
+hold to a relative 10\ :sup:`-9`. An invariant test compares the distance of every pixel with an
+exhaustive search on masks with scattered holes.
+
+In the default mode only the values quoted on this page are pinned, by the worked-example script; no
+other test checks the default mode against recorded or reference values. A mechanics test checks that
+the default binning leaves pixels outside the mask and pixels of intensity 0 out, as
+PyRadiomics-style binning does.
 
 
 References

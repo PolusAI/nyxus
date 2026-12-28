@@ -20,12 +20,14 @@ calls `logging.disable(logging.INFO)` before importing it.
 python tests/vetting/oracles/gen_gldzm_mirp.py
 ```
 
-Expect `80 verified, 0 failed, 0 unproducible`. The generator prints both paste-ready tables, then
-re-verifies every golden pinned in the header — the 16 four-slice means and the 64 per-slice values
-— and exits non-zero on a mismatch or on a pin it cannot produce.
+Expect `112 verified, 0 failed, 0 unproducible`: the 80 phantom goldens below, 16 on
+`bench_square12_graded` (`gldzm_2d_mirp_negdepth_ref_vals`) and 16 on `bench_disk15_holed`
+(`gldzm_2d_mirp_disk15_holed_ref_vals`). The two `roi_zeros_as_data` tables have their own generator,
+`gen_texture_roi_zeros_mirp.py`. The generator prints its paste-ready tables, then re-verifies those
+112 goldens in the header, and exits non-zero on a mismatch or on a pin it cannot produce.
 
-**Two tables, because a mean cannot vet the four values behind it.** mirp computes each slice on its
-own; the averaging is the generator's, not the tool's. `gldzm_2d_mirp_slice_ref_vals` pins the
+**The phantom has two tables, because a mean cannot vet the four values behind it.** mirp computes
+each slice on its own; the averaging is the generator's, not the tool's. `gldzm_2d_mirp_slice_ref_vals` pins the
 per-slice values (keyed `<feature>_z<slice>`) and `gldzm_2d_mirp_ref_vals` the means, and every
 assertion checks both. This is not a formality on this family: the zone-connectivity defect the
 re-vet found lived entirely in slice 1, and the four-slice mean diluted it by four.

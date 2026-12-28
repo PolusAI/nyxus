@@ -1,4 +1,3 @@
-#include <limits.h>
 #include <stack>
 #include "gldzm.h"
 #include "../environment.h"
@@ -88,8 +87,17 @@ void GLDZMFeature::prepare_GLDZM_matrix_kit (SimpleMatrix<unsigned int>& GLDZM, 
 		std::sort(I.begin(), I.end());
 	}
 
+	//==== Distance of every ROI pixel to the ROI border. The ROI is the cells of a nonzero level: level
+	// 0 is the background under every binning (see the zone search below), and it bounds the ROI wherever
+	// it lies, in a hole as well as around the ROI.
+	SimpleMatrix<int> dist;
+	dist.allocate (M.width, M.height);
+	for (int row = 0; row < M.height; row++)
+		for (int col = 0; col < M.width; col++)
+			dist.yx (row, col) = D.yx (row, col) != 0 ? 1 : 0;
+	calc_dist2border (dist);
+
 	//==== Find zones
-	constexpr int huge = INT_MAX;	// Value greater than any pixel's distance to ROI border
 	const int VISITED = -1;
 	for (int row = 0; row < M.height; row++)
 		for (int col = 0; col < M.width; col++)
@@ -106,8 +114,8 @@ void GLDZMFeature::prepare_GLDZM_matrix_kit (SimpleMatrix<unsigned int>& GLDZM, 
 			if (inten == 0)
 				continue;
 
-			// Once found a nonblank pixel, explore its same-intensity neighbourhood (aka "zone") pixel's distance 
-			// to the image border and figure out the whole zone's metric - minimum member pixel's distance to the border.
+			// Once found a nonblank pixel, explore its same-intensity neighbourhood (aka "zone") and figure
+			// out the whole zone's metric - minimum member pixel's distance to the ROI border.
 			std::stack<std::tuple<int, int>> parentstack;
 
 			int x = col,
@@ -117,7 +125,7 @@ void GLDZMFeature::prepare_GLDZM_matrix_kit (SimpleMatrix<unsigned int>& GLDZM, 
 			int zoneSize = 1;	// once found a never-visited pixel, we already have a 1-pixel zone
 
 			// Prepare an initial approximation of zone's distance to border
-			int zoneMetric = dist2border <pixData> (D, x, y); 
+			int zoneMetric = dist.yx (y, x);
 
 			// Scan the neighborhood of pixel (x,y)
 			for (;;)
@@ -137,7 +145,7 @@ void GLDZMFeature::prepare_GLDZM_matrix_kit (SimpleMatrix<unsigned int>& GLDZM, 
 					parentstack.push ({x,y});
 
 					// Update zone's metric
-					int dist2roi = dist2border <pixData>(D, _x, _y);
+					int dist2roi = dist.yx (_y, _x);
 					zoneMetric = std::min(zoneMetric, dist2roi);
 
 					// Update zone size
@@ -158,7 +166,7 @@ void GLDZMFeature::prepare_GLDZM_matrix_kit (SimpleMatrix<unsigned int>& GLDZM, 
 					parentstack.push ({x,y});	
 
 					// Update zone's metric
-					int dist2roi = dist2border <pixData>(D, _x, _y);
+					int dist2roi = dist.yx (_y, _x);
 					zoneMetric = std::min(zoneMetric, dist2roi);
 
 					// Update zone size
@@ -179,7 +187,7 @@ void GLDZMFeature::prepare_GLDZM_matrix_kit (SimpleMatrix<unsigned int>& GLDZM, 
 					parentstack.push ({x,y});	
 
 					// Update zone's metric
-					int dist2roi = dist2border <pixData>(D, _x, _y);
+					int dist2roi = dist.yx (_y, _x);
 					zoneMetric = std::min(zoneMetric, dist2roi);
 
 					// Update zone size
@@ -200,7 +208,7 @@ void GLDZMFeature::prepare_GLDZM_matrix_kit (SimpleMatrix<unsigned int>& GLDZM, 
 					parentstack.push ({x,y});	
 
 					// Update zone's metric
-					int dist2roi = dist2border <pixData> (D, _x, _y);
+					int dist2roi = dist.yx (_y, _x);
 					zoneMetric = std::min (zoneMetric, dist2roi);
 
 					// Update zone size
@@ -225,7 +233,7 @@ void GLDZMFeature::prepare_GLDZM_matrix_kit (SimpleMatrix<unsigned int>& GLDZM, 
 					parentstack.push ({x,y});
 
 					// Update zone's metric
-					int dist2roi = dist2border <pixData> (D, _x, _y);
+					int dist2roi = dist.yx (_y, _x);
 					zoneMetric = std::min (zoneMetric, dist2roi);
 
 					// Update zone size
@@ -245,7 +253,7 @@ void GLDZMFeature::prepare_GLDZM_matrix_kit (SimpleMatrix<unsigned int>& GLDZM, 
 					parentstack.push ({x,y});
 
 					// Update zone's metric
-					int dist2roi = dist2border <pixData> (D, _x, _y);
+					int dist2roi = dist.yx (_y, _x);
 					zoneMetric = std::min (zoneMetric, dist2roi);
 
 					// Update zone size
@@ -265,7 +273,7 @@ void GLDZMFeature::prepare_GLDZM_matrix_kit (SimpleMatrix<unsigned int>& GLDZM, 
 					parentstack.push ({x,y});
 
 					// Update zone's metric
-					int dist2roi = dist2border <pixData> (D, _x, _y);
+					int dist2roi = dist.yx (_y, _x);
 					zoneMetric = std::min (zoneMetric, dist2roi);
 
 					// Update zone size
@@ -285,7 +293,7 @@ void GLDZMFeature::prepare_GLDZM_matrix_kit (SimpleMatrix<unsigned int>& GLDZM, 
 					parentstack.push ({x,y});
 
 					// Update zone's metric
-					int dist2roi = dist2border <pixData> (D, _x, _y);
+					int dist2roi = dist.yx (_y, _x);
 					zoneMetric = std::min (zoneMetric, dist2roi);
 
 					// Update zone size
@@ -389,51 +397,43 @@ void GLDZMFeature::calculate (LR& r, const Fsettings& s)
 	calc_features (Mx, Md, GLDZM, greyLevelsLUT, roi_cells);
 }
 
-template <class Imgmatrx> int GLDZMFeature::dist2border (Imgmatrx& I, const int x, const int y)
+// City-block distance from every ROI pixel to the nearest pixel outside the ROI, which is the distance
+// IBSI's GLDZM measures. A pixel sharing an edge with the outside is at distance 1. Everything beyond
+// the bounding box is outside the ROI.
+//
+// 'dist' arrives nonzero exactly at the ROI's pixels and leaves carrying their distances, zero still
+// meaning "not the ROI's". The 3D twin is D3_GLDZM_feature::calc_dist2border.
+//
+// Two raster passes are exact: a shortest city-block path uses one vertical and one horizontal
+// direction at most, and between them the passes carry a distance along every such pair.
+void GLDZMFeature::calc_dist2border (SimpleMatrix<int>& dist)
 {
-	// scan left
-	int dist2l = 0;
-	for (int x0 = x - 1; x0 >= 0; x0--)
-		if (I.yx(y, x0) == 0 || x0 == 0)	// we're at the ROI border or left margin (x0==0)
-		{
-			dist2l = x - x0;
-			break;
-		}
-	// scan right
-	int dist2r = 0, w = I.get_width();
-	for (int x0 = x + 1; x0 < w; x0++)
-		if (I.yx(y, x0) == 0 || x0 == w - 1)	// we're at the ROI border or right margin (x0==w-1)
-		{
-			dist2r = x0 - x;
-			break;
-		}
-	// scan up
-	int dist2t = 0;
-	for (int y0 = y - 1; y0 >= 0; y0--)
-		if (I.yx(y0, x) == 0 || y0 == 0)	// we're at the ROI border or top margin (y0==0)
-		{
-			dist2t = y - y0;
-			break;
-		}
-	// scan down
-	int dist2b = 0, h = I.get_height();
-	for (int y0 = y + 1; y0 < h; y0++)
-		if (I.yx(y0, x) == 0 || y0 == h - 1)	// we're at the ROI border or bottom margin (y0==h-1)
-		{
-			dist2b = y0 - y;
-			break;
-		}
-	// make distances 1-based
-	dist2l++;
-	dist2r++;
-	dist2t++;
-	dist2b++;
+	const int w = dist.width(),
+		h = dist.height();
 
-	// result
-	int retval = std::min(std::min(std::min(dist2l, dist2r), dist2t), dist2b);
-	if (retval == 0)
-		retval = 1;	// Requirement of GLDZM: pixel on the border is within distance 1 from ROI border
-	return retval;
+	// from the top left: the nearest outside pixel through the neighbours above and to the left
+	for (int y = 0; y < h; y++)
+		for (int x = 0; x < w; x++)
+		{
+			int& d = dist.yx (y, x);
+			if (d == 0)
+				continue;
+			int up = y > 0 ? dist.yx (y - 1, x) : 0,
+				left = x > 0 ? dist.yx (y, x - 1) : 0;
+			d = 1 + std::min (up, left);
+		}
+
+	// from the bottom right: the same through the neighbours below and to the right
+	for (int y = h - 1; y >= 0; y--)
+		for (int x = w - 1; x >= 0; x--)
+		{
+			int& d = dist.yx (y, x);
+			if (d == 0)
+				continue;
+			int down = y < h - 1 ? dist.yx (y + 1, x) : 0,
+				right = x < w - 1 ? dist.yx (y, x + 1) : 0;
+			d = std::min (d, 1 + std::min (down, right));
+		}
 }
 
 template <class Imgmatrx> void GLDZMFeature::calc_row_and_column_sum_vectors (std::vector<double> & Mx, std::vector<double>& Md, Imgmatrx& P, const int Ng, const int Nd, const std::vector<PixIntens>& greysLUT)

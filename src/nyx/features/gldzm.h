@@ -52,6 +52,10 @@ public:
 	// Calculates the GLDZ-matrix, its dimensions, and a vector of sorted grey levels; also sets 'roi_cells'
 	void prepare_GLDZM_matrix_kit (SimpleMatrix<unsigned int>& GLDZM, int& Ng, int& Nd, std::vector<PixIntens>& greyLevelsLUT, LR& r, int n_greys, bool ibsi, bool zeros_as_data = false);
 
+	// Turns a matrix nonzero exactly at the ROI's pixels into their city-block distances to the nearest
+	// pixel outside the ROI, in a hole or beyond the matrix; a pixel on the ROI's edge gets 1
+	static void calc_dist2border (SimpleMatrix<int>& dist);
+
 	// The ROI pixels that can belong to a zone, the potential zones of the zone percentage: the
 	// cells of a nonzero level in the binned matrix, so by default the ROI pixels of nonzero
 	// intensity and with roi_zeros_as_data every pixel of the mask
@@ -62,7 +66,6 @@ public:
 private:
 
 	void clear_buffers();	
-	template <class Imgmatrx> int dist2border (Imgmatrx & I, const int x, const int y);
 	template <class Imgmatrx> void calc_row_and_column_sum_vectors (std::vector<double>& Mx, std::vector<double>& Md, Imgmatrx & P, const int Ng, const int Nd, const std::vector<PixIntens>& greysLUT);
 
 	using IDZ_cluster_indo = std::tuple<PixIntens, int, int>;	// <intensity, distance metric, zone size>
