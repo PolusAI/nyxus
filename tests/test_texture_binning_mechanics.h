@@ -130,3 +130,73 @@ void test_texture_binning_ngldm_level_on_edge_mechanics()
 	EXPECT_EQ (TextureFeature::ngldm_grey_level (29, 1, 103, 100, false), 28u);
 	EXPECT_EQ (TextureFeature::ngldm_grey_level (58, 1, 103, 100, false), 56u);
 }
+
+// MATLAB-style binning at n levels puts intensity x of a ROI whose maximum is 'max' on level
+// floor(n x / max) + 1. Here x is on a level edge, n x being a multiple of max, and takes the level the
+// edge opens, while the intensity just below it keeps the level below. What this discriminates: a level
+// computed as floor((n / max) x + 1) in double lands each of these one level low. Every route a family
+// bins by is held to it: one pixel, one ROI voxel, a 2D matrix and a 3D cube.
+void test_texture_binning_matlab_level_on_edge_mechanics()
+{
+	struct { int n; PixIntens max, x, level; } cases[] = {
+		{ 64, 196, 147, 49 },	// 64 * 147 / 196 = 48, at the default grey depth
+		{ 64, 392, 343, 57 },	// 64 * 343 / 392 = 56
+		{ 20, 154, 77, 11 },	// 20 * 77 / 154 = 10
+	};
+	for (const auto& c : cases)
+	{
+		SCOPED_TRACE ("n " + std::to_string (c.n) + " max " + std::to_string (c.max));
+		const PixIntens x[] = { c.x, c.x - 1, 0, c.max }, want[] = { c.level, c.level - 1, 1, PixIntens(c.n) };
+
+		ImageMatrix I2, D2;
+		I2.allocate (2, 2);
+		D2.allocate (2, 2);
+		SimpleCube<PixIntens> I3, D3;
+		I3.allocate (2, 2, 1);
+		D3.allocate (2, 2, 1);
+		for (size_t i = 0; i < 4; i++)
+			I2.WriteablePixels()[i] = I3[i] = x[i];
+		TextureFeature tf;
+		tf.bin_intensities (D2.WriteablePixels(), I2.ReadablePixels(), 1, c.max, c.n);
+		tf.bin_intensities_3d (D3, I3, 1, c.max, c.n);
+		for (size_t i = 0; i < 4; i++)
+		{
+			EXPECT_EQ (TextureFeature::bin_pixel (x[i], 1, c.max, c.n), want[i]) << x[i];
+			EXPECT_EQ (TextureFeature::bin_roi_voxel (x[i], 1, c.max, c.n), want[i]) << x[i];
+			EXPECT_EQ (D2.ReadablePixels()[i], want[i]) << x[i];
+			EXPECT_EQ (D3[i], want[i]) << x[i];
+		}
+	}
+}
+
+// Every exact inner edge of 2 to 256 MATLAB-style levels over ROI maxima of 1 to 1999, 1,429,220 of
+// them, opens its level, and the intensity just below each edge stays below it.
+void test_texture_binning_matlab_all_edges_mechanics()
+{
+	size_t n_edges = 0, n_wrong = 0;
+	for (unsigned int mx = 1; mx < 2000; mx++)
+		for (unsigned int n = 2; n <= 256; n++)
+			for (unsigned int k = 1; k < n; k++)
+			{
+				if (k * mx % n)
+					continue;
+				const unsigned int x = k * mx / n;
+				n_edges++;
+				if (TextureFeature::bin_roi_voxel (x, 0, mx, (int) n) != k + 1
+					|| TextureFeature::bin_roi_voxel (x - 1, 0, mx, (int) n) != n * (x - 1) / mx + 1)
+					n_wrong++;
+			}
+	EXPECT_EQ (n_edges, 1429220u);
+	EXPECT_EQ (n_wrong, 0u);
+}
+
+// The bounds: intensities between edges keep the level below, a ROI of zeros is level 1, and the
+// widest 32-bit intensities and level count neither wrap nor pass the last level.
+void test_texture_binning_matlab_level_bounds_mechanics()
+{
+	EXPECT_EQ (TextureFeature::bin_roi_voxel (146, 0, 196, 64), 48u);	// 64 * 146 / 196 = 47.67
+	EXPECT_EQ (TextureFeature::bin_roi_voxel (148, 0, 196, 64), 49u);	// 64 * 148 / 196 = 48.33
+	EXPECT_EQ (TextureFeature::bin_roi_voxel (0, 0, 0, 64), 1u);
+	EXPECT_EQ (TextureFeature::bin_roi_voxel (UINT32_MAX, 0, UINT32_MAX, 64), 64u);
+	EXPECT_EQ (TextureFeature::bin_roi_voxel (UINT32_MAX - 1, 0, UINT32_MAX, INT32_MAX), PixIntens(INT32_MAX));
+}

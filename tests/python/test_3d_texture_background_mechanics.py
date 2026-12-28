@@ -38,10 +38,10 @@ FAMILIES = {"3GLSZM_": "*3D_GLSZM*", "3GLDM_": "*3D_GLDM*", "3GLRLM_": "*3D_GLRL
 Z, Y, X = 8, 90, 90
 
 
-def _volume():
-    """Intensities 1..200 over the whole volume, every one of them on many voxels."""
+def _volume(top=200):
+    """Intensities 1..top over the whole volume, every one of them on many voxels."""
     z, y, x = np.meshgrid(np.arange(Z), np.arange(Y), np.arange(X), indexing="ij")
-    return (1 + (x * 7 + y * 13 + z * 29) % 200).astype(np.uint32)
+    return (1 + (x * 7 + y * 13 + z * 29) % top).astype(np.uint32)
 
 
 def _ellipsoid():
@@ -61,10 +61,9 @@ def _box():
 
 def _matlab_levels(inten, mask, n):
     """The MATLAB levels of the ROI's voxels, as bin_pixel_matlab() computes them: the scale runs
-    from 0 to the ROI's maximum, and level = floor(n x / max + 1) clipped to 1..n."""
-    mx = float(inten[mask > 0].max())
-    lv = np.floor((n / mx) * inten.astype(np.float64) + 1.0)
-    return np.clip(lv, 1, n).astype(np.uint32)
+    from 0 to the ROI's maximum, and level = floor(n x / max) + 1 capped at n, in integers."""
+    mx = int(inten[mask > 0].max())
+    return np.minimum(n * inten.astype(np.int64) // mx + 1, n).astype(np.uint32)
 
 
 def _write(tmp_path, name, inten, mask):
@@ -80,8 +79,8 @@ def _row(groups, pair, ram_limit, **kw):
     return df.iloc[0]
 
 
-def _assert_binned_equals_prebinned(tmp_path, mask):
-    inten = np.where(mask > 0, _volume(), 0).astype(np.uint32)
+def _assert_binned_equals_prebinned(tmp_path, mask, families=FAMILIES, top=200):
+    inten = np.where(mask > 0, _volume(top), 0).astype(np.uint32)
     levels = _matlab_levels(inten, mask, DEFAULT_DEPTH)
     prebinned = np.where(mask > 0, levels, 0).astype(np.uint32)
 
@@ -91,16 +90,16 @@ def _assert_binned_equals_prebinned(tmp_path, mask):
 
     binned = _write(tmp_path, "binned", inten, mask)
     reference = _write(tmp_path, "prebinned", prebinned, mask)
-    groups = list(FAMILIES.values())
+    groups = list(families.values())
 
     want = _row(groups, reference, RAM_LIMIT_LARGE_MB, coarse_gray_depth=0)
     for side, limit in (("in RAM", RAM_LIMIT_LARGE_MB), ("out of core", RAM_LIMIT_OOC_MB)):
         got = _row(groups, binned, limit)
-        for prefix in FAMILIES:
+        for prefix in families:
             cols = [c for c in want.index if c.startswith(prefix)]
             assert cols, prefix
             bad = [(c, got[c], want[c]) for c in cols
-                   if abs(got[c] - want[c]) > 1e-9 * max(abs(want[c]), 1.0)]
+                   if not abs(got[c] - want[c]) <= 1e-9 * max(abs(want[c]), 1.0)]
             assert not bad, "%s %s: binned run parts from the prebinned one: %r" % (side, prefix, bad[:6])
 
 
@@ -124,3 +123,29 @@ def test_3d_texture_background_by_roi_mask_mechanics(tmp_path):
     mask = _ellipsoid()
     assert _box_cells(mask) > mask.sum(), "the fixture must leave background inside its bounding box"
     _assert_binned_equals_prebinned(tmp_path, mask)
+
+
+# An intensity on a level edge takes the level the edge opens. At the default 64 levels over a maximum
+# of 196, 64 * 147 / 196 is exactly 48, so intensity 147 is level 49; a level computed from the rounded
+# ratio 64 / 196 puts its voxels in level 48, and every family parts from the reference. GLDZM and NGTDM
+# join the three families here: the ROI fills its bounding box, so no background enters either side.
+def test_3d_texture_level_on_edge_mechanics(tmp_path):
+    families = dict(FAMILIES, **{"3GLDZM_": "*3D_GLDZM*", "3NGTDM_": "*3D_NGTDM*"})
+    _assert_binned_equals_prebinned(tmp_path, _box(), families, top=196)
+
+
+# negative case: a binned run that reports NaN is not equal to the reference
+def test_3d_texture_background_nan_rejected_mechanics(tmp_path, monkeypatch):
+    real_row = _row
+
+    def nan_when_binned(groups, pair, ram_limit, **kw):
+        row = real_row(groups, pair, ram_limit, **kw).copy()
+        if "coarse_gray_depth" not in kw:
+            for c in row.index:
+                if c.startswith(tuple(FAMILIES)):
+                    row[c] = np.nan
+        return row
+
+    monkeypatch.setitem(globals(), "_row", nan_when_binned)
+    with pytest.raises(AssertionError, match="parts from the prebinned one"):
+        _assert_binned_equals_prebinned(tmp_path, _box())

@@ -5,14 +5,16 @@ MATLAB-style binning -- a positive grey depth, 64 by default -- sends intensity 
 the ROI's darkest voxels take too, so the binned value of a bounding-box cell cannot say whether it is
 the ROI's. 3D GLCM takes the ROI from its voxel cloud: background cells hold level 0 and pair with
 nothing. The reference below counts, for each of the 13 offsets at distance 1, the ordered pairs of ROI
-voxels by their MATLAB levels, floor(64 x / max + 1) clipped to 1..64 over the ROI's maximum, and takes
+voxels by their MATLAB levels, floor(64 x / max) + 1 capped at 64 over the ROI's maximum, and takes
 ASM (sum p^2) and CONTRAST (sum (i - j)^2 p) of each normalised matrix, averaged over the 13 offsets.
 Both are invariant under transposition, so the order in which a pair is counted does not matter, and
 MATLAB-style binning keeps the matrix asymmetric on both sides.
 
 What this discriminates: a family that reads the bounding box's background as level 1 counts every
 ROI-background pair and parts from the reference on the ellipsoid. The ROI that fills its bounding box
-is the negative case: it has no background to count, so it holds either way.
+is the negative case: it has no background to count, so it holds either way. With a maximum of 196 in
+place of 200, intensity 147 lies exactly on a level edge (64 * 147 / 196 = 48): a level computed from the
+rounded ratio 64 / 196 comes out 48 instead of 49 and parts from the reference.
 
 Kind: *analytic* per tests/vetting/SPEC.md 4: the reference is the definition evaluated by numpy.
 """
@@ -34,10 +36,10 @@ OFFSETS = [(dz, dy, dx) for dz in (-1, 0, 1) for dy in (-1, 0, 1) for dx in (-1,
            if (dz, dy, dx) > (0, 0, 0)]
 
 
-def _volume():
-    """Intensities 1..200 over the whole volume, none of them 0."""
+def _volume(top):
+    """Intensities 1..top over the whole volume, none of them 0."""
     z, y, x = np.indices((Z, Y, X))
-    return (1 + (x * 7 + y * 13 + z * 29) % 200).astype(np.uint32)
+    return (1 + (x * 7 + y * 13 + z * 29) % top).astype(np.uint32)
 
 
 def _ellipsoid():
@@ -55,8 +57,8 @@ def _box():
 def _reference(inten, mask):
     """-> {"3GLCM_ASM_AVE": ..., "3GLCM_CONTRAST_AVE": ...} from the definition."""
     roi = mask > 0
-    mx = float(inten[roi].max())
-    lv = np.clip(np.floor(DEPTH / mx * inten.astype(np.float64) + 1.0), 1, DEPTH).astype(np.int64)
+    mx = int(inten[roi].max())
+    lv = np.minimum(DEPTH * inten.astype(np.int64) // mx + 1, DEPTH)
     i_idx, j_idx = np.indices((DEPTH, DEPTH))
     asm, con = [], []
     for dz, dy, dx in OFFSETS:
@@ -71,8 +73,8 @@ def _reference(inten, mask):
     return {"3GLCM_ASM_AVE": float(np.mean(asm)), "3GLCM_CONTRAST_AVE": float(np.mean(con))}
 
 
-def _assert_matches_definition(tmp_path, mask):
-    inten = np.where(mask > 0, _volume(), 0).astype(np.uint32)
+def _assert_matches_definition(tmp_path, mask, top=200):
+    inten = np.where(mask > 0, _volume(top), 0).astype(np.uint32)
     ip, mp = tmp_path / "i.ome.tif", tmp_path / "m.ome.tif"
     tifffile.imwrite(str(ip), inten, metadata={"axes": "ZYX"})
     tifffile.imwrite(str(mp), mask, metadata={"axes": "ZYX"})
@@ -81,7 +83,7 @@ def _assert_matches_definition(tmp_path, mask):
         df = nyxus.Nyxus3D(["*3D_GLCM*"], ram_limit=limit).featurize_files([str(ip)], [str(mp)], False)
         assert len(df) == 1
         got = df.iloc[0]
-        bad = [(f, float(got[f]), w) for f, w in want.items() if abs(float(got[f]) - w) > 1e-9 * abs(w)]
+        bad = [(f, float(got[f]), w) for f, w in want.items() if not abs(float(got[f]) - w) <= 1e-9 * abs(w)]
         assert not bad, "%s: 3D GLCM parts from the definition: %r" % (side, bad)
 
 
@@ -102,3 +104,25 @@ def test_3d_glcm_matlab_box_analytic(tmp_path):
     mask = _box()
     assert _box_cells(mask) == mask.sum(), "the fixture must fill its bounding box"
     _assert_matches_definition(tmp_path, mask)
+
+
+# intensity 147 of a ROI whose maximum is 196 is on the edge that opens level 49
+def test_3d_glcm_matlab_level_on_edge_analytic(tmp_path):
+    mask = _ellipsoid()
+    roi = _volume(196)[mask > 0]
+    assert roi.max() == 196 and (roi == 147).any(), "the fixture must hold the edge intensity and the maximum"
+    _assert_matches_definition(tmp_path, mask, top=196)
+
+
+# negative case: a run that reports NaN does not match the definition
+def test_3d_glcm_matlab_nan_rejected_analytic(tmp_path, monkeypatch):
+    real_featurize = nyxus.Nyxus3D.featurize_files
+
+    def nan_features(*args):
+        df = real_featurize(*args)
+        df[[c for c in df.columns if c.startswith("3GLCM_")]] = np.nan
+        return df
+
+    monkeypatch.setattr(nyxus.Nyxus3D, "featurize_files", nan_features)
+    with pytest.raises(AssertionError, match="parts from the definition"):
+        _assert_matches_definition(tmp_path, _box())

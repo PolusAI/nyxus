@@ -141,8 +141,10 @@ With :math:`x_{\max}` and :math:`x_{\min}` the ROI's largest and smallest intens
    * - :math:`N > 0`, MATLAB-style (the default, 64)
      - :math:`\lfloor N x / x_{\max} \rfloor + 1`, capped at :math:`N`
      - The bins span 0 to :math:`x_{\max}`, not :math:`x_{\min}` to :math:`x_{\max}`, so a ROI
-       whose intensities lie far from 0 uses only the top levels. The formula puts intensity 0 at
-       level 1; the 2D texture families keep it at level 0, the background level.
+       whose intensities lie far from 0 uses only the top levels. An intensity on a level edge goes
+       to the level above it: at 64 levels over a maximum of 196, intensity 147 is level 49. The
+       formula puts intensity 0 at level 1; the 2D texture families keep it at level 0, the
+       background level.
    * - :math:`N < 0`, PyRadiomics-style
      - :math:`\lfloor |N| (x - x_{\min}) / (x_{\max} - x_{\min}) \rfloor + 1`, capped at
        :math:`|N|`; a ROI of one intensity is one bin

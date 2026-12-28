@@ -1178,8 +1178,8 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
 
 ## glcm3d.analytic_matlab_background
 - `bench_ellipsoid6x40x40_boxbg_3d`, built in `tests/python/test_3d_glcm_analytic.py`, through the
-  Python API at the default coarse grey depth, 64: MATLAB-style binning, `floor(64 x / max + 1)`
-  clipped to `1..64` over the ROI's maximum. In RAM, and out of core at `ram_limit=0`. Oracle:
+  Python API at the default coarse grey depth, 64: MATLAB-style binning, `floor(64 x / max) + 1`
+  capped at 64 over the ROI's maximum. In RAM, and out of core at `ram_limit=0`. Oracle:
   `analytic`, the co-occurrence definition evaluated in numpy inside the test — for each of the 13
   offsets at distance 1 the ordered pairs of ROI voxels counted by their MATLAB levels, then `ASM`
   (`sum p^2`) and `CONTRAST` (`sum (i - j)^2 p`) of each normalised matrix, averaged over the 13. Both
@@ -1192,6 +1192,9 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   family that reads the background as level 1 counts every ROI-background pair and misses the
   reference on the ellipsoid. `test_3d_glcm_matlab_box_analytic`, on a ROI that fills its bounding
   box, is the negative case that holds either way.
+- `test_3d_glcm_matlab_level_on_edge_analytic` runs the ellipsoid with intensities 1 to 196 in place of
+  1 to 200. Intensity 147 is then on a level edge, `64 * 147 / 196 = 48`, and is level 49; a level
+  computed from the rounded ratio `64 / 196` is 48 and misses the reference.
 
 ## glcm3d.mirp_ibsi_3d_average
 - `bench_plane9x8_thin`, the literal array `glcm_3d_one_plane_voxels` of `tests/test_3d_glcm_mirp.h`,

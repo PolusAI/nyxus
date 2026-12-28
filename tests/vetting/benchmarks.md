@@ -618,6 +618,8 @@ Recipes: `glcm3d.analytic_matlab_background`.
 Tests reaching it today: `tests/python/test_3d_glcm_analytic.py::test_3d_glcm_matlab_background_analytic`.
 Its negative case, `test_3d_glcm_matlab_box_analytic`, runs a 4x38x38 box ROI that fills its
 bounding box and so holds whether or not the background is counted.
+`test_3d_glcm_matlab_level_on_edge_analytic` runs the ellipsoid with `mod 196` in place of `mod 200`,
+which puts intensity 147 exactly on a level edge.
 
 ---
 
