@@ -1,9 +1,10 @@
-"""OFFLINE mirp oracle for the 2D NGLDM features, on the IBSI digital phantom and bench_square12_graded.
+"""OFFLINE mirp oracle for the 2D NGLDM features, on the IBSI digital phantom, bench_square12_graded and
+bench_square8_inroi_zeros_holed.
 
     python tests/vetting/oracles/gen_ngldm_mirp.py           (from the repository root)
     python tests/vetting/oracles/gen_ngldm_mirp.py --check   (verify only, no paste-ready tables)
 
-Prints the paste-ready goldens of both recipes AND re-verifies every golden pinned in
+Prints the paste-ready goldens of every recipe AND re-verifies every golden pinned in
 test_2d_ngldm_mirp.h, exiting non-zero on any mismatch or on any pin this generator cannot produce.
 
 Recipe `ngldm.ibsi_phantom_2d`: the four IBSI digital-phantom slices, each featurised on its own and
@@ -30,12 +31,24 @@ checks that test_main_nyxus.h still builds the square from the same formula. NGL
 of this table: both tools return 1 whenever every pixel has a same-level neighbour. The pins are
 printed at full precision, so they are held at rel 1e-12 -- a staleness check, not a vetting band.
 
+Recipes `ngldm.mirp_level_zero_depth4` and `ngldm.mirp_roi_zeros_level_zero_depth8`, tables
+ngldm_2d_mirp_level_zero_ref_vals and ngldm_2d_mirp_roi_zeros_level_zero_ref_vals: a ROI with pixels of
+grey level 0, which NGLDM's own positive scheme, floor(N x / ROI max), gives every intensity below
+ROI max / N. LGLCE, LDLGLE and HDLGLE divide by the squared grey level, so they are defined over the
+pixels of nonzero level only. mirp refuses a level below 1, and gets the same ROI without its level-0
+pixels: no other pixel's dependence count reads them, because a neighbour counts only at an equal
+level. mirp is handed Nyxus' levels with base_discretisation_method="none", so the binning is an input
+here, not a result. The other features count the level-0 pixels, so this run does not judge them.
+The fixture is bench_square8_inroi_zeros_holed (square8_inroi_zeros.py), `by_slice=True`, distance 1,
+difference level 0; the pins are held at rel 1e-12 like the negdepth ones.
+
 NOT covered here: NGLDM_GLM and NGLDM_DCM. mirp exposes no grey-level-mean or
 dependence-count-mean column -- they are not IBSI NGLDM features -- so those two stay regression
 rows in test_2d_ngldm_regression.h.
 
 Provenance: tool=mirp (version printed by this script); numpy; env=nyxus_mirp (conda);
-generator=tests/vetting/oracles/gen_ngldm_mirp.py, with tests/vetting/oracles/square12_graded.py.
+generator=tests/vetting/oracles/gen_ngldm_mirp.py, with tests/vetting/oracles/square12_graded.py and
+tests/vetting/oracles/square8_inroi_zeros.py.
 Run offline; CI never invokes it.
 """
 import argparse
@@ -57,7 +70,7 @@ TESTS = os.path.dirname(os.path.dirname(HERE))
 TEST_H = os.path.join(TESTS, "test_2d_ngldm_mirp.h")
 
 RELTOL = 1e-9          # SPEC 7 exact tier; measured worst residual is 2.9e-16
-NEGDEPTH_RELTOL = 1e-12   # the negdepth pins are printed at %.17g; a staleness check, not a band
+NEGDEPTH_RELTOL = 1e-12   # these pins are printed at full precision; a staleness check, not a band
 NEGDEPTH_TABLE = "ngldm_2d_mirp_negdepth_ref_vals"
 
 # Nyxus feature -> mirp column stem (mirp suffixes the discretisation/config, e.g. _d1_a0.0_2d)
@@ -90,6 +103,13 @@ def phantom_slices():
 SQUARE = _helper("square12_graded")
 NEGDEPTH_SCOPE = {k: v for k, v in MIRP_COLUMN.items() if k != "NGLDM_DCP"}
 
+# table -> (recipe, GREYDEPTH, roi_zeros_as_data) of the runs on a ROI with grey level 0
+LEVEL_ZERO = {
+    "ngldm_2d_mirp_level_zero_ref_vals": ("ngldm.mirp_level_zero_depth4", 4, False),
+    "ngldm_2d_mirp_roi_zeros_level_zero_ref_vals": ("ngldm.mirp_roi_zeros_level_zero_depth8", 8, True),
+}
+LEVEL_ZERO_SCOPE = {k: MIRP_COLUMN[k] for k in ("NGLDM_LGLCE", "NGLDM_LDLGLE", "NGLDM_HDLGLE")}
+
 
 def parse_pins(txt, table):
     # the opening brace may sit on the declaration line or the next one, so match across whitespace
@@ -120,9 +140,39 @@ def run():
     return {k: float(np.mean(v)) for k, v in per_slice.items()}
 
 
-def verify_negdepth(pins, got):
-    """-> (verified, failed, unproducible) for the negdepth table: scope and values both."""
-    print(f"\n# verifying {len(pins)} goldens pinned in {NEGDEPTH_TABLE} against this run, "
+def level_zero(depth, zeros_as_data):
+    """-> {feature: (value, mirp column)} over the ROI pixels whose Nyxus grey level is not 0."""
+    img, msk = _helper("square8_inroi_zeros").square8_inroi_zeros(True)
+    x = img.astype(np.int64)
+    roi = msk > 0
+    if not zeros_as_data:
+        roi &= x > 0                          # a ROI pixel of intensity 0 is background by default
+    levels = depth * x // int(x[roi].max())   # NGLDM's own scheme for a positive GREYDEPTH
+    kept = roi & (levels > 0)
+    if kept.sum() == roi.sum():
+        raise RuntimeError(f"no ROI pixel is at grey level 0 at depth {depth}")
+    print(f"# depth {depth}, roi_zeros_as_data={zeros_as_data}: {int(roi.sum())} ROI pixels, "
+          f"{int(roi.sum() - kept.sum())} at grey level 0")
+    res = mirp.extract_features(image=levels[np.newaxis].astype(float),
+                                mask=kept[np.newaxis].astype(int), by_slice=True,
+                                base_feature_families="ngldm", base_discretisation_method="none",
+                                ngldm_distance=1.0, ngldm_difference_level=0.0)
+    row = (res[0] if isinstance(res, list) else res).iloc[0]
+    return {f: (float(row[stem + "_d1_a0.0_2d"]), stem + "_d1_a0.0_2d")
+            for f, stem in LEVEL_ZERO_SCOPE.items()}
+
+
+def print_table(table, got):
+    print(f"static const ref_vals_map<double> {table}{{")
+    for i, (name, (v, col)) in enumerate(got.items()):
+        sep = "," if i < len(got) - 1 else ""
+        print(f'\t\t{{ "{name}",\t{v!r} }}{sep}\t\t// {col}')
+    print("};")
+
+
+def verify_table(table, pins, got):
+    """-> (verified, failed, unproducible) for one full-precision table: scope and values both."""
+    print(f"\n# verifying {len(pins)} goldens pinned in {table} against this run, "
           f"at rel<={NEGDEPTH_RELTOL:g}")
     nok = nfail = nmiss = 0
     for name in sorted(set(pins) - set(got)):
@@ -156,20 +206,20 @@ def main():
 
     got = run()
     negdepth = SQUARE.mirp_fbn("ngldm", NEGDEPTH_SCOPE)
+    lvl0 = {table: level_zero(depth, zeros) for table, (_, depth, zeros) in LEVEL_ZERO.items()}
 
     print(f"# mirp {version}, numpy {np.__version__}, "
-          f"recipes ngldm.ibsi_phantom_2d and ngldm.mirp_fbn20_negdepth")
+          f"recipes ngldm.ibsi_phantom_2d, ngldm.mirp_fbn20_negdepth, "
+          + ", ".join(recipe for recipe, _, _ in LEVEL_ZERO.values()))
     if not args.check:
         print("# paste-ready goldens (mean over the four IBSI phantom slices)")
         for name in sorted(got):
             print(f'\t{{"{name}", {got[name]!r}}},')
         print(f"\n# paste-ready {NEGDEPTH_TABLE} (bench_square12_graded, fixed_bin_number n=20)")
-        print(f"static const ref_vals_map<double> {NEGDEPTH_TABLE}{{")
-        items = list(negdepth.items())
-        for i, (name, (v, col)) in enumerate(items):
-            sep = "," if i < len(items) - 1 else ""
-            print(f'\t\t{{ "{name}",\t{v!r} }}{sep}\t\t// {col}')
-        print("};")
+        print_table(NEGDEPTH_TABLE, negdepth)
+        for table, (recipe, _, _) in LEVEL_ZERO.items():
+            print(f"\n# paste-ready {table} (bench_square8_inroi_zeros_holed, {recipe})")
+            print_table(table, lvl0[table])
 
     if not os.path.exists(TEST_H):
         print(f"\n{os.path.basename(TEST_H)} does not exist yet - nothing to verify")
@@ -178,11 +228,15 @@ def main():
     text = open(TEST_H, encoding="utf-8", errors="replace").read()
     SQUARE.check_square_in_header()
     print("\n# test_main_nyxus.h builds bench_square12_graded from the same formula")
-    neg_ok, neg_fail, neg_miss = verify_negdepth(parse_pins(text, NEGDEPTH_TABLE), negdepth)
+    nok = nfail = nmiss = 0
+    for table, computed in ((NEGDEPTH_TABLE, negdepth), *lvl0.items()):
+        a, b, c = verify_table(table, parse_pins(text, table), computed)
+        nok += a
+        nfail += b
+        nmiss += c
 
     pins = parse_pins(text, "ngldm_2d_mirp_ref_vals")
     print(f"\n# verifying {len(pins)} pinned goldens against this run")
-    nok, nfail, nmiss = neg_ok, neg_fail, neg_miss
     for name in sorted(pins):
         want = pins[name]
         if name not in got:

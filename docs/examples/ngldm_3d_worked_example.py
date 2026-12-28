@@ -99,13 +99,19 @@ for code in extras:
         f"embedded {code} = {embedded[code].iloc[0]}, worked example {features[code].iloc[0]}"
 
 # Grey level 0: one ROI voxel of intensity 0 in IBSI mode, and one voxel below x_max / 64 with the
-# default binning. Its voxels count in N_s but not in the low-grey-level numerators.
+# default binning. The features that divide by the squared grey level leave it out, as if the mask did.
 zero = vol.copy()
 zero[1, 1, 1] = 0
-check(run(zero, mask, ibsi=True), "3NGLDM_LGLCE", 0.3627, "in-mask zero")
+check(run(zero, mask, ibsi=True), "3NGLDM_LGLCE", 0.3766, "in-mask zero")
 low = vol * 20
 low[0, 0, 0] = 1
-check(run(low, mask), "3NGLDM_LGLCE", 0.001308, "low-intensity")
+check(run(low, mask), "3NGLDM_LGLCE", 0.001358, "low-intensity")
+unmasked = mask.copy()
+unmasked[0, 0, 0] = 0
+with_low, without = run(low, mask), run(low, unmasked)
+for name in ("LGLCE", "LDLGLE", "HDLGLE"):
+    a, b = with_low[f"3NGLDM_{name}"].iloc[0], without[f"3NGLDM_{name}"].iloc[0]
+    assert math.isclose(a, b, rel_tol=1e-12), f"3NGLDM_{name}: {a} with the level-0 voxel, {b} without"
 
 # Constant ROI: every feature is the missing-value substitute, 0 by default
 const = run(np.full_like(vol, 7), mask, ibsi=True)

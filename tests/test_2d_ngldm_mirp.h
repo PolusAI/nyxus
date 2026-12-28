@@ -184,3 +184,75 @@ void test_2d_ngldm_roi_zeros_mirp()
 		ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::UserFacingFeatureNames.at(name)][0], golden, frac)) << name;
 	}
 }
+
+// ---------------------------------------------------------------------------------------------------
+// A ROI with pixels of grey level 0, recipes ngldm.mirp_level_zero_depth4 and
+// ngldm.mirp_roi_zeros_level_zero_depth8. NGLDM's own positive scheme, floor(N x / ROI max), gives level
+// 0 to every intensity below ROI max / N. LGLCE, LDLGLE and HDLGLE divide by the squared grey level, so
+// they are means over the pixels of nonzero level: mirp, which refuses a level below 1, gives the same
+// three values on the ROI without its level-0 pixels. Dividing the three sums by the count of all ROI
+// pixels scales each down by the level-0 fraction of the ROI, 11 of 53 pixels in the first table and 8
+// of 61 in the second.
+//
+// Fixture bench_square8_inroi_zeros_holed (test_main_nyxus.h). At GREYDEPTH=4 with the default
+// membership the pixels of intensity 1 are at level 0 and those of intensity 0 are background; at
+// GREYDEPTH=8 under roi_zeros_as_data the pixels of intensity 0 are at level 0.
+//
+// SCOPE (SPEC 4): mirp is handed the grey levels Nyxus bins to, so these cover the matrix and the three
+// formulas, not the binning. The other features count the level-0 pixels and are not judged here.
+//
+// Provenance (SPEC 6.4): tool=mirp 2.6.0, base_discretisation_method="none", by_slice=True, distance 1,
+// difference level 0; generator=tests/vetting/oracles/gen_ngldm_mirp.py (re-verifies every pin with
+// --check). Asserted at rel=1e-9.
+static const ref_vals_map<double> ngldm_2d_mirp_level_zero_ref_vals{
+		{ "NGLDM_LGLCE",	0.5659722222222222 },		// ngl_lgce_d1_a0.0_2d
+		{ "NGLDM_LDLGLE",	0.11437830687830687 },		// ngl_ldlge_d1_a0.0_2d
+		{ "NGLDM_HDLGLE",	5.196924603174604 }		// ngl_hdlge_d1_a0.0_2d
+};
+
+static const ref_vals_map<double> ngldm_2d_mirp_roi_zeros_level_zero_ref_vals{
+		{ "NGLDM_LGLCE",	0.2931171383647799 },		// ngl_lgce_d1_a0.0_2d
+		{ "NGLDM_LDLGLE",	0.0953156300955043 },		// ngl_ldlge_d1_a0.0_2d
+		{ "NGLDM_HDLGLE",	1.7114399895178194 }		// ngl_hdlge_d1_a0.0_2d
+};
+
+// The feature values of bench_square8_inroi_zeros_holed at a positive 'greydepth'
+static std::vector<std::vector<double>> run_2d_ngldm_square8_holed (int greydepth, bool zeros_as_data)
+{
+	std::vector<NyxusPixel> intensity, mask;
+	Nyxus::make_2d_square8_inroi_zeros_phantom (intensity, mask, true);
+
+	Fsettings s = make_ngldm2d_settings (false);
+	s[(int)NyxSetting::GREYDEPTH].ival = greydepth;
+	s[(int)NyxSetting::ROI_ZEROS_AS_DATA].bval = zeros_as_data;
+
+	LR roidata;
+	Nyxus::load_masked_test_roi_data (roidata, intensity.data(), mask.data(), intensity.size());
+	NGLDMfeature f;
+	f.calculate (roidata, s);
+	roidata.initialize_fvals();
+	f.save_value (roidata.fvals);
+	return roidata.fvals;
+}
+
+void test_2d_ngldm_level_zero_mirp()
+{
+	const auto fvals = run_2d_ngldm_square8_holed (4, false);
+	for (const auto& [name, golden] : ngldm_2d_mirp_level_zero_ref_vals)
+	{
+		SCOPED_TRACE ("MIRP_ORACLE__" + name);
+		const double actual = fvals[(int)Nyxus::UserFacingFeatureNames.at(name)][0];
+		EXPECT_TRUE (agrees_gt (actual, golden, 1e9)) << name << " actual=" << actual << " golden=" << golden;
+	}
+}
+
+void test_2d_ngldm_roi_zeros_level_zero_mirp()
+{
+	const auto fvals = run_2d_ngldm_square8_holed (8, true);
+	for (const auto& [name, golden] : ngldm_2d_mirp_roi_zeros_level_zero_ref_vals)
+	{
+		SCOPED_TRACE ("MIRP_ORACLE__" + name);
+		const double actual = fvals[(int)Nyxus::UserFacingFeatureNames.at(name)][0];
+		EXPECT_TRUE (agrees_gt (actual, golden, 1e9)) << name << " actual=" << actual << " golden=" << golden;
+	}
+}

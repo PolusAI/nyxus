@@ -151,8 +151,8 @@ def _read_nifti_volume(path):
     return np.frombuffer(raw, dtype, nx * ny * nz, off).reshape((nz, ny, nx))
 
 
-def featurize_volmin(groups, phantom, side, tmp_path, metaparams=()):
-    """-> the one row Nyxus3D gives `phantom` ("volmin" or "ctrl") at coarse depth -VOLMIN_NBINS.
+def featurize_volmin(groups, phantom, side, tmp_path, metaparams=(), coarse_gray_depth=-VOLMIN_NBINS):
+    """-> the one row Nyxus3D gives `phantom` ("volmin" or "ctrl") at `coarse_gray_depth`.
 
     side "in_ram" reads the NIfTI pair. side "out_of_core" cannot -- NIfTI delivers the whole volume in
     one read -- so it writes the intensities as a uint16 OME-TIFF Z-stack stored the way the NIfTI
@@ -169,7 +169,7 @@ def featurize_volmin(groups, phantom, side, tmp_path, metaparams=()):
         tifffile.imwrite(str(ip), (inten - inten.min()).astype(np.uint16), metadata={"axes": "ZYX"})
         tifffile.imwrite(str(mp), _read_nifti_volume(VOLMIN_MASK).astype(np.uint16), metadata={"axes": "ZYX"})
         pair, ram_limit = (str(ip), str(mp)), 0
-    nyx = nyxus.Nyxus3D(groups, ram_limit=ram_limit, coarse_gray_depth=-VOLMIN_NBINS)
+    nyx = nyxus.Nyxus3D(groups, ram_limit=ram_limit, coarse_gray_depth=coarse_gray_depth)
     for m in metaparams:
         nyx.set_metaparam(m)
     df = nyx.featurize_files([pair[0]], [pair[1]], False)

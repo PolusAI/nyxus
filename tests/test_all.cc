@@ -4721,6 +4721,8 @@ TEST(TEST_NYXUS, TEST_2D_NGLDM_DCENT_MIRP)  { ASSERT_NO_THROW(test_2d_ngldm_dcen
 TEST(TEST_NYXUS, TEST_2D_NGLDM_DCENE_MIRP)  { ASSERT_NO_THROW(test_2d_ngldm_dcene_mirp()); }
 TEST(TEST_NYXUS, TEST_2D_NGLDM_NEGATIVE_GREYDEPTH_MIRP)  { ASSERT_NO_THROW(test_2d_ngldm_negative_greydepth_mirp()); }
 TEST(TEST_NYXUS, TEST_2D_NGLDM_ROI_ZEROS_MIRP) { ASSERT_NO_THROW(test_2d_ngldm_roi_zeros_mirp()); }
+TEST(TEST_NYXUS, TEST_2D_NGLDM_LEVEL_ZERO_MIRP) { ASSERT_NO_THROW(test_2d_ngldm_level_zero_mirp()); }
+TEST(TEST_NYXUS, TEST_2D_NGLDM_ROI_ZEROS_LEVEL_ZERO_MIRP) { ASSERT_NO_THROW(test_2d_ngldm_roi_zeros_level_zero_mirp()); }
 
 TEST(TEST_NYXUS, TEST_2D_NGLDM_ZERO_GREYDEPTH_EQUALS_IBSI_MECHANICS)  { ASSERT_NO_THROW(test_2d_ngldm_zero_greydepth_equals_ibsi_mechanics()); }
 

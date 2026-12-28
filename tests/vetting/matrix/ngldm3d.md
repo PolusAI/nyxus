@@ -39,6 +39,17 @@ One row per Nyxus config point, verdict per SPEC §5.1.
 `d` and `alpha` add no rows: neither can be varied from settings, so there is no further cross-product
 and no `INVALID` cell to record.
 
+## Grey level 0 inside the ROI
+
+At a positive `GREYDEPTH` a ROI voxel below `ROI max / GREYDEPTH` has grey level 0, and with raw levels
+(`GREYDEPTH=0` or `IBSI=true`) so has one stored as 0; at a negative `GREYDEPTH` no ROI voxel has.
+`3NGLDM_LGLCE`, `3NGLDM_LDLGLE` and `3NGLDM_HDLGLE` divide by the squared level and are means over the
+voxels of nonzero level. `bench_ut57_3d` has no such voxel, so the two cells are asserted for these three
+on `bench_volmin_3d` as well, `vetted` against `mirp` in `tests/python/test_3d_ngldm_mirp.py` at
+`rel=1e-9`, in RAM and out of core: `ngldm3d.mirp_volmin_level_zero_depth8` and
+`ngldm3d.mirp_volmin_level_zero_raw`. MIRP has no level 0, so it judges none of the features that count
+those voxels.
+
 ## The two MIRP mappings of the `IBSI=false` point
 
 These are *mappings onto the reference tool*, not config points — the Nyxus side of both is the one

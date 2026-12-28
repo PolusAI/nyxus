@@ -258,6 +258,15 @@ void D3_NGLDM_feature::calc_features(const std::vector<double>& Sg, const std::v
 	for (double grey_level_sum : Sg)
 		Ns += grey_level_sum;
 
+	// N_s^{+}: total of the NGLDM elements at a nonzero grey level. LGLCE, LDLGLE and HDLGLE weight by
+	// the inverse square of the grey level, which level 0 does not have, so they are means over the
+	// voxels of the other levels. The matrix is only built for a ROI of more than one intensity, whose
+	// maximum is at a nonzero level under every binning, so the total is positive.
+	double Ns_nonzero = 0;
+	for (int i = 0; i < Ng; ++i)
+		if (U[i] != 0)
+			Ns_nonzero += Sg[i];
+
 	// Calculate features. NGLDM column 0 means no matching neighbors, which
 	// corresponds to IBSI dependence count 1 (the center voxel itself).
 	for (int i = 0; i < Ng; ++i)
@@ -327,11 +336,11 @@ void D3_NGLDM_feature::calc_features(const std::vector<double>& Sg, const std::v
 	}
 	f_LDE /= Ns;	// Low Dependence Emphasis	F_{\mathit{ngl.LDE}} = \frac{1}{N_s} \sum_{j=1}^{N_n} \frac{s_{.j}}{j^2}
 	f_HDE /= Ns;	// High Dependence Emphasis	F_{\mathit{ngl.HDE}} = \frac{1}{N_s} \sum_{j=1}^{N_n} j^2 s_{.j}
-	f_LGLCE /= Ns;	// Low Grey Level CountEmphasis	F_{\mathit{ngl.LGLCE}}=\frac{1}{N_s} \sum_{i=1}^{N_g} \frac{s_{i.}}{i^2}
+	f_LGLCE /= Ns_nonzero;	// Low Grey Level CountEmphasis	F_{\mathit{ngl.LGLCE}}=\frac{1}{N_s^{+}} \sum_{i=1}^{N_g} \frac{s_{i.}}{i^2}
 	f_HGLCE /= Ns;	// High Grey Level CountEmphasis	F_{\mathit{ngl.HGLCE}}=\frac{1}{N_s} \sum_{i=1}^{N_g} i^2 s_{i.}
-	f_LDLGLE /= Ns;	// Low Dependence Low Grey Level Emphasis	F_{\mathit{ngl.LDLGE}}=\frac{1}{N_s} \sum_{i=1}^{N_g} \sum_{j=1}^{N_n} \frac{s_{ij}}{i^2 j^2}
+	f_LDLGLE /= Ns_nonzero;	// Low Dependence Low Grey Level Emphasis	F_{\mathit{ngl.LDLGE}}=\frac{1}{N_s^{+}} \sum_{i=1}^{N_g} \sum_{j=1}^{N_n} \frac{s_{ij}}{i^2 j^2}
 	f_LDHGLE /= Ns;	// Low Dependence High Grey Level Emphasis	F_{\mathit{ngl.LDHGE}}=\frac{1}{N_s} \sum_{i=1}^{N_g} \sum_{j=1}^{N_n} \frac{i^2 s_{ij}}{j^2}
-	f_HDLGLE /= Ns;	// High Dependence Low Grey Level Emphasis	F_{\mathit{ngl.HDLGE}}=\frac{1}{N_s} \sum_{i=1}^{N_g} \sum_{j=1}^{N_n} \frac{j^2 s_{ij}}{i^2}
+	f_HDLGLE /= Ns_nonzero;	// High Dependence Low Grey Level Emphasis	F_{\mathit{ngl.HDLGE}}=\frac{1}{N_s^{+}} \sum_{i=1}^{N_g} \sum_{j=1}^{N_n} \frac{j^2 s_{ij}}{i^2}
 	f_HDHGLE /= Ns;	// High Dependence High Grey Level Emphasis	F_{\mathit{ngl.HDHGE}}=\frac{1}{N_s} \sum_{i=1}^{N_g} \sum_{j=1}^{N_n} i^2 j^2 s_{ij}
 	f_GLNU /= Ns;	// Grey Level Non Uniformity	F_{\mathit{ngl.GLNU}}= \frac{1}{N_s} \sum_{i=1}^{N_g} s_{i.}^2
 	f_GLNUN /= (Ns * Ns);	// Grey Level Non Uniformity Normalised	F_{\mathit{ngl.GLNU.NORM}}= \frac{1}{N_s^2} \sum_{i=1}^{N_g} s_{i.}^2

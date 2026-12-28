@@ -557,7 +557,8 @@ check the dependence axis rather than one number.
 
 Recipes: `glcm3d.pyradiomics_volmin_bincount8`, `glrlm3d.pyradiomics_volmin_bincount8`,
 `gldm3d.pyradiomics_volmin_bincount8`, `glszm3d.pyradiomics_volmin_bincount8`,
-`gldzm3d.mirp_volmin_fbn8`, `ngldm3d.mirp_volmin_fbn8`.
+`gldzm3d.mirp_volmin_fbn8`, `ngldm3d.mirp_volmin_fbn8`, `ngldm3d.mirp_volmin_level_zero_depth8`,
+`ngldm3d.mirp_volmin_level_zero_raw`.
 
 Tests reaching it today: `tests/python/test_3d_{glcm,glrlm,gldm,glszm}_pyradiomics.py` and
 `tests/python/test_3d_{gldzm,ngldm}_mirp.py`, each in RAM and out of core (the out-of-core side writes
@@ -921,12 +922,13 @@ Tests reaching it today: `test_3d_ngtdm_mirp.h`, `test_3d_ngtdm_pyradiomics.h`, 
 
 Recipes: `glcm.pyradiomics_roi_zeros_bincount8`, `glrlm.pyradiomics_roi_zeros_bincount8`,
 `glszm.pyradiomics_roi_zeros_bincount8`, `gldm.pyradiomics_roi_zeros_bincount8`,
-`ngtdm.pyradiomics_roi_zeros_bincount8`, `ngldm.mirp_roi_zeros_fbn8` (holed);
+`ngtdm.pyradiomics_roi_zeros_bincount8`, `ngldm.mirp_roi_zeros_fbn8` (holed),
+`ngldm.mirp_level_zero_depth4` (holed), `ngldm.mirp_roi_zeros_level_zero_depth8` (holed);
 `gldzm.mirp_roi_zeros_fbn8` (without holes).
 
 Tests reaching it today: the `test_2d_<family>_roi_zeros_<oracle>` cases of those families' oracle
-files, and `test_2d_roi_zeros_as_data_mechanics.h`. `oracles/square8_inroi_zeros.py` reads the two
-tables out of the header for the generators.
+files, the two `test_2d_ngldm_*level_zero_mirp` cases, and `test_2d_roi_zeros_as_data_mechanics.h`.
+`oracles/square8_inroi_zeros.py` reads the two tables out of the header for the generators.
 
 ## `bench_square8_inroi_zeros_holed` — the same ROI with three holes
 

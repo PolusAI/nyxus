@@ -1403,19 +1403,19 @@ Definitions, formulas and settings: :doc:`/Math/f_ngldm`.
      - High dependence emphasis: the mean over all ROI pixels of the squared dependence count, which is high when pixels have many same-level neighbours.
      - vetted: MIRP
    * - ``NGLDM_LGLCE``
-     - Low grey level count emphasis: the mean over all ROI pixels of one over the squared grey level, which is high when dark pixels dominate.
+     - Low grey level count emphasis: the mean over the ROI pixels of nonzero grey level of one over the squared grey level, which is high when dark pixels dominate.
      - vetted: MIRP
    * - ``NGLDM_HGLCE``
      - High grey level count emphasis: the mean over all ROI pixels of the squared grey level, which is high when bright pixels dominate.
      - vetted: MIRP
    * - ``NGLDM_LDLGLE``
-     - Low dependence low grey level emphasis: the mean over all ROI pixels of one over the squared dependence count times the squared grey level, which is high for dark pixels with few same-level neighbours.
+     - Low dependence low grey level emphasis: the mean over the ROI pixels of nonzero grey level of one over the squared dependence count times the squared grey level, which is high for dark pixels with few same-level neighbours.
      - vetted: MIRP
    * - ``NGLDM_LDHGLE``
      - Low dependence high grey level emphasis: the mean over all ROI pixels of the squared grey level over the squared dependence count, which is high for bright pixels with few same-level neighbours.
      - vetted: MIRP
    * - ``NGLDM_HDLGLE``
-     - High dependence low grey level emphasis: the mean over all ROI pixels of the squared dependence count over the squared grey level, which is high for dark pixels with many same-level neighbours.
+     - High dependence low grey level emphasis: the mean over the ROI pixels of nonzero grey level of the squared dependence count over the squared grey level, which is high for dark pixels with many same-level neighbours.
      - vetted: MIRP
    * - ``NGLDM_HDHGLE``
      - High dependence high grey level emphasis: the mean over all ROI pixels of the squared dependence count times the squared grey level, which is high for bright pixels with many same-level neighbours.
@@ -2838,19 +2838,19 @@ Definitions, formulas and settings: :doc:`/Math/f_ngldm_3d`.
      - High dependence emphasis: the mean over all ROI voxels of the squared dependence count, which is high when voxels have many same-level neighbours.
      - vetted: MIRP
    * - ``3NGLDM_LGLCE``
-     - Low grey level count emphasis: the mean over all ROI voxels of one over the squared grey level, which is high when dark voxels dominate.
+     - Low grey level count emphasis: the mean over the ROI voxels of nonzero grey level of one over the squared grey level, which is high when dark voxels dominate.
      - vetted: MIRP
    * - ``3NGLDM_HGLCE``
      - High grey level count emphasis: the mean over all ROI voxels of the squared grey level, which is high when bright voxels dominate.
      - vetted: MIRP
    * - ``3NGLDM_LDLGLE``
-     - Low dependence low grey level emphasis: the mean over all ROI voxels of one over the squared dependence count times the squared grey level, which is high for dark voxels with few same-level neighbours.
+     - Low dependence low grey level emphasis: the mean over the ROI voxels of nonzero grey level of one over the squared dependence count times the squared grey level, which is high for dark voxels with few same-level neighbours.
      - vetted: MIRP
    * - ``3NGLDM_LDHGLE``
      - Low dependence high grey level emphasis: the mean over all ROI voxels of the squared grey level over the squared dependence count, which is high for bright voxels with few same-level neighbours.
      - vetted: MIRP
    * - ``3NGLDM_HDLGLE``
-     - High dependence low grey level emphasis: the mean over all ROI voxels of the squared dependence count over the squared grey level, which is high for dark voxels with many same-level neighbours.
+     - High dependence low grey level emphasis: the mean over the ROI voxels of nonzero grey level of the squared dependence count over the squared grey level, which is high for dark voxels with many same-level neighbours.
      - vetted: MIRP
    * - ``3NGLDM_HDHGLE``
      - High dependence high grey level emphasis: the mean over all ROI voxels of the squared dependence count times the squared grey level, which is high for bright voxels with many same-level neighbours.

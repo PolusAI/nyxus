@@ -64,13 +64,17 @@ zero = img.copy()
 zero[2, 2] = 0
 got = Nyxus(["*ALL_NGLDM*"], ibsi=True).featurize(zero, mask)["NGLDM_LGLCE"][0]
 assert math.isclose(got, 0.2420, rel_tol=5e-4), f"in-mask zero NGLDM_LGLCE = {got}, page says 0.2420"
-# Grey level 0 from one nonzero pixel below x_max / 64 with the default binning: it counts in N_s but
-# not in the low-grey-level numerators; leaving it out of N_s as well would scale LGLCE by 25 / 24
+# Grey level 0 from one nonzero pixel below x_max / 64 with the default binning: the features that
+# divide by the squared grey level leave it out, as if the mask did
 low = img * 20
 low[0, 0] = 1
 got = Nyxus(["*ALL_NGLDM*"]).featurize(low, mask)["NGLDM_LGLCE"][0]
-assert math.isclose(got, 0.00181, rel_tol=5e-4), f"low-intensity NGLDM_LGLCE = {got}, page says 0.00181"
-assert math.isclose(got * 25 / 24, 0.00189, rel_tol=5e-3)
+assert math.isclose(got, 0.00189, rel_tol=5e-3), f"low-intensity NGLDM_LGLCE = {got}, page says 0.00189"
+unmasked = mask.copy()
+unmasked[0, 0] = 0
+for name in ("LGLCE", "LDLGLE", "HDLGLE"):
+    a, b = (Nyxus(["*ALL_NGLDM*"]).featurize(low, m)[f"NGLDM_{name}"][0] for m in (mask, unmasked))
+    assert math.isclose(a, b, rel_tol=1e-12), f"NGLDM_{name}: {a} with the level-0 pixel, {b} without"
 
 
 # Relation to GLDM quoted on the page: same matrix in IBSI mode, entropy differs by the GLDM log2

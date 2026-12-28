@@ -20,7 +20,9 @@ calls `logging.disable(logging.INFO)` before importing it.
 python tests/vetting/oracles/gen_ngldm_mirp.py
 ```
 
-Expect `17 verified, 0 failed, 0 unproducible`. The generator prints the paste-ready table, then
+Expect `39 verified, 0 failed, 0 unproducible`: the 17 of the phantom recipe, 16 of
+`ngldm.mirp_fbn20_negdepth` and 3 of each of the two level-0 recipes, `ngldm.mirp_level_zero_depth4` and
+`ngldm.mirp_roi_zeros_level_zero_depth8` (`config_recipes.md`). The generator prints the paste-ready table, then
 re-verifies every golden pinned in the header and exits non-zero on a mismatch or on a pin it cannot
 produce.
 

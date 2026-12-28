@@ -35,7 +35,9 @@ FAMILY = scanlib.Family(
     dim="2D", family="ngldm",
     sources=SOURCES,
     oracle_suffix={"mirp": "mirp", "ibsi": "ibsi"},
-    table_owner={"ngldm_2d_mirp_negdepth_ref_vals": "test_2d_ngldm_negative_greydepth_mirp", "ngldm_2d_mirp_roi_zeros_ref_vals": "test_2d_ngldm_roi_zeros_mirp"},
+    table_owner={"ngldm_2d_mirp_negdepth_ref_vals": "test_2d_ngldm_negative_greydepth_mirp", "ngldm_2d_mirp_roi_zeros_ref_vals": "test_2d_ngldm_roi_zeros_mirp",
+                 "ngldm_2d_mirp_level_zero_ref_vals": "test_2d_ngldm_level_zero_mirp",
+                 "ngldm_2d_mirp_roi_zeros_level_zero_ref_vals": "test_2d_ngldm_roi_zeros_level_zero_mirp"},
     notes=scanlib.dual_oracle_notes(NOTE, DUAL_ORACLE),
 )
 

@@ -65,7 +65,8 @@ to :math:`\textbf{S}(i,j)`.
   27.
 - **Out-of-ROI neighbours:** voxels outside the mask are neither centres nor neighbours, in every
   mode, whatever their intensity. A neighbour outside the volume counts the same way. ROI voxels of
-  intensity 0 are centres with grey level 0 (see :ref:`ngldm-3d-possible-issues`).
+  intensity 0 are centres too, with grey level 0 unless ``--coarseGrayDepth`` is negative (see
+  :ref:`ngldm-3d-possible-issues`).
 
 
 Worked example
@@ -150,12 +151,15 @@ The symbols are those of the :doc:`2D page <f_ngldm>`, with voxels in place of p
    * - :math:`N_s`
      - Number of neighbourhoods, :math:`N_s = \sum_{i,j}\textbf{S}(i,j)`. Every ROI voxel is one, so
        :math:`N_s` is the number of ROI voxels.
+   * - :math:`N_s^{+}`
+     - Number of ROI voxels of nonzero grey level. It equals :math:`N_s` unless the ROI has voxels of
+       grey level 0.
    * - :math:`p_{ij}`
      - Joint probability, :math:`p_{ij} = \textbf{S}(i,j) / N_s`.
 
 As in 2D, every feature uses the grey level :math:`g_i`, never the row position. The three features
-that divide by :math:`g_i^2` skip the row of grey level 0, if there is one, but its voxels stay in
-:math:`N_s`. Dependence count entropy uses an exact base-2 logarithm.
+that divide by :math:`g_i^2` leave out the row of grey level 0, if there is one, and are means over the
+other :math:`N_s^{+}` voxels. Dependence count entropy uses an exact base-2 logarithm.
 
 
 Settings
@@ -380,9 +384,8 @@ High dependence low grey level emphasis
 :Code: ``3NGLDM_HDLGLE``
 :Range: :math:`[0, 729]` when :math:`g_i \ge 1`, squared voxels over squared grey levels
 
-The mean over all ROI voxels of the squared dependence count over the squared grey level. Formula:
-:ref:`NGLDM_HDLGLE <feature-ngldm-hdlgle>`. Voxels of grey level 0 add nothing to the sum but count
-in :math:`N_s`.
+The mean over the ROI voxels of nonzero grey level of the squared dependence count over the squared
+grey level. Formula: :ref:`NGLDM_HDLGLE <feature-ngldm-hdlgle>`.
 
 
 .. _feature-3ngldm-hglce:
@@ -432,9 +435,8 @@ Low dependence low grey level emphasis
 :Code: ``3NGLDM_LDLGLE``
 :Range: :math:`[0, 1]`, inverse squared grey levels times inverse squared voxels
 
-The mean over all ROI voxels of one over the squared dependence count times the squared grey level.
-Formula: :ref:`NGLDM_LDLGLE <feature-ngldm-ldlgle>`. Voxels of grey level 0 add nothing to the sum
-but count in :math:`N_s`.
+The mean over the ROI voxels of nonzero grey level of one over the squared dependence count times the
+squared grey level. Formula: :ref:`NGLDM_LDLGLE <feature-ngldm-ldlgle>`.
 
 
 .. _feature-3ngldm-lglce:
@@ -445,10 +447,9 @@ Low grey level count emphasis
 :Code: ``3NGLDM_LGLCE``
 :Range: :math:`[0, 1]`, inverse squared grey levels
 
-The mean over all ROI voxels of one over the squared grey level. Formula:
+The mean over the ROI voxels of nonzero grey level of one over the squared grey level. Formula:
 :ref:`NGLDM_LGLCE <feature-ngldm-lglce>`. It depends on the grey-level conversion: 0.3719 in IBSI
-mode and 0.001453 with the default settings on the worked example. Voxels of grey level 0 add
-nothing to the sum but count in :math:`N_s`.
+mode and 0.001453 with the default settings on the worked example.
 
 
 .. _ngldm-3d-possible-issues:
@@ -456,15 +457,16 @@ nothing to the sum but count in :math:`N_s`.
 Possible issues
 ---------------
 
-Grey level 0 is counted but not weighted
-   ``LGLCE``, ``LDLGLE`` and ``HDLGLE`` divide by :math:`g_i^2`, so they skip the row of grey level
-   0. Its voxels still count in :math:`N_s`, which lowers these three features instead of leaving
-   them as if those voxels were absent. Grey level 0 comes from ROI voxels of intensity 0, in every
-   mode, and with the default conversion from every intensity below :math:`x_{\max}/N`. On the
-   worked example with its centre voxel set to 0, IBSI mode gives ``LGLCE`` 0.3627; leaving that
-   voxel out of :math:`N_s` too would give 0.3766. With the worked example's intensities times 20
-   and one voxel of intensity 1, which the default conversion maps to level 0, ``LGLCE`` is
-   0.001308. The other features treat level 0 as an ordinary grey level.
+Three features leave out grey level 0
+   ``LGLCE``, ``LDLGLE`` and ``HDLGLE`` divide by :math:`g_i^2`, which grey level 0 does not allow, so
+   they are means over the :math:`N_s^{+}` voxels of nonzero grey level: their values are those of the
+   ROI without its voxels of grey level 0. With the default conversion, grey level 0 comes from every
+   intensity below :math:`x_{\max}/N`, 0 included; in IBSI mode and with ``--coarseGrayDepth=0`` from
+   intensity 0 only; and with a negative ``--coarseGrayDepth`` no ROI voxel has it. On the worked
+   example with its centre voxel set to 0, IBSI mode gives ``LGLCE`` 0.3766, as with that voxel left
+   out of the mask. With the worked example's intensities times 20 and one voxel of intensity 1, which
+   the default conversion maps to level 0, ``LGLCE`` is 0.001358. The other features treat level 0 as
+   an ordinary grey level, so they do count those voxels.
 
 The grey levels differ from the other 3D texture families
    For a positive ``--coarseGrayDepth`` the 3D NGLDM converts intensities with the 2D NGLDM rule,
@@ -511,6 +513,10 @@ relative 10\ :sup:`-3`:
 - The default conversion with 64 levels, with MIRP given the grey levels Nyxus produces. Nyxus
   matches MIRP to a relative 8.7 × 10\ :sup:`-16`. This check covers the matrix and the feature
   formulas, not the conversion itself.
+
+``LGLCE``, ``LDLGLE`` and ``HDLGLE`` are also checked on a ROI with voxels of grey level 0, with 8
+levels of the default kind of conversion and with raw levels, at a relative 10\ :sup:`-9`, in memory
+and out of core. MIRP has no grey level 0, so it is given the ROI without those voxels.
 
 Dependence count percentage is pinned by a regression test only: Nyxus always returns 1, and MIRP
 returns 1 on the test volume too, so an agreement could not fail. Grey level mean and dependence count mean have no MIRP
