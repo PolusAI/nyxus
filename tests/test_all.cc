@@ -890,6 +890,10 @@ TEST(TEST_NYXUS, TEST_3D_GLDM_SMALLMATRIX_PYRADIOMICS) {
 	ASSERT_NO_THROW (test_3d_gldm_smallmatrix_pyradiomics());
 }
 
+TEST(TEST_NYXUS, TEST_3D_GLDM_BALLMATRIX_PYRADIOMICS) {
+	ASSERT_NO_THROW (test_3d_gldm_ballmatrix_pyradiomics());
+}
+
 TEST(TEST_NYXUS, TEST_3D_GLDM_DUMP_PYRADIOMICS) {
 	ASSERT_NO_THROW (test_3d_gldm_dump_pyradiomics());
 }

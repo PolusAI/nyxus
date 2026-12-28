@@ -33,14 +33,14 @@ the 2D page.
    ``--coarseGrayDepth`` unless the ``3gldm/greydepth`` metaparameter overrides it (see
    :ref:`gldm-3d-settings`). With ``--coarseGrayDepth=0``, or in IBSI mode, each integer intensity
    is a grey level, and the values match PyRadiomics with ``binWidth=1`` and ``gldm_a=0`` on
-   volumes whose intensities start at 1.
+   ROIs whose lowest intensity is 0 or 1.
 
 
 How the matrix is built
 -----------------------
 
-Nyxus visits every voxel of the ROI's bounding box that carries a nonzero grey level and counts its
-*dependence*: the voxel itself plus each of its 26 neighbours that has exactly the same grey level.
+Nyxus visits every voxel of the ROI and counts its *dependence*: the voxel itself plus each of its
+26 neighbours that has exactly the same grey level.
 A voxel of grey level :math:`i` and dependence :math:`j` adds 1 to :math:`\textbf{P}(i,j)`.
 
 - **Neighbourhood:** the 26 voxels at Chebyshev distance 1: 8 in the voxel's own slice and 9 in
@@ -55,18 +55,18 @@ A voxel of grey level :math:`i` and dependence :math:`j` adds 1 to :math:`\textb
   - :math:`N > 0`: intensity :math:`x` maps to :math:`\min(\lfloor N x / x_{\max} + 1 \rfloor, N)`,
     where :math:`x_{\max}` is the ROI's maximum intensity.
   - 0, or IBSI mode: no binning. Each integer intensity is a grey level, and the matrix has rows
-    1 to the ROI maximum.
+    1 to the ROI maximum. In a ROI that holds a voxel of intensity 0 every grey level is the
+    intensity plus one, so the levels still start at 1 (see :ref:`gldm-3d-possible-issues`).
   - :math:`N < 0`: :math:`|N|` equal-width bins between the ROI minimum and maximum. Intensity
     :math:`x` maps to :math:`\min(\lfloor |N| (x - x_{\min}) / (x_{\max} - x_{\min}) \rfloor + 1, |N|)`,
     and a ROI of one intensity is one bin.
 
-  Formulas use the grey level's value: the intensity without binning, the level otherwise.
+  Formulas use the grey level's value.
 - **Background:** Nyxus reads which voxels of the bounding box are the ROI's from the ROI's own
   voxels, and gives every other voxel, voxels of other ROIs included, grey level 0. A voxel of
   level 0 is not counted, and no counted voxel has that level, so background never counts as a
-  neighbour. With binning every ROI voxel has level 1 or more, one of intensity 0 included. With
-  no binning a ROI voxel of intensity 0 keeps level 0 and is treated as background (see
-  :ref:`gldm-3d-possible-issues`).
+  neighbour. Every ROI voxel has level 1 or more, one of intensity 0 included, with binning and
+  without.
 
 
 Worked example
@@ -142,8 +142,8 @@ The symbols are those of the :doc:`2D page <f_gldm>`, with voxels in place of pi
    * - Symbol
      - Meaning
    * - :math:`N_g`
-     - Number of grey levels: the ROI maximum without binning (1 for a constant ROI), otherwise the
-       number of distinct binned levels in the bounding box.
+     - Number of grey levels: the highest level of the ROI without binning (1 for a constant ROI),
+       otherwise the number of distinct binned levels in the ROI.
    * - :math:`N_d`
      - Largest possible dependence, 27.
    * - :math:`i,\; j`
@@ -151,14 +151,13 @@ The symbols are those of the :doc:`2D page <f_gldm>`, with voxels in place of pi
    * - :math:`\textbf{P}(i,j)`
      - Number of ROI voxels with grey level :math:`i` and dependence :math:`j`.
    * - :math:`N_z`
-     - Number of counted voxels, :math:`N_z = \sum_{i,j}\textbf{P}(i,j)`: every ROI voxel that is
-       not at the background level.
+     - Number of counted voxels, :math:`N_z = \sum_{i,j}\textbf{P}(i,j)`: every voxel of the ROI.
    * - :math:`p_{ij}`
      - Joint probability, :math:`p_{ij} = \textbf{P}(i,j) / N_z`.
    * - :math:`s_{i\cdot},\; s_{\cdot j}`
      - Voxels per grey level and voxels per dependence.
    * - :math:`\mu_i,\; \mu_j`
-     - Mean grey level and mean dependence over all counted voxels.
+     - Mean grey level and mean dependence over all ROI voxels.
 
 Sums over :math:`j` run from 1 to :math:`N_d`. Empty rows and columns of :math:`\textbf{P}` add
 nothing, so the levels between the ROI minimum and maximum that no voxel has do not change any
@@ -288,7 +287,7 @@ Grey level variance (3D)
 :Range: :math:`[0, \infty)`, squared grey levels
 
 Defined as :ref:`GLDM_GLV <feature-gldm-glv>`. Without binning it is the variance of the raw
-intensities over the counted voxels.
+intensities over the ROI.
 
 .. _feature-3gldm-hgle:
 
@@ -387,17 +386,23 @@ Grey-level values depend on the setting
    ``GLV`` and the six emphasis features that weight voxels by grey level use the level's value.
    With binning they do not follow the intensity scale: multiplying the worked example by 250
    leaves high grey level emphasis at 1916.8 with the default 64 levels. Without binning
-   (``--coarseGrayDepth=0``) they scale with the intensities, and the same volume raises it from
-   7.292 to 455729. Compare these features only between runs with the same grey-level setting.
+   (``--coarseGrayDepth=0``) they scale with the intensities of a ROI that holds no intensity 0, and
+   the same volume raises it from 7.292 to 455729. Compare these features only between runs with the
+   same grey-level setting.
 
-Voxels of intensity 0 inside the mask
-   With no binning, in IBSI mode or with ``--coarseGrayDepth=0``, a ROI voxel of intensity 0 is
-   treated as background: it is not counted and does not count as a neighbour. PyRadiomics keeps it
-   as a grey level. On the worked example with the voxel in slice 2, row 2, column 2 set to 0,
-   Nyxus in IBSI mode counts 47 voxels and returns small dependence emphasis 0.06801 and large
-   dependence emphasis 33.64, while PyRadiomics (``binWidth=1``) counts 48 and returns 0.08743 and
-   32.96. With binning the voxel is a ROI voxel of the lowest level: with the default settings
-   Nyxus counts 48 voxels and returns 0.08743 and 32.96.
+ROI voxels of intensity 0 raise every unbinned grey level by one
+   With no binning, in IBSI mode or with ``--coarseGrayDepth=0``, a voxel of intensity 0 would have
+   grey level 0, the background's level, and the low grey level emphases divide by the squared level.
+   Nyxus then adds 1 to the level of every voxel of the ROI, which gives the levels of PyRadiomics
+   with ``binWidth=1``. Intensity 0 is the stored grey level: a volume with negative values is
+   shifted up by its minimum (see :ref:`conventions-intensity-domain`), so there the rule applies to
+   the ROIs that hold the volume's lowest value. On the worked example with the voxel in slice 2,
+   row 2, column 2 set to 0, Nyxus in IBSI mode counts all 48 voxels, over levels 1 to 5, and returns
+   small dependence emphasis 0.08743, large dependence emphasis 32.96 and high grey level emphasis
+   13.15, as PyRadiomics does. The features that weight voxels by grey level (all but ``SDE``,
+   ``LDE``, ``GLN``, ``DN``, ``DNN``, ``GLV``, ``DV`` and ``DE``) shift for the whole ROI when a
+   single voxel turns 0, so compare them only between ROIs that all hold intensity 0 or all do not.
+   Both binning schemes give every ROI voxel level 1 or more and add nothing.
 
 Voxels outside the mask
    Voxels of the bounding box outside the mask, including voxels of other ROIs, are excluded in
@@ -414,8 +419,7 @@ Constant ROI
    with the default binning, 1 with PyRadiomics-style binning, and the intensity itself without
    binning. On a constant 3 × 4 × 4 ROI small dependence emphasis is 0.006641 and large
    dependence emphasis 239.4, in every binning mode, as in PyRadiomics. A ROI whose voxels all
-   have intensity 0 is computed with binning, on grey level 1; without binning it has no grey
-   level and every feature returns the ``--noval`` substitute (0 by default).
+   have intensity 0 is computed on grey level 1, with binning and without it.
 
 
 Validation
@@ -426,8 +430,11 @@ The test suite checks every 3D GLDM feature against PyRadiomics, named in the
 (``3gldm/greydepth=-20`` against PyRadiomics ``binCount=20``, ``gldm_a=0``, distance 1), the
 thirteen features without a logarithm agree to an absolute 10\ :sup:`-9` (measured
 7 × 10\ :sup:`-15`), and the test also checks every cell of the dependence matrix. Dependence
-entropy agrees to an absolute 4 × 10\ :sup:`-3` because of the approximate logarithm. The
-unbinned and the positive binning are covered by regression tests only.
+entropy agrees to an absolute 4 × 10\ :sup:`-3` because of the approximate logarithm. Without
+binning, the features agree with PyRadiomics at ``binWidth=1`` to a relative 10\ :sup:`-9`, dependence
+entropy to the same 4 × 10\ :sup:`-3`, on a ROI that holds intensity 0 and on the same ROI with every
+intensity raised by one, in memory and out of core. The positive binning is covered by regression
+tests only.
 
 On a constant 4 × 4 × 3 ROI with PyRadiomics-style binning, every feature agrees with PyRadiomics
 to a relative 10\ :sup:`-9`, dependence entropy to an absolute 4 × 10\ :sup:`-3`, in memory and

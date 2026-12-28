@@ -159,14 +159,14 @@ static void check_3d_constant_roi_zeros (const char* family, ZeroLevel3d level0)
 }
 
 // The mask decides which voxels are the ROI's in 3D, so a ROI of intensity 0 has a grey level wherever the
-// binning gives it one: 1 under both binning schemes. With no binning the level is 0, which GLRLM, GLSZM
-// and GLDM read as background, leaving no grey level and the substitute; GLDZM lifts it to 1 and NGLDM
+// binning gives it one: 1 under both binning schemes. With no binning the level is 0, which GLRLM and
+// GLSZM read as background, leaving no grey level and the substitute; GLDM and GLDZM lift it to 1 and NGLDM
 // counts level 0, at which its three low grey level emphases are undefined and are the substitute.
 void test_3d_constant_roi_zeros_mechanics()
 {
 	check_3d_constant_roi_zeros<D3_GLRLM_feature> ("GLRLM", ZeroLevel3d::substitute);
 	check_3d_constant_roi_zeros<D3_GLSZM_feature> ("GLSZM", ZeroLevel3d::substitute);
-	check_3d_constant_roi_zeros<D3_GLDM_feature> ("GLDM", ZeroLevel3d::substitute);
+	check_3d_constant_roi_zeros<D3_GLDM_feature> ("GLDM", ZeroLevel3d::lifted_to_1);
 	check_3d_constant_roi_zeros<D3_GLDZM_feature> ("GLDZM", ZeroLevel3d::lifted_to_1);
 	check_3d_constant_roi_zeros<D3_NGLDM_feature> ("NGLDM", ZeroLevel3d::kept);
 }
@@ -192,10 +192,11 @@ void test_3d_constant_roi_bright_mechanics()
 }
 
 template <class F>
-static void check_3d_constant_roi_instance_reuse (const char* family)
+static void check_3d_constant_roi_instance_reuse (const char* family, ZeroLevel3d level0)
 {
 	SCOPED_TRACE (family);
-	std::vector<double> alone;
+	std::vector<double> alone, level1;
+	ASSERT_NO_FATAL_FAILURE (calc_3d_constant_roi<F> (level1, 1, make_3d_constant_roi_settings (0)));
 	ASSERT_NO_FATAL_FAILURE (calc_3d_constant_roi<F> (alone, 7, make_3d_constant_roi_settings (0)));
 
 	const size_t n = size_t(constant_roi_3d_w) * constant_roi_3d_h * constant_roi_3d_d;
@@ -215,18 +216,21 @@ static void check_3d_constant_roi_instance_reuse (const char* family)
 			got.insert (got.end(), r.fvals[(int)code].begin(), r.fvals[(int)code].end());
 		if (level)
 			ASSERT_NO_FATAL_FAILURE (assert_3d_constant_roi_same (got, alone));
+		else if (level0 == ZeroLevel3d::lifted_to_1)
+			ASSERT_NO_FATAL_FAILURE (assert_3d_constant_roi_same (got, level1));
 		else
 			ASSERT_NO_FATAL_FAILURE (assert_3d_constant_roi_noval (got));
 	}
 }
 
-// The out-of-core pass runs one feature object over its ROIs in turn: a ROI with no grey level leaves
-// nothing behind for the next one, nor the next one for it.
+// The out-of-core pass runs one feature object over its ROIs in turn: a ROI at intensity 0, which has no
+// grey level in GLRLM and GLSZM and level 1 in GLDM, leaves nothing behind for the next one, nor the next
+// one for it.
 void test_3d_constant_roi_instance_reuse_mechanics()
 {
-	check_3d_constant_roi_instance_reuse<D3_GLRLM_feature> ("GLRLM");
-	check_3d_constant_roi_instance_reuse<D3_GLSZM_feature> ("GLSZM");
-	check_3d_constant_roi_instance_reuse<D3_GLDM_feature> ("GLDM");
+	check_3d_constant_roi_instance_reuse<D3_GLRLM_feature> ("GLRLM", ZeroLevel3d::substitute);
+	check_3d_constant_roi_instance_reuse<D3_GLSZM_feature> ("GLSZM", ZeroLevel3d::substitute);
+	check_3d_constant_roi_instance_reuse<D3_GLDM_feature> ("GLDM", ZeroLevel3d::lifted_to_1);
 }
 
 template <class F>

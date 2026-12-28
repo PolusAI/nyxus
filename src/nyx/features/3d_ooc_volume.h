@@ -169,6 +169,16 @@ namespace Nyxus
 		return [mn, mx, greybin_info](PixIntens v) { return TextureFeature::bin_roi_voxel (v, mn, mx, greybin_info); };
 	}
 
+	/// @brief What a family that reads level 0 as background adds to every roi_voxel_binning() level of
+	/// the ROI so that no ROI voxel has that level: 1 with no binning when the ROI holds intensity 0, and
+	/// 0 otherwise, both binning schemes giving levels of 1 or more. The whole ROI is raised, not the
+	/// zeros alone, so distinct intensities keep distinct levels and their spacing; the levels are then
+	/// the ones PyRadiomics gives the ROI at binWidth=1, 1 at the ROI's lowest intensity.
+	inline PixIntens roi_level_lift (const LR& r, int greybin_info)
+	{
+		return TextureFeature::ibsi_grey_binning (greybin_info) && r.aux_min == 0 ? 1 : 0;
+	}
+
 	/// @brief The in-core counterpart of OocBinnedVolume: the ROI's bounding-box cube with every ROI
 	/// voxel at its grey level under 'greybin_info' and every other cell at level 0, the level the
 	/// texture families read as background. It is written from the voxel cloud because neither the raw
@@ -176,9 +186,10 @@ namespace Nyxus
 	/// intensity is stored as 0, and MATLAB binning sends intensity 0 to level 1, where the ROI's
 	/// darkest voxels land too. roi_voxel_binning() gives every ROI voxel a level of 1 or more under
 	/// both binning schemes, so level 0 means background there; with no binning a ROI voxel of
-	/// intensity 0 keeps level 0. The cube is sized from r.aabb, the box every voxel is checked
+	/// intensity 0 keeps level 0 unless 'lift', which is added to every ROI voxel's level, raises it
+	/// (see roi_level_lift()). The cube is sized from r.aabb, the box every voxel is checked
 	/// against, so a voxel that passes the check has a cell.
-	inline void bin_roi_3d (SimpleCube<PixIntens>& D, const LR& r, int greybin_info)
+	inline void bin_roi_3d (SimpleCube<PixIntens>& D, const LR& r, int greybin_info, PixIntens lift = 0)
 	{
 		D.allocate ((int) r.aabb.get_width(), (int) r.aabb.get_height(), (int) r.aabb.get_z_depth());
 		D.fill (0);
@@ -189,7 +200,7 @@ namespace Nyxus
 		for (const auto& p : r.raw_pixels_3D)
 		{
 			r.aabb.require_contains (p.x, p.y, p.z);
-			D.zyx (p.z - zmin, p.y - ymin, p.x - xmin) = bin (p.inten);
+			D.zyx (p.z - zmin, p.y - ymin, p.x - xmin) = bin (p.inten) + lift;
 		}
 	}
 

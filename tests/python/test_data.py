@@ -142,10 +142,11 @@ VOLMIN_PHANTOMS = {"volmin": VOLMIN_INTEN, "ctrl": VOLMIN_CTRL_INTEN}
 
 
 def _read_nifti_volume(path):
-    """-> the (z, y, x) array of an uncompressed single-file NIfTI-1 of datatype uint8 or int16."""
+    """-> the (z, y, x) array of an uncompressed single-file NIfTI-1 of datatype uint8, int16, float32
+    or uint32."""
     raw = open(path, "rb").read()
     dim = np.frombuffer(raw, np.int16, 8, 40)
-    dtype = {2: np.uint8, 4: np.int16}[int(np.frombuffer(raw, np.int16, 1, 70)[0])]
+    dtype = {2: np.uint8, 4: np.int16, 16: np.float32, 768: np.uint32}[int(np.frombuffer(raw, np.int16, 1, 70)[0])]
     off = int(np.frombuffer(raw, np.float32, 1, 108)[0])
     nx, ny, nz = int(dim[1]), int(dim[2]), int(dim[3])
     return np.frombuffer(raw, dtype, nx * ny * nz, off).reshape((nz, ny, nx))

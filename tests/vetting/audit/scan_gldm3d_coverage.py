@@ -53,9 +53,10 @@ PYTEST_ORACLE = {"test_3d_gldm_compatibility": "pyradiomics"}
 ORACLE_FILES = {"test_3d_gldm_pyradiomics.h", "test_nyxus.py", "test_3d_gldm_pyradiomics.py"}
 REGRESSION_FILES = {"test_3d_gldm_regression.h"}
 
-# the volmin case asserts the keys of its dict through a shared helper, so the table is credited to
+# the pytest cases assert the keys of their dicts through a shared helper, so each table is credited to
 # the case that loops it
-TABLE_OWNER = {"GLDM_3D_VOLMIN_PYRADIOMICS": "test_3d_gldm_volmin_pyradiomics"}
+TABLE_OWNER = {"GLDM_3D_VOLMIN_PYRADIOMICS": "test_3d_gldm_volmin_pyradiomics",
+               "GLDM_3D_BALL_PYRADIOMICS": "test_3d_gldm_zerolevel_ball_pyradiomics"}
 
 # recipe -> the function that asserts AT that recipe. A row's config_recipe is the configuration its
 # numbers were taken at, and the function name is where that configuration lives in the tree, so the
@@ -63,13 +64,14 @@ TABLE_OWNER = {"GLDM_3D_VOLMIN_PYRADIOMICS": "test_3d_gldm_volmin_pyradiomics"}
 RECIPE_READER = {
     "gldm3d.pyradiomics_bincount20": re.compile(r"^test_3d_gldm_(?!volmin_)[a-z0-9]+_pyradiomics$"),
     "gldm3d.pyradiomics_volmin_bincount8": re.compile(r"^test_3d_gldm_volmin_pyradiomics$"),
+    "gldm3d.pyradiomics_binwidth1_ball": re.compile(r"^test_3d_gldm_zerolevel_ball_pyradiomics$"),
     "gldm3d.regression_ut_phantom": re.compile(r"^test_3d_gldm_[a-z0-9]+_regression$"),
     "gldm3d.regression_ut_phantom_nobinning": re.compile(r"^test_3d_gldm_[a-z0-9]+_nobinning_regression$"),
     "gldm3d.pyradiomics_constant_roi": re.compile(r"^test_3d_gldm_constant_roi_pyradiomics$"),
 }
 
 # the recipes whose assertion is a pytest case, identified by RECIPE_READER rather than by test_name
-PYTEST_RECIPES = {"gldm3d.pyradiomics_volmin_bincount8"}
+PYTEST_RECIPES = {"gldm3d.pyradiomics_volmin_bincount8", "gldm3d.pyradiomics_binwidth1_ball"}
 
 # the scalar tables: the file each lives in, and the suffix its per-feature reader wears. The suffix
 # is what attributes readers PER TABLE rather than per file -- two tables now share the regression

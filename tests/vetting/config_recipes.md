@@ -1990,6 +1990,25 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
 - 13 features are pinned at `rel=1e-9`; `3GLDM_DE`, the family's only sum over logarithms, carries
   `fast_log10` and is left out.
 
+## gldm3d.pyradiomics_binwidth1_ball
+- Label 57 of `bench_compat_ngtdm_3d_ball` with no binning, through the Python API at
+  `coarse_gray_depth=0` and again in IBSI mode. In RAM, and out of core at `ram_limit=0`, both on an
+  OME-TIFF Z-stack of the phantom's intensities. Oracle: `pyradiomics` 3.0.1 (`binWidth: 1`,
+  `resampledPixelSpacing:` empty, `weightingNorm:` empty, `force2D: False`). Generator:
+  `oracles/gen_gldm3d_pyradiomics.py`. Used by
+  `tests/python/test_3d_gldm_pyradiomics.py::test_3d_gldm_zerolevel_ball_pyradiomics`, and by
+  `TEST_3D_GLDM_BALLMATRIX_PYRADIOMICS`, which holds the dependence matrix to PyRadiomics' 33 cells.
+- **The levels are the same on both sides.** The ROI holds the intensities 0..5. With no binning a
+  grey level is the intensity, and in a ROI that holds intensity 0 every level is one more than the
+  intensity (`Nyxus::roi_level_lift`), so they are 1..6. PyRadiomics at `binWidth=1` numbers a ROI's
+  levels from 1 at its lowest intensity, 1..6 too. The two agree whenever the ROI's lowest intensity
+  is 0 or 1; above that Nyxus keeps the raw intensities.
+- **What the fixture separates.** 18 of the 123 ROI voxels are at 0, and 64% of the bounding box is
+  background. A family that reads a ROI voxel of intensity 0 as background counts 105 voxels and
+  misses the table. The control, the same ROI with every intensity raised by one, holds the same
+  table; raising the levels of a ROI without intensity 0 misses it there.
+- 13 features are pinned at `rel=1e-9`; `3GLDM_DE` at `abs=4e-3` for `fast_log10()`.
+
 ## gldm3d.regression_ut_phantom
 - The segmented phantom (`phantoms/ut_inten.nii` + `phantoms/ut_mask57.nii`, label 57) at
   `GREYDEPTH=64`, `IBSI=false`, `GLDM_GREYDEPTH=64`. **No oracle** - Nyxus' own values, pinned as
@@ -2023,9 +2042,10 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   `3GLDM_HGLE` is 4275550.79 against 1957.19 and `3GLDM_SDE` 0.86996 against 0.15361, so the `64`
   pins guard nothing here. `GREYDEPTH` is inert for this family and is held at 64 only so the two
   recipes differ in the one setting under test.
-- **No oracle claim, and the oracle question is open**: whether PyRadiomics can be made to skip
-  discretisation on a non-integer intensity volume has not been answered, so this stays a drift
-  guard. `matrix/gldm3d.md` carries what would move the cell to VALID.
+- **No oracle claim on this phantom**: whether PyRadiomics can be made to skip discretisation on a
+  non-integer intensity volume is an open question, so this is a drift guard. On integer intensities
+  from 0 or 1 the no-binning cell is vetted, at `gldm3d.pyradiomics_binwidth1_ball` above.
+  `matrix/gldm3d.md` carries what would move the cell to VALID on this phantom.
 
 ## imq.laplacian_ksize1_zeropad
 - Benchmark `bench_imq_quality_roi`; config matrix `matrix/imq.md`. Assertions at SPEC 7's exact
