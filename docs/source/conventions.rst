@@ -41,10 +41,10 @@ Output:
 
    ibsi=False  example         2.8000     0.3725  1654.7051
    ibsi=False  zero inside     2.7600     0.4282  1666.5031
-   ibsi=False  constant        7.0000     0.0000     0.0000
+   ibsi=False  constant        7.0000     0.0278  4096.0000
    ibsi=True   example         2.8000     0.3725     9.9006
    ibsi=True   zero inside     2.7600     0.4282     9.9709
-   ibsi=True   constant        7.0000     0.0000     0.0000
+   ibsi=True   constant        7.0000     0.0278    49.0000
 
 - The pixel set to 0 is a ROI pixel for ``MEAN``, which drops from 2.8 to 69/25 = 2.76 in both
   modes.
@@ -53,8 +53,9 @@ Output:
 - ``GLRLM_HGLRE_AVE`` weights runs by the square of their grey level. The default binning maps
   intensities 1 to 5 to levels 13, 26, 39, 52 and 64, so the value is 1654.7; IBSI mode keeps the
   intensities as grey levels and gives 9.90.
-- The ROI of one intensity has no texture: both texture features return the ``--noval``
-  substitute, 0 in Python.
+- The ROI of one intensity is a single grey level, 64 with the default binning and 7 in IBSI mode.
+  Every pixel depends on all of its neighbours, so ``GLDM_SDE`` is small, 0.0278 in both modes, and
+  ``GLRLM_HGLRE_AVE`` is the square of the level.
 
 
 .. _conventions-roi:
@@ -500,8 +501,8 @@ Nyxus measures in pixels and voxels. It applies a physical pixel size to one fea
 Constant ROIs and missing values
 --------------------------------
 
-A feature that cannot be computed, such as a division by zero or a texture matrix with a single
-grey level, is reported as the ``--noval`` substitute, 0 by default. The Python classes have no
+A feature that cannot be computed, such as a division by zero or a texture matrix with no grey
+level, is reported as the ``--noval`` substitute, 0 by default. The Python classes have no
 ``noval`` option and always use 0. Values that are still NaN or infinite when the results are
 written become ``--noval`` in CSV files and in pandas, and ``-0.0`` in Arrow and Parquet files, so
 the tables hold no NaN (see :ref:`output`). On the command line, a ``--noval`` that no real value
@@ -510,9 +511,12 @@ and Parquet files the values that are still NaN or infinite at output time are `
 ``--noval`` is, and some real values are also ``-0.0``, so these cells cannot be told apart from
 zeros there.
 
-A ROI whose pixels all have one intensity is the most common case. Without ``roi_zeros_as_data``
-the 2D texture families treat a ROI pixel of intensity 0 as background (see `Background`_), so for
-them a ROI is also constant when its pixels of nonzero intensity all have one:
+A ROI whose pixels all have one intensity is the case the families treat most differently.
+Without ``roi_zeros_as_data`` the 2D texture families treat a ROI pixel of intensity 0 as
+background (see `Background`_), so for them a ROI is also constant when its pixels of nonzero
+intensity all have one, and a ROI whose pixels all have intensity 0 has no grey level: every
+texture feature is then the substitute. The table gives what each family reports for a constant
+ROI of nonzero intensity:
 
 .. list-table::
    :header-rows: 1
@@ -533,12 +537,9 @@ them a ROI is also constant when its pixels of nonzero intensity all have one:
      - Every feature returns the substitute, the ``_AVE`` columns included
      - Limiting values (``3GLCM_ASM`` 1, ``3GLCM_CONTRAST`` 0); ``3GLCM_CORRELATION`` and
        ``3GLCM_INFOMEAS1`` return the substitute (``-0.0`` in Arrow and Parquet)
-   * - GLRLM, GLSZM, GLDM, GLDZM
-     - Every feature returns the substitute, GLRLM's ``_AVE`` columns included
+   * - GLRLM, GLSZM, GLDM, GLDZM, NGLDM
+     - Computed from a matrix of one grey level, as in IBSI, PyRadiomics and MIRP
      - The same
-   * - NGLDM (:doc:`2D <Math/f_ngldm>`, :doc:`3D <Math/f_ngldm_3d>`)
-     - Every feature returns the substitute in memory; 0 out of core
-     - The substitute, in memory and out of core
    * - NGTDM (:doc:`2D <Math/f_ngtdm>`, :doc:`3D <Math/f_ngtdm_3d>`)
      - IBSI's values in every binning mode: coarseness :math:`10^6`, the other four 0
      - The same

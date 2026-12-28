@@ -52,7 +52,7 @@ grey level that touches a voxel already in it, by a face, an edge or a corner.
 
   - 0, and always in IBSI mode: no binning. A voxel of intensity :math:`x` has grey level
     :math:`x`, and :math:`\textbf{P}` has one row for every level from 1 to the ROI's largest
-    intensity, including levels no voxel has.
+    intensity, including levels no voxel has. A constant ROI has the one row of its level.
   - Positive :math:`n` (MATLAB-style): level :math:`\lfloor n\,x / x_{\max} + 1 \rfloor`, clipped
     to :math:`[1, n]`, where :math:`x_{\max}` is the ROI's largest intensity. Intensity 0 is level
     1.
@@ -142,11 +142,11 @@ The symbols are those of the :doc:`2D page <f_glszm>`, with voxels in place of p
    * - Symbol
      - Meaning
    * - :math:`N_g`
-     - Number of rows of :math:`\textbf{P}`. Without binning, the ROI's largest intensity; with
-       binning, the number of levels present in the ROI.
+     - Number of rows of :math:`\textbf{P}`. Without binning, the ROI's largest intensity, or 1 for
+       a constant ROI; with binning, the number of levels present in the ROI.
    * - :math:`g_i`
-     - Grey level of row :math:`i`. Without binning, :math:`g_i = i`; with binning, the
-       :math:`i`-th smallest level present.
+     - Grey level of row :math:`i`. Without binning, :math:`g_i = i`, except that the one row of a
+       constant ROI has its intensity; with binning, the :math:`i`-th smallest level present.
    * - :math:`N_s`
      - Number of columns of :math:`\textbf{P}`: the size of the largest zone, in voxels.
    * - :math:`\textbf{P}(i,j)`
@@ -193,7 +193,8 @@ Settings
    * - Missing value
      - ``--noval=0``
      - —
-     - Value of every feature of a constant ROI.
+     - Value of every feature of a ROI with no grey level: without binning, one whose voxels all
+       have intensity 0.
    * - Memory budget
      - ``--ramLimit``
      - ``Nyxus3D(..., ram_limit=...)``
@@ -447,15 +448,18 @@ ROI that does not fill its bounding box
    works.
 
 Constant ROI
-   When all of a ROI's voxels have the same intensity, every 3D GLSZM feature returns the
-   ``--noval`` substitute (0 by default), although the ROI has a well-defined matrix of one zone
-   per connected component.
+   A ROI whose voxels all have one intensity is computed like any other: its grey level is 64
+   with the default binning, 1 with PyRadiomics-style binning, and the intensity itself without
+   binning. Each connected part of the ROI is one zone. On a constant 2 × 2 × 2 ROI small area
+   emphasis is 1/64 and zone percentage 1/8, in every binning mode, as in PyRadiomics. A ROI
+   whose voxels all have intensity 0 is computed with binning, on grey level 1; without binning
+   it has no grey level and every feature returns the ``--noval`` substitute (0 by default).
 
 Memory use
    :math:`\textbf{P}` has :math:`N_g` rows and :math:`N_s` columns of 4 bytes. Without binning
    :math:`N_g` is the ROI's largest intensity, so a 12-bit volume (intensities up to 4095) whose
-   largest zone has 100 000 voxels needs a 1.6 GB matrix. Binning to a small :math:`N_g` keeps it
-   small.
+   largest zone has 100 000 voxels needs a 1.6 GB matrix; a constant ROI has a single row.
+   Binning to a small :math:`N_g` keeps it small.
 
 
 Validation
@@ -463,13 +467,17 @@ Validation
 
 The test suite checks every 3D GLSZM feature against PyRadiomics in two configurations. On a 3D
 liver phantom with PyRadiomics-style binning into 20 levels, fifteen features agree to a relative
-10\ :sup:`-9`, and the size-zone matrix agrees cell by cell. On a 3 × 3 × 3 volume with grey levels 1,
-3 and 5 in IBSI mode, the same fifteen agree to a relative 10\ :sup:`-9`. Zone entropy agrees to a
-relative 10\ :sup:`-3` on the phantom and 2 × 10\ :sup:`-3` on the small volume, the error of the
-approximate logarithm. MATLAB-style binning, the default setting on a larger phantom and the
-constant ROI are covered by regression tests only. On a volume whose ROI holds the volume's
-lowest intensity, and on a control without it, fifteen features agree with PyRadiomics binning
-into 8 levels to a relative 10\ :sup:`-9`, in memory and out of core.
+10\ :sup:`-9`, and the size-zone matrix agrees cell by cell. On a 3 × 3 × 3 volume with grey
+levels 1, 3 and 5 in IBSI mode, the same fifteen agree to a relative 10\ :sup:`-9`. Zone entropy
+agrees to a relative 10\ :sup:`-3` on the phantom and 2 × 10\ :sup:`-3` on the small volume, the
+error of the approximate logarithm. MATLAB-style binning, the default setting, is covered by
+regression tests only. On a volume whose ROI holds the volume's lowest intensity, and on a
+control without it, fifteen features agree with PyRadiomics binning into 8 levels to a relative
+10\ :sup:`-9`, in memory and out of core.
+
+On a constant 4 × 4 × 3 ROI with PyRadiomics-style binning, every feature agrees with PyRadiomics
+to a relative 10\ :sup:`-9`, zone entropy to an absolute 4 × 10\ :sup:`-3`, in memory and out of
+core.
 
 
 References

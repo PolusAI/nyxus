@@ -147,10 +147,12 @@ f = glszm3d(zeros, mask, ibsi=True)
 assert math.isclose(f["ZP"], 9 / 27), f"in-mask zeros 3GLSZM_ZP = {f['ZP']}, page says 0.3333"
 assert math.isclose(glszm3d(zeros, mask)["ZP"], 10 / 27), "binned in-mask zeros form no zone"
 
-# Constant ROI: every feature is the missing-value substitute (0 by default)
+# Constant ROI: one zone, on level 64 (default), 1 (PyRadiomics-style) or 7 (no binning)
 const = np.full((2, 2, 2), 7, dtype=np.uint16)
-f = glszm3d(const, np.ones_like(const), ibsi=True)
-assert all(v == 0 for v in f.values()), "constant ROI is not the substitute"
+for kw, level in (({}, 64), ({"coarse_gray_depth": -8}, 1), ({"ibsi": True}, 7)):
+    f = glszm3d(const, np.ones_like(const), **kw)
+    for name, expected in {"SAE": 1 / 64, "ZP": 1 / 8, "HGLZE": level**2}.items():
+        assert math.isclose(f[name], expected), f"constant ROI {kw} 3GLSZM_{name} = {f[name]}"
 
 # Whole-volume mode (no mask): 3glszm/greydepth applies as in segmented mode
 wv = Path("wholevolume")

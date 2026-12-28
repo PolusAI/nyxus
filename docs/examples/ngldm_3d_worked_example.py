@@ -113,10 +113,12 @@ for name in ("LGLCE", "LDLGLE", "HDLGLE"):
     a, b = with_low[f"3NGLDM_{name}"].iloc[0], without[f"3NGLDM_{name}"].iloc[0]
     assert math.isclose(a, b, rel_tol=1e-12), f"3NGLDM_{name}: {a} with the level-0 voxel, {b} without"
 
-# Constant ROI: every feature is the missing-value substitute, 0 by default
-const = run(np.full_like(vol, 7), mask, ibsi=True)
-for code in extras:
-    assert const[code].iloc[0] == 0, f"constant ROI {code} = {const[code].iloc[0]}"
+# Constant ROI, 3 x 4 x 4: one grey level, 64 (default), 1 (PyRadiomics-style) or 7 (no binning)
+flat = np.full((3, 4, 4), 7, dtype=np.uint16)
+for kw, level in (({}, 64), ({"coarse_gray_depth": -8}, 1), ({"ibsi": True}, 7)):
+    const = run(flat, np.ones_like(flat), **kw)
+    for name, expected in {"LDE": 0.006641, "HDE": 239.4, "GLM": level}.items():
+        check(const, f"3NGLDM_{name}", expected, f"constant ROI {kw}")
 
 # The 3D family has no metaparameter of its own
 try:

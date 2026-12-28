@@ -128,10 +128,10 @@ Notation
      - Meaning
    * - :math:`N_g`
      - Number of rows of :math:`\textbf{P}`. With binning, the number of grey levels present in the
-       bounding box; in IBSI mode, the ROI's largest intensity.
+       bounding box; in IBSI mode, the ROI's largest intensity, or 1 for a constant ROI.
    * - :math:`g_i`
      - Grey level of row :math:`i`. With binning, the :math:`i`-th smallest level present; in IBSI
-       mode, :math:`g_i = i`.
+       mode, :math:`g_i = i`, except that the one row of a constant ROI has its intensity.
    * - :math:`N_s`
      - Number of columns of :math:`\textbf{P}`: the number of pixels in the bounding box, the
        largest possible zone.
@@ -507,16 +507,20 @@ Pixels of intensity 0 inside the mask
    PyRadiomics and MIRP.
 
 Constant ROI
-   When all of a ROI's pixels have the same intensity, every GLSZM feature returns the ``--noval``
-   substitute (0 by default).
+   A ROI whose pixels all have one intensity is computed like any other: its grey level is 64
+   with the default binning, 1 with PyRadiomics-style binning, and the intensity itself without
+   binning. Each connected part of the ROI is one zone. On a constant 4 × 4 ROI small area
+   emphasis is 1/256 and zone percentage 1/16, in every binning mode, as in PyRadiomics.
    By default a ROI pixel of intensity 0 is background (see :ref:`conventions-background`), so a
-   ROI whose pixels of nonzero intensity all have one intensity is constant too.
+   ROI whose pixels of nonzero intensity all have one intensity gives the values of the ROI
+   without its pixels of intensity 0, and a ROI with no pixel of nonzero intensity returns the
+   ``--noval`` substitute (0 by default) in every column.
 
 Memory use
    :math:`\textbf{P}` has :math:`N_g` rows and one column per bounding-box pixel. In IBSI mode
    :math:`N_g` is the largest intensity, so a 200 × 200 ROI with intensities up to 4095 needs a
-   655 MB matrix. Binning to a small :math:`N_g` keeps it small: 23 MB for a 300 × 300 ROI at 64
-   levels.
+   655 MB matrix; a constant ROI has a single row. Binning to a small :math:`N_g` keeps it small:
+   23 MB for a 300 × 300 ROI at 64 levels.
 
 
 Validation
@@ -535,6 +539,10 @@ the PyRadiomics documentation, a zone that turns north-east and climbs north, an
 same-level pixels touch only across a gap or through a pixel outside the mask, which must stay
 separate zones. Fifteen features agree to an absolute 10\ :sup:`-9` and zone entropy to a relative
 4 × 10\ :sup:`-3`. The default mode is covered by regression tests only.
+
+On a constant 6 × 5 ROI with PyRadiomics-style binning, every feature agrees with PyRadiomics to
+a relative 10\ :sup:`-9`, zone entropy to an absolute 4 × 10\ :sup:`-3`, in memory and out of
+core.
 
 
 References

@@ -38,14 +38,12 @@ const static AngleShift shifts13 [] =
 	// in
 	const AngleShift &sh,
 	SimpleCube <PixIntens> &D, 
-	PixIntens zeroI)
+	PixIntens zeroI,
+	const PixIntens VISITED)
 {
 	size_t w = D.width(),
 		h = D.height(),
 		d = D.depth();
-
-	// Number of zones
-	const int VISITED = -1;
 
 	for (int zslice = 0; zslice < d; zslice++)
 	{
@@ -55,7 +53,7 @@ const static AngleShift shifts13 [] =
 			{
 				// Find a non-blank pixel
 				auto pi = D.zyx(zslice, row, col);
-				if (pi == 0 || int(pi) == VISITED)
+				if (pi == 0 || pi == VISITED)
 					continue;
 
 				// Found a non-blank pixel. Find same-intensity neighbourhood of it.
@@ -109,13 +107,34 @@ void D3_GLRLM_feature::calculate (LR& r, const Fsettings& s)
 	//==== Clear the feature values buffers
 	clear_buffers();
 
-	auto minI = r.aux_min,
-		maxI = r.aux_max;
+	auto greyInfo = STNGS_GLRLM_GREYDEPTH(s);
+	if (STNGS_IBSI(s))
+		greyInfo = 0;
 
-	// intercept blank ROIs
-	if (minI == maxI)
+	// grey-bin the ROI's voxels; the background outside the ROI takes level 0, the level no run is
+	// counted at
+	SimpleCube <PixIntens> G;
+	Nyxus::bin_roi_3d (G, r, greyInfo);
+
+	// sorted intensities
+
+	std::vector <PixIntens> I;
+	if (ibsi_grey_binning(greyInfo))
 	{
-		// insert a non-NAN value for all 4 angles to make the output expecting 4-angled values happy
+		I = unbinned_grey_levels (G);
+	}
+	else // radiomics and matlab
+	{
+		std::unordered_set<PixIntens> U (G.begin(), G.end());
+		U.erase (0);	// discard intensity '0'
+		I.assign (U.begin(), U.end());
+		std::sort (I.begin(), I.end());
+	}
+
+	// A ROI with no grey level, every voxel being at intensity 0 with no binning, has no run-length matrix
+	if (I.empty())
+	{
+		// insert a non-NAN value for all 13 angles to make the output expecting 13-angled values happy
 		double w = STNGS_NAN(s);
 		angled_SRE.resize (n_angles_, w);
 		angled_LRE.resize (n_angles_, w);
@@ -136,33 +155,6 @@ void D3_GLRLM_feature::calculate (LR& r, const Fsettings& s)
 		return;
 	}
 
-	auto greyInfo = STNGS_GLRLM_GREYDEPTH(s);
-	if (STNGS_IBSI(s))
-		greyInfo = 0;
-
-	// grey-bin the ROI's voxels; the background outside the ROI takes level 0, the level no run is
-	// counted at
-	SimpleCube <PixIntens> G;
-	Nyxus::bin_roi_3d (G, r, greyInfo);
-
-	// sorted intensities
-
-	std::vector <PixIntens> I;
-	if (ibsi_grey_binning(greyInfo))
-	{
-		auto n_ibsi_levels = *std::max_element (G.begin(), G.end());
-		I.resize (n_ibsi_levels);
-		for (int i=0; i<n_ibsi_levels; i++)
-			I[i] = i+1;
-	}
-	else // radiomics and matlab
-	{
-		std::unordered_set<PixIntens> U (G.begin(), G.end());
-		U.erase (0);	// discard intensity '0'
-		I.assign (U.begin(), U.end());
-		std::sort (I.begin(), I.end());
-	}
-
 	//==== Iterate angles 
 	for (const AngleShift & ash : shifts13)
 	{
@@ -174,7 +166,7 @@ void D3_GLRLM_feature::calculate (LR& r, const Fsettings& s)
 
 		std::vector <std::pair<PixIntens, int>> Zones;
 		PixIntens zeroI = 0;
-		D3_GLRLM_feature::gather_rl_zones (Zones, ash, D, zeroI);
+		D3_GLRLM_feature::gather_rl_zones (Zones, ash, D, zeroI, visited_mark (I));
 
 		// zone stats
 		int maxZoneArea = 0;
@@ -183,7 +175,7 @@ void D3_GLRLM_feature::calculate (LR& r, const Fsettings& s)
 
 		//==== create the matrix
 
-		int Ng = STNGS_IBSI(s) ? *std::max_element(I.begin(), I.end()) : I.size();
+		int Ng = (int) I.size();
 		int Nr = maxZoneArea;
 		int Nz = (int) Zones.size();
 		size_t Np = r.raw_pixels_3D.size();
@@ -195,17 +187,8 @@ void D3_GLRLM_feature::calculate (LR& r, const Fsettings& s)
 		// --iterate zones and fill the matrix
 		for (const auto &z : Zones)
 		{
-			auto inten = z.first;
-
 			// row (grey level)
-			int row = -1;
-			if (STNGS_IBSI(s))
-				row = inten - 1;
-			else
-			{
-				auto lower = std::lower_bound(I.begin(), I.end(), inten);	// enjoying sorted vector I
-				row = int(lower - I.begin());
-			}
+			int row = grey_level_row (I, z.first);
 			
 			// col
 			int col = z.second - 1;	// 0-based => -1

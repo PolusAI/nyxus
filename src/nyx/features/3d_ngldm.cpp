@@ -78,6 +78,15 @@ void D3_NGLDM_feature::clear_buffers()
 		f_DCENE = 0;
 }
 
+// LGLCE, LDLGLE and HDLGLE weigh a voxel by the inverse square of its grey level, which level 0 does not
+// have. A ROI whose every voxel is at level 0 leaves them nothing to average, so they are undefined and take
+// the substitute, as every feature of an empty ROI does. The other features read level 0 like any level.
+void D3_NGLDM_feature::invalidate_low_grey_emphases (const std::vector<PixIntens>& U, double noval)
+{
+	if (U.back() == 0)
+		f_LGLCE = f_LDLGLE = f_HDLGLE = noval;
+}
+
 /**
  * Calculates an NGLD-matrix over the ROI voxels.
  *
@@ -152,8 +161,15 @@ void D3_NGLDM_feature::calculate (LR& r, const Fsettings& s)
 {
 	clear_buffers();
 
-	// intercept blank ROIs
-	if (r.aux_min == r.aux_max)
+	//==== Prepare the NGLD-matrix kit: matrix itself, LUT of grey tones (0-max in IBSI mode, unique otherwise), and NGLDM's dimensions
+	std::vector<PixIntens> greyLevelsLUT;
+	SimpleMatrix<unsigned int> NGLDM;
+	int Ng,	// number of grey levels
+		Nr;	// maximum number of non-zero dependencies
+	prepare_NGLDM_matrix_kit (NGLDM, greyLevelsLUT, Ng, Nr, r, STNGS_NGREYS(s), STNGS_IBSI(s));
+
+	// A ROI with no voxels has no grey level and no dependence matrix
+	if (Ng == 0)
 	{
 		f_LDE =
 		f_HDE =
@@ -178,19 +194,13 @@ void D3_NGLDM_feature::calculate (LR& r, const Fsettings& s)
 		return;
 	}
 
-	//==== Prepare the NGLD-matrix kit: matrix itself, LUT of grey tones (0-max in IBSI mode, unique otherwise), and NGLDM's dimensions
-	std::vector<PixIntens> greyLevelsLUT;
-	SimpleMatrix<unsigned int> NGLDM;
-	int Ng,	// number of grey levels
-		Nr;	// maximum number of non-zero dependencies
-	prepare_NGLDM_matrix_kit (NGLDM, greyLevelsLUT, Ng, Nr, r, STNGS_NGREYS(s), STNGS_IBSI(s));
-
 	//==== Calculate vectors of totals by intensity and by dependence
 	std::vector<double> Sg, Sr;
 	calc_rowwise_and_columnwise_totals(Sg, Sr, NGLDM, Ng, Nr);
 
 	//==== Calculate features
 	calc_features(Sg, Sr, NGLDM, Nr, greyLevelsLUT, r.aux_area);
+	invalidate_low_grey_emphases (greyLevelsLUT, STNGS_NAN(s));
 }
 
 void D3_NGLDM_feature::prepare_NGLDM_matrix_kit (SimpleMatrix<unsigned int>& NGLDM, std::vector<PixIntens>& grey_levels_LUT, int& Ng, int& Nr, LR& r, int n_greys, bool ibsi)
@@ -260,8 +270,8 @@ void D3_NGLDM_feature::calc_features(const std::vector<double>& Sg, const std::v
 
 	// N_s^{+}: total of the NGLDM elements at a nonzero grey level. LGLCE, LDLGLE and HDLGLE weight by
 	// the inverse square of the grey level, which level 0 does not have, so they are means over the
-	// voxels of the other levels. The matrix is only built for a ROI of more than one intensity, whose
-	// maximum is at a nonzero level under every binning, so the total is positive.
+	// voxels of the other levels. The total is 0 only for a ROI with every voxel at
+	// level 0, where invalidate_low_grey_emphases() replaces the three quotients by the substitute.
 	double Ns_nonzero = 0;
 	for (int i = 0; i < Ng; ++i)
 		if (U[i] != 0)
@@ -404,14 +414,6 @@ void D3_NGLDM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&
 	// window (the 26-neighbourhood spans z-1..z+1) carries the ROI mask beside each plane.
 	clear_buffers();
 
-	if (r.aux_min == r.aux_max)
-	{
-		f_LDE = f_HDE = f_LGLCE = f_HGLCE = f_LDLGLE = f_LDHGLE = f_HDLGLE = f_HDHGLE =
-		f_GLNU = f_GLNUN = f_DCNU = f_DCNUN = f_GLCM = f_GLV = f_DCM = f_DCP = f_DCV =
-		f_DCENT = f_DCENE = STNGS_NAN(s);
-		return;
-	}
-
 	const int nGrays = STNGS_NGREYS(s);
 	const bool ibsi = STNGS_IBSI(s);
 	const PixIntens mn = r.aux_min, mx = r.aux_max;	// the same binning as calc_ngld_matrix
@@ -428,15 +430,25 @@ void D3_NGLDM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&
 	std::vector<PixIntens> grey_levels_LUT (uniq.begin(), uniq.end());	// std::set already sorted
 	int Ng = (int) grey_levels_LUT.size();
 
+	// A ROI with no voxels has no grey level and no dependence matrix
+	if (Ng == 0)
+	{
+		f_LDE = f_HDE = f_LGLCE = f_HGLCE = f_LDLGLE = f_LDHGLE = f_HDLGLE = f_HDHGLE =
+		f_GLNU = f_GLNUN = f_DCNU = f_DCNUN = f_GLCM = f_GLV = f_DCM = f_DCP = f_DCV =
+		f_DCENT = f_DCENE = STNGS_NAN(s);
+		return;
+	}
+
 	const int maxNr = nsh + 1;
 	SimpleMatrix<unsigned int> NGLDM;
 	NGLDM.allocate (maxNr, Ng);
 	NGLDM.fill (0);
 	int max_dep = 0;
 
-	// grey level -> matrix row
+	// grey level -> matrix row, a table the per-voxel loop reads. One level is row 0 and needs no table,
+	// which with no binning would have an entry per intensity up to the ROI's.
 	std::vector<int> rowLUT;
-	if (Ng > 0)
+	if (Ng > 1)
 		rowLUT = Nyxus::ooc_row_lut (grey_levels_LUT, grey_levels_LUT.back());
 
 	for (int c = 0; c < Dz; c++)
@@ -451,7 +463,7 @@ void D3_NGLDM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&
 					continue;
 
 				PixIntens cpi = cur[(size_t) y * W + x];
-				int row = rowLUT[cpi];
+				int row = Ng > 1 ? rowLUT[cpi] : 0;
 
 				int n_matches = 0;
 				for (int i = 0; i < nsh; i++)
@@ -473,4 +485,5 @@ void D3_NGLDM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&
 	std::vector<double> Sg, Sr;
 	calc_rowwise_and_columnwise_totals (Sg, Sr, NGLDM, Ng, Nr);
 	calc_features (Sg, Sr, NGLDM, Nr, grey_levels_LUT, r.aux_area);
+	invalidate_low_grey_emphases (grey_levels_LUT, STNGS_NAN(s));
 }

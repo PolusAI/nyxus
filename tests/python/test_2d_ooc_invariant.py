@@ -520,18 +520,17 @@ ALL_2D_FEATURE_GROUPS = [
 
 
 def test_2d_ooc_2d_blank_matches_in_ram_invariant(tmp_path):
-    """A degenerate (constant-intensity) 2D ROI, across every 2D feature group at once. This is the
-    case each feature's blank-ROI guard covers, and the one the bespoke out-of-core bodies used to
-    get wrong in their own ways:
+    """A constant-intensity 2D ROI, across every 2D feature group at once. Each family has its own answer
+    for one, and it has to be the same on both paths:
 
-    - intensity intercepted aux_min == aux_max and replaced INTEGRATED_INTENSITY, ENERGY, MODE,
-      ROOT_MEAN_SQUARED and the percentiles with the soft-NAN sentinel even though all of them are
-      well defined on a constant ROI, and its excess kurtosis came from Moments4 in-core but from
-      KURTOSIS-3 out-of-core (equal on ordinary data, not on a constant ROI);
-    - erosion counts a constant ROI by its shape alone, on both paths;
-    - zernike's streaming variant lacked calculate()'s constant-ROI guard and produced moments where
-      the in-RAM path reports the soft-NAN sentinel."""
-    _ooc_vs_ram_2d(tmp_path, ALL_2D_FEATURE_GROUPS, const=42)
+    - the intensity features are defined on it, INTEGRATED_INTENSITY, ENERGY and the percentiles included;
+    - GLRLM, GLSZM, GLDM, GLDZM, NGLDM and NGTDM compute their matrix of one grey level;
+    - erosion counts it by its shape alone;
+    - 2D GLCM, the intensity histogram and Zernike report the soft-NAN sentinel."""
+    df = _ooc_vs_ram_2d(tmp_path, ALL_2D_FEATURE_GROUPS, const=42)
+    # the families that compute it report values, so the two paths do not agree on a sentinel alone
+    for name in ("GLRLM_SRE_AVE", "GLSZM_SAE", "GLDM_SDE", "GLDZM_SDE", "NGLDM_LDE"):
+        assert df[name].iloc[0] > 0, name
 
 
 def test_2d_ooc_2d_all_groups_match_in_ram_invariant(tmp_path):

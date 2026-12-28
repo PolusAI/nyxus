@@ -93,7 +93,9 @@
 #include "test_2d_ngldm_mirp.h"
 #include "test_2d_ngldm_regression.h"
 #include "test_2d_ngldm_mechanics.h"
+#include "test_2d_constant_roi_mechanics.h"
 #include "test_2d_roi_zeros_as_data_mechanics.h"
+#include "test_3d_constant_roi_mechanics.h"
 #include "test_2d_ngtdm_ibsi.h"
 #include "test_2d_ngtdm_mirp.h"
 #include "test_2d_ngtdm_pyradiomics.h"
@@ -810,10 +812,6 @@ TEST(TEST_NYXUS, TEST_3D_GLSZM_NO_BINNING_REGRESSION) {
 	ASSERT_NO_THROW(test_3d_glszm_no_binning_regression());
 }
 
-TEST(TEST_NYXUS, TEST_3D_GLSZM_CONSTANT_ROI_REGRESSION) {
-	ASSERT_NO_THROW(test_3d_glszm_constant_roi_regression());
-}
-
 TEST(TEST_NYXUS, TEST_3D_GLSZM_DEFAULT_GREYDEPTH_MECHANICS) {
 	ASSERT_NO_THROW(test_3d_glszm_default_greydepth_mechanics());
 }
@@ -913,10 +911,6 @@ TEST(TEST_NYXUS, TEST_3D_GLDM_SDLGLE_REGRESSION) { ASSERT_NO_THROW (test_3d_gldm
 
 TEST(TEST_NYXUS, TEST_3D_GLDM_DUMP_REGRESSION) {
 	ASSERT_NO_THROW (test_3d_gldm_dump_regression());
-}
-
-TEST(TEST_NYXUS, TEST_3D_GLDM_CONSTANT_ROI_REGRESSION) {
-	ASSERT_NO_THROW (test_3d_gldm_constant_roi_regression());
 }
 
 TEST(TEST_NYXUS, TEST_3D_GLDM_DE_NOBINNING_REGRESSION) { ASSERT_NO_THROW (test_3d_gldm_de_nobinning_regression()); }
@@ -5250,6 +5244,83 @@ TEST(TEST_NYXUS, TEST_2D_GLDZM_BORDER_DISTANCE_EQUALS_EXHAUSTIVE_SEARCH_INVARIAN
 	ASSERT_NO_THROW(test_2d_gldzm_border_distance_equals_exhaustive_search_invariant());
 }
 TEST(TEST_NYXUS, TEST_2D_GLDZM_LOOSE_BOX_INVARIANT) { ASSERT_NO_THROW(test_2d_gldzm_loose_box_invariant()); }
+
+TEST(TEST_NYXUS, TEST_2D_CONSTANT_ROI_IS_COMPUTED_MECHANICS) {
+	ASSERT_NO_THROW(test_2d_constant_roi_is_computed_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_CONSTANT_ROI_ZEROS_MECHANICS) {
+	ASSERT_NO_THROW(test_2d_constant_roi_zeros_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_CONSTANT_ROI_BRIGHT_MECHANICS) {
+	ASSERT_NO_THROW(test_2d_constant_roi_bright_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_CONSTANT_ROI_TOP_INTENSITY_MECHANICS) {
+	ASSERT_NO_THROW(test_2d_constant_roi_top_intensity_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_3D_CONSTANT_ROI_IS_COMPUTED_MECHANICS) {
+	ASSERT_NO_THROW(test_3d_constant_roi_is_computed_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_3D_CONSTANT_ROI_ZEROS_MECHANICS) {
+	ASSERT_NO_THROW(test_3d_constant_roi_zeros_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_3D_CONSTANT_ROI_BRIGHT_MECHANICS) {
+	ASSERT_NO_THROW(test_3d_constant_roi_bright_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_3D_CONSTANT_ROI_TOP_INTENSITY_MECHANICS) {
+	ASSERT_NO_THROW(test_3d_constant_roi_top_intensity_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_3D_CONSTANT_ROI_INSTANCE_REUSE_MECHANICS) {
+	ASSERT_NO_THROW(test_3d_constant_roi_instance_reuse_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_GLRLM_CONSTANT_ROI_PYRADIOMICS) {
+	ASSERT_NO_THROW(test_2d_glrlm_constant_roi_pyradiomics());
+}
+
+TEST(TEST_NYXUS, TEST_3D_GLRLM_CONSTANT_ROI_PYRADIOMICS) {
+	ASSERT_NO_THROW(test_3d_glrlm_constant_roi_pyradiomics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_GLSZM_CONSTANT_ROI_PYRADIOMICS) {
+	ASSERT_NO_THROW(test_2d_glszm_constant_roi_pyradiomics());
+}
+
+TEST(TEST_NYXUS, TEST_3D_GLSZM_CONSTANT_ROI_PYRADIOMICS) {
+	ASSERT_NO_THROW(test_3d_glszm_constant_roi_pyradiomics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_GLDM_CONSTANT_ROI_PYRADIOMICS) {
+	ASSERT_NO_THROW(test_2d_gldm_constant_roi_pyradiomics());
+}
+
+TEST(TEST_NYXUS, TEST_3D_GLDM_CONSTANT_ROI_PYRADIOMICS) {
+	ASSERT_NO_THROW(test_3d_gldm_constant_roi_pyradiomics());
+}
+
+TEST(TEST_NYXUS, TEST_2D_GLDZM_CONSTANT_ROI_MIRP) {
+	ASSERT_NO_THROW(test_2d_gldzm_constant_roi_mirp());
+}
+
+TEST(TEST_NYXUS, TEST_3D_GLDZM_CONSTANT_ROI_MIRP) {
+	ASSERT_NO_THROW(test_3d_gldzm_constant_roi_mirp());
+}
+
+TEST(TEST_NYXUS, TEST_2D_NGLDM_CONSTANT_ROI_MIRP) {
+	ASSERT_NO_THROW(test_2d_ngldm_constant_roi_mirp());
+}
+
+TEST(TEST_NYXUS, TEST_3D_NGLDM_CONSTANT_ROI_MIRP) {
+	ASSERT_NO_THROW(test_3d_ngldm_constant_roi_mirp());
+}
+
 
 //***** 2D GLDZM drift guards *****
 

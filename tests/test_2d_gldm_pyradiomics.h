@@ -267,3 +267,64 @@ void test_2d_gldm_roi_zeros_pyradiomics()
 	ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::Feature2D::GLDM_LDLGLE][0], gldm_2d_pyradiomics_roi_zeros_ref_vals.at("GLDM_LDLGLE"), 1e9)) << "GLDM_LDLGLE";
 	ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::Feature2D::GLDM_LDHGLE][0], gldm_2d_pyradiomics_roi_zeros_ref_vals.at("GLDM_LDHGLE"), 1e9)) << "GLDM_LDHGLE";
 }
+
+// ---------------------------------------------------------------------------------------------------
+// A ROI of one grey level, recipe gldm.pyradiomics_constant_roi: fixture bench_constant_roi_2d
+// (test_main_nyxus.h), 6 x 5, every pixel of intensity 7. binWidth=1 puts the one
+// intensity in grey level 1, the level a grey depth of -8 gives a ROI whose range has zero width.
+//
+// Provenance (SPEC 6.4): tool=pyradiomics 3.0.1, binWidth=1, distances=[1], no resampling, force2D, gldm_a=0;
+// generator=tests/vetting/oracles/gen_texture_constant_roi_pyradiomics.py (re-verifies every pin).
+// Asserted at abs=1e-9, relative to the pin where it exceeds 1, and at abs=4e-3 for GLDM_DE,
+// whose logarithm Nyxus takes with the approximation fast_log10().
+static const ref_vals_map<double> gldm_2d_pyradiomics_constant_roi_ref_vals {
+	{ "GLDM_DE", 1.4294732983598397 },
+	{ "GLDM_DN", 11.866666666666667 },
+	{ "GLDM_DNN", 0.39555555555555555 },
+	{ "GLDM_DV", 3.2622222222222224 },
+	{ "GLDM_GLN", 30 },
+	{ "GLDM_GLV", 0 },
+	{ "GLDM_HGLE", 1 },
+	{ "GLDM_LDE", 51.333333333333336 },
+	{ "GLDM_LDHGLE", 51.333333333333336 },
+	{ "GLDM_LDLGLE", 51.333333333333336 },
+	{ "GLDM_LGLE", 1 },
+	{ "GLDM_SDE", 0.026234567901234566 },
+	{ "GLDM_SDHGLE", 0.026234567901234566 },
+	{ "GLDM_SDLGLE", 0.026234567901234566 }
+};
+
+// Both paths that compute the family agree with PyRadiomics on every pin.
+void test_2d_gldm_constant_roi_pyradiomics()
+{
+	Fsettings s = make_gldm2d_settings (false);
+	s[(int)NyxSetting::GREYDEPTH].ival = -8;
+	std::vector<std::vector<double>> in_ram, ooc;
+	ASSERT_NO_FATAL_FAILURE (run_2d_feature_both_paths<GLDMFeature> (make_2d_constant_roi (constant_roi_2d_w, constant_roi_2d_h, constant_roi_level),
+		s, "gldm2d_constant_roi", in_ram, ooc));
+
+	auto check = [&] (const std::string& name)
+	{
+		const double golden = gldm_2d_pyradiomics_constant_roi_ref_vals.at (name), band = name == "GLDM_DE" ? 4e-3 : 1e-9 * std::max (1.0, std::abs (golden));
+		for (const auto* fv : { &in_ram, &ooc })
+			ASSERT_NEAR ((*fv)[(int)Nyxus::UserFacingFeatureNames.at(name)][0], golden, band) << name << (fv == &in_ram ? ", in RAM" : ", out of core");
+	};
+
+	// one assertion line per feature, so the family's coverage scan reads each of them; every pin of the
+	// table is asserted
+	ASSERT_EQ (gldm_2d_pyradiomics_constant_roi_ref_vals.size(), 14u);
+	ASSERT_NO_FATAL_FAILURE (check ("GLDM_DE"));
+	ASSERT_NO_FATAL_FAILURE (check ("GLDM_DN"));
+	ASSERT_NO_FATAL_FAILURE (check ("GLDM_DNN"));
+	ASSERT_NO_FATAL_FAILURE (check ("GLDM_DV"));
+	ASSERT_NO_FATAL_FAILURE (check ("GLDM_GLN"));
+	ASSERT_NO_FATAL_FAILURE (check ("GLDM_GLV"));
+	ASSERT_NO_FATAL_FAILURE (check ("GLDM_HGLE"));
+	ASSERT_NO_FATAL_FAILURE (check ("GLDM_LDE"));
+	ASSERT_NO_FATAL_FAILURE (check ("GLDM_LDHGLE"));
+	ASSERT_NO_FATAL_FAILURE (check ("GLDM_LDLGLE"));
+	ASSERT_NO_FATAL_FAILURE (check ("GLDM_LGLE"));
+	ASSERT_NO_FATAL_FAILURE (check ("GLDM_SDE"));
+	ASSERT_NO_FATAL_FAILURE (check ("GLDM_SDHGLE"));
+	ASSERT_NO_FATAL_FAILURE (check ("GLDM_SDLGLE"));
+}

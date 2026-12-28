@@ -1,6 +1,6 @@
 #pragma once
 
-// 3D GLDM drift guards on the segmented ut phantom, plus the guard on the degenerate ROI.
+// 3D GLDM drift guards on the segmented ut phantom.
 //
 // Recipe gldm3d.regression_ut_phantom: bench_ut57_3d (phantoms/ut_inten.nii + ut_mask57.nii,
 // label 57) with GREYDEPTH=64, IBSI=false and GLDM_GREYDEPTH=64, whose positive sign selects
@@ -12,12 +12,6 @@
 // names neither bins at the coarse grey depth, 64, which is the recipe above. The one above cannot
 // stand in for this one: the two differ by three orders of magnitude on the same ROI (3GLDM_HGLE
 // 1957.19 against 4275550.79), so a pin taken at 64 says nothing about the raw-level configuration.
-//
-// Recipe gldm3d.regression_constant_roi: a synthetic nonempty ROI of one intensity at the same
-// GLDM_GREYDEPTH=0, reachable wherever a segmentation lands on a flat region. All fourteen come back
-// as the no-value sentinel. That is a defect, not a convention -- PyRadiomics 3.0.1 computes a full
-// GLDM there -- and the guard pins what Nyxus does today so the day it changes is visible;
-// tests/vetting/matrix/gldm3d.md carries the cell and the measured oracle values.
 //
 // These pins are Nyxus' own output. They establish no vetting (SPEC 1); what they catch is movement.
 // Regenerate them with
@@ -93,11 +87,6 @@ static double gldm_3d_regression_band (const std::string& fname)
 	return fname == "3GLDM_DE" ? gldm_3d_regression_de_frac_tolerance
 	                           : gldm_3d_regression_frac_tolerance;
 }
-
-// The no-value sentinel the degenerate-ROI guard runs under. Deliberately a value no GLDM feature
-// can take -- production defaults it to 0.0, which is also what several of the fourteen legitimately
-// compute, so a guard run at the default could not tell the two apart.
-static const double gldm_3d_regression_softnan = -98765.0;
 
 static void assert_3d_gldm_feature_regression (const Nyxus::Feature3D& expecting_fcode, const std::string& fname)
 {
@@ -218,45 +207,3 @@ void test_3d_gldm_lgle_nobinning_regression() { assert_3d_gldm_feature_nobinning
 void test_3d_gldm_sde_nobinning_regression() { assert_3d_gldm_feature_nobinning_regression(Nyxus::Feature3D::GLDM_SDE, "3GLDM_SDE"); }
 void test_3d_gldm_sdhgle_nobinning_regression() { assert_3d_gldm_feature_nobinning_regression(Nyxus::Feature3D::GLDM_SDHGLE, "3GLDM_SDHGLE"); }
 void test_3d_gldm_sdlgle_nobinning_regression() { assert_3d_gldm_feature_nobinning_regression(Nyxus::Feature3D::GLDM_SDLGLE, "3GLDM_SDLGLE"); }
-
-// A nonempty ROI of a single intensity. PyRadiomics 3.0.1 builds a full dependence matrix on the
-// same voxels -- one grey level, dependences 1..4 -- and Nyxus returns the sentinel, so this pins a
-// divergence rather than a convention. Run at GLDM_GREYDEPTH=0 because that is where the intercept
-// stands alone: a negative control restricting it to empty cubes has the arithmetic underneath
-// reproduce PyRadiomics to the last bit on all seven dependence-axis features, so nothing below the
-// guard is wrong. At radiomics binning to_grayscale_radiomix() puts this range of zero width into one
-// bin, so below the guard every voxel is level 1 there too. Cell and values:
-// tests/vetting/matrix/gldm3d.md.
-void test_3d_gldm_constant_roi_regression()
-{
-	Fsettings s = make_gldm3d_settings (64/*greydepth, inert here*/, 0/*no binning*/);
-	s[(int)NyxSetting::SOFTNAN].rval = gldm_3d_regression_softnan;
-
-	LR r;
-	r.aux_image_cube.allocate (4/*width*/, 4/*height*/, 3/*depth*/);
-	for (auto& v : r.aux_image_cube)
-		v = 7;
-	r.aux_min = r.aux_max = 7;
-	ASSERT_NO_THROW (r.initialize_fvals());
-
-	D3_GLDM_feature f;
-	ASSERT_NO_THROW (f.calculate (r, s));
-	ASSERT_NO_THROW (f.save_value (r.fvals));
-
-	// The fourteen spelled out rather than walked off featureset, because a name the scanner can read
-	// is what files this case under the features it answers for. The tally below is what keeps the
-	// list from falling behind the enum it stands in for.
-	int checked = 0;
-	Environment e;
-	for (const std::string& fname : {
-		"3GLDM_SDE", "3GLDM_LDE", "3GLDM_GLN", "3GLDM_DN", "3GLDM_DNN", "3GLDM_GLV", "3GLDM_DV",
-		"3GLDM_DE", "3GLDM_LGLE", "3GLDM_HGLE", "3GLDM_SDLGLE", "3GLDM_SDHGLE", "3GLDM_LDLGLE",
-		"3GLDM_LDHGLE" })
-	{
-		int fcode = -1;
-		ASSERT_TRUE (e.theFeatureSet.find_3D_FeatureByString (fname, fcode)) << fname;
-		EXPECT_EQ (r.fvals[fcode][0], gldm_3d_regression_softnan) << fname;
-		checked++;
-	}
-	ASSERT_EQ ((size_t)checked, D3_GLDM_feature::featureset.size());
-}

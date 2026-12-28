@@ -1855,9 +1855,10 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   to it. It rebuilt the table beside `calculate()` until this pass, which left exactly those four
   places unasserted.
 - **Two questions this recipe cannot answer**, because its fixture cannot: after `binCount` binning
-  its grey levels are contiguous `1..20`, which makes the `IBSI=true` row index and the one beside it
-  the same number, and its matrix has 186 populated cells, which nobody checks by hand. They belong
-  to `glszm3d.pyradiomics_ibsi_gapped` and to the connectivity fixture `bench_cube4x4x3_zcross`.
+  its grey levels are contiguous `1..20`, which makes a matrix with a row for every level the same as
+  one with a row per occupied level, and its matrix has 186 populated cells, which nobody checks by
+  hand. They belong to `glszm3d.pyradiomics_ibsi_gapped` and to the connectivity fixture
+  `bench_cube4x4x3_zcross`.
 
 ## glszm3d.pyradiomics_ibsi_gapped
 - `bench_cube3_gapped_levels` — a 3x3x3 literal in `test_3d_glszm_common.h` carrying grey levels 1, 3
@@ -1865,12 +1866,11 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   `pyradiomics` (`binWidth: 1`, no resampling, `weightingNorm:` empty, `force2D: False`), constructed
   on the array directly. Generator: `oracles/gen_glszm3d_pyradiomics.py`. Used by
   `test_3d_glszm_pyradiomics.h` and `test_3d_glszm_mechanics.h`.
-- **This is the only recipe that reaches the `IBSI=true` branch**, and the only fixture on which that
-  branch is distinguishable. `calculate()` indexes a zone's row as `zone.first - 1` under IBSI and as
-  the position of that level in `I` otherwise, and reports `Ng` as `max(I)` against `I.size()`; on
-  contiguous levels those are the same numbers. With 2 and 4 absent they are not, and the two sides
-  still agree — PyRadiomics reports `Ng = 5` for three occupied levels, leaving rows 2 and 4 empty,
-  and so does Nyxus.
+- **The fixture shows that an absent level keeps its empty row.** With no binning `calculate()` lists
+  every level `1..max` in `I`, a zone's row being the position of its level there and `Ng` the size of
+  `I`; a list of the occupied levels alone would give the same matrix on contiguous levels. With 2 and
+  4 absent it would not, and the two sides agree — PyRadiomics reports `Ng = 5` for three occupied
+  levels, leaving rows 2 and 4 empty, and so does Nyxus.
 - **`binWidth: 1` is the config match, not `binCount`.** Nyxus reads the volume's own values at
   `GLSZM_GREYDEPTH=0`; a bin width of 1 over integer levels leaves them where they are, so both sides
   index the same rows. A `binCount` here would renumber the three occupied levels into a contiguous
@@ -1936,27 +1936,6 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   an oracle on a fixture small enough to carry one, which is `glszm3d.pyradiomics_ibsi_gapped`.
 - The matrix here is as wide as the phantom's largest raw level (`Ng` = 3024 against `binCount`'s 20),
   which is why the sixteen features share one gtest case: one phantom read answers all of them.
-
-## glszm3d.regression_constant_roi
-- `bench_cube2_constant` — a 2x2x2 volume of one non-background intensity — at `GREYDEPTH=64`,
-  `IBSI=false` and `GLSZM_GREYDEPTH=0`, with the soft-NaN sentinel set to a distinctive `-98765`.
-  **No oracle** — pinned Nyxus output in `test_3d_glszm_regression.h`, one assertion per feature
-  under `test_3d_glszm_constant_roi_regression`.
-- **It carries the same settings as `glszm3d.regression_ut_phantom_nobinning` and is still a separate
-  recipe**, because the fixture is what it is about: that one reads a 274 432-voxel phantom, and this
-  one reads the eight voxels that reach `calculate()`'s `aux_min == aux_max` intercept. No phantom
-  row says anything about that path — the sentinel is the only value it can produce.
-- **The sentinel is part of the recipe, not incidental.** `--noval` defaults to `0.0` and
-  `initialize_fvals()` zero-fills the buffer `calculate()` writes into, so at the default a feature
-  the calculator never touched is indistinguishable from one it deliberately invalidated. Setting it
-  to `-98765` is what makes the assertion about the intercept.
-- **What it pins is a divergence.** A constant-intensity ROI is fully populated and has sixteen
-  finite features over it; Nyxus answers the sentinel for all sixteen. The band is SPEC 7's absolute
-  exact tier and the assertion is in fact `ASSERT_EQ`, bit-exact against the sentinel, because there
-  is no arithmetic left to disagree about. `tests/vetting/matrix/glszm3d.md` dispositions the cell
-  `VALID-prod-only` rather than `INVALID` and records that the pinned behaviour is a defect;
-  narrowing the intercept is `src/` work on its own branch — these rows are what will fail when it
-  happens.
 
 ## glszm3d.analytic_two_large_zones
 - `bench_glszm_3d_two_large_zones` — a 64x64x32 volume built in
@@ -2044,25 +2023,6 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
 - **No oracle claim, and the oracle question is open**: whether PyRadiomics can be made to skip
   discretisation on a non-integer intensity volume has not been answered, so this stays a drift
   guard. `matrix/gldm3d.md` carries what would move the cell to VALID.
-
-## gldm3d.regression_constant_roi
-- A synthetic 4x4x3 ROI, every voxel intensity 7, fed to `D3_GLDM_feature::calculate()` directly at
-  `GREYDEPTH=64`, `IBSI=false`, `GLDM_GREYDEPTH=0` - no binning - and a no-value sentinel of
-  `-98765.0`. Benchmark `bench_constant_roi_3d`. **No oracle claim** - the pin is Nyxus' current
-  output. No binning is what this cell is asserted at because it is where the intercept below is the
-  only thing between the ROI and a matrix.
-- Reachable in production wherever a segmentation lands on a flat region. All fourteen come back as
-  the sentinel (production default `0.0`, i.e. `--noval`) through `calculate()`'s `aux_min ==
-  aux_max` intercept, whose comment says blank ROIs. At radiomics binning
-  `TextureFeature::fixed_bin_number()` puts a range of zero width into one bin, so beneath the
-  intercept every voxel is level 1 there too.
-- **PyRadiomics 3.0.1 computes a full GLDM on the same voxels** at `binWidth=1, gldm_a=0,
-  distances=[1]`: `P_gldm` is 1x4, `[8, 20, 16, 4]` over one grey level. Bypassing the intercept as a
-  negative control, Nyxus reproduces it on all seven dependence-axis features to the last bit
-  (`SDE` 0.0066408036122542298, `LDE` 239.41666666666666, `DN` 15.333333333333334, `DNN`
-  0.31944444444444442, `DV` 26.743055555555554, `GLN` 48, `GLV` 0). So the arithmetic is right and
-  the intercept is the defect; the guard exists to make the day it is fixed visible, not to endorse
-  it. Full table in `matrix/gldm3d.md`.
 
 ## imq.laplacian_ksize1_zeropad
 - Benchmark `bench_imq_quality_roi`; config matrix `matrix/imq.md`. Assertions at SPEC 7's exact
@@ -2340,3 +2300,89 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   Same settings, oracle configuration and generator.
 - Used by `test_2d_gldzm_roi_zeros_holed_mirp` in `test_2d_gldzm_mirp.h`, at `rel=1e-9`, on all 16
   features MIRP has. Measuring the distance along the pixel's row and column alone fails the ten that read it.
+
+## glrlm.pyradiomics_constant_roi
+- `IBSI=false`, `GREYDEPTH=-8`, on `bench_constant_roi_2d`, a ROI whose pixels all have intensity 7. Its range has
+  zero width, which PyRadiomics-style binning puts in grey level 1. Oracle: `pyradiomics` 3.0.1 with
+  `binWidth=1`, `distances=[1]`, `force2D=True`, `weightingNorm=None`, which gives level 1 too. A `binCount` does not
+  compare: `numpy.histogram` widens a zero range to [6.5, 7.5] and the intensity lands in its middle bin.
+- Used by `test_2d_glrlm_constant_roi_pyradiomics` in `test_2d_glrlm_pyradiomics.h`, the 16 `_AVE` features, in RAM
+  and out of core, at `abs=1e-9`, relative to a pin above 1, and `abs=4e-3` for `GLRLM_RE_AVE`, whose
+  logarithm is `fast_log10()`. Generator: `oracles/gen_texture_constant_roi_pyradiomics.py`.
+
+## glszm.pyradiomics_constant_roi
+- `IBSI=false`, `GREYDEPTH=-8`, on `bench_constant_roi_2d`, a ROI whose pixels all have intensity 7. Its range has
+  zero width, which PyRadiomics-style binning puts in grey level 1. Oracle: `pyradiomics` 3.0.1 with
+  `binWidth=1`, `distances=[1]`, `force2D=True`, which gives level 1 too. A `binCount` does not
+  compare: `numpy.histogram` widens a zero range to [6.5, 7.5] and the intensity lands in its middle bin.
+- Used by `test_2d_glszm_constant_roi_pyradiomics` in `test_2d_glszm_pyradiomics.h`, all 16 features, in RAM
+  and out of core, at `abs=1e-9`, relative to a pin above 1, and `abs=4e-3` for `GLSZM_ZE`, whose
+  logarithm is `fast_log10()`. Generator: `oracles/gen_texture_constant_roi_pyradiomics.py`.
+
+## gldm.pyradiomics_constant_roi
+- `IBSI=false`, `GREYDEPTH=-8`, on `bench_constant_roi_2d`, a ROI whose pixels all have intensity 7. Its range has
+  zero width, which PyRadiomics-style binning puts in grey level 1. Oracle: `pyradiomics` 3.0.1 with
+  `binWidth=1`, `distances=[1]`, `force2D=True`, `gldm_a=0`, which gives level 1 too. A `binCount` does not
+  compare: `numpy.histogram` widens a zero range to [6.5, 7.5] and the intensity lands in its middle bin.
+- Used by `test_2d_gldm_constant_roi_pyradiomics` in `test_2d_gldm_pyradiomics.h`, all 14 features, in RAM
+  and out of core, at `abs=1e-9`, relative to a pin above 1, and `abs=4e-3` for `GLDM_DE`, whose
+  logarithm is `fast_log10()`. Generator: `oracles/gen_texture_constant_roi_pyradiomics.py`.
+
+## gldzm.mirp_constant_roi
+- `IBSI=false`, `GREYDEPTH=0`, on `bench_constant_roi_2d`, a ROI whose pixels all have intensity 7, so the
+  grey level is 7. Oracle: `mirp` 2.6.0 with `base_discretisation_method="none"`,
+  `by_slice=True`.
+- Used by `test_2d_gldzm_constant_roi_mirp` in `test_2d_gldzm_mirp.h`, the 16 features MIRP has, in RAM and out of
+  core, at `abs=1e-9`, relative to a pin above 1. Generator:
+  `oracles/gen_texture_constant_roi_mirp.py`.
+
+## ngldm.mirp_constant_roi
+- `IBSI=false`, `GREYDEPTH=0`, on `bench_constant_roi_2d`, a ROI whose pixels all have intensity 7, so the
+  grey level is 7. Oracle: `mirp` 2.6.0 with `base_discretisation_method="none"`,
+  `by_slice=True`, NGLDM distance 1 and difference level 0.
+- Used by `test_2d_ngldm_constant_roi_mirp` in `test_2d_ngldm_mirp.h`, the 17 features MIRP has, in RAM and out of
+  core, at `abs=1e-9`, relative to a pin above 1. Generator:
+  `oracles/gen_texture_constant_roi_mirp.py`.
+
+## glrlm3d.pyradiomics_constant_roi
+- `IBSI=false`, `GLRLM_GREYDEPTH=-8`, on `bench_constant_roi_3d`, a ROI whose voxels all have intensity 7. Its range has
+  zero width, which PyRadiomics-style binning puts in grey level 1. Oracle: `pyradiomics` 3.0.1 with
+  `binWidth=1`, `distances=[1]`, `weightingNorm=None`, which gives level 1 too. A `binCount` does not
+  compare: `numpy.histogram` widens a zero range to [6.5, 7.5] and the intensity lands in its middle bin.
+- Used by `test_3d_glrlm_constant_roi_pyradiomics` in `test_3d_glrlm_pyradiomics.h`, the 16 `_AVE` features, in RAM
+  and out of core, at `abs=1e-9`, relative to a pin above 1, and `abs=4e-3` for `3GLRLM_RE_AVE`, whose
+  logarithm is `fast_log10()`. Generator: `oracles/gen_texture_constant_roi_pyradiomics.py`.
+
+## glszm3d.pyradiomics_constant_roi
+- `IBSI=false`, `GLSZM_GREYDEPTH=-8`, on `bench_constant_roi_3d`, a ROI whose voxels all have intensity 7. Its range has
+  zero width, which PyRadiomics-style binning puts in grey level 1. Oracle: `pyradiomics` 3.0.1 with
+  `binWidth=1`, `distances=[1]`, which gives level 1 too. A `binCount` does not
+  compare: `numpy.histogram` widens a zero range to [6.5, 7.5] and the intensity lands in its middle bin.
+- Used by `test_3d_glszm_constant_roi_pyradiomics` in `test_3d_glszm_pyradiomics.h`, all 16 features, in RAM
+  and out of core, at `abs=1e-9`, relative to a pin above 1, and `abs=4e-3` for `3GLSZM_ZE`, whose
+  logarithm is `fast_log10()`. Generator: `oracles/gen_texture_constant_roi_pyradiomics.py`.
+
+## gldm3d.pyradiomics_constant_roi
+- `IBSI=false`, `GLDM_GREYDEPTH=-8`, on `bench_constant_roi_3d`, a ROI whose voxels all have intensity 7. Its range has
+  zero width, which PyRadiomics-style binning puts in grey level 1. Oracle: `pyradiomics` 3.0.1 with
+  `binWidth=1`, `distances=[1]`, `gldm_a=0`, which gives level 1 too. A `binCount` does not
+  compare: `numpy.histogram` widens a zero range to [6.5, 7.5] and the intensity lands in its middle bin.
+- Used by `test_3d_gldm_constant_roi_pyradiomics` in `test_3d_gldm_pyradiomics.h`, all 14 features, in RAM
+  and out of core, at `abs=1e-9`, relative to a pin above 1, and `abs=4e-3` for `3GLDM_DE`, whose
+  logarithm is `fast_log10()`. Generator: `oracles/gen_texture_constant_roi_pyradiomics.py`.
+
+## gldzm3d.mirp_constant_roi
+- `IBSI=false`, `GREYDEPTH=0`, on `bench_constant_roi_3d`, a ROI whose voxels all have intensity 7, so the
+  grey level is 7. Oracle: `mirp` 2.6.0 with `base_discretisation_method="none"`,
+  `by_slice=False`.
+- Used by `test_3d_gldzm_constant_roi_mirp` in `test_3d_gldzm_mirp.h`, the 16 features MIRP has, in RAM and out of
+  core, at `abs=1e-9`, relative to a pin above 1. Generator:
+  `oracles/gen_texture_constant_roi_mirp.py`.
+
+## ngldm3d.mirp_constant_roi
+- `IBSI=false`, `GREYDEPTH=0`, on `bench_constant_roi_3d`, a ROI whose voxels all have intensity 7, so the
+  grey level is 7. Oracle: `mirp` 2.6.0 with `base_discretisation_method="none"`,
+  `by_slice=False`, NGLDM distance 1 and difference level 0.
+- Used by `test_3d_ngldm_constant_roi_mirp` in `test_3d_ngldm_mirp.h`, the 16 features `ngldm3d.mirp_samelevels` vets, in RAM and out of
+  core, at `abs=1e-9`, relative to a pin above 1. Generator:
+  `oracles/gen_texture_constant_roi_mirp.py`.

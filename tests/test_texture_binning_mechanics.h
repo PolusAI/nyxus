@@ -9,8 +9,8 @@
 
 // PyRadiomics-style binning divides by the ROI's range, and a ROI of one intensity has a range of zero
 // width. That range is one bin: every ROI voxel lands in bin 1, and the background, intensity 0, stays
-// at 0. 3D GLCM and 3D NGTDM bin such a ROI, having no constant-ROI intercept before their binning, and
-// a negative coarse grey depth sends them here.
+// at 0. Every texture family but 2D GLCM computes such a ROI, and a negative coarse grey depth sends it
+// here.
 void test_texture_binning_zero_width_range_mechanics()
 {
 	EXPECT_EQ (TextureFeature::to_grayscale_radiomix (7, 7, 7, 8), 1u);

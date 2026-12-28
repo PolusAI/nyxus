@@ -65,7 +65,7 @@ RECIPE_READER = {
     "gldm3d.pyradiomics_volmin_bincount8": re.compile(r"^test_3d_gldm_volmin_pyradiomics$"),
     "gldm3d.regression_ut_phantom": re.compile(r"^test_3d_gldm_[a-z0-9]+_regression$"),
     "gldm3d.regression_ut_phantom_nobinning": re.compile(r"^test_3d_gldm_[a-z0-9]+_nobinning_regression$"),
-    "gldm3d.regression_constant_roi": re.compile(r"^test_3d_gldm_constant_roi_regression$"),
+    "gldm3d.pyradiomics_constant_roi": re.compile(r"^test_3d_gldm_constant_roi_pyradiomics$"),
 }
 
 # the recipes whose assertion is a pytest case, identified by RECIPE_READER rather than by test_name

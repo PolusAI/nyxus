@@ -44,8 +44,8 @@ void test_3d_glcm_constant_roi_is_computed_mechanics()
             SCOPED_TRACE ("grey depth " + std::to_string (b.greydepth) + (b.ibsi ? ", IBSI" : "") + ", planes " + std::to_string (shape.depth));
             const std::vector<PixIntens> voxels (9 * shape.depth, 7);   // 3 x 3 x depth, every voxel 7
             std::vector<std::vector<double>> in_ram, ooc;
-            run_3d_glcm_both_paths (voxels, 3, 3, shape.depth, make_3d_glcm_settings (b.greydepth, b.ibsi, noval),
-                "glcm3d_constant_roi", in_ram, ooc);
+            ASSERT_NO_FATAL_FAILURE (run_3d_glcm_both_paths (voxels, 3, 3, shape.depth, make_3d_glcm_settings (b.greydepth, b.ibsi, noval),
+                "glcm3d_constant_roi", in_ram, ooc));
 
             const std::vector<std::pair<std::string, double>> expected { {"ASM", 1.}, {"IDM", 1.}, {"CONTRAST", 0.}, {"JAVE", b.level} };
             for (const auto* fv : { &in_ram, &ooc })
@@ -69,7 +69,7 @@ void test_3d_glcm_no_pairs_reports_noval_mechanics()
     const std::vector<PixIntens> row { 2, 0, 5 };   // 3 x 1 x 1, the middle voxel is background
 
     std::vector<std::vector<double>> in_ram, ooc;
-    run_3d_glcm_both_paths (row, 3, 1, 1, make_3d_glcm_settings (0, true, noval), "glcm3d_no_pairs", in_ram, ooc);
+    ASSERT_NO_FATAL_FAILURE (run_3d_glcm_both_paths (row, 3, 1, 1, make_3d_glcm_settings (0, true, noval), "glcm3d_no_pairs", in_ram, ooc));
     assert_3d_glcm_all_noval (in_ram, noval);
     assert_3d_glcm_all_noval (ooc, noval);
 }
@@ -110,7 +110,7 @@ void test_3d_glcm_ave_skips_directions_without_pairs_mechanics()
     const std::vector<PixIntens> row { 2, 5, 2 };   // 3 x 1 x 1
 
     std::vector<std::vector<double>> in_ram, ooc;
-    run_3d_glcm_both_paths (row, 3, 1, 1, make_3d_glcm_settings (0, true, noval), "glcm3d_one_direction", in_ram, ooc);
+    ASSERT_NO_FATAL_FAILURE (run_3d_glcm_both_paths (row, 3, 1, 1, make_3d_glcm_settings (0, true, noval), "glcm3d_one_direction", in_ram, ooc));
 
     // the direction with pairs is the one whose contrast is computed
     const auto& contrast = in_ram[(int)Nyxus::Feature3D::GLCM_CONTRAST];

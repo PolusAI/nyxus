@@ -74,10 +74,7 @@ void GLDZMFeature::prepare_GLDZM_matrix_kit (SimpleMatrix<unsigned int>& GLDZM, 
 	std::vector<PixIntens> I;
 	if (ibsi_grey_binning(greyInfo))
 	{
-		auto n_ibsi_levels = *std::max_element(D.begin(), D.end());
-		I.resize(n_ibsi_levels);
-		for (int i = 0; i < n_ibsi_levels; i++)
-			I[i] = i + 1;
+		I = unbinned_grey_levels (D);
 	}
 	else // radiomics and matlab
 	{
@@ -98,14 +95,14 @@ void GLDZMFeature::prepare_GLDZM_matrix_kit (SimpleMatrix<unsigned int>& GLDZM, 
 	calc_dist2border (dist);
 
 	//==== Find zones
-	const int VISITED = -1;
+	const PixIntens VISITED = visited_mark (I);
 	for (int row = 0; row < M.height; row++)
 		for (int col = 0; col < M.width; col++)
 		{
 			auto inten = D.yx(row, col);
 
 			// Skip visited pixels
-			if (int(inten) == VISITED)
+			if (inten == VISITED)
 				continue;
 
 			// Skip level-0 cells, the background, which is no row of the matrix. bin_roi_matrix() keeps
@@ -356,8 +353,15 @@ void GLDZMFeature::calculate (LR& r, const Fsettings& s)
 {
 	clear_buffers();
 
-	// intercept blank ROIs (one intensity, intensity 0 being background by default)
-	if (constant_roi (r, STNGS_ROI_ZEROS_AS_DATA(s)))
+	//==== Prepare the GLDZM-matrix kit: matrix itself and its dimensions
+	std::vector<PixIntens> greyLevelsLUT;
+	SimpleMatrix<unsigned int> GLDZM;
+	int Ng,	// number of grey levels
+		Nd;	// maximum number of non-zero dependencies
+	prepare_GLDZM_matrix_kit (GLDZM, Ng, Nd, greyLevelsLUT, r, STNGS_NGREYS(s), STNGS_IBSI(s), STNGS_ROI_ZEROS_AS_DATA(s));
+
+	// A ROI with no grey level, every pixel being background, has no distance-zone matrix
+	if (Ng == 0)
 	{
 		f_SDE =
 		f_LDE =
@@ -381,13 +385,6 @@ void GLDZMFeature::calculate (LR& r, const Fsettings& s)
 
 		return;
 	}
-
-	//==== Prepare the GLDZM-matrix kit: matrix itself and its dimensions
-	std::vector<PixIntens> greyLevelsLUT;
-	SimpleMatrix<unsigned int> GLDZM;
-	int Ng,	// number of grey levels
-		Nd;	// maximum number of non-zero dependencies
-	prepare_GLDZM_matrix_kit (GLDZM, Ng, Nd, greyLevelsLUT, r, STNGS_NGREYS(s), STNGS_IBSI(s), STNGS_ROI_ZEROS_AS_DATA(s));
 
 	//==== Calculate vectors of totals by intensity (Mx) and by distance (Md)
 	std::vector<double> Mx, Md;

@@ -256,3 +256,50 @@ void test_2d_ngldm_roi_zeros_level_zero_mirp()
 		EXPECT_TRUE (agrees_gt (actual, golden, 1e9)) << name << " actual=" << actual << " golden=" << golden;
 	}
 }
+
+// ---------------------------------------------------------------------------------------------------
+// A ROI of one grey level, recipe ngldm.mirp_constant_roi: fixture bench_constant_roi_2d
+// (test_main_nyxus.h), 6 x 5, every pixel of intensity 7. No binning on either
+// side, so the grey level is the intensity, 7.
+//
+// Provenance (SPEC 6.4): tool=mirp 2.6.0, base_discretisation_method="none",
+// by_slice=True, distance 1, difference level 0;
+// generator=tests/vetting/oracles/gen_texture_constant_roi_mirp.py (re-verifies every pin).
+// Asserted at abs=1e-9, relative to the pin where it exceeds 1.
+static const ref_vals_map<double> ngldm_2d_mirp_constant_roi_ref_vals {
+	{ "NGLDM_DCENE", 0.39555555555555555 },
+	{ "NGLDM_DCENT", 1.4294732983598408 },
+	{ "NGLDM_DCNU", 11.866666666666667 },
+	{ "NGLDM_DCNUN", 0.39555555555555555 },
+	{ "NGLDM_DCP", 1 },
+	{ "NGLDM_DCV", 3.2622222222222219 },
+	{ "NGLDM_GLNU", 30 },
+	{ "NGLDM_GLNUN", 1 },
+	{ "NGLDM_GLV", 0 },
+	{ "NGLDM_HDE", 51.333333333333336 },
+	{ "NGLDM_HDHGLE", 2515.3333333333335 },
+	{ "NGLDM_HDLGLE", 1.0476190476190477 },
+	{ "NGLDM_HGLCE", 49 },
+	{ "NGLDM_LDE", 0.026234567901234566 },
+	{ "NGLDM_LDHGLE", 1.2854938271604939 },
+	{ "NGLDM_LDLGLE", 0.00053539934492315448 },
+	{ "NGLDM_LGLCE", 0.020408163265306124 }
+};
+
+// Both paths that compute the family agree with MIRP on every pin.
+void test_2d_ngldm_constant_roi_mirp()
+{
+	Fsettings s = make_ngldm2d_settings (false);
+	s[(int)NyxSetting::GREYDEPTH].ival = 0;
+	std::vector<std::vector<double>> in_ram, ooc;
+	ASSERT_NO_FATAL_FAILURE (run_2d_feature_both_paths<NGLDMfeature> (make_2d_constant_roi (constant_roi_2d_w, constant_roi_2d_h, constant_roi_level),
+		s, "ngldm2d_constant_roi", in_ram, ooc));
+
+	for (const auto& [name, golden] : ngldm_2d_mirp_constant_roi_ref_vals)
+		for (const auto* fv : { &in_ram, &ooc })
+		{
+			SCOPED_TRACE ("MIRP_ORACLE__" + name + (fv == &in_ram ? ", in RAM" : ", out of core"));
+			const double band = 1e-9 * std::max (1.0, std::abs (golden));
+			ASSERT_NEAR ((*fv)[(int)Nyxus::UserFacingFeatureNames.at(name)][0], golden, band);
+		}
+}

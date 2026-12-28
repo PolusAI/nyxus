@@ -76,9 +76,14 @@ def glrlm(image, **kw):
     return Nyxus(["*ALL_GLRLM*"], **kw).featurize(image, np.ones_like(image))
 
 
-# Constant ROI: every feature, the _AVE columns included, is the missing-value substitute
-f = glrlm(np.full((4, 4), 7))
-assert all(f[c][0] == 0 for c in f.columns if c.startswith("GLRLM_")), "constant ROI is not the substitute"
+# Constant ROI: one grey level, 64 (default), 1 (PyRadiomics-style) or 7 (no binning); a ROI of
+# intensity 0 alone gives the missing-value substitute
+for kw, level in (({}, 64), ({"coarse_gray_depth": -8}, 1), ({"ibsi": True}, 7)):
+    f = glrlm(np.full((4, 4), 7), **kw)
+    for name, expected in {"SRE": 0.2302, "LRE": 11.14, "HGLRE": level**2}.items():
+        assert math.isclose(f[f"GLRLM_{name}_AVE"][0], expected, rel_tol=5e-4), f"constant ROI {kw} {name}"
+    f = glrlm(np.zeros((4, 4)), **kw)
+    assert all(f[c][0] == 0 for c in f.columns if c.startswith("GLRLM_")), f"ROI of zeros {kw}"
 
 # Run entropy over the four directions: rows for 0, down-right for 45, columns for 90, down-left for 135
 def exact_run_entropy(dy, dx):

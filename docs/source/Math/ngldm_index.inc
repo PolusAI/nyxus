@@ -13,7 +13,7 @@
    * - :ref:`NGLDM_LDE <feature-ngldm-lde>`
      - Low dependence emphasis
      - SODN
-     - IBSI (rel. 1e-2), MIRP (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9, rel. 1e-9)
      - 0.3725
    * - :ref:`NGLDM_HDE <feature-ngldm-hde>`
      - High dependence emphasis
@@ -23,7 +23,7 @@
    * - :ref:`NGLDM_LGLCE <feature-ngldm-lglce>`
      - Low grey level count emphasis
      - TL9H
-     - IBSI (rel. 1e-2), MIRP (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9, rel. 1e-9)
      - 0.2723
    * - :ref:`NGLDM_HGLCE <feature-ngldm-hglce>`
      - High grey level count emphasis
@@ -33,7 +33,7 @@
    * - :ref:`NGLDM_LDLGLE <feature-ngldm-ldlgle>`
      - Low dependence low grey level emphasis
      - EQ3F
-     - IBSI (rel. 1e-2), MIRP (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9, rel. 1e-9)
      - 0.05914
    * - :ref:`NGLDM_LDHGLE <feature-ngldm-ldhgle>`
      - Low dependence high grey level emphasis
@@ -58,7 +58,7 @@
    * - :ref:`NGLDM_GLNUN <feature-ngldm-glnun>`
      - Grey level non-uniformity normalized
      - 5SPA
-     - IBSI (rel. 1e-2), MIRP (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9, rel. 1e-9)
      - 0.2416
    * - :ref:`NGLDM_DCNU <feature-ngldm-dcnu>`
      - Dependence count non-uniformity
@@ -68,12 +68,12 @@
    * - :ref:`NGLDM_DCNUN <feature-ngldm-dcnun>`
      - Dependence count non-uniformity normalized
      - OKJI
-     - IBSI (rel. 1e-2), MIRP (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9, rel. 1e-9)
      - 0.3184
    * - :ref:`NGLDM_DCP <feature-ngldm-dcp>`
      - Dependence count percentage
      - 6XV8
-     - IBSI (rel. 1e-2), MIRP (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9, rel. 1e-9)
      - 1
    * - :ref:`NGLDM_GLM <feature-ngldm-glm>`
      - Grey level mean
@@ -83,7 +83,7 @@
    * - :ref:`NGLDM_GLV <feature-ngldm-glv>`
      - Grey level variance
      - 1PFV
-     - IBSI (rel. 1e-2), MIRP (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9, rel. 1e-9)
      - 1.44
    * - :ref:`NGLDM_DCM <feature-ngldm-dcm>`
      - Dependence count mean
@@ -103,5 +103,5 @@
    * - :ref:`NGLDM_DCENE <feature-ngldm-dcene>`
      - Dependence count energy
      - CAS9
-     - IBSI (rel. 1e-2), MIRP (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9, rel. 1e-9)
      - 0.1072

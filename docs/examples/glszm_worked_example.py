@@ -92,10 +92,15 @@ for name, expected in quoted.items():
     got = f[f"GLSZM_{name}"][0]
     assert math.isclose(got, expected, rel_tol=5e-4), f"binned by hand GLSZM_{name} = {got}, page says {expected}"
 
-# Constant ROI: every feature is the missing-value substitute (0 by default)
+# Constant ROI: one zone, on level 64 (default), 1 (PyRadiomics-style) or 7 (no binning); a ROI of
+# intensity 0 alone gives the missing-value substitute (0 by default)
 const = np.full((4, 4), 7, dtype=np.uint32)
-f = glszm(const, np.ones_like(const), ibsi=True)
-assert all(f[f"GLSZM_{c}"][0] == 0 for c in ("SAE", "ZE", "GLV", "ZP")), "constant ROI is not the substitute"
+for kw, level in (({}, 64), ({"coarse_gray_depth": -8}, 1), ({"ibsi": True}, 7)):
+    f = glszm(const, np.ones_like(const), **kw)
+    for name, expected in {"SAE": 1 / 256, "ZP": 1 / 16, "HGLZE": level**2}.items():
+        assert math.isclose(f[f"GLSZM_{name}"][0], expected), f"constant ROI {kw} GLSZM_{name}"
+    f = glszm(0 * const, np.ones_like(const), **kw)
+    assert all(f[c][0] == 0 for c in f.columns if c.startswith("GLSZM_")), f"ROI of zeros {kw}"
 
 # Memory of the 32-bit matrix: N_g rows by one column per bounding-box pixel
 assert round(4095 * 200 * 200 * 4 / 1e6) == 655 and round(64 * 300 * 300 * 4 / 1e6) == 23

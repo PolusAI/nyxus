@@ -119,8 +119,8 @@ Notation
    * - Symbol
      - Meaning
    * - :math:`N_g`
-     - Number of grey levels: the maximum intensity in IBSI mode, otherwise the number of distinct
-       binned levels of the ROI's pixels of nonzero intensity.
+     - Number of grey levels: the maximum intensity in IBSI mode (1 for a constant ROI), otherwise the
+       number of distinct binned levels of the ROI's pixels of nonzero intensity.
    * - :math:`N_r`
      - Length of the longest run along :math:`\theta`.
    * - :math:`i,\; j`
@@ -512,10 +512,14 @@ Directions that cross the ROI one pixel at a time enter the average
    ``minimumROIDimensions=1``.
 
 Constant ROI
-   When all of a ROI's pixels have one intensity, every GLRLM feature, including the ``_AVE``
-   columns, returns the ``--noval`` substitute.
+   A ROI whose pixels all have one intensity is computed like any other: its grey level is 64
+   with the default binning, 1 with PyRadiomics-style binning, and the intensity itself without
+   binning. Every run crosses the whole ROI. On a constant 4 × 4 ROI ``GLRLM_SRE_AVE`` is 0.2302
+   and ``GLRLM_LRE_AVE`` 11.14, in every binning mode, as in PyRadiomics.
    By default a ROI pixel of intensity 0 is background (see :ref:`conventions-background`), so a
-   ROI whose pixels of nonzero intensity all have one intensity is constant too.
+   ROI whose pixels of nonzero intensity all have one intensity gives the values of the ROI
+   without its pixels of intensity 0, and a ROI with no pixel of nonzero intensity returns the
+   ``--noval`` substitute (0 by default) in every column.
 
 
 Validation
@@ -529,6 +533,10 @@ published consensus values at a relative 10\ :sup:`-2`, the precision those valu
 to; that comparison is a consistency check, not one of the validations in the index. The default binning is covered by
 regression tests only; a mechanics test checks that it leaves pixels outside the mask and pixels of
 intensity 0 out, as PyRadiomics-style binning does.
+
+On a constant 6 × 5 ROI with PyRadiomics-style binning, every ``_AVE`` feature agrees with
+PyRadiomics to a relative 10\ :sup:`-9`, run entropy to an absolute 4 × 10\ :sup:`-3`, in memory
+and out of core.
 
 
 References

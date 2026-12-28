@@ -22,32 +22,6 @@ void GLRLMFeature::calculate (LR& r, const Fsettings& s)
 	//==== Clear the feature values buffers
 	clear_buffers();
 
-	// intercept blank ROIs (one intensity, intensity 0 being background by default)
-	if (constant_roi (r, STNGS_ROI_ZEROS_AS_DATA(s)))
-	{
-		// insert a non-NAN value for all 4 angles to make the output expecting 4-angled values happy
-		auto w = STNGS_NAN(s); // former theEnvironment.resultOptions.noval();	// safe NAN
-		angled_SRE.resize(4, w);
-		angled_LRE.resize(4, w);
-		angled_GLN.resize(4, w);
-		angled_GLNN.resize(4, w);
-		angled_RLN.resize(4, w);
-		angled_RLNN.resize(4, w);
-		angled_RP.resize(4, w);
-		angled_GLV.resize(4, w);
-		angled_RV.resize(4, w);
-		angled_RE.resize(4, w);
-		angled_LGLRE.resize(4, w);
-		angled_HGLRE.resize(4, w);
-		angled_SRLGLE.resize(4, w);
-		angled_SRHGLE.resize(4, w);
-		angled_LRLGLE.resize(4, w);
-		angled_LRHGLE.resize(4, w);
-
-		bad_roi_data = true;
-		return;
-	}
-
 	//==== Make a list of intensity clusters (zones)
 	using ACluster = std::pair<PixIntens, int>;
 	using AngleZones = std::vector<ACluster>;
@@ -66,14 +40,16 @@ void GLRLMFeature::calculate (LR& r, const Fsettings& s)
 	// With roi_zeros_as_data an out-of-core ROI's grey levels are binned once from its disk-backed
 	// pixel cloud and every angle scans a copy of them, which it marks as it goes, so the cloud is read
 	// once rather than once per angle. Any other ROI is binned by each angle into its own matrix, from
-	// pixels already in RAM, and no second matrix is held.
+	// the image matrix already in RAM, and no second matrix is held. The binning minimum can take a scan
+	// of the cloud, so it is found once for all the angles.
 	bool zeros_as_data = STNGS_ROI_ZEROS_AS_DATA(s);
 	bool bin_once = zeros_as_data && r.raw_pixels.empty();
+	const PixIntens min_inten = binning_minimum (r, greyInfo, zeros_as_data);
 	ImageMatrix binned;
 	if (bin_once)
 	{
 		binned.allocate (r.aux_image_matrix.width, r.aux_image_matrix.height);
-		bin_roi_matrix (binned.WriteablePixels(), r, greyInfo, true);
+		bin_roi_matrix (binned.WriteablePixels(), r, greyInfo, true, min_inten);
 	}
 
 	//==== Iterate angles 0,45,90,135
@@ -97,15 +73,12 @@ void GLRLMFeature::calculate (LR& r, const Fsettings& s)
 		if (bin_once)
 			D = binned.ReadablePixels();
 		else
-			bin_roi_matrix (D, r, greyInfo, zeros_as_data);
+			bin_roi_matrix (D, r, greyInfo, zeros_as_data, min_inten);
 
 		// allocate intensities matrix
 		if (ibsi_grey_binning(greyInfo))
 		{
-			auto n_ibsi_levels = *std::max_element(D.begin(), D.end());
-			I.resize(n_ibsi_levels);
-			for (int i = 0; i < n_ibsi_levels; i++)
-				I[i] = i + 1;
+			I = unbinned_grey_levels (D);
 		}
 		else // radiomics and matlab
 		{
@@ -115,8 +88,34 @@ void GLRLMFeature::calculate (LR& r, const Fsettings& s)
 			std::sort(I.begin(), I.end());
 		}
 
+		// A ROI with no grey level, every pixel being background, has no run-length matrix at any angle
+		if (I.empty())
+		{
+			// insert a non-NAN value for all 4 angles to make the output expecting 4-angled values happy
+			auto w = STNGS_NAN(s); // former theEnvironment.resultOptions.noval();	// safe NAN
+			angled_SRE.resize(4, w);
+			angled_LRE.resize(4, w);
+			angled_GLN.resize(4, w);
+			angled_GLNN.resize(4, w);
+			angled_RLN.resize(4, w);
+			angled_RLNN.resize(4, w);
+			angled_RP.resize(4, w);
+			angled_GLV.resize(4, w);
+			angled_RV.resize(4, w);
+			angled_RE.resize(4, w);
+			angled_LGLRE.resize(4, w);
+			angled_HGLRE.resize(4, w);
+			angled_SRLGLE.resize(4, w);
+			angled_SRHGLE.resize(4, w);
+			angled_LRLGLE.resize(4, w);
+			angled_LRHGLE.resize(4, w);
+
+			bad_roi_data = true;
+			return;
+		}
+
 		// Find zones
-		const int VISITED = -1;
+		const PixIntens VISITED = visited_mark (I);
 
 		// --- Scan the image and check non-blank pixels' clusters
 		for (int row = 0; row < M.height; row++)
@@ -124,7 +123,7 @@ void GLRLMFeature::calculate (LR& r, const Fsettings& s)
 			{
 				// Find a non-blank pixel
 				auto pi = D.yx(row, col);
-				if (pi == 0 || int(pi) == VISITED)
+				if (pi == 0 || pi == VISITED)
 					continue;
 
 				// Found a non-blank (gray) pixel. Find same-intensity neighbourhood of it.
@@ -217,7 +216,7 @@ void GLRLMFeature::calculate (LR& r, const Fsettings& s)
 
 		//==== Create a zone matrix
 
-		int Ng = STNGS_IBSI(s) ? *std::max_element(I.begin(), I.end()) : I.size();
+		int Ng = (int) I.size();
 		int Nr = maxZoneArea;
 		int Nz = (int) Z.size();
 		int Np = count;
@@ -229,16 +228,8 @@ void GLRLMFeature::calculate (LR& r, const Fsettings& s)
 		// --iterate zones and fill the matrix
 		for (auto& z : Z)
 		{
-			auto inten = z.first;
 			// row (grey level)
-			int row = -1;
-			if (STNGS_IBSI(s))
-				row = inten - 1;
-			else
-			{
-				auto lower = std::lower_bound (I.begin(), I.end(), inten);	// enjoy sorted vector 'I'
-				row = int(lower - I.begin());	// intensity index in array of unique intensities 'I'
-			}
+			int row = grey_level_row (I, z.first);
 			// col
 			int col = z.second - 1;	// 0-based => -1
 			// update the matrix

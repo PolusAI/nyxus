@@ -101,7 +101,8 @@ FAMILY = scanlib.Family(
     # features carry a vetted row there; 3NGLDM_DCP is a non-discriminating agreement and
     # 3NGLDM_GLM / 3NGLDM_DCM have no MIRP counterpart, so those three stay regression-only.
     oracle_suffix=ORACLE_SUFFIX,
-    table_owner={"ngldm_3d_mirp_negdepth_ref_vals": "test_3d_ngldm_negative_greydepth_mirp"},
+    table_owner={"ngldm_3d_mirp_negdepth_ref_vals": "test_3d_ngldm_negative_greydepth_mirp",
+                 "ngldm_3d_mirp_constant_roi_ref_vals": "test_3d_ngldm_constant_roi_mirp"},
     notes=NOTE,
     enum_dim_prefix=True,
     enum_alias="NGLDM",

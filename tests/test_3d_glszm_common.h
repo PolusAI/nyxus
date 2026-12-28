@@ -164,10 +164,9 @@ static const std::vector<PixIntens> glszm_3d_zcross_volume
 
 // bench_cube3_gapped_levels -- a 3x3x3 volume carrying grey levels 1, 3 and 5, with 2 and 4 absent.
 // It is the fixture for the half of the config matrix IBSI=true selects, which nothing else in the
-// tree runs: calculate() overwrites GLSZM_GREYDEPTH with 0 there, and at 0 the row a zone lands in
-// becomes 'zone.first - 1' rather than the position of that level in I, while Ng becomes max(I)
-// rather than I.size(). A fixture whose levels are contiguous from 1 cannot tell those apart. This
-// one can, because the position of a level and the level itself are different numbers in it.
+// tree runs: calculate() overwrites GLSZM_GREYDEPTH with 0 there, and at 0 the matrix has a row for
+// every level up to the largest, one no voxel has included. A fixture whose levels are contiguous
+// from 1 cannot tell that from a row per occupied level. This one can.
 //
 // The six zones, by (z, y, x):
 //
@@ -190,14 +189,6 @@ static const std::vector<PixIntens> glszm_3d_gapped_volume
 	0, 0, 0,
 	5, 0, 1
 };
-
-// bench_cube2_constant -- a 2x2x2 volume of one non-background intensity, which is the smallest ROI
-// that reaches calculate()'s aux_min == aux_max intercept. It is fully populated rather than blank:
-// at no binning it has one grey level, one 26-connected zone of eight voxels, a single populated
-// cell, and sixteen finite features over it. The intercept returns the soft-NaN sentinel for all
-// sixteen instead, which is what test_3d_glszm_constant_roi_regression pins. The intensity is 7
-// rather than 1 so that a zone landing on the wrong row is a visibly wrong level.
-static const std::vector<PixIntens> glszm_3d_constant_volume (8, 7);
 
 // Runs the family on a literal volume rather than on a phantom read from disk. The voxel cloud it
 // builds is the Np ZonePercentage divides by, so a matrix pinned here is pinned on the production path.

@@ -43,7 +43,8 @@ FAMILY = scanlib.Family(
     table_owner={"gldzm_2d_mirp_negdepth_ref_vals": "test_2d_gldzm_negative_greydepth_mirp",
                  "gldzm_2d_mirp_disk15_holed_ref_vals": "test_2d_gldzm_disk15_holed_mirp",
                  "gldzm_2d_mirp_roi_zeros_ref_vals": "test_2d_gldzm_roi_zeros_mirp",
-                 "gldzm_2d_mirp_roi_zeros_holed_ref_vals": "test_2d_gldzm_roi_zeros_holed_mirp"},
+                 "gldzm_2d_mirp_roi_zeros_holed_ref_vals": "test_2d_gldzm_roi_zeros_holed_mirp",
+                 "gldzm_2d_mirp_constant_roi_ref_vals": "test_2d_gldzm_constant_roi_mirp"},
     notes=scanlib.dual_oracle_notes(NOTE, DUAL_ORACLE),
 )
 

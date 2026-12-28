@@ -13,7 +13,7 @@
    * - :ref:`GLDM_SDE <feature-gldm-sde>`
      - Small dependence emphasis
      - —
-     - IBSI (rel. 1e-2), PyRadiomics (rel. 1e-9)
+     - IBSI (rel. 1e-2), PyRadiomics (abs. 1e-9, rel. 1e-9)
      - 0.3725
    * - :ref:`GLDM_LDE <feature-gldm-lde>`
      - Large dependence emphasis
@@ -33,12 +33,12 @@
    * - :ref:`GLDM_DNN <feature-gldm-dnn>`
      - Dependence non-uniformity normalized
      - —
-     - IBSI (rel. 1e-2), PyRadiomics (rel. 1e-9)
+     - IBSI (rel. 1e-2), PyRadiomics (abs. 1e-9, rel. 1e-9)
      - 0.3184
    * - :ref:`GLDM_GLV <feature-gldm-glv>`
      - Grey level variance
      - —
-     - IBSI (rel. 1e-2), PyRadiomics (rel. 1e-9)
+     - IBSI (rel. 1e-2), PyRadiomics (abs. 1e-9, rel. 1e-9)
      - 1.44
    * - :ref:`GLDM_DV <feature-gldm-dv>`
      - Dependence variance
@@ -48,27 +48,27 @@
    * - :ref:`GLDM_DE <feature-gldm-de>`
      - Dependence entropy
      - —
-     - IBSI (rel. 1e-2), PyRadiomics (rel. 2.5e-3)
+     - IBSI (rel. 1e-2), PyRadiomics (abs. 4e-3, rel. 2.5e-3)
      - 3.38
    * - :ref:`GLDM_LGLE <feature-gldm-lgle>`
      - Low grey level emphasis
      - —
-     - IBSI (rel. 1e-2), PyRadiomics (rel. 1e-9)
+     - IBSI (rel. 1e-2), PyRadiomics (abs. 1e-9, rel. 1e-9)
      - 0.2723
    * - :ref:`GLDM_HGLE <feature-gldm-hgle>`
      - High grey level emphasis
      - —
-     - IBSI (rel. 1e-2), PyRadiomics (rel. 1e-9)
+     - IBSI (rel. 1e-2), PyRadiomics (abs. 1e-9, rel. 1e-9)
      - 9.28
    * - :ref:`GLDM_SDLGLE <feature-gldm-sdlgle>`
      - Small dependence low grey level emphasis
      - —
-     - IBSI (rel. 1e-2), PyRadiomics (rel. 1e-9)
+     - IBSI (rel. 1e-2), PyRadiomics (abs. 1e-9, rel. 1e-9)
      - 0.05914
    * - :ref:`GLDM_SDHGLE <feature-gldm-sdhgle>`
      - Small dependence high grey level emphasis
      - —
-     - IBSI (rel. 1e-2), PyRadiomics (rel. 1e-9)
+     - IBSI (rel. 1e-2), PyRadiomics (abs. 1e-9, rel. 1e-9)
      - 5.155
    * - :ref:`GLDM_LDLGLE <feature-gldm-ldlgle>`
      - Large dependence low grey level emphasis

@@ -36,8 +36,8 @@ print(features[["3GLDM_SDE", "3GLDM_LDE", "3GLDM_DN", "3GLDM_GLV"]])
 def run(volume, mask, name, metaparam=None, **kwargs):
     """Featurizes one intensity/mask pair written under its own file names."""
     ip, sp = str(Path(f"{name}_int.ome.tif").resolve()), str(Path(f"{name}_seg.ome.tif").resolve())
-    tifffile.imwrite(ip, volume.astype(np.uint16), ome=True, metadata={"axes": "ZYX"})
-    tifffile.imwrite(sp, mask.astype(np.uint16), ome=True, metadata={"axes": "ZYX"})
+    tifffile.imwrite(ip, volume.astype(np.uint16), ome=True, photometric="minisblack", metadata={"axes": "ZYX"})
+    tifffile.imwrite(sp, mask.astype(np.uint16), ome=True, photometric="minisblack", metadata={"axes": "ZYX"})
     n = Nyxus3D(["*3D_GLDM*"], **kwargs)
     if metaparam:
         n.set_metaparam(metaparam)
@@ -127,9 +127,10 @@ iso = np.zeros_like(seg)
 iso[0, 1, 1] = iso[2, 4, 4] = 1
 check(run(img, iso, "isolated", ibsi=True), {"SDE": 1.0, "LDE": 1.0, "HGLE": 5.0}, "isolated")
 
-# A constant ROI returns the no-value substitute (0) for every feature
-check(run(np.where(seg > 0, 7, 0), seg, "constant", ibsi=True),
-      {"SDE": 0.0, "LDE": 0.0, "GLN": 0.0, "DN": 0.0}, "constant")
+# Values the page quotes for a constant 3 x 4 x 4 ROI, the same in every binning mode
+flat, whole = np.full((3, 4, 4), 7), np.ones((3, 4, 4))
+for i, kw in enumerate(({}, {"ibsi": True}, {"coarse_gray_depth": -8})):
+    check(run(flat, whole, f"constant{i}", **kw), {"SDE": 0.006641, "LDE": 239.4}, f"constant {kw}")
 
 # Out-of-core (a zero RAM budget) gives the in-memory values, with the metaparameter too
 check(run(img, seg, "ooc", ram_limit=0), {"SDE": 0.06470, "LDE": 36.54, "HGLE": 1916.8}, "out-of-core")

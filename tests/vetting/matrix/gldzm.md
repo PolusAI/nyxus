@@ -33,7 +33,8 @@ outside the mask are left out either way, so it changes nothing on a ROI with no
 | False, `roi_zeros_as_data` on | radiomics (`GREYDEPTH = -8`) | 8 bins | VALID, all 16 | `gldzm.mirp_roi_zeros_fbn8` — mirp on `bench_square8_inroi_zeros`; `gldzm.mirp_roi_zeros_holed_fbn8` — the same ROI with holes |
 | True, or `GREYDEPTH = 0`, with `roi_zeros_as_data` | none | any | INVALID | refused: raw levels keep a ROI pixel of intensity 0 at level 0, the level of the background -- `test_2d_roi_zeros_as_data_refusal_mechanics` |
 | False | radiomics (`GREYDEPTH < 0`) | 20 bins | VALID, all 16 | `gldzm.mirp_fbn20_negdepth` — mirp on `bench_square12_graded` |
-| any | any | constant ROI (`TextureFeature::constant_roi()`: `aux_min == aux_max`, or by default one nonzero intensity with pixels of intensity 0) | INVALID | degenerate — a blank ROI has no zones; `calculate()` returns NaN before building a matrix, guarded in code rather than by an oracle |
+| False | none (`GREYDEPTH = 0`) | one level, a constant ROI | VALID, all 16 | `gldzm.mirp_constant_roi` — mirp on `bench_constant_roi_2d`, in RAM and out of core. By default a pixel of intensity 0 in it is background, so the values are those of the ROI without it (`test_2d_constant_roi_zeros_mechanics`) |
+| any | any | no pixel of nonzero intensity, `roi_zeros_as_data` off | INVALID | every pixel is background, so there is no matrix; every feature is the `--noval` substitute (`test_2d_constant_roi_zeros_mechanics`) |
 
 ## Why the IBSI point is one row and not one per level count
 

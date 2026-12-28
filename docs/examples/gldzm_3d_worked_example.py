@@ -72,3 +72,8 @@ check(run(holed, hole), quoted, "masked default")
 zero = vol.copy()
 zero[1, 1, 1] = 0
 check(run(zero, mask, ibsi=True), {"GLM": 3.875, "ZP": 0.1667}, "zero-voxel IBSI")
+
+# Constant 3 x 4 x 4 ROI: one zone, on level 64 (default), 1 (PyRadiomics-style) or 7 (no binning)
+flat = np.full((3, 4, 4), 7, dtype=np.uint16)
+for kw, level in (({}, 64), ({"coarse_gray_depth": -8}, 1), ({"ibsi": True}, 7)):
+    check(run(flat, np.ones_like(flat), **kw), {"SDE": 1.0, "LDE": 1.0, "ZP": 1 / 48, "GLM": level}, f"constant {kw}")

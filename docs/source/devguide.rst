@@ -820,7 +820,7 @@ The workflow fills the scan fields before any feature runs; features then read t
      - Number of ROI pixels (voxels in 3D).
    * - ``PixIntens aux_min, aux_max``
      - Smallest and largest grey level in the ROI. ``aux_min == aux_max`` identifies a constant
-       ROI; the 2D texture families use ``TextureFeature::constant_roi`` (see below).
+       ROI; 2D GLCM uses ``TextureFeature::constant_roi`` (see below).
    * - ``std::vector<Pixel2> raw_pixels``
      - In-RAM 2D: every ROI pixel with its image coordinates and grey level.
    * - ``std::vector<Pixel3> raw_pixels_3D``
@@ -856,12 +856,12 @@ The workflow fills the scan fields before any feature runs; features then read t
 Helper methods: ``rebuild_raw_pixels_from_cloud`` and ``rebuild_aux_image_matrix_from_cloud``
 materialise an oversized ROI's data for an out-of-core path that delegates to ``calculate``.
 ``get_fvals (code)`` returns a code's values. ``has_bad_data`` always returns ``false``; use
-``aux_min == aux_max`` to detect a constant ROI. The 2D texture families use
-``TextureFeature::constant_roi (r, zeros_as_data)`` instead, which by default also counts a ROI
-whose pixels of nonzero intensity all have one intensity as constant. GLCM also reports a ROI of
-one grey level at a positive (MATLAB-style) grey depth as constant: it bins ``aux_max`` and
-``TextureFeature::lowest_roi_intensity (r, zeros_as_data)``, the lowest intensity that is not
-background, and compares the two levels.
+``aux_min == aux_max`` to detect a constant ROI. 2D GLCM, which reports a constant ROI as the
+``--noval`` substitute, uses ``TextureFeature::constant_roi (r, zeros_as_data)`` instead, which
+by default also counts a ROI whose pixels of nonzero intensity all have one intensity as
+constant. It also reports a ROI of one grey level at a positive (MATLAB-style) grey depth as
+constant: it bins ``aux_max`` and ``TextureFeature::lowest_roi_intensity (r, zeros_as_data)``,
+the lowest intensity that is not background, and compares the two levels.
 
 ``NestedLR``, also derived from ``BasicLR``, holds the parent-child relations for nested ROIs. It
 does not hold feature values.

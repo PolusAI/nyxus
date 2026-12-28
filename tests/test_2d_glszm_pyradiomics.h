@@ -265,3 +265,48 @@ void test_2d_glszm_roi_zeros_pyradiomics()
 		ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::UserFacingFeatureNames.at(name)][0], golden, frac)) << name;
 	}
 }
+
+// ---------------------------------------------------------------------------------------------------
+// A ROI of one grey level, recipe glszm.pyradiomics_constant_roi: fixture bench_constant_roi_2d
+// (test_main_nyxus.h), 6 x 5, every pixel of intensity 7. binWidth=1 puts the one
+// intensity in grey level 1, the level a grey depth of -8 gives a ROI whose range has zero width.
+//
+// Provenance (SPEC 6.4): tool=pyradiomics 3.0.1, binWidth=1, distances=[1], no resampling, force2D;
+// generator=tests/vetting/oracles/gen_texture_constant_roi_pyradiomics.py (re-verifies every pin).
+// Asserted at abs=1e-9, relative to the pin where it exceeds 1, and at abs=4e-3 for GLSZM_ZE,
+// whose logarithm Nyxus takes with the approximation fast_log10().
+static const ref_vals_map<double> glszm_2d_pyradiomics_constant_roi_ref_vals {
+	{ "GLSZM_GLN", 1 },
+	{ "GLSZM_GLNN", 1 },
+	{ "GLSZM_GLV", 0 },
+	{ "GLSZM_HGLZE", 1 },
+	{ "GLSZM_LAE", 900 },
+	{ "GLSZM_LAHGLE", 900 },
+	{ "GLSZM_LALGLE", 900 },
+	{ "GLSZM_LGLZE", 1 },
+	{ "GLSZM_SAE", 0.0011111111111111111 },
+	{ "GLSZM_SAHGLE", 0.0011111111111111111 },
+	{ "GLSZM_SALGLE", 0.0011111111111111111 },
+	{ "GLSZM_SZN", 1 },
+	{ "GLSZM_SZNN", 1 },
+	{ "GLSZM_ZE", -3.2034265038149171e-16 },
+	{ "GLSZM_ZP", 0.033333333333333333 },
+	{ "GLSZM_ZV", 0 }
+};
+
+// Both paths that compute the family agree with PyRadiomics on every pin.
+void test_2d_glszm_constant_roi_pyradiomics()
+{
+	const Fsettings s = make_glszm2d_settings (false, -8);
+	std::vector<std::vector<double>> in_ram, ooc;
+	ASSERT_NO_FATAL_FAILURE (run_2d_feature_both_paths<GLSZMFeature> (make_2d_constant_roi (constant_roi_2d_w, constant_roi_2d_h, constant_roi_level),
+		s, "glszm2d_constant_roi", in_ram, ooc));
+
+	for (const auto& [name, golden] : glszm_2d_pyradiomics_constant_roi_ref_vals)
+		for (const auto* fv : { &in_ram, &ooc })
+		{
+			SCOPED_TRACE ("PYRADIOMICS_ORACLE__" + name + (fv == &in_ram ? ", in RAM" : ", out of core"));
+			const double band = name == "GLSZM_ZE" ? 4e-3 : 1e-9 * std::max (1.0, std::abs (golden));
+			ASSERT_NEAR ((*fv)[(int)Nyxus::UserFacingFeatureNames.at(name)][0], golden, band);
+		}
+}

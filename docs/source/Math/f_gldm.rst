@@ -118,8 +118,8 @@ Notation
    * - Symbol
      - Meaning
    * - :math:`N_g`
-     - Number of grey levels: the maximum intensity in IBSI mode, otherwise the number of distinct
-       binned levels in the bounding box.
+     - Number of grey levels: the maximum intensity in IBSI mode (1 for a constant ROI), otherwise the
+       number of distinct binned levels in the bounding box.
    * - :math:`N_d`
      - Largest possible dependence, 9.
    * - :math:`i,\; j`
@@ -464,12 +464,15 @@ Pixels outside the mask
    small dependence emphasis is 0.3273 and large dependence emphasis 5.818 in both.
 
 Constant ROI
-   When all of a ROI's pixels have one intensity, every GLDM feature returns the ``--noval``
-   substitute. By default a ROI pixel of intensity 0 is background (see
-   :ref:`conventions-background`), so a ROI whose pixels of nonzero intensity all have one intensity
-   is constant too. PyRadiomics returns values for such a ROI; on a constant 5 × 5 ROI large dependence
-   emphasis is 49. A ROI whose intensities differ but fall into one binned level is computed, as in
-   the narrow-range example above.
+   A ROI whose pixels all have one intensity is computed like any other: its grey level is 64
+   with the default binning, 1 with PyRadiomics-style binning, and the intensity itself without
+   binning. Grey level non-uniformity is then the pixel count and grey level variance 0. On a
+   constant 5 × 5 ROI small dependence emphasis is 0.02778 and large dependence emphasis 49, in
+   every binning mode, as in PyRadiomics.
+   By default a ROI pixel of intensity 0 is background (see :ref:`conventions-background`), so a
+   ROI whose pixels of nonzero intensity all have one intensity gives the values of the ROI
+   without its pixels of intensity 0, and a ROI with no pixel of nonzero intensity returns the
+   ``--noval`` substitute (0 by default) in every column.
 
 
 Validation
@@ -482,6 +485,10 @@ relative 10\ :sup:`-9`; dependence entropy agrees to 2.5 × 10\ :sup:`-3` becaus
 logarithm. The four-slice means are also compared with IBSI's published consensus values for the
 neighbouring grey level dependence matrix, at a relative 10\ :sup:`-2`, the precision those values
 are published to; that comparison is a consistency check, not one of the validations in the index. The default binning is covered by regression tests only.
+
+On a constant 6 × 5 ROI with PyRadiomics-style binning, every feature agrees with PyRadiomics to
+a relative 10\ :sup:`-9`, dependence entropy to an absolute 4 × 10\ :sup:`-3`, in memory and out
+of core.
 
 
 References

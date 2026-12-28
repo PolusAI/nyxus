@@ -150,7 +150,7 @@ void WriteImageMatrix_nontriv::allocate_from_cloud (const OutOfRamPixelCloud & c
 		aabb.require_contains (p.x, p.y);
 		auto y = p.y - aabb.get_ymin(),
 			x = p.x - aabb.get_xmin();
-		set_at (y, x, p.inten + maskMagic);
+		set_at (y, x, double(p.inten) + maskMagic);	// in double: the largest intensity plus 1 is 0 as a PixIntens
 	}
 
 	// Flush the buffer

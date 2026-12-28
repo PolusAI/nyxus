@@ -359,7 +359,7 @@ void test_3d_glrlm_matrix_correctness_pyradiomics()
 
     std::vector <std::pair<PixIntens, int>> zones;
     AngleShift ash = {0, 0, 1}; // layout: dz,dy,dx
-    D3_GLRLM_feature::gather_rl_zones (zones, ash, D, zeroI);
+    D3_GLRLM_feature::gather_rl_zones (zones, ash, D, zeroI, TextureFeature::visited_mark (I));
 
     // zone stats
 
@@ -621,10 +621,67 @@ void test_3d_glrlm_srlgle_pyradiomics() {
     assert_3d_glrlm_feature_pyradiomics (Nyxus::Feature3D::GLRLM_SRLGLE, "3GLRLM_SRLGLE");
 }
 
+// ---------------------------------------------------------------------------------------------------
+// A ROI of one grey level, recipe glrlm3d.pyradiomics_constant_roi: fixture bench_constant_roi_3d
+// (test_main_nyxus.h), 4 x 4 x 3, every voxel of intensity 7. binWidth=1 puts the one
+// intensity in grey level 1, the level a grey depth of -8 gives a ROI whose range has zero width.
+//
+// Provenance (SPEC 6.4): tool=pyradiomics 3.0.1, binWidth=1, distances=[1], no resampling, weightingNorm=None;
+// generator=tests/vetting/oracles/gen_texture_constant_roi_pyradiomics.py (re-verifies every pin).
+// Asserted at abs=1e-9, relative to the pin where it exceeds 1, and at abs=4e-3 for 3GLRLM_RE_AVE,
+// whose logarithm Nyxus takes with the approximation fast_log10().
+static const ref_vals_map<double> glrlm_3d_pyradiomics_constant_roi_ref_vals {
+	{ "3GLRLM_GLNN_AVE", 1 },
+	{ "3GLRLM_GLN_AVE", 22.923076923076923 },
+	{ "3GLRLM_GLV_AVE", 0 },
+	{ "3GLRLM_HGLRE_AVE", 1 },
+	{ "3GLRLM_LGLRE_AVE", 1 },
+	{ "3GLRLM_LRE_AVE", 6.5003663003663013 },
+	{ "3GLRLM_LRHGLE_AVE", 6.5003663003663013 },
+	{ "3GLRLM_LRLGLE_AVE", 6.5003663003663013 },
+	{ "3GLRLM_RE_AVE", 1.2183537734844898 },
+	{ "3GLRLM_RLNN_AVE", 0.50132914704343279 },
+	{ "3GLRLM_RLN_AVE", 10.21098901098901 },
+	{ "3GLRLM_RP_AVE", 0.47756410256410253 },
+	{ "3GLRLM_RV_AVE", 0.5242909471480901 },
+	{ "3GLRLM_SRE_AVE", 0.41326821326821328 },
+	{ "3GLRLM_SRHGLE_AVE", 0.41326821326821328 },
+	{ "3GLRLM_SRLGLE_AVE", 0.41326821326821328 }
+};
 
+// Both paths that compute the family agree with PyRadiomics on every pin.
+void test_3d_glrlm_constant_roi_pyradiomics()
+{
+	const Fsettings s = make_glrlm3d_settings (-8, -8);
+	std::vector<std::vector<double>> in_ram, ooc;
+	const std::vector<PixIntens> voxels (constant_roi_3d_w * constant_roi_3d_h * constant_roi_3d_d, constant_roi_level);
+	ASSERT_NO_FATAL_FAILURE (run_3d_feature_both_paths<D3_GLRLM_feature> (voxels, constant_roi_3d_w, constant_roi_3d_h, constant_roi_3d_d,
+		s, "glrlm3d_constant_roi", in_ram, ooc));
 
+	auto check = [&] (const std::string& name)
+	{
+		const double golden = glrlm_3d_pyradiomics_constant_roi_ref_vals.at (name), band = name == "3GLRLM_RE_AVE" ? 4e-3 : 1e-9 * std::max (1.0, std::abs (golden));
+		for (const auto* fv : { &in_ram, &ooc })
+			ASSERT_NEAR ((*fv)[(int)Nyxus::UserFacing_3D_featureNames.at(name)][0], golden, band) << name << (fv == &in_ram ? ", in RAM" : ", out of core");
+	};
 
-
-
-
-
+	// one assertion line per feature, so the family's coverage scan reads each of them; every pin of the
+	// table is asserted
+	ASSERT_EQ (glrlm_3d_pyradiomics_constant_roi_ref_vals.size(), 16u);
+	ASSERT_NO_FATAL_FAILURE (check ("3GLRLM_GLNN_AVE"));
+	ASSERT_NO_FATAL_FAILURE (check ("3GLRLM_GLN_AVE"));
+	ASSERT_NO_FATAL_FAILURE (check ("3GLRLM_GLV_AVE"));
+	ASSERT_NO_FATAL_FAILURE (check ("3GLRLM_HGLRE_AVE"));
+	ASSERT_NO_FATAL_FAILURE (check ("3GLRLM_LGLRE_AVE"));
+	ASSERT_NO_FATAL_FAILURE (check ("3GLRLM_LRE_AVE"));
+	ASSERT_NO_FATAL_FAILURE (check ("3GLRLM_LRHGLE_AVE"));
+	ASSERT_NO_FATAL_FAILURE (check ("3GLRLM_LRLGLE_AVE"));
+	ASSERT_NO_FATAL_FAILURE (check ("3GLRLM_RE_AVE"));
+	ASSERT_NO_FATAL_FAILURE (check ("3GLRLM_RLNN_AVE"));
+	ASSERT_NO_FATAL_FAILURE (check ("3GLRLM_RLN_AVE"));
+	ASSERT_NO_FATAL_FAILURE (check ("3GLRLM_RP_AVE"));
+	ASSERT_NO_FATAL_FAILURE (check ("3GLRLM_RV_AVE"));
+	ASSERT_NO_FATAL_FAILURE (check ("3GLRLM_SRE_AVE"));
+	ASSERT_NO_FATAL_FAILURE (check ("3GLRLM_SRHGLE_AVE"));
+	ASSERT_NO_FATAL_FAILURE (check ("3GLRLM_SRLGLE_AVE"));
+}

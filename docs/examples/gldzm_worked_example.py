@@ -99,7 +99,12 @@ for name, expected in quoted.items():
     assert math.isclose(got, expected, rel_tol=5e-4), f"default hole GLDZM_{name} = {got}, page says {expected}"
 
 
-# Constant ROI: every feature is the missing-value substitute (0 by default)
+# Constant ROI: one zone, on level 64 (default), 1 (PyRadiomics-style) or 7 (no binning); a ROI of
+# intensity 0 alone gives the missing-value substitute (0 by default)
 const = np.full((4, 4), 7, dtype=np.uint32)
-f = gldzm(const, np.ones_like(const), ibsi=True)
-assert all(f[f"GLDZM_{c}"][0] == 0 for c in ("SDE", "ZDE", "GLV", "ZP")), "constant ROI is not the substitute"
+for kw, level in (({}, 64), ({"coarse_gray_depth": -8}, 1), ({"ibsi": True}, 7)):
+    f = gldzm(const, np.ones_like(const), **kw)
+    for name, expected in {"SDE": 1.0, "LDE": 1.0, "ZP": 1 / 16, "GLM": level}.items():
+        assert math.isclose(f[f"GLDZM_{name}"][0], expected), f"constant ROI {kw} GLDZM_{name}"
+    f = gldzm(0 * const, np.ones_like(const), **kw)
+    assert all(f[c][0] == 0 for c in f.columns if c.startswith("GLDZM_")), f"ROI of zeros {kw}"

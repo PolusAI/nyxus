@@ -10,7 +10,7 @@ NGLDMfeature::NGLDMfeature() : FeatureMethod("NGLDMfeature")
 	provide_features (NGLDMfeature::featureset);
 }
 
-void NGLDMfeature::clear_buffers()
+void NGLDMfeature::invalidate (double val)
 {
 	f_LDE =
 		f_HDE =
@@ -30,7 +30,21 @@ void NGLDMfeature::clear_buffers()
 		f_DCP = 
 		f_DCV =
 		f_DCENT =
-		f_DCENE = 0;
+		f_DCENE = val;
+}
+
+void NGLDMfeature::clear_buffers()
+{
+	invalidate (0);
+}
+
+// LGLCE, LDLGLE and HDLGLE weigh a pixel by the inverse square of its grey level, which level 0 does not
+// have. A ROI whose every pixel is at level 0 leaves them nothing to average, so they are undefined and take
+// the substitute, as every feature of an empty ROI does. The other features read level 0 like any level.
+void NGLDMfeature::invalidate_low_grey_emphases (const std::vector<PixIntens>& U, double noval)
+{
+	if (U.back() == 0)
+		f_LGLCE = f_LDLGLE = f_HDLGLE = noval;
 }
 
 // NGLDM's grey level of a ROI pixel of intensity 'x'. Under roi_zeros_as_data, ngldm_roi_grey_level()
@@ -175,32 +189,6 @@ void NGLDMfeature::calculate (LR& r, const Fsettings& s)
 {
 	clear_buffers();
 
-	// intercept blank ROIs (one intensity, intensity 0 being background by default)
-	if (TextureFeature::constant_roi (r, STNGS_ROI_ZEROS_AS_DATA(s)))
-	{
-		f_LDE =
-		f_HDE =
-		f_LGLCE =
-		f_HGLCE =
-		f_LDLGLE =
-		f_LDHGLE =
-		f_HDLGLE =
-		f_HDHGLE =
-		f_GLNU =
-		f_GLNUN =
-		f_DCNU =
-		f_DCNUN =
-		f_GLCM =
-		f_GLV =
-		f_DCM =
-		f_DCP =
-		f_DCV =
-		f_DCENT =
-		f_DCENE = STNGS_NAN(s); //former theEnvironment.resultOptions.noval()
-
-		return;
-	}
-
 	//==== Prepare the NGLD-matrix kit: matrix itself, LUT of grey tones (0-max in IBSI mode, unique otherwise), and NGLDM's dimensions
 	std::vector<PixIntens> greyLevelsLUT;
 	SimpleMatrix<unsigned int> NGLDM;	
@@ -208,12 +196,20 @@ void NGLDMfeature::calculate (LR& r, const Fsettings& s)
 		Nr;	// maximum number of non-zero dependencies
 	prepare_NGLDM_matrix_kit (NGLDM, greyLevelsLUT, Ng, Nr, r, STNGS_NGREYS(s), STNGS_IBSI(s), STNGS_ROI_ZEROS_AS_DATA(s));
 
+	// A ROI with no grey level, every pixel being background, has no dependence matrix
+	if (Ng == 0)
+	{
+		invalidate (STNGS_NAN(s));
+		return;
+	}
+
 	//==== Calculate vectors of totals by intensity and by dependence
 	std::vector<double> Sg, Sr;
 	calc_rowwise_and_columnwise_totals (Sg, Sr, NGLDM, Ng, Nr);
 
 	//==== Calculate features
 	calc_features (Sg, Sr, NGLDM, Nr, greyLevelsLUT, r.aux_area);
+	invalidate_low_grey_emphases (greyLevelsLUT, STNGS_NAN(s));
 }
 
 void NGLDMfeature::prepare_NGLDM_matrix_kit (
@@ -230,12 +226,13 @@ void NGLDMfeature::prepare_NGLDM_matrix_kit (
 {
 	//==== Temps
 	const pixData& I = r.aux_image_matrix.ReadablePixels();
+	const PixIntens min_inten = TextureFeature::binning_minimum (r, n_greys, zeros_as_data);
 
 	//==== Unique binned intensities gathered from ROI pixels only
 	if (zeros_as_data)
-		gather_unique_intensities<true> (grey_levels_LUT, r.raw_pixels, r.aux_min, r.aux_max, n_greys, ibsi);
+		gather_unique_intensities<true> (grey_levels_LUT, r.raw_pixels, min_inten, r.aux_max, n_greys, ibsi);
 	else
-		gather_unique_intensities<false> (grey_levels_LUT, r.raw_pixels, r.aux_min, r.aux_max, n_greys, ibsi);
+		gather_unique_intensities<false> (grey_levels_LUT, r.raw_pixels, min_inten, r.aux_max, n_greys, ibsi);
 	Ng = grey_levels_LUT.size();
 
 	int maxNr = 9;	// max number of columns in the NGLDM = max dependence 8 (due to 8 neighbors) + zero
@@ -253,9 +250,9 @@ void NGLDMfeature::prepare_NGLDM_matrix_kit (
 	NGLDM.fill(0);
 	// calc_ngld_matrix() also sets the actual max dependency 'Nr'
 	if (zeros_as_data)
-		calc_ngld_matrix<true> (NGLDM, Nr, I, M, grey_levels_LUT, r.aux_min, r.aux_max, n_greys, ibsi);
+		calc_ngld_matrix<true> (NGLDM, Nr, I, M, grey_levels_LUT, min_inten, r.aux_max, n_greys, ibsi);
 	else
-		calc_ngld_matrix<false> (NGLDM, Nr, I, M, grey_levels_LUT, r.aux_min, r.aux_max, n_greys, ibsi);
+		calc_ngld_matrix<false> (NGLDM, Nr, I, M, grey_levels_LUT, min_inten, r.aux_max, n_greys, ibsi);
 }
 
 void NGLDMfeature::calc_rowwise_and_columnwise_totals (
@@ -298,8 +295,8 @@ void NGLDMfeature::calc_features (const std::vector<double>& Sg, const std::vect
 
 	// N_s^{+}: total of the NGLDM elements at a nonzero grey level. LGLCE, LDLGLE and HDLGLE weight by
 	// the inverse square of the grey level, which level 0 does not have, so they are means over the
-	// pixels of the other levels. The matrix is only built for a ROI of more than one intensity, whose
-	// maximum is at a nonzero level under every binning, so the total is positive.
+	// pixels of the other levels. The total is 0 only for a ROI with every pixel at
+	// level 0, where invalidate_low_grey_emphases() replaces the three quotients by the substitute.
 	double Ns_nonzero = 0;
 	for (int i = 0; i < Ng; ++i)
 		if (U[i] != 0)
@@ -431,17 +428,21 @@ void NGLDMfeature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&)
 {
 	clear_buffers();
 
-	//==== Check if the ROI is degenerate (one intensity, intensity 0 being background by default)
-	if (TextureFeature::constant_roi (r, STNGS_ROI_ZEROS_AS_DATA(s)))
-		return;
-
 	//==== Unique binned intensities
 	std::vector<PixIntens> V;
 	bool zeros_as_data = STNGS_ROI_ZEROS_AS_DATA(s);
+	const PixIntens min_inten = TextureFeature::binning_minimum (r, STNGS_NGREYS(s), zeros_as_data);
 	if (zeros_as_data)
-		gather_unique_intensities<true> (V, r.raw_pixels_NT, r.aux_min, r.aux_max, STNGS_NGREYS(s), STNGS_IBSI(s));
+		gather_unique_intensities<true> (V, r.raw_pixels_NT, min_inten, r.aux_max, STNGS_NGREYS(s), STNGS_IBSI(s));
 	else
-		gather_unique_intensities<false> (V, r.raw_pixels_NT, r.aux_min, r.aux_max, STNGS_NGREYS(s), STNGS_IBSI(s));
+		gather_unique_intensities<false> (V, r.raw_pixels_NT, min_inten, r.aux_max, STNGS_NGREYS(s), STNGS_IBSI(s));
+
+	// A ROI with no grey level, every pixel being background, has no dependence matrix
+	if (V.empty())
+	{
+		invalidate (STNGS_NAN(s));
+		return;
+	}
 
 	//==== Image matrix
 	WriteImageMatrix_nontriv I ("NGLDMfeature-osized_calculate-I", r.label);
@@ -457,9 +458,9 @@ void NGLDMfeature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&)
 	NGLDM.fill (0);
 	int Nr = 0;
 	if (zeros_as_data)
-		calc_ngld_matrix<true> (NGLDM, Nr, I, M, V, r.aux_min, r.aux_max, STNGS_NGREYS(s), STNGS_IBSI(s));
+		calc_ngld_matrix<true> (NGLDM, Nr, I, M, V, min_inten, r.aux_max, STNGS_NGREYS(s), STNGS_IBSI(s));
 	else
-		calc_ngld_matrix<false> (NGLDM, Nr, I, M, V, r.aux_min, r.aux_max, STNGS_NGREYS(s), STNGS_IBSI(s));
+		calc_ngld_matrix<false> (NGLDM, Nr, I, M, V, min_inten, r.aux_max, STNGS_NGREYS(s), STNGS_IBSI(s));
 	
 	//==== Calculate vectors of totals by intensity (Sg) and by distance (Sr)
 	std::vector<double> Sg, Sr;
@@ -467,4 +468,5 @@ void NGLDMfeature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&)
 
 	//==== Calculate features
 	calc_features (Sg, Sr, NGLDM, Nr, V, r.aux_area);
+	invalidate_low_grey_emphases (V, STNGS_NAN(s));
 }

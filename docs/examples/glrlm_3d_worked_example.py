@@ -99,7 +99,9 @@ check(in_plane, "GLRLM_RV_AVE", 0.1294, "in-plane mean")
 assert math.isclose(thin["3GLRLM_SRE_AVE"][0], (9 + 4 * in_plane["GLRLM_SRE_AVE"][0]) / 13, rel_tol=1e-12)
 assert math.isclose(thin["3GLRLM_RV_AVE"][0], 4 / 13 * in_plane["GLRLM_RV_AVE"][0], rel_tol=1e-12)
 
-# Constant ROI: every 3D GLRLM column, the _AVE columns included, is the substitute (0 by default)
+# Constant ROI: one grey level, 64 (default), 1 (PyRadiomics-style) or 7 (no binning)
 const = np.full((2, 2, 2), 7, dtype=np.uint16)
-table = run(const, np.ones_like(const), ibsi=True)
-assert all(table[c][0] == 0 for c in table.columns if c.startswith("3GLRLM_")), "constant ROI"
+for kw, level in (({}, 64), ({"coarse_gray_depth": -8}, 1), ({"ibsi": True}, 7)):
+    table = run(const, np.ones_like(const), **kw)
+    for name, expected in {"SRE": 0.6786, "LRE": 2.286, "HGLRE": level**2}.items():
+        check(table, f"3GLRLM_{name}_AVE", expected, f"constant ROI {kw}")

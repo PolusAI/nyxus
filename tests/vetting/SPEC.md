@@ -378,7 +378,7 @@ Two checks before moving anything, both learned the hard way:
 Names must describe **shape + salient property + provenance**, not opaque indices.
 
 `bench_<shape><size>_<property>` for inline fixtures:
-- `bench_cube2_constant` — a 2×2×2 cube of one intensity (constant-ROI guards)
+- `bench_cube4x4x3_zcross` — a 4×4×3 cube whose zones cross the slices
 - `bench_cube3_gapped_levels` — a 3×3×3 cube with grey levels 1, 3 and 5 (gaps between levels)
 - `bench_shape8_concave_holed` — one concave 26-pixel ROI with an interior hole
 

@@ -127,10 +127,10 @@ Notation
      - Meaning
    * - :math:`N_g`
      - Number of rows of :math:`\textbf{P}`. With binning, the number of grey levels present in the
-       bounding box; in IBSI mode, the ROI's largest intensity.
+       bounding box; in IBSI mode, the ROI's largest intensity, or 1 for a constant ROI.
    * - :math:`g_i`
      - Grey level of row :math:`i`. With binning, the :math:`i`-th smallest level present; in IBSI
-       mode, :math:`g_i = i`.
+       mode, :math:`g_i = i`, except that the one row of a constant ROI has its intensity.
    * - :math:`N_d`
      - Number of columns of :math:`\textbf{P}`: the largest zone distance.
    * - :math:`\textbf{P}(i,j)`
@@ -543,10 +543,14 @@ Pixels of intensity 0 inside the mask
    PyRadiomics and MIRP.
 
 Constant ROI
-   When all of a ROI's pixels have the same intensity, every GLDZM feature returns the ``--noval``
-   substitute (0 by default).
+   A ROI whose pixels all have one intensity is computed like any other: its grey level is 64
+   with the default binning, 1 with PyRadiomics-style binning, and the intensity itself without
+   binning. Each connected part of the ROI is one zone. On a constant 4 × 4 ROI small and large
+   distance emphasis are 1 and zone percentage is 1/16, in every binning mode, as in MIRP.
    By default a ROI pixel of intensity 0 is background (see :ref:`conventions-background`), so a
-   ROI whose pixels of nonzero intensity all have one intensity is constant too.
+   ROI whose pixels of nonzero intensity all have one intensity has the grey level, the zones and the
+   zone distances of the ROI without its pixels of intensity 0. A ROI with no pixel of nonzero intensity
+   returns the ``--noval`` substitute (0 by default) in every column.
 
 
 Validation
@@ -570,6 +574,9 @@ In the default mode only the values quoted on this page are pinned, by the worke
 other test checks the default mode against recorded or reference values. A mechanics test checks that
 the default binning leaves pixels outside the mask and pixels of intensity 0 out, as
 PyRadiomics-style binning does.
+
+On a constant 6 × 5 ROI without binning, the 16 IBSI features agree with MIRP to a relative 10\
+:sup:`-9`, in memory and out of core.
 
 
 References

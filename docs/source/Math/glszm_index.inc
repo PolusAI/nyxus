@@ -13,7 +13,7 @@
    * - :ref:`GLSZM_SAE <feature-glszm-sae>`
      - Small area emphasis
      - 5QRC
-     - analytic (rel. 1e-12), IBSI (rel. 1e-2), MIRP (abs. 1e-9), PyRadiomics (rel. 1e-9)
+     - analytic (rel. 1e-12), IBSI (rel. 1e-2), MIRP (abs. 1e-9), PyRadiomics (abs. 1e-9, rel. 1e-9)
      - 0.6852
    * - :ref:`GLSZM_LAE <feature-glszm-lae>`
      - Large area emphasis
@@ -23,62 +23,62 @@
    * - :ref:`GLSZM_GLN <feature-glszm-gln>`
      - Grey level non-uniformity
      - JNSA
-     - IBSI (rel. 1e-2), MIRP (abs. 1e-9), PyRadiomics (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9), PyRadiomics (abs. 1e-9, rel. 1e-9)
      - 3.4
    * - :ref:`GLSZM_GLNN <feature-glszm-glnn>`
      - Grey level non-uniformity normalized
      - Y1RO
-     - IBSI (rel. 1e-2), MIRP (abs. 1e-9), PyRadiomics (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9), PyRadiomics (abs. 1e-9, rel. 1e-9)
      - 0.2267
    * - :ref:`GLSZM_SZN <feature-glszm-szn>`
      - Size zone non-uniformity
      - 4JP3
-     - IBSI (rel. 1e-2), MIRP (abs. 1e-9), PyRadiomics (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9), PyRadiomics (abs. 1e-9, rel. 1e-9)
      - 7.133
    * - :ref:`GLSZM_SZNN <feature-glszm-sznn>`
      - Size zone non-uniformity normalized
      - VB3A
-     - IBSI (rel. 1e-2), MIRP (abs. 1e-9), PyRadiomics (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9), PyRadiomics (abs. 1e-9, rel. 1e-9)
      - 0.4756
    * - :ref:`GLSZM_ZP <feature-glszm-zp>`
      - Zone percentage
      - P30P
-     - IBSI (rel. 1e-2), MIRP (abs. 1e-9), PyRadiomics (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9), PyRadiomics (abs. 1e-9, rel. 1e-9)
      - 0.6
    * - :ref:`GLSZM_GLV <feature-glszm-glv>`
      - Grey level variance
      - BYLV
-     - IBSI (rel. 1e-2), MIRP (abs. 1e-9), PyRadiomics (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9), PyRadiomics (abs. 1e-9, rel. 1e-9)
      - 2.089
    * - :ref:`GLSZM_ZV <feature-glszm-zv>`
      - Zone variance
      - 3NSA
-     - IBSI (rel. 1e-2), MIRP (abs. 1e-9), PyRadiomics (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9), PyRadiomics (abs. 1e-9, rel. 1e-9)
      - 1.556
    * - :ref:`GLSZM_ZE <feature-glszm-ze>`
      - Zone entropy
      - GU8N
-     - IBSI (rel. 1e-2), MIRP (rel. 4e-3), PyRadiomics (rel. 4e-3)
+     - IBSI (rel. 1e-2), MIRP (rel. 4e-3), PyRadiomics (abs. 4e-3, rel. 4e-3)
      - 3.054
    * - :ref:`GLSZM_LGLZE <feature-glszm-lglze>`
      - Low grey level zone emphasis
      - XMSY
-     - IBSI (rel. 1e-2), MIRP (abs. 1e-9), PyRadiomics (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9), PyRadiomics (abs. 1e-9, rel. 1e-9)
      - 0.3677
    * - :ref:`GLSZM_HGLZE <feature-glszm-hglze>`
      - High grey level zone emphasis
      - 5GN9
-     - IBSI (rel. 1e-2), MIRP (abs. 1e-9), PyRadiomics (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9), PyRadiomics (abs. 1e-9, rel. 1e-9)
      - 9.2
    * - :ref:`GLSZM_SALGLE <feature-glszm-salgle>`
      - Small area low grey level emphasis
      - 5RAI
-     - IBSI (rel. 1e-2), MIRP (abs. 1e-9), PyRadiomics (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9), PyRadiomics (abs. 1e-9, rel. 1e-9)
      - 0.2648
    * - :ref:`GLSZM_SAHGLE <feature-glszm-sahgle>`
      - Small area high grey level emphasis
      - HW1V
-     - IBSI (rel. 1e-2), MIRP (abs. 1e-9), PyRadiomics (rel. 1e-9)
+     - IBSI (rel. 1e-2), MIRP (abs. 1e-9), PyRadiomics (abs. 1e-9, rel. 1e-9)
      - 6.585
    * - :ref:`GLSZM_LALGLE <feature-glszm-lalgle>`
      - Large area low grey level emphasis

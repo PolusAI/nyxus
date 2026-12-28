@@ -153,12 +153,8 @@ def test_ooc_3d_wholevolume_streams_oob_mechanics(tmp_path):
 
 
 def _make_volume_pair_blank(tmp_path):
-    # A degenerate ROI (constant intensity everywhere) at the same size as _make_volume_pair, so it
-    # is still classified oversized at ram_limit=1 -- exercises each osized_calculate's early-return
-    # "blank ROI" guard (aux_min==aux_max) via the out-of-core path, which no other fixture reaches
-    # (every other fixture here varies intensity). Must not crash or hang, and must match the
-    # in-RAM path's degenerate-ROI output (STNGS_NAN defaults to plain 0.0 in this build, not IEEE
-    # NaN, so the existing tolerance-based comparison in _ooc_vs_ram_3d applies unchanged).
+    # A ROI of one intensity at the same size as _make_volume_pair, so it is still classified oversized
+    # at ram_limit=1: the out-of-core path of a constant ROI, which no other fixture reaches.
     Z, Y, X = 8, 90, 90
     inten = np.full((Z, Y, X), 42, dtype=np.uint32)
     mask = np.ones((Z, Y, X), np.uint32)
@@ -170,8 +166,8 @@ def _make_volume_pair_blank(tmp_path):
 
 
 def test_ooc_3d_blank_matches_in_ram_mechanics(tmp_path):
-    """A degenerate (constant-intensity) oversized 3D ROI must not crash and must match the in-RAM
-    path's degenerate-ROI output for intensity, surface, and all seven texture families."""
+    """An oversized 3D ROI of one intensity must match the in-RAM path for intensity, surface and all
+    seven texture families."""
     _ooc_vs_ram_3d(
         tmp_path,
         ["*3D_ALL_INTENSITY*", "*3D_ALL_MORPHOLOGY*", "*3D_GLCM*", "*3D_GLDM*", "*3D_NGLDM*", "*3D_NGTDM*", "*3D_GLRLM*", "*3D_GLSZM*", "*3D_GLDZM*"],

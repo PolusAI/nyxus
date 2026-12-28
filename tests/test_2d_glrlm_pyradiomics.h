@@ -143,3 +143,54 @@ void test_2d_glrlm_roi_zeros_pyradiomics()
 		ASSERT_TRUE (agrees_gt (roidata.fvals[(int)Nyxus::UserFacingFeatureNames.at(name)][0], golden, frac)) << name;
 	}
 }
+
+// ---------------------------------------------------------------------------------------------------
+// A ROI of one grey level, recipe glrlm.pyradiomics_constant_roi: fixture bench_constant_roi_2d
+// (test_main_nyxus.h), 6 x 5, every pixel of intensity 7. binWidth=1 puts the one
+// intensity in grey level 1, the level a grey depth of -8 gives a ROI whose range has zero width.
+//
+// Provenance (SPEC 6.4): tool=pyradiomics 3.0.1, binWidth=1, distances=[1], no resampling, force2D, weightingNorm=None;
+// generator=tests/vetting/oracles/gen_texture_constant_roi_pyradiomics.py (re-verifies every pin).
+// Asserted at abs=1e-9, relative to the pin where it exceeds 1, and at abs=4e-3 for GLRLM_RE_AVE,
+// whose logarithm Nyxus takes with the approximation fast_log10().
+static const ref_vals_map<double> glrlm_2d_pyradiomics_constant_roi_ref_vals {
+	{ "GLRLM_GLNN_AVE", 1 },
+	{ "GLRLM_GLN_AVE", 7.75 },
+	{ "GLRLM_GLV_AVE", 0 },
+	{ "GLRLM_HGLRE_AVE", 1 },
+	{ "GLRLM_LGLRE_AVE", 1 },
+	{ "GLRLM_LRE_AVE", 20.75 },
+	{ "GLRLM_LRHGLE_AVE", 20.75 },
+	{ "GLRLM_LRLGLE_AVE", 20.75 },
+	{ "GLRLM_RE_AVE", 1.1609640474436804 },
+	{ "GLRLM_RLNN_AVE", 0.59999999999999998 },
+	{ "GLRLM_RLN_AVE", 3.75 },
+	{ "GLRLM_RP_AVE", 0.25833333333333336 },
+	{ "GLRLM_RV_AVE", 1 },
+	{ "GLRLM_SRE_AVE", 0.16330555555555556 },
+	{ "GLRLM_SRHGLE_AVE", 0.16330555555555556 },
+	{ "GLRLM_SRLGLE_AVE", 0.16330555555555556 }
+};
+
+// Both paths that compute the family agree with PyRadiomics on every pin.
+void test_2d_glrlm_constant_roi_pyradiomics()
+{
+	// GLRLMFeature::n_levels, when nonzero, overrides GREYDEPTH; hold it at 0 for the call
+	struct Restore { int n; ~Restore() { GLRLMFeature::n_levels = n; } } restore { GLRLMFeature::n_levels };
+	GLRLMFeature::n_levels = 0;
+
+	Fsettings s = make_2d_glrlm_ibsi_settings();
+	s[(int)NyxSetting::IBSI].bval = false;
+	s[(int)NyxSetting::GREYDEPTH].ival = -8;
+	std::vector<std::vector<double>> in_ram, ooc;
+	ASSERT_NO_FATAL_FAILURE (run_2d_feature_both_paths<GLRLMFeature> (make_2d_constant_roi (constant_roi_2d_w, constant_roi_2d_h, constant_roi_level),
+		s, "glrlm2d_constant_roi", in_ram, ooc));
+
+	for (const auto& [name, golden] : glrlm_2d_pyradiomics_constant_roi_ref_vals)
+		for (const auto* fv : { &in_ram, &ooc })
+		{
+			SCOPED_TRACE ("PYRADIOMICS_ORACLE__" + name + (fv == &in_ram ? ", in RAM" : ", out of core"));
+			const double band = name == "GLRLM_RE_AVE" ? 4e-3 : 1e-9 * std::max (1.0, std::abs (golden));
+			ASSERT_NEAR ((*fv)[(int)Nyxus::UserFacingFeatureNames.at(name)][0], golden, band);
+		}
+}

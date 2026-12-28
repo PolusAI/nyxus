@@ -280,3 +280,49 @@ void test_3d_gldzm_negative_greydepth_mirp()
 		ASSERT_TRUE (agrees_gt (actual, golden, frac)) << name << " actual=" << std::setprecision(17) << actual;
 	}
 }
+
+// ---------------------------------------------------------------------------------------------------
+// A ROI of one grey level, recipe gldzm3d.mirp_constant_roi: fixture bench_constant_roi_3d
+// (test_main_nyxus.h), 4 x 4 x 3, every voxel of intensity 7. No binning on either
+// side, so the grey level is the intensity, 7.
+//
+// Provenance (SPEC 6.4): tool=mirp 2.6.0, base_discretisation_method="none",
+// by_slice=False;
+// generator=tests/vetting/oracles/gen_texture_constant_roi_mirp.py (re-verifies every pin).
+// Asserted at abs=1e-9, relative to the pin where it exceeds 1.
+static const ref_vals_map<double> gldzm_3d_mirp_constant_roi_ref_vals {
+	{ "3GLDZM_GLNU", 1 },
+	{ "3GLDZM_GLNUN", 1 },
+	{ "3GLDZM_GLV", 0 },
+	{ "3GLDZM_HGLZE", 49 },
+	{ "3GLDZM_LDE", 1 },
+	{ "3GLDZM_LDHGLE", 49 },
+	{ "3GLDZM_LDLGLE", 0.020408163265306121 },
+	{ "3GLDZM_LGLZE", 0.020408163265306121 },
+	{ "3GLDZM_SDE", 1 },
+	{ "3GLDZM_SDHGLE", 49 },
+	{ "3GLDZM_SDLGLE", 0.020408163265306121 },
+	{ "3GLDZM_ZDE", 0 },
+	{ "3GLDZM_ZDNU", 1 },
+	{ "3GLDZM_ZDNUN", 1 },
+	{ "3GLDZM_ZDV", 0 },
+	{ "3GLDZM_ZP", 0.020833333333333332 }
+};
+
+// Both paths that compute the family agree with MIRP on every pin.
+void test_3d_gldzm_constant_roi_mirp()
+{
+	const Fsettings s = make_gldzm3d_settings (0, false);
+	std::vector<std::vector<double>> in_ram, ooc;
+	const std::vector<PixIntens> voxels (constant_roi_3d_w * constant_roi_3d_h * constant_roi_3d_d, constant_roi_level);
+	ASSERT_NO_FATAL_FAILURE (run_3d_feature_both_paths<D3_GLDZM_feature> (voxels, constant_roi_3d_w, constant_roi_3d_h, constant_roi_3d_d,
+		s, "gldzm3d_constant_roi", in_ram, ooc));
+
+	for (const auto& [name, golden] : gldzm_3d_mirp_constant_roi_ref_vals)
+		for (const auto* fv : { &in_ram, &ooc })
+		{
+			SCOPED_TRACE ("MIRP_ORACLE__" + name + (fv == &in_ram ? ", in RAM" : ", out of core"));
+			const double band = 1e-9 * std::max (1.0, std::abs (golden));
+			ASSERT_NEAR ((*fv)[(int)Nyxus::UserFacing_3D_featureNames.at(name)][0], golden, band);
+		}
+}
