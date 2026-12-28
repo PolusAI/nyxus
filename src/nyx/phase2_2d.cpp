@@ -450,7 +450,7 @@ namespace Nyxus
 			cache.largest_roi_imatr_buf_len = cache.largest_roi_imatr_buf_len ? std::max(cache.largest_roi_imatr_buf_len, r.raw_pixels.size()) : r.raw_pixels.size();
 		}
 
-		// Allocate image matrices and remember each ROI's image matrix offset in 'ImageMatrixBuffer'
+		// Allocate and fill each ROI's own image matrix
 		size_t baseIdx = 0;
 		for (auto lab : Pending)
 		{
@@ -494,10 +494,6 @@ namespace Nyxus
 			// Deallocate image matrices, cubes, and convex shells here (in the future).
 			//
 		}
-
-		// Dispose the buffer of batches' ROIs' image matrices. (We allocate the 
-		// image matrix buffer externally to minimize host-GPU transfers.)
-//		delete ImageMatrixBuffer;
 	}
 
 	bool is_grid_method_2d (FeatureMethod* f)
