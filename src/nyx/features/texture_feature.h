@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <limits>
 #include <numeric>
 #include <stdexcept>
@@ -42,9 +43,8 @@ public:
 			auto n = I.size();
 			int n_matlab_levels = greybin_info;
 
-			prep_bin_array_matlab (max_I_inten, n_matlab_levels);
 			for (size_t i = 0; i < n; i++)
-				S[i] = bin_array_matlab (I[i]);
+				S[i] = bin_pixel_matlab (I[i], max_I_inten, n_matlab_levels);
 		}
 		else
 		{
@@ -70,9 +70,8 @@ public:
 				// matlab binning
 				auto n = I.size();
 				int n_matlab_levels = greybin_info;
-				prep_bin_array_matlab(max_I_inten, n_matlab_levels);
 				for (size_t i = 0; i < n; i++)
-					S[i] = bin_array_matlab(I[i]);
+					S[i] = bin_pixel_matlab(I[i], max_I_inten, n_matlab_levels);
 			}
 			else
 			{
@@ -358,67 +357,13 @@ public:
 
 private:
 
-	// Matlab binning 
-	unsigned int cached_n_levels;	// initialized in prep_grayscale_binning(), referenced in to_grayscale_2024_v2()
-	double slope = 0.;
-	double intercept = 0.;
-	inline void prep_bin_array_matlab (unsigned int max_i, unsigned int target_n_levels)
+	// MATLAB-style level of intensity 'x' of a ROI whose maximum is 'max_i': floor(n x / max) + 1, capped
+	// at n, so [0, max] maps onto the levels 1..n, intensity 0 taking level 1 and the maximum level n.
+	// The quotient is taken in integers by fixed_bin_index(), so an intensity exactly on a level edge
+	// (n x a multiple of max) lands in the level that edge opens, on every platform.
+	static inline PixIntens bin_pixel_matlab (PixIntens x, PixIntens max_i, int n_levels)
 	{
-		cached_n_levels = target_n_levels;
-
-		double min_i = 0.;
-		slope = double(target_n_levels) / (double(max_i) - min_i);
-		intercept = 1. - slope * min_i;
-	}
-
-	//
-	//!!! Need to route it via scale_pixel_matlab_imp (unsigned int x, double slope_, double intercept_, int n_levels)
-	//
-	inline PixIntens bin_array_matlab (PixIntens i)
-	{
-		// 0 is trivially 1
-		if (i == 0)
-			return 1;
-
-		// scale
-		double scaled_real_i = std::floor(slope * double(i) + intercept);
-		PixIntens scaled_i = (PixIntens) scaled_real_i;
-
-		// clip values outside the range
-		if (scaled_i > cached_n_levels)
-			scaled_i = cached_n_levels;
-		if (scaled_i < 1)
-			scaled_i = 1;
-
-		return scaled_i;
-	}
-
-	static inline unsigned int scale_pixel_matlab_imp (unsigned int x, double slope_, double intercept_, int n_levels)
-	{
-		// 0 is trivially 1
-		if (x == 0)
-			return 1;
-
-		// scale
-		double scaled_real_i = std::floor(slope_ * double(x) + intercept_);
-		unsigned int scaled_i = (unsigned int)scaled_real_i;
-
-		// clip values outside the range
-		if (scaled_i > (PixIntens) n_levels)
-			scaled_i = n_levels;
-		if (scaled_i < 1)
-			scaled_i = 1;
-
-		return scaled_i;
-	}
-
-	static inline PixIntens bin_pixel_matlab(PixIntens x, PixIntens max_i, int greybin_info)
-	{
-		auto target_n_levels = greybin_info;
-		double min_i = 0.;
-		double slope = double(target_n_levels) / (double(max_i) - min_i);
-		double intercept = 1. - slope * min_i;
-		auto y = scale_pixel_matlab_imp(x, slope, intercept, target_n_levels);
-		return y;
+		auto y = Nyxus::fixed_bin_index (x, 0, max_i, n_levels) + 1;
+		return (PixIntens) std::min (y, std::uint64_t(n_levels));
 	}
 };

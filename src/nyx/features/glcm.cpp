@@ -467,7 +467,7 @@ void GLCMFeature::calculateCoocMatAtAngle(
 
 				// Skip out-of-ROI background pixels in ALL grey-binning paths. By default they are the
 				// pixels of original intensity 0: the MATLAB path maps 0 -> level 1 (see
-				// bin_array_matlab), which would otherwise count background as a real grey tone and
+				// bin_pixel_matlab), which would otherwise count background as a real grey tone and
 				// flood the co-occurrence matrix with spurious diagonal mass, so the test reads the
 				// original intensity and every path agrees. With roi_zeros_as_data they are the cells
 				// of level 0, which only the off-mask cells have.
