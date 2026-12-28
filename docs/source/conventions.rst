@@ -166,7 +166,9 @@ IBSI mode is described on its own page, :ref:`ibsi-mode`.
 The 3D families read which voxels of the bounding box are the ROI's from the ROI's voxels, not
 from a grey level. Under both binning schemes every ROI voxel gets level 1 or more, one at the
 volume's lowest intensity included, and the rest of the box gets level 0, which the families skip.
-With no binning a ROI voxel of intensity 0 keeps level 0.
+With no binning a ROI voxel of intensity 0 has level 0 in GLCM, GLRLM, GLSZM and NGLDM. In a ROI
+that holds such a voxel, GLDM, GLDZM and NGTDM add 1 to the level of every ROI voxel (see
+`Background`_).
 
 .. _conventions-float-binning:
 
@@ -419,7 +421,8 @@ its ROI pixels of that value are background too (see `Intensity domain`_);
    * - :doc:`3D GLDM <Math/f_gldm_3d>`
      - Excluded
      - Excluded
-     - Binned: level 1 or more, counted. No binning: excluded.
+     - Binned: level 1 or more, counted. No binning: every level of the ROI is raised by one, so
+       the voxel is counted at level 1.
    * - :doc:`3D GLDZM <Math/f_gldzm_3d>`
      - In no zone; outside the ROI for the distances
      - The same

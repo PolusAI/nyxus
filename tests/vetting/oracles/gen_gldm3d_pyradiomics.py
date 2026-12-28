@@ -18,6 +18,17 @@ GLDM_3D_VOLMIN_PYRADIOMICS paste-ready, and verifies that table in both directio
 every pin reproduces, and every feature in scope is pinned. The scope is every mapped feature except
 3GLDM_DE, which carries Nyxus' fast_log10 approximation and so is left out of a rel 1e-9 table.
 
+Recipe `gldm3d.pyradiomics_binwidth1_ball`: label 57 of the NGTDM ball phantom
+(tests/data/nifti/compat_int/compat_int_ngtdm_3d_ball.nii + compat_seg/compat_seg_ngtdm_3d_ball.nii,
+defined by make_ball_phantom() in gen_ngtdm3d_pyradiomics.py), with binWidth=1, no resampling,
+weightingNorm=None, force2D=False. On the Nyxus side that is no binning: coarse_gray_depth=0, or IBSI
+mode. The ROI holds the levels 0..5, does not fill its bounding box, and 18 of its 123 voxels are at 0;
+PyRadiomics numbers its levels from 1 at the ROI's lowest, so they are 1..6. The run checks those
+properties, requires the same values of the ROI with every intensity raised by one, pins all fourteen
+features (GLDM_3D_BALL_PYRADIOMICS in tests/python/test_3d_gldm_pyradiomics.py) and the dependence
+matrix (gldm_3d_pyradiomics_ballmatrix_ref_vals in the header), and rebuilds that matrix from the
+definition.
+
 Recipe `gldm3d.pyradiomics_bincount20`: the compat phantom
 (tests/data/nifti/compat_int/compat_int_mri.nii + compat_seg/compat_seg_liver.nii, label 1) with
 binCount=20, no resampling, weightingNorm=None, imageType=Original -- the settings the test header's
@@ -82,6 +93,10 @@ MASK = os.path.join(DATA, "compat_seg", "compat_seg_liver.nii")
 TEST_H = os.path.join(TESTS, "test_3d_gldm_pyradiomics.h")
 VOLMIN_TEST = os.path.join(TESTS, "python", "test_3d_gldm_pyradiomics.py")
 VOLMIN_TABLE = "GLDM_3D_VOLMIN_PYRADIOMICS"
+BALL_INTEN = os.path.join(DATA, "compat_int", "compat_int_ngtdm_3d_ball.nii")
+BALL_MASK = os.path.join(DATA, "compat_seg", "compat_seg_ngtdm_3d_ball.nii")
+BALL_LABEL = 57
+BALL_TABLE = "GLDM_3D_BALL_PYRADIOMICS"
 # the logarithmic feature carries Nyxus' fast_log10 approximation and stays out of the volmin table
 VOLMIN_LOG = ("3GLDM_DE",)
 
@@ -484,8 +499,73 @@ def check_volmin():
     return nbad
 
 
+def ball_run(img, msk):
+    """-> ({nyxus feature: value}, cells, Nz, definition cells) of one intensity/mask pair at binWidth=1."""
+    f = gldm.RadiomicsGLDM(img, msk, binWidth=1, label=1, resampledPixelSpacing=None,
+                           weightingNorm=None, force2D=False)
+    f.enableAllFeatures()
+    res = f.execute()
+    return ({nyx: float(res[pyr]) for nyx, pyr in PYRAD.items()}, nonzero_cells(f),
+            int(numpy.count_nonzero(f.maskArray)), independent_matrix(f.imageArray, f.maskArray))
+
+
+def check_ball(txt_h):
+    """-> the number of failed checks on recipe gldm3d.pyradiomics_binwidth1_ball."""
+    inten = sitk.GetArrayFromImage(sitk.ReadImage(BALL_INTEN))
+    roi = sitk.GetArrayFromImage(sitk.ReadImage(BALL_MASK)) == BALL_LABEL
+    msk = sitk.GetImageFromArray(roi.astype(numpy.uint8))
+    got, cells, Nz, indep = ball_run(sitk.GetImageFromArray(inten), msk)
+    up, up_cells, _, _ = ball_run(sitk.GetImageFromArray(inten + 1), msk)
+
+    print("\n# the ball ROI: the properties the recipe relies on")
+    where = numpy.nonzero(roi)
+    box = int(numpy.prod([w.max() - w.min() + 1 for w in where]))
+    nzero = int((inten[roi] == 0).sum())
+    facts = [("ROI voxels", int(roi.sum()), 123), ("bounding-box cells", box, 343),
+             ("ROI voxels at intensity 0", nzero, 18),
+             ("ROI levels", sorted(set(inten[roi].tolist())), [0, 1, 2, 3, 4, 5]),
+             ("counted voxels Nz", sum(c for _, _, c in cells), Nz)]
+    nbad = 0
+    for what, have, want in facts:
+        ok = have == want
+        print(f"  {'OK  ' if ok else 'FAIL'} {what}: {have}")
+        nbad += not ok
+    if (up, up_cells) != (got, cells):
+        print("  FAIL the ROI raised by one intensity does not give the same values")
+        nbad += 1
+    nbad += check_independent("ball", cells, indep)
+    again = recompute(cells, Nz)
+    for name in sorted(got):
+        nbad += compare(f"ball cross-table {name}", again[name], got[name], 1e-12)
+
+    print(f"\n# paste-ready {BALL_TABLE}, binWidth=1, label={BALL_LABEL}\n{BALL_TABLE} = {{")
+    for name in sorted(got):
+        print(f'    "{name}": {got[name]!r},')
+    print("}\n# paste-ready non-empty cells of the ball's dependence matrix, {level, dep, count}")
+    for lev, dep, cnt in cells:
+        print(f"\t{{ {lev}, {dep}, {cnt} }},")
+
+    pins = parse_py_pins(VOLMIN_TEST, BALL_TABLE)
+    print(f"\n# verifying the {len(pins)} pins of {BALL_TABLE}, both directions")
+    if set(pins) != set(got):
+        print(f"  FAIL pinned and produced features differ: {sorted(set(pins) ^ set(got))}")
+        nbad += 1
+    for name in sorted(set(got) & set(pins)):
+        nbad += compare(f"{BALL_TABLE} {name}", got[name], pins[name], PIN_ROUNDTRIP_RELTOL)
+    if parse_cells(txt_h, "gldm_3d_pyradiomics_ballmatrix_ref_vals") != cells:
+        print("  FAIL gldm_3d_pyradiomics_ballmatrix_ref_vals is not this run's matrix")
+        nbad += 1
+    for cname, cval in (("ng", len({c[0] for c in cells})), ("nd", max(c[1] for c in cells)), ("nz", Nz)):
+        pinned = parse_int(txt_h, "gldm_3d_pyradiomics_ballmatrix_" + cname)
+        if pinned != cval:
+            print(f"  FAIL gldm_3d_pyradiomics_ballmatrix_{cname}: pinned={pinned} pyradiomics={cval}")
+            nbad += 1
+    print("  all ball checks pass" if not nbad else f"  {nbad} ball check(s) failed")
+    return nbad
+
+
 def main():
-    for p in (INTEN, MASK):
+    for p in (INTEN, MASK, BALL_INTEN, BALL_MASK):
         if not os.path.exists(p):
             print(f"missing phantom: {p}")
             return 1
@@ -580,12 +660,13 @@ def main():
                 print(f"  OK   {cname} = {cval}")
 
     nvol = check_volmin()
+    nball = check_ball(txt_h)
 
     print(f"\n{nok} verified, {nfail} failed, {nmiss} unproducible, {len(missing_pin)} unpinned, "
           f"{nbad} out of range or identity-violating, {ncross} cross-table mismatch(es), "
           f"{nindep} definition mismatch(es), {nmat} matrix mismatch(es), "
-          f"{nvol} volmin failure(s)")
-    if nfail or nmiss or nbad or ncross or nindep or nmat or missing_pin or nvol:
+          f"{nvol} volmin failure(s), {nball} ball failure(s)")
+    if nfail or nmiss or nbad or ncross or nindep or nmat or missing_pin or nvol or nball:
         print("SOME CHECKS FAILED -- do not promote")
         return 1
     print("ALL CHECKS PASSED")

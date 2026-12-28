@@ -112,12 +112,16 @@ two = seg.copy()
 two[0, 1, 1] = two[2, 4, 4] = two[1, 2, 3] = 2
 check(run(img, two, "two", ibsi=True), {"SDE": 0.07001, "LDE": 32.87}, "two-ROI")
 
-# A voxel of intensity 0 inside the mask: background without binning, a ROI voxel with it
+# A voxel of intensity 0 inside the mask is a ROI voxel with binning and without: every unbinned level
+# is raised by one, so the ROI has the levels, and the values, of the ROI with intensities one higher
 zero = img.copy()
 zero[1, 2, 2] = 0
 zeroed = run(zero, seg, "zero", ibsi=True)
-check(zeroed, {"SDE": 0.06801, "LDE": 33.64}, "zero-voxel")
-assert round(voxels(zeroed)) == 47
+check(zeroed, {"SDE": 0.08743, "LDE": 32.96, "HGLE": 13.15}, "zero-voxel")
+assert round(voxels(zeroed)) == 48
+raised = run(np.where(seg > 0, zero + 1, 0), seg, "zero_raised", ibsi=True)
+for code in extras:
+    assert math.isclose(raised[code][0], zeroed[code][0], rel_tol=1e-12), f"raised {code} differs"
 zero_binned = run(zero, seg, "zero64")
 check(zero_binned, {"SDE": 0.08743, "LDE": 32.96}, "zero-voxel default")
 assert round(voxels(zero_binned)) == 48
@@ -136,3 +140,4 @@ for i, kw in enumerate(({}, {"ibsi": True}, {"coarse_gray_depth": -8})):
 check(run(img, seg, "ooc", ram_limit=0), {"SDE": 0.06470, "LDE": 36.54, "HGLE": 1916.8}, "out-of-core")
 check(run(img, seg, "ooc2", "3gldm/greydepth=2", ram_limit=0), {"SDE": 0.02213, "LDE": 116.1}, "out-of-core greydepth=2")
 check(run(zero, seg, "ooc_zero", ram_limit=0), {"SDE": 0.08743, "LDE": 32.96}, "out-of-core zero-voxel")
+check(run(zero, seg, "ooc_zero_ibsi", ibsi=True, ram_limit=0), {"SDE": 0.08743, "HGLE": 13.15}, "out-of-core IBSI zero-voxel")

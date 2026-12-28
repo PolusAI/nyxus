@@ -69,9 +69,10 @@ void D3_GLDM_feature::calculate (LR& r, const Fsettings& s)
 		greyInfo = 0;
 
 	// grey-bin the ROI's voxels; the background outside the ROI takes level 0, the level no
-	// dependence is counted for or against
+	// dependence is counted for or against. With no binning the lift keeps a ROI voxel of intensity 0
+	// off that level, so every ROI voxel is counted and no emphasis divides by a zero level.
 	SimpleCube<PixIntens> D;
-	Nyxus::bin_roi_3d (D, r, greyInfo);
+	Nyxus::bin_roi_3d (D, r, greyInfo, Nyxus::roi_level_lift (r, greyInfo));
 	const int w = D.width(), h = D.height(), d = D.depth();
 
 	// allocate intensities matrix
@@ -87,7 +88,7 @@ void D3_GLDM_feature::calculate (LR& r, const Fsettings& s)
 		std::sort(I.begin(), I.end());
 	}
 
-	// A ROI with no grey level, every voxel being at intensity 0 with no binning, has no dependence matrix
+	// A ROI with no grey level has no dependence matrix
 	if (I.empty())
 	{
 		fv_SDE =
@@ -237,7 +238,9 @@ void D3_GLDM_feature::osized_calculate(LR& r, const Fsettings& s, ImageLoader&)
 	int greyInfo = STNGS_IBSI(s) ? 0 : STNGS_GLDM_GREYDEPTH(s);
 
 	// as in calculate(), the background outside the ROI takes level 0 and every ROI voxel 1 or more
-	Nyxus::OocBinnedVolume vol (r, Nyxus::roi_voxel_binning (r, greyInfo), 0, 3);
+	const auto bin_of = Nyxus::roi_voxel_binning (r, greyInfo);
+	const PixIntens lift = Nyxus::roi_level_lift (r, greyInfo);
+	Nyxus::OocBinnedVolume vol (r, [bin_of, lift](PixIntens v) { return bin_of (v) + lift; }, 0, 3);
 	const int W = vol.width(), H = vol.height(), Dz = vol.depth();
 
 	// --- grey levels I: the unique nonzero levels of the binned cube, which are the ROI's own
@@ -249,7 +252,7 @@ void D3_GLDM_feature::osized_calculate(LR& r, const Fsettings& s, ImageLoader&)
 	else
 		I.assign (uniq.begin(), uniq.end());		// std::set already sorted
 
-	// A ROI with no grey level, every voxel being at intensity 0 with no binning, has no dependence matrix
+	// A ROI with no grey level has no dependence matrix
 	if (I.empty())
 	{
 		fv_SDE = fv_LDE = fv_GLN = fv_DN = fv_DNN = fv_GLV = fv_DV = fv_DE =

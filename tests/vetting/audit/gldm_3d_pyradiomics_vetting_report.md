@@ -259,19 +259,21 @@ this report for why and for what fixture would.
 - **One oracle.** IBSI calls this family NGLDM and `mirp` exposes one, but Nyxus ships 3D GLDM and 3D
   NGLDM as *separate* families with different conventions, so a `mirp` run would need its own
   reconciliation before it could corroborate anything here.
-- **`GLDM_GREYDEPTH = 0` / `IBSI=true` are pinned but unvetted.** They are the same code path reached
-  two ways, and it is the **no-binning production point** — `--coarseGrayDepth=0` or
-  `3gldm/greydepth=0` selects it; a run that names neither bins at the coarse grey depth, 64. All fourteen are
-  now snapshotted at that configuration (`gldm3d.regression_ut_phantom_nobinning`), which claims no
-  vetting: the oracle question, whether PyRadiomics can be made to skip discretisation on a
-  non-integer intensity volume, is still open. See `matrix/gldm3d.md`.
+- **`GLDM_GREYDEPTH = 0` / `IBSI=true` have a recipe of their own.** They are the same code path
+  reached two ways, and it is the **no-binning production point** — `--coarseGrayDepth=0` or
+  `3gldm/greydepth=0` selects it; a run that names neither bins at the coarse grey depth, 64. On a
+  ROI of integer intensities whose lowest is 0 or 1 all fourteen are vetted against PyRadiomics at
+  `binWidth=1`, recipe `gldm3d.pyradiomics_binwidth1_ball`. On `bench_ut57_3d` they are snapshotted
+  (`gldm3d.regression_ut_phantom_nobinning`), which claims no vetting: whether PyRadiomics can be made
+  to skip discretisation on a non-integer intensity volume is an open question. See
+  `matrix/gldm3d.md`.
 - **A ROI of one intensity is vetted.** PyRadiomics 3.0.1 and Nyxus agree on all fourteen features of
   `bench_constant_roi_3d`, in RAM and out of core: `test_3d_gldm_constant_roi_pyradiomics`, recipe
   `gldm3d.pyradiomics_constant_roi`. See `matrix/gldm3d.md`.
 - **The two matrix fixtures cannot tell a level's row from the level itself.** `calculate()` indexes a
   zone's row as the position of its level in `I`, which differs from `inten - 1` when `I` has gaps. Both
   matrix fixtures carry contiguous grey levels — the phantom's `binCount` binning gives 1..20, the
-  small volume's raw levels are 1..4 — so on either one the two expressions are the same number.
+  small volume's raw levels are 1..4 and the ball's are 1..6 — so on each one the two expressions are the same number.
   Measured: replacing the `lower_bound` lookup with `inten - 1`, with no golden touched, leaves both
   matrix cases green. What catches it is the MATLAB-binning snapshot, whose levels are gapped: all
   fourteen `_REGRESSION` assertions fail. So the lookup is under assertion in this suite, but not by

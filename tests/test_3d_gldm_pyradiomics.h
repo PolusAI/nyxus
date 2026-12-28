@@ -282,6 +282,50 @@ static const ref_vals_list<Gldm3dMatrixCell> gldm_3d_pyradiomics_smallmatrix_ref
 	{ 4, 6, 6 }
 };
 
+// The dependence matrix of the ball ROI, bench_compat_ngtdm_3d_ball label 57, with no binning: recipe
+// gldm3d.pyradiomics_binwidth1_ball. The ROI holds the intensities 0..5 and does not fill its bounding
+// box, so its levels are 1..6, one more than the intensities, as PyRadiomics numbers them at binWidth=1.
+static const int gldm_3d_pyradiomics_ballmatrix_ng = 6;
+static const int gldm_3d_pyradiomics_ballmatrix_nd = 8;
+static const int gldm_3d_pyradiomics_ballmatrix_nz = 123;
+
+static const ref_vals_list<Gldm3dMatrixCell> gldm_3d_pyradiomics_ballmatrix_ref_vals
+{
+	{ 1, 1, 1 },
+	{ 1, 2, 5 },
+	{ 1, 3, 5 },
+	{ 1, 4, 3 },
+	{ 1, 5, 4 },
+	{ 2, 1, 1 },
+	{ 2, 2, 8 },
+	{ 2, 3, 12 },
+	{ 2, 4, 2 },
+	{ 2, 5, 1 },
+	{ 3, 2, 3 },
+	{ 3, 3, 5 },
+	{ 3, 4, 3 },
+	{ 3, 5, 6 },
+	{ 3, 6, 5 },
+	{ 3, 7, 1 },
+	{ 3, 8, 1 },
+	{ 4, 1, 5 },
+	{ 4, 2, 6 },
+	{ 4, 3, 4 },
+	{ 5, 1, 1 },
+	{ 5, 2, 1 },
+	{ 5, 3, 6 },
+	{ 5, 4, 4 },
+	{ 5, 5, 5 },
+	{ 5, 6, 2 },
+	{ 5, 7, 1 },
+	{ 5, 8, 1 },
+	{ 6, 1, 4 },
+	{ 6, 2, 7 },
+	{ 6, 3, 3 },
+	{ 6, 4, 5 },
+	{ 6, 5, 2 }
+};
+
 // The 26 offsets calculate() walks, in {dz, dy, dx}. Spelled out here rather than reached for in the
 // feature class, because the definition arm below exists to check that the neighbourhood is the one
 // PyRadiomics uses -- borrowing the table under test would make that arm circular.
@@ -546,6 +590,27 @@ void test_3d_gldm_smallmatrix_pyradiomics()
 			gldm_3d_pyradiomics_smallmatrix_ng, gldm_3d_pyradiomics_smallmatrix_nd,
 			gldm_3d_pyradiomics_smallmatrix_nz));
 	}
+}
+
+// A ROI with voxels of intensity 0 and background in its bounding box, with no binning. Every one of its
+// 123 voxels is in the matrix, the 18 at intensity 0 in the row of level 1. What this discriminates:
+// reading intensity 0 as background leaves 105 voxels over five levels.
+void test_3d_gldm_ballmatrix_pyradiomics()
+{
+	auto [ipath, mpath, label, other_label] = get_3d_ngtdm_ball_phantom();
+	Fsettings s = make_gldm3d_settings (64/*greydepth, inert here*/, 0/*no binning*/);
+	std::vector<std::vector<double>> fvals;
+	SimpleCube<PixIntens> cube;
+	PixIntens lo = 0, hi = 0;
+	D3_GLDM_feature f;
+	ASSERT_NO_FATAL_FAILURE(extract_3d_gldm (fvals, cube, lo, hi, ipath, mpath, label, s, f));
+	ASSERT_EQ (lo, 0u) << "the ROI holds intensity 0";
+
+	ASSERT_NO_FATAL_FAILURE (assert_3d_gldm_matrix_production (
+		f, gldm_3d_pyradiomics_ballmatrix_ref_vals,
+		gldm_3d_pyradiomics_ballmatrix_ng, gldm_3d_pyradiomics_ballmatrix_nd,
+		gldm_3d_neighbourhood_size + 1/*untrimmed: no binning*/,
+		gldm_3d_pyradiomics_ballmatrix_nz));
 }
 
 // Regenerates every golden in gldm_3d_pyradiomics_ref_vals at full precision, in the shape the table

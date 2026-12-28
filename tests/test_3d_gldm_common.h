@@ -26,6 +26,9 @@
 static std::tuple<std::string, std::string, int> get_3d_compat_phantom();
 static std::tuple<std::string, std::string, int> get_3d_segmented_phantom();
 
+// bench_compat_ngtdm_3d_ball, defined in test_3d_ngtdm_common.h: {intensity, mask, label 57, label 58}
+static std::tuple<std::string, std::string, int, int> get_3d_ngtdm_ball_phantom();
+
 // The settings a 3D GLDM assertion runs on. 'gldm_greydepth' is the family's own binning and its
 // sign selects the scheme: negative is a PyRadiomics-style bin count (magnitude = binCount), positive
 // is a MATLAB-style level count, and 0 is no binning at all, which is the IBSI reading of the raw

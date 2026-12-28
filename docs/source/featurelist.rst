@@ -2690,7 +2690,7 @@ Definitions, formulas and settings: :doc:`/Math/f_glszm_3d`.
 GLDM (3D)
 ^^^^^^^^^
 
-A voxel's dependence is one plus the number of its 26 neighbours in the bounding box that have exactly the same grey level, and the matrix counts ROI voxels by grey level and dependence. The family has no directions, so each code is one value per ROI. Grey levels come from ``--coarseGrayDepth`` binning (overridable with the 3gldm/greydepth metaparameter) or are the raw intensities under ``--ibsi``.
+A voxel's dependence is one plus the number of its 26 neighbours in the bounding box that have exactly the same grey level, and the matrix counts ROI voxels by grey level and dependence. The family has no directions, so each code is one value per ROI. Grey levels come from ``--coarseGrayDepth`` binning (overridable with the 3gldm/greydepth metaparameter) or are the raw intensities under ``--ibsi``, each raised by one in a ROI that holds intensity 0.
 
 Definitions, formulas and settings: :doc:`/Math/f_gldm_3d`.
 
