@@ -3,8 +3,8 @@
     python tests/vetting/oracles/gen_ngldm3d_mirp.py             (from the repository root)
     python tests/vetting/oracles/gen_ngldm3d_mirp.py --check     (verify only, no paste-ready tables)
 
-Runs MIRP six times and re-verifies the three comparison tables in the vetting report, every MIRP
-golden pinned in test_3d_ngldm_mirp.h and the volmin table of tests/python/test_3d_ngldm_mirp.py,
+Runs MIRP eight times and re-verifies the three comparison tables in the vetting report, every MIRP
+golden pinned in test_3d_ngldm_mirp.h and the volmin tables of tests/python/test_3d_ngldm_mirp.py,
 exiting non-zero on any mismatch, on any quoted feature it cannot produce, and on any feature it
 produces that the report does not quote.
 
@@ -56,6 +56,17 @@ the fixture's premise: the two volumes differ only outside the ROI's bounding bo
 three NIfTI files hold what build() produces, prints the table paste-ready (not under --check), and
 verifies it in both directions at rel 1e-12: every pin reproduces, and every feature MIRP computes
 except 3NGLDM_DCP is pinned.
+
+`ngldm3d.mirp_volmin_level_zero_depth8` and `ngldm3d.mirp_volmin_level_zero_raw`, tables
+NGLDM_3D_LEVEL_ZERO_DEPTH8_MIRP and NGLDM_3D_LEVEL_ZERO_RAW_MIRP in tests/python/test_3d_ngldm_mirp.py:
+the same volume at the two kinds of grey level under which a ROI voxel can be at level 0. Nyxus stores
+the ROI's intensities as 0-400; NGLDM's own positive scheme, floor(8 x / 400), puts 0 and 25 at level 0,
+and the raw levels keep the stored 0. LGLCE, LDLGLE and HDLGLE divide by the squared grey level, so they
+are defined over the voxels of nonzero level only. MIRP refuses a level below 1, and gets the same ROI
+without its level-0 voxels: no other voxel's dependence count reads them, because a neighbour counts
+only at an equal level. MIRP is handed Nyxus' levels with `base_discretisation_method="none"`, so the
+binning is an input here, not a result. The other features count the level-0 voxels, so these runs do
+not judge them.
 
 3NGLDM_GLM (grey level mean) and 3NGLDM_DCM (dependence count mean) have no MIRP counterpart -- its
 NGLDM emits no gl_mean / dc_mean column -- so they cannot be vetted here at all. 3NGLDM_DCP is
@@ -133,6 +144,13 @@ NEGDEPTH_SCOPE = [k for k in MIRP if k != "3NGLDM_DCP"]
 VOLMIN_TEST = os.path.join(TESTS, "python", "test_3d_ngldm_mirp.py")
 VOLMIN_TABLE = "NGLDM_3D_VOLMIN_MIRP"
 VOLMIN_RELTOL = 1e-12     # the pins are MIRP's own output at repr() precision
+
+# table -> (recipe, GREYDEPTH; 0 is the raw levels) of the runs on a ROI with grey level 0
+LEVEL_ZERO = {
+    "NGLDM_3D_LEVEL_ZERO_DEPTH8_MIRP": ("ngldm3d.mirp_volmin_level_zero_depth8", 8),
+    "NGLDM_3D_LEVEL_ZERO_RAW_MIRP": ("ngldm3d.mirp_volmin_level_zero_raw", 0),
+}
+LEVEL_ZERO_SCOPE = ("3NGLDM_LGLCE", "3NGLDM_LDLGLE", "3NGLDM_HDLGLE")
 
 NIFTI_DTYPE = {2: np.uint8, 4: np.int16, 8: np.int32, 16: np.float32, 64: np.float64}
 
@@ -297,6 +315,66 @@ def parse_py_pins(path, table):
             re.findall(r'"(3NGLDM_[A-Z0-9_]+)"\s*:\s*([-0-9.eE+]+)', body)}
 
 
+def print_py_table(table, got):
+    print(f"{table} = {{")
+    for name in sorted(got):
+        print(f'    "{name}": {got[name]!r},')
+    print("}")
+
+
+def verify_py_table(table, got):
+    """-> (n verified, n failed) of a pytest table against this run, in both directions."""
+    pins = parse_py_pins(VOLMIN_TEST, table)
+    print(f"\n# verifying the {len(pins)} goldens pinned in {table} against this run, "
+          f"at rel<={VOLMIN_RELTOL:g}, both directions")
+    nok = nfail = 0
+    for name in sorted(set(pins) - set(got)):
+        print(f"  MISSING {name}: pinned {pins[name]!r} but is outside this table's scope")
+        nfail += 1
+    for name in sorted(set(got) - set(pins)):
+        print(f"  FAIL {name}: MIRP computes it in this table's scope and {table} does not pin it")
+        nfail += 1
+    for name in sorted(set(pins) & set(got)):
+        rel = abs(pins[name] - got[name]) / max(abs(got[name]), 1e-300)
+        if rel <= VOLMIN_RELTOL:
+            print(f"  OK   {name}: pin={pins[name]!r} mirp={got[name]!r} rel={rel:.3g}")
+            nok += 1
+        else:
+            print(f"  FAIL {name}: pin={pins[name]!r} mirp={got[name]!r} rel={rel:.3g}")
+            nfail += 1
+    return nok, nfail
+
+
+def check_level_zero(check):
+    """-> (n verified, n failed) for the two recipes on a ROI with grey level 0."""
+    import mirp
+    vp = _helper("volmin_phantom")
+    inten, _, vmask = vp.build()
+    roi = vmask == vp.LABEL
+    stored = nyxus_raw_levels(inten).astype(np.int64)
+    nok = nfail = 0
+    for table, (recipe, depth) in LEVEL_ZERO.items():
+        # NGLDM's own scheme for a positive GREYDEPTH, the raw levels for 0
+        levels = depth * stored // int(stored[roi].max()) if depth else stored
+        kept = roi & (levels > 0)
+        if kept.sum() == roi.sum():
+            raise RuntimeError(f"{recipe}: no ROI voxel is at grey level 0")
+        print(f"\n# {recipe}: {int(roi.sum())} ROI voxels, "
+              f"{int(roi.sum() - kept.sum())} at grey level 0")
+        res = mirp.extract_features(
+            image=levels.astype(np.float64), mask=kept.astype(np.int32),
+            image_spacing=(1.0, 1.0, 1.0), by_slice=False, base_feature_families="ngldm",
+            base_discretisation_method="none")
+        row = (res[0] if isinstance(res, list) else res).iloc[0]
+        got = {n: float(row[MIRP[n] + SUFFIX_SAMELEVELS]) for n in LEVEL_ZERO_SCOPE}
+        if not check:
+            print_py_table(table, got)
+        a, b = verify_py_table(table, got)
+        nok += a
+        nfail += b
+    return nok, nfail
+
+
 def check_volmin(check):
     """-> (n verified, n failed) for recipe ngldm3d.mirp_volmin_fbn8."""
     import mirp
@@ -332,31 +410,10 @@ def check_volmin(check):
     if not check:
         print(f"\n# ngldm3d.mirp_volmin_fbn8, paste-ready (fixed_bin_number n={vp.NBINS}, "
               f"label={vp.LABEL}; 3NGLDM_DCP left out)")
-        print(f"{VOLMIN_TABLE} = {{")
-        for name in sorted(got):
-            print(f'    "{name}": {got[name]!r},')
-        print("}")
+        print_py_table(VOLMIN_TABLE, got)
 
-    pins = parse_py_pins(VOLMIN_TEST, VOLMIN_TABLE)
-    print(f"\n# verifying the {len(pins)} goldens pinned in {VOLMIN_TABLE} against this run, "
-          f"at rel<={VOLMIN_RELTOL:g}, both directions")
-    nok = 0
-    for name in sorted(set(pins) - set(got)):
-        print(f"  MISSING {name}: pinned {pins[name]!r} but is outside this table's scope")
-        nfail += 1
-    for name in sorted(set(got) - set(pins)):
-        print(f"  FAIL {name}: MIRP computes it in this table's scope and {VOLMIN_TABLE} does "
-              f"not pin it")
-        nfail += 1
-    for name in sorted(set(pins) & set(got)):
-        rel = abs(pins[name] - got[name]) / max(abs(got[name]), 1e-300)
-        if rel <= VOLMIN_RELTOL:
-            print(f"  OK   {name}: pin={pins[name]!r} mirp={got[name]!r} rel={rel:.3g}")
-            nok += 1
-        else:
-            print(f"  FAIL {name}: pin={pins[name]!r} mirp={got[name]!r} rel={rel:.3g}")
-            nfail += 1
-    return nok, nfail
+    nok, bad = verify_py_table(VOLMIN_TABLE, got)
+    return nok, nfail + bad
 
 
 def verify(got, heading, txt, pins, derived, bound):
@@ -533,9 +590,10 @@ def main():
             print(f"  FAIL {name}: pin={neg_pins[name]!r} mirp={neg[name]!r} rel={rel:.3g}")
             nfail += 1
 
-    a, b = check_volmin(args.check)
-    nok += a
-    nfail += b
+    for run_check in (check_volmin, check_level_zero):
+        a, b = run_check(args.check)
+        nok += a
+        nfail += b
 
     # the grey-level span is the report's explanation of the fbn64 gap, so it is checked too
     span_txt = f"{span[0]}-{span[1]}, {span[2]} distinct"

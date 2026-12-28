@@ -29,19 +29,25 @@ SOURCES = [
 
 ORACLE_SUFFIX = {"mirp": "mirp"}
 
-# The volmin table is a Python dict in a pytest file. One declaration reads one table dialect and the
+# The volmin tables are Python dicts in a pytest file. One declaration reads one table dialect and the
 # family's own tables are C++ initialisers, so the pytest file has a declaration of its own and its
 # scan joins the family's in collect() below.
 VOLMIN = scanlib.Family(
     dim="3D", family="ngldm",
     sources=[os.path.join("python", "test_3d_ngldm_mirp.py")],
     oracle_suffix=ORACLE_SUFFIX,
-    table_owner={"NGLDM_3D_VOLMIN_MIRP": "test_3d_ngldm_volmin_mirp"},
+    table_owner={"NGLDM_3D_VOLMIN_MIRP": "test_3d_ngldm_volmin_mirp",
+                 "NGLDM_3D_LEVEL_ZERO_DEPTH8_MIRP": "test_3d_ngldm_level_zero_depth8_mirp",
+                 "NGLDM_3D_LEVEL_ZERO_RAW_MIRP": "test_3d_ngldm_level_zero_raw_mirp"},
     table_dialect="python",
 )
 
 # recipe -> the pytest function that asserts AT that recipe; see the module docstring
-PYTEST_RECIPES = {"ngldm3d.mirp_volmin_fbn8": re.compile(r"^test_3d_ngldm_volmin_mirp$")}
+PYTEST_RECIPES = {
+    "ngldm3d.mirp_volmin_fbn8": re.compile(r"^test_3d_ngldm_volmin_mirp$"),
+    "ngldm3d.mirp_volmin_level_zero_depth8": re.compile(r"^test_3d_ngldm_level_zero_depth8_mirp$"),
+    "ngldm3d.mirp_volmin_level_zero_raw": re.compile(r"^test_3d_ngldm_level_zero_raw_mirp$"),
+}
 
 NOTE = {
     "3NGLDM_DCP": "no oracle row: Nyxus hard-codes f_DCP = 1 and MIRP returns 1 on any input where "

@@ -54,7 +54,10 @@ that guard was rebuilt to make true. Deleting a pin from the table now fails
 
 ## The MIRP comparison — `oracles/gen_ngldm3d_mirp.py`
 
-Three recipes, one generator run:
+Three recipes on this benchmark, one generator run. The same run also covers
+`ngldm3d.mirp_fbn20_negdepth` and the three `bench_volmin_3d` recipes, `ngldm3d.mirp_volmin_fbn8`,
+`ngldm3d.mirp_volmin_level_zero_depth8` and `ngldm3d.mirp_volmin_level_zero_raw`; `config_recipes.md`
+describes them.
 
 - `ngldm3d.mirp_fbn64` — MIRP discretises the ROI itself at `fixed_bin_number` n=64, landing on
   levels 1-64 against Nyxus' 21-64. The table this produces measures that gap.
@@ -77,7 +80,7 @@ column against the goldens pinned in the C++ headers, and the derived column rec
 `test_3d_ngldm_mirp.h` against the same run, fails on any feature MIRP can vet that the header does
 not pin (bar `3NGLDM_DCP`, the one deliberate omission), checks the reverse direction for a feature
 the report omits, and checks the measured grey-level span against the span the report states. Last
-run: **50 verified, 0 failed, 0 unproducible, 0 unquoted**.
+run: **121 verified, 0 failed, 0 unproducible, 0 unquoted**.
 
 Verifying only the MIRP column would leave the other half of every published row unchecked — a
 perturbed Nyxus value or a perturbed ratio would both survive. Negative control: changing

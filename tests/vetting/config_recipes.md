@@ -1372,6 +1372,24 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   which the generator checks on every run.
 - 16 features are pinned; `3NGLDM_DCP` is left out as at the family's other MIRP recipes.
 
+## ngldm3d.mirp_volmin_level_zero_depth8
+- `bench_volmin_3d` through the Python API at `coarse_gray_depth=8`, in RAM and out of core as at
+  `ngldm3d.mirp_volmin_fbn8`. Nyxus stores the ROI's intensities as 0-400, and NGLDM's own positive
+  scheme, `floor(8 x / ROI max)`, puts 55 of its 560 voxels, those at 0 and 25, at grey level 0. Oracle:
+  `mirp` 2.6.0 with `base_discretisation_method="none"`, `by_slice=False`, distance 1, alpha 0, on the
+  levels Nyxus bins to and on the ROI without its level-0 voxels. Generator:
+  `oracles/gen_ngldm3d_mirp.py` (`--check` re-verifies every pin).
+- **Three features**, `3NGLDM_LGLCE`, `3NGLDM_LDLGLE` and `3NGLDM_HDLGLE`, the ones that divide by the
+  squared grey level and so are means over the voxels of nonzero level; `ngldm.mirp_level_zero_depth4`
+  has why MIRP's ROI is the one without the others.
+- Used by `test_3d_ngldm_level_zero_depth8_mirp` in `tests/python/test_3d_ngldm_mirp.py`, at `rel=1e-9`.
+  **Scope (SPEC 4):** the matrix and the formulas given the levels, not the binning.
+
+## ngldm3d.mirp_volmin_level_zero_raw
+- As `ngldm3d.mirp_volmin_level_zero_depth8`, at `coarse_gray_depth=0`: the raw levels, where the 31 ROI
+  voxels at the volume's lowest intensity are stored as 0 and so have grey level 0.
+- Used by `test_3d_ngldm_level_zero_raw_mirp` in `tests/python/test_3d_ngldm_mirp.py`, at `rel=1e-9`.
+
 ## gldzm3d.mirp_compat_phantom
 - The GLDZM compatibility phantom (`compat_int/compat_int_gldzm_3d.nii` +
   `compat_seg/compat_seg_gldzm_3d.nii`, label 57) at `IBSI=true`, which switches the family's
@@ -2074,6 +2092,26 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   `base_discretisation_n_bins=8`, `by_slice=True`, distance 1, difference level 0.
 - Used by `test_2d_ngldm_roi_zeros_mirp` in `test_2d_ngldm_mirp.h`, at `rel=1e-9` and `rel=1e-6` for
   `NGLDM_DCENT` as at `ngldm.mirp_fbn20_negdepth`. Generator: `oracles/gen_texture_roi_zeros_mirp.py`.
+
+## ngldm.mirp_level_zero_depth4
+- `IBSI=false`, `GREYDEPTH=4`, default ROI membership, on `bench_square8_inroi_zeros_holed`. NGLDM's own
+  positive scheme, `floor(4 x / ROI max)`, puts the 11 ROI pixels of intensity 1 at grey level 0; the
+  pixels of intensity 0 are background. Oracle: `mirp` 2.6.0 with `base_discretisation_method="none"`,
+  `by_slice=True`, distance 1, difference level 0, on the levels Nyxus bins to and on the ROI without its
+  level-0 pixels. Generator: `oracles/gen_ngldm_mirp.py` (`--check` re-verifies every pin).
+- **Three features**, `NGLDM_LGLCE`, `NGLDM_LDLGLE` and `NGLDM_HDLGLE`. They divide by the squared grey
+  level, so they are means over the pixels of nonzero level. MIRP refuses a level below 1, so the ROI
+  without those pixels is the one it can be asked about, and it is the same quantity: a neighbour counts
+  only at an equal level, so no other pixel's dependence count reads them. The other features count the
+  level-0 pixels, and this run does not judge them.
+- Used by `test_2d_ngldm_level_zero_mirp` in `test_2d_ngldm_mirp.h`, at `rel=1e-9`. **Scope (SPEC 4):**
+  the matrix and the formulas given the levels, not the binning.
+
+## ngldm.mirp_roi_zeros_level_zero_depth8
+- `roi_zeros_as_data=true`, `IBSI=false`, `GREYDEPTH=8`, on `bench_square8_inroi_zeros_holed`: the 8 ROI
+  pixels of intensity 0 are ROI pixels of grey level 0, and no other intensity is. Oracle, features,
+  scope and generator as at `ngldm.mirp_level_zero_depth4`.
+- Used by `test_2d_ngldm_roi_zeros_level_zero_mirp` in `test_2d_ngldm_mirp.h`, at `rel=1e-9`.
 
 ## gldzm.mirp_roi_zeros_fbn8
 - `roi_zeros_as_data=true`, `IBSI=false`, `GREYDEPTH=-8`, on `bench_square8_inroi_zeros`, the variant

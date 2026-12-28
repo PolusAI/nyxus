@@ -137,6 +137,9 @@ Notation
    * - :math:`N_s`
      - Number of neighbourhoods, :math:`N_s = \sum_{i,j}\textbf{S}(i,j)`. Every ROI pixel is one, so
        :math:`N_s` is the number of ROI pixels.
+   * - :math:`N_s^{+}`
+     - Number of ROI pixels of nonzero grey level, :math:`N_s^{+} = \sum_{i:\,g_i \neq 0} s_{i\cdot}`.
+       It equals :math:`N_s` unless the ROI has pixels of grey level 0.
    * - :math:`p_{ij}`
      - Joint probability, :math:`p_{ij} = \textbf{S}(i,j) / N_s`.
    * - :math:`s_{i\cdot},\; s_{\cdot j}`
@@ -148,7 +151,8 @@ Notation
 
 Sums over :math:`i` run from 1 to :math:`N_g` and over :math:`j` from 1 to :math:`N_r`. Every
 feature uses the grey level :math:`g_i`, never the row position. The three features that divide by
-:math:`g_i^2` skip the row of grey level 0, if there is one, but its pixels stay in :math:`N_s`.
+:math:`g_i^2` leave out the row of grey level 0, if there is one, and are means over the other
+:math:`N_s^{+}` pixels.
 
 Dependence count entropy uses an exact base-2 logarithm.
 
@@ -436,15 +440,14 @@ High dependence low grey level emphasis
 :Code: ``NGLDM_HDLGLE``
 :Range: :math:`[0, 81]` when :math:`g_i \ge 1`, squared pixels over squared grey levels
 
-The mean over all ROI pixels of the squared dependence count over the squared grey level. High
-values mean dark pixels with many same-level neighbours dominate.
+The mean over the ROI pixels of nonzero grey level of the squared dependence count over the squared
+grey level. High values mean dark pixels with many same-level neighbours dominate.
 
 .. math::
 
-   \mathrm{HDLGLE} = \frac{1}{N_s}\sum_{i:\,g_i \neq 0}\;\sum_{j} \frac{j^2\,\textbf{S}(i,j)}{g_i^2}
+   \mathrm{HDLGLE} = \frac{1}{N_s^{+}}\sum_{i:\,g_i \neq 0}\;\sum_{j} \frac{j^2\,\textbf{S}(i,j)}{g_i^2}
 
-**Possible issues.** Pixels of grey level 0 add nothing to the sum but count in :math:`N_s` (see
-:ref:`ngldm-possible-issues`).
+**Possible issues.** Pixels of grey level 0 are left out (see :ref:`ngldm-possible-issues`).
 
 
 .. _feature-ngldm-hglce:
@@ -507,15 +510,14 @@ Low dependence low grey level emphasis
 :Code: ``NGLDM_LDLGLE``
 :Range: :math:`[0, 1]`, inverse squared grey levels times inverse squared pixels
 
-The mean over all ROI pixels of one over the squared dependence count times the squared grey level.
-High values mean dark pixels with few same-level neighbours dominate.
+The mean over the ROI pixels of nonzero grey level of one over the squared dependence count times the
+squared grey level. High values mean dark pixels with few same-level neighbours dominate.
 
 .. math::
 
-   \mathrm{LDLGLE} = \frac{1}{N_s}\sum_{i:\,g_i \neq 0}\;\sum_{j} \frac{\textbf{S}(i,j)}{g_i^2\, j^2}
+   \mathrm{LDLGLE} = \frac{1}{N_s^{+}}\sum_{i:\,g_i \neq 0}\;\sum_{j} \frac{\textbf{S}(i,j)}{g_i^2\, j^2}
 
-**Possible issues.** Pixels of grey level 0 add nothing to the sum but count in :math:`N_s` (see
-:ref:`ngldm-possible-issues`).
+**Possible issues.** Pixels of grey level 0 are left out (see :ref:`ngldm-possible-issues`).
 
 
 .. _feature-ngldm-lglce:
@@ -526,16 +528,16 @@ Low grey level count emphasis
 :Code: ``NGLDM_LGLCE``
 :Range: :math:`[0, 1]`, inverse squared grey levels
 
-The mean over all ROI pixels of one over the squared grey level. High values mean dark pixels
-dominate.
+The mean over the ROI pixels of nonzero grey level of one over the squared grey level. High values
+mean dark pixels dominate.
 
 .. math::
 
-   \mathrm{LGLCE} = \frac{1}{N_s}\sum_{i:\,g_i \neq 0} \frac{s_{i\cdot}}{g_i^2}
+   \mathrm{LGLCE} = \frac{1}{N_s^{+}}\sum_{i:\,g_i \neq 0} \frac{s_{i\cdot}}{g_i^2}
 
 **Possible issues.** Depends on the grey-level conversion: 0.2723 in IBSI mode and 0.00182 with the
-default settings on the worked example. Pixels of grey level 0 add nothing to the sum but count in
-:math:`N_s` (see :ref:`ngldm-possible-issues`).
+default settings on the worked example. Pixels of grey level 0 are left out (see
+:ref:`ngldm-possible-issues`).
 
 
 .. _ngldm-possible-issues:
@@ -543,16 +545,16 @@ default settings on the worked example. Pixels of grey level 0 add nothing to th
 Possible issues
 ---------------
 
-Grey level 0 is counted but not weighted
-   ``LGLCE``, ``LDLGLE`` and ``HDLGLE`` divide by :math:`g_i^2`, so they skip the row of grey level
-   0. Its pixels still count in :math:`N_s`, which lowers these three features instead of leaving
-   them as if those pixels were absent. Grey level 0 comes, with the default conversion, from every
+Three features leave out grey level 0
+   ``LGLCE``, ``LDLGLE`` and ``HDLGLE`` divide by :math:`g_i^2`, which grey level 0 does not allow, so
+   they are means over the :math:`N_s^{+}` pixels of nonzero grey level: their values are those of the
+   ROI without its pixels of grey level 0. Grey level 0 comes, with the default conversion, from every
    nonzero intensity below :math:`x_{\max}/N`, and with ``roi_zeros_as_data`` under NGLDM's own
    positive scheme from ROI pixels of intensity 0. With intensities 20 to 100 and one pixel of
-   intensity 1, which the default conversion maps to level 0, ``LGLCE`` is 0.00181 instead of
-   0.00189. The other features treat level 0 as an ordinary grey level. A ROI pixel of intensity 0
-   is background by default and stays out of :math:`N_s`: on the worked example with its centre
-   pixel set to 0, IBSI mode gives ``LGLCE`` 0.2420.
+   intensity 1, which the default conversion maps to level 0, ``LGLCE`` is 0.00189, as with that pixel
+   left out of the mask. The other features treat level 0 as an ordinary grey level, so they do count
+   those pixels. A ROI pixel of intensity 0 is background by default and stays out of :math:`N_s`: on
+   the worked example with its centre pixel set to 0, IBSI mode gives ``LGLCE`` 0.2420.
 
 NGLDM converts grey levels differently from the other texture families
    For a positive :math:`N`, NGLDM's :math:`\lfloor N x / x_{\max} \rfloor` gives :math:`N + 1` possible levels, 0 to
@@ -595,9 +597,10 @@ IBSI mode, with neighbourhood distance 1 and :math:`\alpha = 0`. Nyxus matches M
 3 × 10\ :sup:`-16`, asserted at 10\ :sup:`-9`. The four-slice means of the same 17 features are
 also compared with IBSI's published consensus values at a relative 10\ :sup:`-2`, the precision
 those values are published to; that comparison is a consistency check, not one of the validations
-in the index. Grey level mean and dependence count mean have no
-IBSI or MIRP counterpart and are covered by regression tests only, as is the default grey-level
-conversion. The validation of each feature is named in the :ref:`index <ngldm-index>`.
+in the index. ``LGLCE``, ``LDLGLE`` and ``HDLGLE`` are also checked against MIRP on a ROI with pixels
+of grey level 0, given to MIRP without those pixels because it has no grey level 0. Grey level mean
+and dependence count mean have no IBSI or MIRP counterpart and are covered by regression tests only,
+as is the default grey-level conversion. The validation of each feature is named in the :ref:`index <ngldm-index>`.
 
 
 References
