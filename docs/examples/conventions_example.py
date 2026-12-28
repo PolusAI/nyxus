@@ -31,10 +31,10 @@ for ibsi in (False, True):
 quoted = {
     (False, "example"):     (2.8, 0.3725, 1654.7051),
     (False, "zero inside"): (2.76, 0.4282, 1666.5031),
-    (False, "constant"):    (7.0, 0.0, 0.0),
+    (False, "constant"):    (7.0, 0.02778, 4096.0),
     (True, "example"):      (2.8, 0.3725, 9.9006),
     (True, "zero inside"):  (2.76, 0.4282, 9.9709),
-    (True, "constant"):     (7.0, 0.0, 0.0),
+    (True, "constant"):     (7.0, 0.02778, 49.0),
 }
 for key, expected in quoted.items():
     for code, got, want in zip(codes, results[key], expected):

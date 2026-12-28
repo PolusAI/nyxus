@@ -48,7 +48,7 @@ There is no GPU axis either: `D3_GLDM_feature::calculate()` has no `STNGS_USEGPU
 | `64` (MATLAB levels) — **the default**, the coarse grey depth | false | `bench_ut57_3d` | **VALID-prod-only** → regression | `gldm3d.regression_ut_phantom`; all 14 pinned in `test_3d_gldm_regression.h` at `rel=1e-9`; no oracle claim |
 | `0` — no binning | false | `bench_ut57_3d` | **VALID-prod-only** → regression | `gldm3d.regression_ut_phantom_nobinning`; all 14 pinned in `test_3d_gldm_regression.h` at `rel=1e-9`; no oracle claim — see below |
 | any | true | — | **same cell as the row above** | forced to `greyInfo = 0`, i.e. the same code path, reached a different way; the pins above are what guard it |
-| any | any | `bench_constant_roi_3d` | **DEFECT** → regression guard | nonempty constant-intensity ROI. The intercept below fires at every binning, so the cell spans the column; asserted at `0`, where it is the only cause — `gldm3d.regression_constant_roi`, see below |
+| `-8` (binCount 8) | false | `bench_constant_roi_3d` | **VALID(pyradiomics)** | a ROI of one intensity: `gldm3d.pyradiomics_constant_roi`; all 14 features asserted in `test_3d_gldm_pyradiomics.h` at `abs=1e-9`, relative to a pin above 1, `3GLDM_DE` at `abs=4e-3`, in RAM and out of core; see below |
 
 ## The measured cell
 
@@ -102,60 +102,18 @@ vetting**: the oracle question — whether PyRadiomics can be made to skip discr
 non-integer intensity volume — is still unanswered, so what the row establishes is that the default
 configuration cannot move silently, which is what it had been able to do.
 
-## The degenerate cell: a nonempty constant-intensity ROI
+## A ROI of one intensity
 
-`D3_GLDM_feature::calculate()` opens with
+Such a ROI is computed like any other: one grey level, and a dependence per voxel. On
+`bench_constant_roi_3d` PyRadiomics 3.0.1 at `binWidth=1`, `gldm_a=0`, `distances=[1]` builds a 1×4
+`P_gldm`, `[8, 20, 16, 4]`, and Nyxus reproduces every feature. PyRadiomics-style binning puts the one
+intensity in level 1, MATLAB-style binning in level *n*, and no binning keeps the intensity, so only the
+grey-level-weighted features move with the setting (`test_3d_constant_roi_is_computed_mechanics`).
 
-```cpp
-// intercept blank ROIs
-if (r.aux_min == r.aux_max)
-    ... = STNGS_NAN(s);
-```
-
-The comment says *blank*, but the test is on the intensity extrema, so it also takes a **nonempty ROI
-of a single intensity** — reachable wherever a segmentation lands on a flat or saturated region. All
-fourteen features come back as the configured no-value sentinel, which production defaults to `0.0`
-(`ResultOptions::noval_`), a value several of the fourteen also compute legitimately.
-
-Such an ROI has a perfectly well-defined dependence matrix: one grey level, and a dependence per
-voxel. PyRadiomics 3.0.1 builds it — on a 4×4×3 cube of one intensity at `binWidth=1`, `gldm_a=0`,
-`distances=[1]` (`bench_constant_roi_3d`), `P_gldm` is 1×4 = `[8, 20, 16, 4]`.
-
-**The arithmetic beneath the intercept already agrees with that oracle exactly.** Restricting the
-intercept to empty cubes (`aux_min == aux_max && aux_image_cube.size() == 0`) as a negative control,
-at this cell's own configuration, Nyxus computes:
-
-| feature | Nyxus, intercept bypassed | PyRadiomics 3.0.1 | |
-|---|---|---|---|
-| `3GLDM_SDE` | 0.0066408036122542298 | 0.0066408036122542298 | to the last bit |
-| `3GLDM_LDE` | 239.41666666666666 | 239.41666666666666 | to the last bit |
-| `3GLDM_DN` | 15.333333333333334 | 15.333333333333334 | to the last bit |
-| `3GLDM_DNN` | 0.31944444444444442 | 0.31944444444444442 | to the last bit |
-| `3GLDM_DV` | 26.743055555555554 | 26.743055555555554 | to the last bit |
-| `3GLDM_GLN` | 48 | 48 | to the last bit |
-| `3GLDM_GLV` | 0 | 0 | to the last bit |
-| `3GLDM_DE` | 1.7813958326975503 | 1.7841591278514204 | 2.8e-3, `fast_log10` |
-| `3GLDM_LGLE` | 0.020408163265306121 | 1 | 1/7² against 1/1²: level, not defect |
-| `3GLDM_HGLE` | 49 | 1 | 7² against 1²: level, not defect |
-
-Seven of the fourteen match to the last bit; `3GLDM_DE` carries the family's documented `fast_log10`
-residual; the four grey-level features and their two cross-terms differ only because no-binning keeps
-the raw intensity 7 as the grey level where PyRadiomics' `binWidth=1` maps it to level 1. So nothing
-under the intercept is wrong. **The intercept is the whole defect**, and what production emits today
-is the no-value sentinel — `--noval`, default `0.0` — for all fourteen.
-
-**Under every binning scheme the intercept is what answers.** At radiomics binning
-`TextureFeature::fixed_bin_number()` puts a range of zero width into one bin, so beneath the
-intercept every voxel would be level 1 — the same one-level matrix as at no binning, on a level of
-its own number. The cell is asserted at `GLDM_GREYDEPTH=0` because that is where the bypass was
-measured against PyRadiomics.
-
-It is guarded rather than fixed here: `test_3d_gldm_constant_roi_regression()` pins the emitted value
-for all fourteen, under a `--noval` sentinel no GLDM feature can take, so a zero-filled buffer cannot
-satisfy it. Changing this moves production output for the family, and the identical
-`aux_min == aux_max` intercept is shared by `3d_gldzm`, `3d_glszm`, `3d_ngldm`, `3d_ngtdm` and their
-2D twins — whether each is protecting a real division is a per-family question — so it belongs on its
-own branch rather than in a vetting pass.
+With no binning the matrix has the one row of the ROI's level, not a row per intensity below it
+(`TextureFeature::unbinned_grey_levels()`). A ROI whose voxels all have intensity 0 has no grey level
+under that setting, and every feature is then the `--noval` substitute
+(`test_3d_constant_roi_zeros_mechanics`).
 
 ## What would move a cell to VALID
 
@@ -163,9 +121,3 @@ For `GLDM_GREYDEPTH = 0` / `IBSI=true`: a PyRadiomics run with binning disabled 
 fixture, the generator and the recipe machinery are all in place, so it is a re-measurement rather
 than new plumbing — the open part is whether the two tools mean the same thing by "no discretisation"
 on a non-integer intensity volume.
-
-For `bench_constant_roi_3d`: nothing measured is missing, and nothing needs porting — the seven
-dependence-axis features already reproduce PyRadiomics to the last bit once the intercept is out of
-the way. What stands between the cell and VALID is a production change: the `aux_min == aux_max`
-intercept has to stop firing for nonempty ROIs. Under both binning schemes the binning underneath
-already puts a constant ROI on a single level of 1 or more.

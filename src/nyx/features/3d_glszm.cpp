@@ -47,12 +47,6 @@ void D3_GLSZM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&
 {
 	clear_buffers();
 
-	if (r.aux_min == r.aux_max)
-	{
-		invalidate (STNGS_NAN(s));
-		return;
-	}
-
 	int greyInfo = STNGS_GLSZM_GREYDEPTH(s);
 	if (STNGS_IBSI(s)) greyInfo = 0;
 
@@ -62,14 +56,13 @@ void D3_GLSZM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&
 	Nyxus::OocBinnedVolume vol (r, Nyxus::roi_voxel_binning (r, greyInfo), 0, 2);
 	const int W = vol.width(), H = vol.height(), Dz = vol.depth();
 
-	// --- grey levels I. The construction follows the binning mode, ibsi_grey_binning(); the row
-	// lookup below follows the IBSI flag, and the two differ at GREYDEPTH=0 without IBSI.
+	// --- grey levels I
 	I.clear();
 	if (ibsi_grey_binning (greyInfo))
 	{
-		PixIntens maxbin = vol.max_level();
-		I.resize (maxbin);
-		for (int i = 0; i < (int) maxbin; i++) I[i] = i + 1;
+		PixIntens highest = 0;
+		std::set<PixIntens> uniq = vol.levels (/*with_background=*/ false, /*drop_zero=*/ true, highest);
+		I = unbinned_grey_levels (uniq.empty() ? 0 : *uniq.begin(), highest);
 	}
 	else
 	{
@@ -77,11 +70,13 @@ void D3_GLSZM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&
 		std::set<PixIntens> uniq = vol.levels (/*with_background=*/ true, /*drop_zero=*/ true, maxbin);
 		I.assign (uniq.begin(), uniq.end());
 	}
-	const bool ibsiRow = STNGS_IBSI(s);
-	auto row_of = [&](PixIntens pi) -> int
+
+	// A ROI with no grey level, every voxel being at intensity 0 with no binning, has no size-zone matrix
+	if (I.empty())
 	{
-		return ibsiRow ? (int) pi - 1 : (int)(std::lower_bound (I.begin(), I.end(), pi) - I.begin());
-	};
+		invalidate (STNGS_NAN(s));
+		return;
+	}
 
 	// --- streaming 26-connectivity CCL over a 2-plane window
 	LabelUnionFind uf;
@@ -159,7 +154,7 @@ void D3_GLSZM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&
 	P.fill (0);
 	for (auto& zo : Zones)
 	{
-		int row = row_of (zo.first);
+		int row = grey_level_row (I, zo.first);
 		int col = zo.second - 1;
 		P.xy (col, row)++;
 	}
@@ -191,14 +186,12 @@ void D3_GLSZM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&
 	fv_LAHGLE = calc_LAHGLE();
 }
 
-/*static*/ void D3_GLSZM_feature::gather_size_zones (std::vector<std::pair<PixIntens, int>> & Zones, SimpleCube <PixIntens> & D, PixIntens zeroI)
+/*static*/ void D3_GLSZM_feature::gather_size_zones (std::vector<std::pair<PixIntens, int>> & Zones, SimpleCube <PixIntens> & D, PixIntens zeroI, const PixIntens VISITED)
 {
 	size_t w = D.width(),
 		h = D.height(),
 		d = D.depth();
 
-	// Number of zones
-	const int VISITED = -1;
 	for (int zslice = 0; zslice < d; zslice++)
 	{
 		for (int row = 0; row < h; row++)
@@ -207,7 +200,7 @@ void D3_GLSZM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&
 			{
 				// Find a non-blank pixel
 				PixIntens pi = D.zyx (zslice, row, col);
-				if (pi == zeroI || int(pi) == VISITED)
+				if (pi == zeroI || pi == VISITED)
 					continue;
 
 				// Found a gray pixel. Find same-intensity neighbourhood of it.
@@ -622,13 +615,6 @@ void D3_GLSZM_feature::calculate (LR& r, const Fsettings& s)
 {
 	clear_buffers();
 
-	// intercept blank ROIs (equal intensity)
-	if (r.aux_min == r.aux_max)
-	{
-		invalidate (STNGS_NAN(s));
-		return;
-	}
-
 	auto greyInfo = STNGS_GLSZM_GREYDEPTH(s); // former Nyxus::theEnvironment.get_coarse_gray_depth()
 	if (STNGS_IBSI(s)) // former Nyxus::theEnvironment.ibsi_compliance
 		greyInfo = 0;
@@ -638,15 +624,10 @@ void D3_GLSZM_feature::calculate (LR& r, const Fsettings& s)
 	Nyxus::bin_roi_3d (D, r, greyInfo);
 
 	// gather unique intensities
-	std::unordered_set <PixIntens> U;
-
 	if (ibsi_grey_binning(greyInfo))
 	{
 		// ibsi approach to intensities
-		auto n_ibsi_levels = *std::max_element(D.begin(), D.end());
-		I.resize(n_ibsi_levels);
-		for (int i = 0; i < n_ibsi_levels; i++)
-			I[i] = i + 1;
+		I = unbinned_grey_levels (D);
 	}
 	else
 	{
@@ -657,9 +638,16 @@ void D3_GLSZM_feature::calculate (LR& r, const Fsettings& s)
 		std::sort(I.begin(), I.end());
 	}
 
+	// A ROI with no grey level, every voxel being at intensity 0 with no binning, has no size-zone matrix
+	if (I.empty())
+	{
+		invalidate (STNGS_NAN(s));
+		return;
+	}
+
 	// gather intensity zones; level 0 is the background
 	std::vector <std::pair<PixIntens, int>> Zones;
-	D3_GLSZM_feature::gather_size_zones (Zones, D, 0);
+	D3_GLSZM_feature::gather_size_zones (Zones, D, 0, visited_mark (I));
 
 	// width of GLSZM matrix 
 	int maxZoneArea = 0;
@@ -671,7 +659,7 @@ void D3_GLSZM_feature::calculate (LR& r, const Fsettings& s)
 
 	//==== Fill the SZ-matrix
 
-	Ng = STNGS_IBSI(s) ? *std::max_element (I.begin(), I.end()) : I.size();	// former Environment::ibsi_compliance
+	Ng = (int) I.size();
 	Ns = maxZoneArea;
 	Nz = (int) Zones.size();
 	Np = nnzVoxels;
@@ -685,8 +673,7 @@ void D3_GLSZM_feature::calculate (LR& r, const Fsettings& s)
 	for (const auto & zone : Zones)
 	{
 		// row of P-matrix
-		auto iter = std::find (I.begin(), I.end(), zone.first);
-		int row = STNGS_IBSI(s) ? zone.first - 1 : int(iter - I.begin());
+		int row = grey_level_row (I, zone.first);
 
 		// column of P-matrix
 		int col = zone.second - 1;	// 0-based => -1

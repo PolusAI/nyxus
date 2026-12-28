@@ -25,8 +25,33 @@ void D3_GLRLM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&
 	n_angles_ = (int) (sizeof(SHIFTS13) / sizeof(AngleShift));
 	clear_buffers();
 
-	PixIntens minI = r.aux_min, maxI = r.aux_max;
-	if (minI == maxI)
+	int greyInfo = STNGS_IBSI(s) ? 0 : STNGS_GLRLM_GREYDEPTH(s);
+
+	// the ROI's binned cube, streamed: a cross-plane run reaches one plane back, so the window
+	// keeps 2 planes. As in calculate(), the background outside the ROI takes level 0, at which no
+	// run is counted.
+	Nyxus::OocBinnedVolume vol (r, Nyxus::roi_voxel_binning (r, greyInfo), 0, 2);
+	const int W = vol.width(), H = vol.height(), Dz = vol.depth();
+	const size_t nvox = vol.n_voxels();
+
+	// --- grey levels I: unbinned_grey_levels() under no binning, else the unique nonzero levels of the
+	// binned cube, which are the ROI's own
+	std::vector<PixIntens> I;
+	if (ibsi_grey_binning (greyInfo))
+	{
+		PixIntens highest = 0;
+		std::set<PixIntens> uniq = vol.levels (/*with_background=*/ false, /*drop_zero=*/ true, highest);
+		I = unbinned_grey_levels (uniq.empty() ? 0 : *uniq.begin(), highest);
+	}
+	else
+	{
+		PixIntens maxbin = 0;
+		std::set<PixIntens> uniq = vol.levels (/*with_background=*/ true, /*drop_zero=*/ true, maxbin);
+		I.assign (uniq.begin(), uniq.end());
+	}
+
+	// A ROI with no grey level, every voxel being at intensity 0 with no binning, has no run-length matrix
+	if (I.empty())
 	{
 		double w = STNGS_NAN(s);
 		angled_SRE.assign (n_angles_, w); angled_LRE.assign (n_angles_, w);
@@ -39,40 +64,8 @@ void D3_GLRLM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&
 		angled_LRLGLE.assign (n_angles_, w); angled_LRHGLE.assign (n_angles_, w);
 		return;
 	}
-
-	int greyInfo = STNGS_IBSI(s) ? 0 : STNGS_GLRLM_GREYDEPTH(s);
-	const bool ibsi = STNGS_IBSI(s);
-
-	// the ROI's binned cube, streamed: a cross-plane run reaches one plane back, so the window
-	// keeps 2 planes. As in calculate(), the background outside the ROI takes level 0, at which no
-	// run is counted.
-	Nyxus::OocBinnedVolume vol (r, Nyxus::roi_voxel_binning (r, greyInfo), 0, 2);
-	const int W = vol.width(), H = vol.height(), Dz = vol.depth();
-	const size_t nvox = vol.n_voxels();
-
-	// --- grey levels I: 1..max under no binning, else the unique nonzero levels of the binned cube,
-	// which are the ROI's own. The construction follows the binning mode, ibsi_grey_binning();
-	// the row lookup below follows the IBSI flag, and the two differ at GREYDEPTH=0 without IBSI.
-	std::vector<PixIntens> I;
-	if (ibsi_grey_binning (greyInfo))
-	{
-		PixIntens maxbin = vol.max_level();
-		I.resize (maxbin);
-		for (int i = 0; i < (int) maxbin; i++) I[i] = i + 1;
-	}
-	else
-	{
-		PixIntens maxbin = 0;
-		std::set<PixIntens> uniq = vol.levels (/*with_background=*/ true, /*drop_zero=*/ true, maxbin);
-		I.assign (uniq.begin(), uniq.end());
-	}
 	const int Ng = (int) I.size();
 	const size_t Np = nvox;
-
-	auto row_of = [&](PixIntens pi) -> int
-	{
-		return ibsi ? (int) pi - 1 : (int)(std::lower_bound (I.begin(), I.end(), pi) - I.begin());
-	};
 
 	// --- stream one direction at a time
 	for (const AngleShift& ash : SHIFTS13)
@@ -82,7 +75,7 @@ void D3_GLRLM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&
 		auto finalize = [&](PixIntens pi, int length)
 		{
 			if (length <= 0 || Ng == 0) return;
-			int row = row_of (pi);
+			int row = grey_level_row (I, pi);
 			if (row < 0 || row >= Ng) return;
 			if ((int) counts[row].size() < length)
 				counts[row].resize (length, 0);
@@ -95,7 +88,7 @@ void D3_GLRLM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&
 			{
 				SimpleCube<PixIntens> D1 (vol.plane (z), W, H, 1);
 				std::vector<std::pair<PixIntens, int>> zones;
-				D3_GLRLM_feature::gather_rl_zones (zones, ash, D1, /*zeroI=*/ 0);
+				D3_GLRLM_feature::gather_rl_zones (zones, ash, D1, /*zeroI=*/ 0, visited_mark (I));
 				for (auto& zo : zones)
 					finalize (zo.first, zo.second);
 			}

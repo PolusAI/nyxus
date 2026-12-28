@@ -408,7 +408,7 @@ def verdicts():
                and r["config_recipe"].strip() == "glszm3d.pyradiomics_bincount20")
     check("the row as it stands", [rf.verdict_of(row, cov, vetted)], [("agree", "row+config")])
 
-    swapped = dict(row, config_recipe="glszm3d.regression_constant_roi")
+    swapped = dict(row, config_recipe="glszm3d.pyradiomics_constant_roi")
     check("its recipe swapped for another of the family's",
           [rf.verdict_of(swapped, cov, vetted)], [("recipe-mismatch", "row+config")])
 

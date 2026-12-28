@@ -92,11 +92,6 @@ static const ref_vals_map<double> glszm_3d_regression_nobinning_ref_vals
 	{"3GLSZM_ZE", 11.250904156928172}
 };
 
-// The sentinel a constant-intensity ROI comes back as. Distinctive on purpose: a zero-filled feature
-// buffer would satisfy the assertion below if this were the 0.0 a default settings vector carries, so
-// what it proves would be nothing.
-static const double glszm_3d_regression_softnan = -98765.0;
-
 void assert_3d_glszm_feature_regression (const Nyxus::Feature3D& expecting_fcode, const std::string& fname)
 {
 	// a name with no pin is a failure, not a comparison against whatever a lookup would invent
@@ -239,33 +234,5 @@ void test_3d_glszm_no_binning_regression()
 		ASSERT_TRUE (e.theFeatureSet.find_3D_FeatureByString (nv.first, fcode));
 		ASSERT_TRUE (agrees_gt (fvals[fcode][0], nv.second,
 		                        glszm_3d_regression_band (nv.first))) << nv.first;
-	}
-}
-
-// A ROI whose voxels all carry one intensity, which calculate() intercepts as a blank ROI: it returns
-// the soft-NaN sentinel for all sixteen features before it bins anything.
-//
-// That interception is wider than the case that needs it. Radiomics binning divides by
-// (aux_max - aux_min) and would divide by zero here, but at MATLAB binning and at no binning the ROI
-// is an ordinary one: eight voxels of one grey level, one 26-connected zone, a size-zone matrix with
-// a single populated cell, and sixteen finite features over it -- SAE = 1/64, ZE = 0, GLV = 0, and so
-// on. Nyxus reports the sentinel for all of them instead. tests/vetting/matrix/glszm3d.md carries the
-// cell as VALID-prod-only -- a configuration a real run reaches that no oracle reproduces -- and says
-// there that what it pins is a defect. Pinned here so the behaviour cannot change unnoticed; it is
-// not endorsed, and fixing it is src work on its own branch.
-void test_3d_glszm_constant_roi_regression()
-{
-	Fsettings s = make_glszm3d_settings (64/*greydepth*/, 0/*no binning*/);
-	s[(int)NyxSetting::SOFTNAN].rval = glszm_3d_regression_softnan;
-
-	// bench_cube2_constant: 2x2x2, every voxel the same non-background intensity
-	std::vector<std::vector<double>> fvals;
-	D3_GLSZM_feature f;
-	ASSERT_NO_FATAL_FAILURE(run_3d_glszm_on_volume (fvals, glszm_3d_constant_volume, 2, 2, 2, s, f));
-
-	for (auto fc : D3_GLSZM_feature::featureset)
-	{
-		SCOPED_TRACE ("3D feature code " + std::to_string ((int)fc));
-		ASSERT_EQ (fvals[(int)fc][0], glszm_3d_regression_softnan);
 	}
 }

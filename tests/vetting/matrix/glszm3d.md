@@ -23,7 +23,7 @@ therefore has no distance, angle or alpha axis at all, unlike 3D GLCM, 3D GLRLM 
 | False | MATLAB (`GLSZM_GREYDEPTH > 0`) | 64 | VALID-prod-only | drift guard, `glszm3d.regression_ut_phantom` — no oracle |
 | False | none (`GLSZM_GREYDEPTH == 0`) | the raw levels | VALID | `glszm3d.pyradiomics_ibsi_gapped` — pyradiomics, 16/16 + the matrix, on `bench_cube3_gapped_levels`; pinned on the phantom too, `glszm3d.regression_ut_phantom_nobinning`; `3GLSZM_SAE` and `3GLSZM_LAE` on zones past the 32-bit range, `glszm3d.analytic_two_large_zones` — analytic |
 | True | none (forced) | the raw levels | VALID — the same cell | measured identical to the row above, values and matrix, by `test_3d_glszm_ibsi_equals_no_binning_mechanics`; see below |
-| any | any | ROI with `aux_min == aux_max` | VALID-prod-only | drift guard, `glszm3d.regression_constant_roi` — no oracle, and **the pinned behaviour is a known defect**: a constant-intensity ROI has a valid one-zone GLSZM, and `calculate()` returns the soft-NaN sentinel for all sixteen instead. Pinned by `test_3d_glszm_constant_roi_regression`, not endorsed; see below |
+| False | radiomics (`GLSZM_GREYDEPTH < 0`) | one level, a ROI of one intensity | VALID | `glszm3d.pyradiomics_constant_roi` — pyradiomics, 16/16 (`3GLSZM_ZE` at `abs=4e-3`), on `bench_constant_roi_3d`, in RAM and out of core; see below |
 
 ## Measured agreement at the radiomics-binning cell
 
@@ -50,21 +50,16 @@ the size.
 ## The `IBSI=true` half is one cell, and it is the cell above it
 
 `IBSI=true` makes `GLSZM_GREYDEPTH` inert — `calculate()` sets `greyInfo = 0` regardless of what was
-passed — so that half of the cross-product collapses to a single point. It used to be recorded here
-as NOT MEASURED, on the reasoning that it is a genuinely different branch: at `IBSI=true` the matrix
-row index is `zone.first - 1` and `Ng` is `max_element(I)` rather than `I.size()`, and on a fixture
-whose levels are contiguous from 1 the two coincide "by accident".
+passed — so that half of the cross-product collapses to a single point. At `greyInfo == 0`
+`TextureFeature::unbinned_grey_levels()` builds `I` as the contiguous run `1..max(D)`, absent levels
+getting empty rows rather than being packed out; a constant ROI has the one row of its level. A
+zone's row is the position of its level in `I` and `Ng` is `I.size()`, whether the 0 came from the
+flag or from the setting.
 
-They do not coincide by accident, and the difference is not reachable at all. At `greyInfo == 0` the
-`ibsi_grey_binning` branch builds `I` as the contiguous run `1..max(D)` whatever the volume holds —
-absent levels get empty rows rather than being packed out — so the position of a level in `I` is
-always `level - 1`, and `I.size()` is always `max(I)`. The two branches compute the same numbers on
-every input, because `I` is constructed rather than gathered here.
-
-That is now measured rather than argued:
+Both halves of that are measured:
 
 - `glszm3d.pyradiomics_ibsi_gapped` runs the family at `IBSI=true` on `bench_cube3_gapped_levels`, a
-  3×3×3 fixture carrying levels 1, 3 and 5 — the gapped case the old note said would be needed.
+  3×3×3 fixture carrying levels 1, 3 and 5.
   All sixteen features reproduce PyRadiomics (`3GLSZM_ZE` at `rel=2e-3`, the `fast_log10` residual),
   and the size-zone matrix is pinned cell by cell off the feature object. PyRadiomics reports
   `Ng = 5` for three occupied levels; so does Nyxus.
@@ -101,28 +96,17 @@ claim no oracle: PyRadiomics discretises before it counts zones and has no count
 2001 raw levels off this phantom. The *setting* is vetted, on the fixture small enough to carry an
 oracle — `glszm3d.pyradiomics_ibsi_gapped`, the row above.
 
-## A constant-intensity ROI is not a blank one
+## A ROI of one intensity
 
-`calculate()` opens with `if (r.aux_min == r.aux_max) { invalidate(...); return; }`, and the comment
-above it reads "intercept blank ROIs (equal intensity)". Those are two different things. An ROI whose
-voxels all carry one intensity is fully populated: at no binning or MATLAB binning it has one grey
-level, one 26-connected zone if its voxels touch, a size-zone matrix with a single populated cell,
-and sixteen finite features over it — on a 2×2×2 block, `SAE = 1/64`, `ZE = 0`, `GLV = 0`, `ZP = 1/8`.
-Nyxus returns the soft-NaN sentinel for all sixteen instead, which is `--noval` and defaults to `0.0`.
+Such a ROI is fully populated: one grey level, one zone per 26-connected component, and sixteen finite
+features. PyRadiomics-style binning puts the intensity in level 1, MATLAB-style binning in level *n*, and
+no binning keeps it (`test_3d_constant_roi_is_computed_mechanics`).
 
-**Dispositioned `VALID-prod-only`, not `INVALID`.** It is a configuration a real run reaches and no
-external tool reproduces, which is what SPEC §5.1 gives that disposition to, so it earns a regression
-row rather than a dropped one — and the cell says in full that the behaviour it pins is a defect.
-Calling it neither vetted nor invalid is the whole point. The guard is unconditional, so it
-discards every scheme's answer: at radiomics binning `TextureFeature::fixed_bin_number` puts a range of zero width
-into one bin, so there too a matrix of one level is what lies beneath it. Whether to narrow it is
-`src/` work on its own branch — it changes a public feature's output on a reachable input — so this
-pass pins the current behaviour rather than changing it: `test_3d_glszm_constant_roi_regression` runs
-a constant 2×2×2 volume with the sentinel set to a distinctive `-98765` and asserts all sixteen come
-back as that, which is an assertion about the intercept path rather than about a zero-filled buffer.
-Its configuration is a recipe of its own, `glszm3d.regression_constant_roi` on `bench_cube2_constant`,
-and each of the sixteen assertions carries a registry row: the phantom rows at the same
-`GLSZM_GREYDEPTH` say nothing about this path, since no phantom ROI is constant.
+With no binning the matrix has the one row of the ROI's level, not a row per intensity below it
+(`TextureFeature::unbinned_grey_levels()`): the one zone is as wide as the ROI is large, so those empty
+rows would take intensity times ROI size cells. A ROI whose voxels all have intensity 0 has no grey level
+under that setting, and every feature is then the `--noval` substitute
+(`test_3d_constant_roi_zeros_mechanics`).
 
 ## The connectivity check is a fixture, not a cell
 

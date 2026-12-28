@@ -59,3 +59,12 @@ narrow = Nyxus(["*ALL_GLDM*"]).featurize(img + 1000, mask)
 for name, expected in {"SDE": 0.02778, "LDE": 49.0, "GLN": 25.0}.items():
     got = narrow[f"GLDM_{name}"][0]
     assert math.isclose(got, expected, rel_tol=5e-4), f"narrow-range GLDM_{name} = {got}, page says {expected}"
+
+# Constant 5 x 5 ROI: one grey level, 64 (default), 1 (PyRadiomics-style) or 7 (no binning); a ROI of
+# intensity 0 alone gives the missing-value substitute (0 by default)
+for kw, level in (({}, 64), ({"coarse_gray_depth": -8}, 1), ({"ibsi": True}, 7)):
+    flat = Nyxus(["*ALL_GLDM*"], **kw).featurize(np.full_like(img, 7), mask)
+    for name, expected in {"SDE": 0.02778, "LDE": 49.0, "GLN": 25.0, "HGLE": level**2}.items():
+        assert math.isclose(flat[f"GLDM_{name}"][0], expected, rel_tol=5e-4), f"constant ROI {kw} GLDM_{name}"
+    zeros = Nyxus(["*ALL_GLDM*"], **kw).featurize(np.zeros_like(img), mask)
+    assert all(zeros[c][0] == 0 for c in zeros.columns if c.startswith("GLDM_")), f"ROI of zeros {kw}"

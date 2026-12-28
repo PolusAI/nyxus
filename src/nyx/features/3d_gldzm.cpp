@@ -187,7 +187,7 @@ void D3_GLDZM_feature::prepare_GLDZM_matrix_kit (SimpleMatrix<unsigned int>& GLD
 	// once that pass is over, so the levels are gathered before the lift and moved up with it.
 	const bool ibsi_levels = ibsi_grey_binning (greyInfo);
 	bool roi_has_zero_level = false;
-	PixIntens max_level = 0;
+	PixIntens min_level = (std::numeric_limits<PixIntens>::max)(), max_level = 0;
 	std::unordered_set<PixIntens> U;
 	for (const auto& p : r.raw_pixels_3D)
 	{
@@ -196,7 +196,10 @@ void D3_GLDZM_feature::prepare_GLDZM_matrix_kit (SimpleMatrix<unsigned int>& GLD
 		PixIntens level = D.zyx (z, y, x);
 		roi_has_zero_level = roi_has_zero_level || level == 0;
 		if (ibsi_levels)
-			max_level = std::max (max_level, level);
+		{
+			min_level = (std::min) (min_level, level);
+			max_level = (std::max) (max_level, level);
+		}
 		else
 			U.insert (level);
 	}
@@ -208,10 +211,8 @@ void D3_GLDZM_feature::prepare_GLDZM_matrix_kit (SimpleMatrix<unsigned int>& GLD
 	std::vector<PixIntens> I;
 	if (ibsi_levels)
 	{
-		PixIntens n_ibsi_levels = roi_has_zero_level ? max_level + 1 : max_level;
-		I.resize (n_ibsi_levels);
-		for (PixIntens i = 0; i < n_ibsi_levels; i++)
-			I[i] = i + 1;
+		const PixIntens lift = roi_has_zero_level ? 1 : 0;
+		I = unbinned_grey_levels (min_level + lift, max_level + lift);
 	}
 	else // radiomics and matlab
 	{
@@ -467,8 +468,15 @@ void D3_GLDZM_feature::calculate (LR& r, const Fsettings& s)
 {
 	clear_buffers();
 
-	// intercept blank ROIs
-	if (r.aux_min == r.aux_max)
+	// prepare the GLDZM-matrix kit: matrix itself and its dimensions
+	std::vector<PixIntens> greyLevelsLUT;
+	SimpleMatrix<unsigned int> GLDZM;
+	int Ng,	// number of grey levels
+		Nd;	// maximum number of non-zero dependencies
+	prepare_GLDZM_matrix_kit (GLDZM, Ng, Nd, greyLevelsLUT, r, s);
+
+	// A ROI with no voxels has no grey level and no distance-zone matrix
+	if (Ng == 0)
 	{
 		f_SDE =
 		f_LDE =
@@ -492,13 +500,6 @@ void D3_GLDZM_feature::calculate (LR& r, const Fsettings& s)
 
 		return;
 	}
-
-	// prepare the GLDZM-matrix kit: matrix itself and its dimensions
-	std::vector<PixIntens> greyLevelsLUT;
-	SimpleMatrix<unsigned int> GLDZM;
-	int Ng,	// number of grey levels
-		Nd;	// maximum number of non-zero dependencies
-	prepare_GLDZM_matrix_kit (GLDZM, Ng, Nd, greyLevelsLUT, r, s);
 
 	// calculate vectors of totals by intensity (Mx) and by distance (Md)
 	std::vector<double> Mx, Md;
@@ -556,13 +557,6 @@ void D3_GLDZM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&
 {
 	clear_buffers();
 
-	if (r.aux_min == r.aux_max)
-	{
-		f_SDE = f_LDE = f_LGLZE = f_HGLZE = f_SDLGLE = f_SDHGLE = f_LDLGLE = f_LDHGLE =
-		f_GLNU = f_GLNUN = f_ZDNU = f_ZDNUN = f_ZP = f_GLM = f_GLV = f_ZDM = f_ZDV = f_ZDE = f_GLE = STNGS_NAN(s);
-		return;
-	}
-
 	// the grey depth prepare_GLDZM_matrix_kit uses: the static n_levels overrides the setting, and
 	// IBSI forces no binning
 	auto greyInfo = STNGS_NGREYS(s);
@@ -596,7 +590,7 @@ void D3_GLDZM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&
 	// by one when any ROI voxel has level 0. Whether to lift is only known once the pass is over.
 	std::vector<OocBorderDist> dist ((size_t) W * H * Dz, 0);
 	bool roi_has_zero_level = false;
-	PixIntens max_level = 0;
+	PixIntens min_level = (std::numeric_limits<PixIntens>::max)(), max_level = 0;
 	std::set<PixIntens> U;
 
 	for (int z = 0; z < Dz; z++)
@@ -613,7 +607,10 @@ void D3_GLDZM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&
 				PixIntens level = pl[i];
 				roi_has_zero_level = roi_has_zero_level || level == 0;
 				if (ibsi_levels)
+				{
+					min_level = (std::min) (min_level, level);
 					max_level = (std::max) (max_level, level);
+				}
 				else
 					U.insert (level);
 			}
@@ -624,10 +621,7 @@ void D3_GLDZM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&
 	std::vector<PixIntens> I;
 	if (ibsi_levels)
 	{
-		PixIntens n_ibsi_levels = max_level + lift;
-		I.resize (n_ibsi_levels);
-		for (PixIntens i = 0; i < n_ibsi_levels; i++)
-			I[i] = i + 1;
+		I = unbinned_grey_levels (min_level + lift, max_level + lift);
 	}
 	else	// radiomics and matlab
 	{
@@ -776,6 +770,15 @@ void D3_GLDZM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&
 	}
 
 	int Ng = (int) I.size();
+
+	// A ROI with no voxels has no grey level and no distance-zone matrix
+	if (Ng == 0)
+	{
+		f_SDE = f_LDE = f_LGLZE = f_HGLZE = f_SDLGLE = f_SDHGLE = f_LDLGLE = f_LDHGLE =
+		f_GLNU = f_GLNUN = f_ZDNU = f_ZDNUN = f_ZP = f_GLM = f_GLV = f_ZDM = f_ZDV = f_ZDE = f_GLE = STNGS_NAN(s);
+		return;
+	}
+
 	int Nd = 0;
 	for (auto& zo : Zones)
 		Nd = (std::max) (Nd, zo.second);

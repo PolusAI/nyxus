@@ -157,10 +157,10 @@ The symbols are those of the :doc:`2D page <f_gldzm>`, with voxels in place of p
    * - :math:`N_g`
      - Number of rows of :math:`\textbf{P}`. With binning, the number of grey levels present among
        the ROI's voxels; in IBSI mode, the ROI's largest intensity (one more when a voxel has
-       intensity 0).
+       intensity 0), or 1 for a constant ROI.
    * - :math:`g_i`
      - Grey level of row :math:`i`. With binning, the :math:`i`-th smallest level present; in IBSI
-       mode, :math:`g_i = i`.
+       mode, :math:`g_i = i`, except that the one row of a constant ROI has its intensity.
    * - :math:`N_d`
      - Number of columns of :math:`\textbf{P}`: the largest zone distance, in voxels. It is at most
        half the shortest side of the ROI's bounding box, rounded up.
@@ -470,8 +470,11 @@ Default binning starts at 0, not at the ROI minimum
    zones stay the same.
 
 Constant ROI
-   When all of a ROI's voxels have the same intensity, every 3D GLDZM feature returns the
-   ``--noval`` substitute (0 by default).
+   A ROI whose voxels all have one intensity is computed like any other: its grey level is 64
+   with the default binning, 1 with PyRadiomics-style binning, and the intensity itself without
+   binning. Each connected part of the ROI is one zone. On a constant 3 × 4 × 4 ROI small and
+   large distance emphasis are 1 and zone percentage is 1/48, in every binning mode, as in MIRP.
+   A ROI whose voxels all have intensity 0 has grey level 1.
 
 
 Validation
@@ -486,6 +489,9 @@ checks, and a distance taken as the shortest of the six axis-aligned walks fails
 level mean and zone distance mean have no independent implementation and are covered by
 regression tests. The default binning is covered by regression tests only. PyRadiomics-style
 binning at a bin count that merges levels is not tested.
+
+On a constant 4 × 4 × 3 ROI without binning, the 16 IBSI features agree with MIRP to a relative
+10\ :sup:`-9`, in memory and out of core.
 
 
 References

@@ -198,7 +198,6 @@ feature, each through its own counter.
 | # | perturbation | caught by | result |
 |---|---|---|---|
 | I | **`I[i] = i + 1` → `i + 2` in the no-binning branch** | `TEST_3D_GLDM_LGLE_NOBINNING_REGRESSION` | fails |
-| J | **the `aux_min == aux_max` intercept restricted to empty cubes** | `TEST_3D_GLDM_CONSTANT_ROI_REGRESSION` | fails |
 | K | a registry row's `test_name` set to a matrix case | `scan_gldm3d_coverage.py --check` | fails |
 | L | a registry row's `test_name` set to another family's case | `scan_gldm3d_coverage.py --check` | fails |
 | M | a defaults row's `test_name` swapped to the `64`-config case | `scan_gldm3d_coverage.py --check` | fails |
@@ -266,18 +265,16 @@ this report for why and for what fixture would.
   now snapshotted at that configuration (`gldm3d.regression_ut_phantom_nobinning`), which claims no
   vetting: the oracle question, whether PyRadiomics can be made to skip discretisation on a
   non-integer intensity volume, is still open. See `matrix/gldm3d.md`.
-- **A nonempty constant-intensity ROI is a measured defect, guarded rather than fixed.** PyRadiomics
-  3.0.1 computes a full GLDM on such an ROI; Nyxus emits the no-value sentinel for all fourteen,
-  through an intercept whose comment says "blank ROIs". `test_3d_gldm_constant_roi_regression()` pins
-  the emitted value. The fix is a production change on a reachable input, and the same intercept sits
-  in five sibling families, so it is tracked as its own change — see `matrix/gldm3d.md`.
-- **The two matrix fixtures cannot tell the two row-mapping branches apart.** `calculate()` indexes a
-  zone's row as `inten - 1` under `IBSI` and as the position of that level in `I` otherwise. Both
+- **A ROI of one intensity is vetted.** PyRadiomics 3.0.1 and Nyxus agree on all fourteen features of
+  `bench_constant_roi_3d`, in RAM and out of core: `test_3d_gldm_constant_roi_pyradiomics`, recipe
+  `gldm3d.pyradiomics_constant_roi`. See `matrix/gldm3d.md`.
+- **The two matrix fixtures cannot tell a level's row from the level itself.** `calculate()` indexes a
+  zone's row as the position of its level in `I`, which differs from `inten - 1` when `I` has gaps. Both
   matrix fixtures carry contiguous grey levels — the phantom's `binCount` binning gives 1..20, the
   small volume's raw levels are 1..4 — so on either one the two expressions are the same number.
   Measured: replacing the `lower_bound` lookup with `inten - 1`, with no golden touched, leaves both
   matrix cases green. What catches it is the MATLAB-binning snapshot, whose levels are gapped: all
-  fourteen `_REGRESSION` assertions fail. So the branch is under assertion in this suite, but not by
+  fourteen `_REGRESSION` assertions fail. So the lookup is under assertion in this suite, but not by
   the assertion that reads `P`. A fixture that would put it there is a gapped-level volume with a
   `binWidth=1` oracle — the same measurement `matrix/gldm3d.md` lists as what would move the
   no-binning cell to VALID, and the shape `glszm3d.pyradiomics_ibsi_gapped` already uses next door.

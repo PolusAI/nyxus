@@ -31,7 +31,8 @@ outside the mask are left out either way, so it changes nothing on a ROI with no
 | False, `roi_zeros_as_data` off | radiomics (`GREYDEPTH < 0`) | any | NOT MEASURED | see below |
 | False, `roi_zeros_as_data` on | radiomics (`GREYDEPTH = -8`) | 8 bins | VALID, all 16 (`GLSZM_ZE` at `rel=4e-3`) | `glszm.pyradiomics_roi_zeros_bincount8` — pyradiomics on `bench_square8_inroi_zeros_holed` |
 | True, or `GREYDEPTH = 0`, with `roi_zeros_as_data` | none | any | INVALID | refused: raw levels keep a ROI pixel of intensity 0 at level 0, the level of the background -- `test_2d_roi_zeros_as_data_refusal_mechanics` |
-| any | any | constant ROI (`TextureFeature::constant_roi()`: `aux_min == aux_max`, or by default one nonzero intensity with pixels of intensity 0) | INVALID | degenerate — a blank ROI has no zones; `calculate()` returns NaN before building a matrix, guarded in code rather than by an oracle |
+| False | radiomics (`GREYDEPTH = -8`) | one level, a constant ROI | VALID, all 16 (`GLSZM_ZE` at `abs=4e-3`) | `glszm.pyradiomics_constant_roi` — pyradiomics on `bench_constant_roi_2d`, in RAM and out of core. By default a pixel of intensity 0 in it is background, so the values are those of the ROI without it (`test_2d_constant_roi_zeros_mechanics`) |
+| any | any | no pixel of nonzero intensity, `roi_zeros_as_data` off | INVALID | every pixel is background, so there is no matrix; every feature is the `--noval` substitute (`test_2d_constant_roi_zeros_mechanics`) |
 
 ## Why the IBSI point is one row and not one per level count
 

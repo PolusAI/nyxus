@@ -32,11 +32,11 @@ regression: 9  invariant: 9  untested: 0
 
 ## Verdicts
 
-2206 of 2206 assertion rows agree with the tree.
+2333 of 2333 assertion rows agree with the tree.
 
 | verdict | rows | meaning |
 |---|---:|---|
-| `agree` | 2206 | the claim and the tree say the same thing |
+| `agree` | 2333 | the claim and the tree say the same thing |
 
 ### How far each verdict reaches
 
@@ -45,9 +45,9 @@ regression: 9  invariant: 9  untested: 0
 
 | scope | rows | what was compared |
 |---|---:|---|
-| `row` | 1040 | the case named in `test_name` asserts this feature, at this row's kind; its configuration is unchecked, the family declaring no recipe reader |
+| `row` | 1151 | the case named in `test_name` asserts this feature, at this row's kind; its configuration is unchecked, the family declaring no recipe reader |
 | `feature` | 921 | `test_name` is empty, so the tree was read for the feature and not for this row's own assertion |
-| `row+config` | 245 | the case named in `test_name` asserts this feature at this `config_recipe` |
+| `row+config` | 261 | the case named in `test_name` asserts this feature at this `config_recipe` |
 
 ## Every oracle a feature was matched against
 

@@ -32,18 +32,15 @@ void test_3d_glszm_default_greydepth_mechanics()
 	}
 }
 
-// IBSI=true is not a third binning scheme, and this is the assertion that says so rather than the
-// comment that used to assume it. calculate() overwrites the family's binning with 0 when IBSI is on,
-// and at 0 the two expressions that still read the flag resolve to the same numbers as the ones
-// beside them: I is built as the contiguous run 1..max, so the position of a level in it is level-1,
-// which is what the IBSI row index computes, and I.size() is max(I), which is what the IBSI Ng
-// computes.
+// IBSI=true is not a third binning scheme, and this is the assertion that says so. calculate()
+// overwrites the family's binning with 0 when IBSI is on, and at 0 I is the contiguous run 1..max
+// whichever of the two asked for it.
 //
-// It runs on the gapped-level fixture because that is where the two would part company if the
-// reasoning were wrong -- with levels 1, 3, 5 the position of a level and the level itself are
-// different numbers. The comparison is exact: one code path on one input, so anything short of bit
-// equality is a difference in behaviour. GLSZM_GREYDEPTH is passed as 64 on the IBSI side, which a
-// run that honoured it would bin into 64 MATLAB levels, so the overwrite is measured too.
+// It runs on the gapped-level fixture because that is where the two would part company if one of them
+// listed the occupied levels 1, 3, 5 alone. The comparison is exact: one code path on one input, so
+// anything short of bit equality is a difference in behaviour. GLSZM_GREYDEPTH is passed as 64 on the
+// IBSI side, which a run that honoured it would bin into 64 MATLAB levels, so the overwrite is
+// measured too.
 void test_3d_glszm_ibsi_equals_no_binning_mechanics()
 {
 	std::vector<std::vector<double>> ibsi_vals, plain_vals;

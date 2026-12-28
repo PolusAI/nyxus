@@ -31,7 +31,7 @@ SOURCES = [
     os.path.join("python", "test_nyxus.py"),
     os.path.join("python", "test_3d_ooc_invariant.py"),
 ]
-# A golden table whose keys are never named in the asserting function's body. Two cases assert their
+# A golden table whose keys are never named in the asserting function's body. Three cases assert their
 # sixteen features by looping their table and resolving each name at runtime, so the names appear
 # only in the table: the row is credited to the function that loops it. The pytest case keys its dict
 # by the PyRadiomics feature name and asserts through the Nyxus name, but it names the Nyxus name on
@@ -39,6 +39,7 @@ SOURCES = [
 # by grey level rather than by feature and cover no feature at all.
 TABLE_OWNER = {
     "glszm_3d_pyradiomics_gapped_ref_vals": "test_3d_glszm_ibsi_gapped_pyradiomics",
+    "glszm_3d_pyradiomics_constant_roi_ref_vals": "test_3d_glszm_constant_roi_pyradiomics",
     "glszm_3d_regression_nobinning_ref_vals": "test_3d_glszm_no_binning_regression",
 }
 
@@ -55,11 +56,11 @@ VOLMIN = scanlib.Family(
     table_dialect="python",
 )
 
-# recipe -> the function that asserts AT that recipe. Six recipes read the same sixteen features,
-# three of them out of one file at one kind, so feature, kind and file together still do not say
+# recipe -> the function that asserts AT that recipe. Seven recipes read the same sixteen features,
+# several of them out of one file at one kind, so feature, kind and file together still do not say
 # which configuration a row records -- only the function name does. The feature token is
 # `[a-z0-9]+` with no underscore, which is what keeps the per-feature sweeps apart from the
-# whole-family cases: `_regression` is a suffix of `_constant_roi_regression` too.
+# whole-family cases: `_regression` is a suffix of `_no_binning_regression` too.
 RECIPE_READER = {
     "glszm3d.pyradiomics_bincount20": re.compile(r"^test_3d_glszm_(?!volmin_)[a-z0-9]+_pyradiomics$"),
     "glszm3d.pyradiomics_ibsi_gapped": re.compile(r"^test_3d_glszm_ibsi_gapped_pyradiomics$"),
@@ -67,7 +68,7 @@ RECIPE_READER = {
     "glszm3d.regression_ut_phantom": re.compile(r"^test_3d_glszm_[a-z0-9]+_regression$"),
     "glszm3d.regression_ut_phantom_nobinning":
         re.compile(r"^test_3d_glszm_no_binning_regression$"),
-    "glszm3d.regression_constant_roi": re.compile(r"^test_3d_glszm_constant_roi_regression$"),
+    "glszm3d.pyradiomics_constant_roi": re.compile(r"^test_3d_glszm_constant_roi_pyradiomics$"),
     "glszm3d.analytic_two_large_zones":
         re.compile(r"^test_3d_glszm_large_zone_size_emphasis_analytic$"),
 }

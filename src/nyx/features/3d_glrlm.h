@@ -131,7 +131,8 @@ public:
 
 	constexpr static int rotAngles[] = {0, 45, 90, 135, 0, 45, 90, 135, 0, 45, 90, 135, 0};	// used to name featureset columns
 
-	static void gather_rl_zones (std::vector<std::pair<PixIntens, int>> &Zones, const AngleShift &sh, SimpleCube <PixIntens> &D, PixIntens zeroI);
+	// Overwrites the voxels it visits with 'visited', a value no voxel holds (TextureFeature::visited_mark)
+	static void gather_rl_zones (std::vector<std::pair<PixIntens, int>> &Zones, const AngleShift &sh, SimpleCube <PixIntens> &D, PixIntens zeroI, PixIntens visited);
 
 private:
 

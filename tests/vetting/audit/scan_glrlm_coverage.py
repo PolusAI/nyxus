@@ -31,6 +31,7 @@ FAMILY = scanlib.Family(
     # feature on an assertion line
     table_owner={
         "glrlm_2d_pyradiomics_roi_zeros_ref_vals": "test_2d_glrlm_roi_zeros_pyradiomics",
+        "glrlm_2d_pyradiomics_constant_roi_ref_vals": "test_2d_glrlm_constant_roi_pyradiomics",
         "glrlm_2d_mirp_ref_vals": "test_2d_glrlm_family_mirp",
         "glrlm_2d_pyradiomics_ref_vals": "test_2d_glrlm_family_pyradiomics",
     },

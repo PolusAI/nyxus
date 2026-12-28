@@ -85,19 +85,6 @@ namespace Nyxus
 			return U;
 		}
 
-		/// @brief The largest grey level the ROI's voxels carry (the families that need no set).
-		PixIntens max_level() const
-		{
-			PixIntens mx = 0;
-			for (std::size_t i = 0; i < n_voxels_; i++)
-			{
-				PixIntens b = bin_ (roi_.raw_voxels_NT[i].inten);
-				if (b > mx)
-					mx = b;
-			}
-			return mx;
-		}
-
 		/// @brief Plane 'lz' of the binned cube (W*H, background-filled), loaded on demand and
 		/// kept until the window wraps. Planes are addressed in the ROI's own local coordinates.
 		const std::vector<PixIntens>& plane (int lz)

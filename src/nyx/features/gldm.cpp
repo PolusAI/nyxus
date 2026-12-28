@@ -17,27 +17,6 @@ void GLDMFeature::calculate (LR& r, const Fsettings& s)
 {	
 	clear_buffers();
 
-	// intercept blank ROIs (one intensity, intensity 0 being background by default)
-	if (constant_roi (r, STNGS_ROI_ZEROS_AS_DATA(s)))
-	{
-		fv_SDE =
-		fv_LDE =
-		fv_GLN =
-		fv_DN =
-		fv_DNN =
-		fv_GLV =
-		fv_DV =
-		fv_DE =
-		fv_LGLE =
-		fv_HGLE =
-		fv_SDLGLE =
-		fv_SDHGLE =
-		fv_LDLGLE =
-		fv_LDHGLE = STNGS_NAN(s);
-
-		return;
-	}
-
 	//==== Make a list of intensity clusters (zones)
 	using ACluster = std::pair<PixIntens, int>;	// Pairs of (intensity,number_of_neighbors)
 	std::vector<ACluster> Z;
@@ -61,11 +40,7 @@ void GLDMFeature::calculate (LR& r, const Fsettings& s)
 	// allocate intensities matrix
 	if (ibsi_grey_binning(greyInfo))
 	{
-		auto n_ibsi_levels = *std::max_element(D.begin(), D.end());
-
-		I.resize(n_ibsi_levels);
-		for (int i = 0; i < n_ibsi_levels; i++)
-			I[i] = i + 1;
+		I = unbinned_grey_levels (D);
 	}
 	else // radiomics and matlab
 	{
@@ -73,6 +48,27 @@ void GLDMFeature::calculate (LR& r, const Fsettings& s)
 		U.erase(0);	// discard intensity '0'
 		I.assign(U.begin(), U.end());
 		std::sort(I.begin(), I.end());
+	}
+
+	// A ROI with no grey level, every pixel being background, has no dependence matrix
+	if (I.empty())
+	{
+		fv_SDE =
+		fv_LDE =
+		fv_GLN =
+		fv_DN =
+		fv_DNN =
+		fv_GLV =
+		fv_DV =
+		fv_DE =
+		fv_LGLE =
+		fv_HGLE =
+		fv_SDLGLE =
+		fv_SDHGLE =
+		fv_LDLGLE =
+		fv_LDHGLE = STNGS_NAN(s);
+
+		return;
 	}
 
 	// Gather zones
@@ -170,7 +166,7 @@ void GLDMFeature::calculate (LR& r, const Fsettings& s)
 
 
 	//==== Fill the matrix
-	Ng = greyInfo==0 ? *std::max_element(I.begin(), I.end()) : (int) I.size();
+	Ng = (int) I.size();
 	Nd = 8 + 1;	// N, NE, E, SE, S, SW, W, NW + zero
 
 	// --allocate the matrix
@@ -183,15 +179,7 @@ void GLDMFeature::calculate (LR& r, const Fsettings& s)
 	for (auto& z : Z)
 	{
 		// row (grey level)
-		auto inten = z.first;
-		int row = -1;
-		if (STNGS_IBSI(s))
-			row = inten - 1;
-		else
-		{
-			auto lower = std::lower_bound(I.begin(), I.end(), inten);	// enjoy sorted vector 'I'
-			row = int(lower - I.begin());	// intensity index in array of unique intensities 'I'
-		}
+		int row = grey_level_row (I, z.first);
 
 		// col
 		int col = z.second - 1;	// 1-based

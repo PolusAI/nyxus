@@ -18,8 +18,7 @@ counts; fine textures give low ones.
    * - **GPU**
      - No; computed on the CPU in every build.
    * - **Out-of-core**
-     - Yes, with the same values as in memory, except on a constant ROI (see
-       :ref:`ngldm-possible-issues`).
+     - Yes, with the same values as in memory.
    * - **IBSI**
      - 17 of the 19 features have an IBSI identifier. Grey level mean and dependence count mean
        have none.
@@ -574,10 +573,18 @@ Negative or zero ``--coarseGrayDepth``
    29.68 and ``HGLCE`` 1241.2, while the count-only features keep their IBSI-mode values.
 
 Constant ROI
-   When all of a ROI's pixels have one intensity, every NGLDM feature returns the ``--noval``
-   substitute (0 by default). Out of core, they return 0 whatever ``--noval`` is.
+   A ROI whose pixels all have one intensity is computed like any other: its grey level is 64
+   with the default binning, 1 with PyRadiomics-style binning, and the intensity itself without
+   binning. Grey level variance is then 0. On a constant 5 × 5 ROI ``LDE`` is 0.02778 and ``HDE``
+   49, in every binning mode, as in MIRP.
    By default a ROI pixel of intensity 0 is background (see :ref:`conventions-background`), so a
-   ROI whose pixels of nonzero intensity all have one intensity is constant too.
+   ROI whose pixels of nonzero intensity all have one intensity gives the values of the ROI
+   without its pixels of intensity 0, and a ROI with no pixel of nonzero intensity returns the
+   ``--noval`` substitute (0 by default) in every column.
+   With ``roi_zeros_as_data`` a ROI whose pixels all have intensity 0 is computed, on grey level 1
+   with PyRadiomics-style binning and on grey level 0 with a positive ``--coarseGrayDepth``. On
+   grey level 0 ``LGLCE``, ``LDLGLE`` and ``HDLGLE`` return the substitute: they divide by
+   :math:`g_i^2`, so no pixel is left for them.
 
 The ROI is defined by the mask, not the bounding box
    Pixels outside the mask are neither centres nor neighbours, whatever their intensity. Leaving
@@ -601,6 +608,9 @@ in the index. ``LGLCE``, ``LDLGLE`` and ``HDLGLE`` are also checked against MIRP
 of grey level 0, given to MIRP without those pixels because it has no grey level 0. Grey level mean
 and dependence count mean have no IBSI or MIRP counterpart and are covered by regression tests only,
 as is the default grey-level conversion. The validation of each feature is named in the :ref:`index <ngldm-index>`.
+
+On a constant 6 × 5 ROI without binning, the 17 features MIRP has agree with MIRP to a relative
+10\ :sup:`-9`, in memory and out of core.
 
 
 References

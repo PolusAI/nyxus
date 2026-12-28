@@ -57,13 +57,6 @@ void GLSZMFeature::calculate (LR& r, const Fsettings& s)
 {
 	clear_buffers();
 
-	// intercept blank ROIs (one intensity, intensity 0 being background by default)
-	if (constant_roi (r, STNGS_ROI_ZEROS_AS_DATA(s)))
-	{
-		invalidate(STNGS_NAN(s));
-		return;
-	}
-	 
 	//==== Make a list of intensity clusters (zones)
 	using ACluster = std::pair<PixIntens, int>;
 	std::vector<ACluster> Z;
@@ -88,10 +81,7 @@ void GLSZMFeature::calculate (LR& r, const Fsettings& s)
 	// allocate intensities matrix
 	if (ibsi_grey_binning(greyInfo))
 	{
-		auto n_ibsi_levels = *std::max_element(D.begin(), D.end());
-		I.resize(n_ibsi_levels);
-		for (int i = 0; i < n_ibsi_levels; i++)
-			I[i] = i + 1;
+		I = unbinned_grey_levels (D);
 	}
 	else // radiomics and matlab
 	{
@@ -101,17 +91,24 @@ void GLSZMFeature::calculate (LR& r, const Fsettings& s)
 		std::sort(I.begin(), I.end());
 	}
 
+	// A ROI with no grey level, every pixel being background, has no size-zone matrix
+	if (I.empty())
+	{
+		invalidate(STNGS_NAN(s));
+		return;
+	}
+
 { //STOPWATCH("sz01/sz01/T/#raw", "\t=");
 
 	// Number of zones
-	const int VISITED = -1;
+	const PixIntens VISITED = visited_mark (I);
 	for (int row = 0; row < M.height; row++)
 	{
 		for (int col = 0; col < M.width; col++)
 		{
 			// Find a non-blank pixel
 			auto pi = D.yx(row, col);
-			if (pi == 0 || int(pi) == VISITED)
+			if (pi == 0 || pi == VISITED)
 				continue;
 
 			// Found a gray pixel. Find same-intensity neighbourhood of it.
@@ -191,7 +188,7 @@ void GLSZMFeature::calculate (LR& r, const Fsettings& s)
 	auto height = M.height;
 	auto width = M.width;
 
-	Ng = STNGS_IBSI(s) ? *std::max_element(I.begin(), I.end()) : I.size();
+	Ng = (int) I.size();
 	Ns = height * width;
 	Nz = (int)Z.size();
 	Np = count;
@@ -206,8 +203,7 @@ void GLSZMFeature::calculate (LR& r, const Fsettings& s)
 	for (auto& z : Z)
 	{
 		// row
-		auto iter = std::find(I.begin(), I.end(), z.first);
-		int row = STNGS_IBSI(s) ? z.first-1 : int (iter - I.begin());
+		int row = grey_level_row (I, z.first);
 		// col
 		int col = z.second - 1;	// 0-based => -1
 		auto & k = P.xy(col, row);

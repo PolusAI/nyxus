@@ -81,3 +81,12 @@ for name in ("LGLCE", "LDLGLE", "HDLGLE"):
 gldm = Nyxus(["*ALL_GLDM*"], ibsi=True).featurize(img, mask)
 assert math.isclose(gldm["GLDM_SDE"][0], features["NGLDM_LDE"][0], rel_tol=1e-12)
 assert math.isclose(gldm["GLDM_DE"][0], 3.380, rel_tol=5e-4), f"GLDM_DE = {gldm['GLDM_DE'][0]}, page says 3.380"
+
+# Constant 5 x 5 ROI: one grey level, 64 (default), 1 (PyRadiomics-style) or 7 (no binning); a ROI of
+# intensity 0 alone gives the missing-value substitute (0 by default)
+for kw, level in (({}, 64), ({"coarse_gray_depth": -8}, 1), ({"ibsi": True}, 7)):
+    flat = Nyxus(["*ALL_NGLDM*"], **kw).featurize(np.full_like(img, 7), mask)
+    for name, expected in {"LDE": 0.02778, "HDE": 49.0, "GLM": level}.items():
+        assert math.isclose(flat[f"NGLDM_{name}"][0], expected, rel_tol=5e-4), f"constant ROI {kw} NGLDM_{name}"
+    zeros = Nyxus(["*ALL_NGLDM*"], **kw).featurize(np.zeros_like(img), mask)
+    assert all(zeros[c][0] == 0 for c in zeros.columns if c.startswith("NGLDM_")), f"ROI of zeros {kw}"

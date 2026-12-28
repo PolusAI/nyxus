@@ -370,6 +370,120 @@ static void run_3d_feature_on_volume (
 	fvals = r.fvals;
 }
 
+// Runs feature method F over the 2D ROI 'roi_pixels' through both paths that compute it, one vector per
+// feature code: 'in_ram' from calculate(), and 'ooc' from osized_calculate() on the disk-backed pixel
+// cloud an oversized ROI streams. Every pixel given is a ROI pixel, one of intensity 0 included. Lives
+// here because 2D tests of more than one family run it (SPEC 6.3.1).
+template <class F>
+static void run_2d_feature_both_paths (
+	const std::vector<NyxusPixel>& roi_pixels, const Fsettings& s, const std::string& cloud_name,
+	std::vector<std::vector<double>>& in_ram, std::vector<std::vector<double>>& ooc)
+{
+	const std::vector<NyxusPixel> mask (roi_pixels.size(), NyxusPixel {0, 0, 1});
+	{
+		LR r (1);
+		Nyxus::load_masked_test_roi_data (r, roi_pixels.data(), mask.data(), roi_pixels.size());
+		F f;
+		r.initialize_fvals();
+		ASSERT_NO_THROW (f.calculate (r, s));
+		f.save_value (r.fvals);
+		in_ram = r.fvals;
+	}
+	{
+		LR r (1);
+		Nyxus::load_masked_test_roi_data (r, roi_pixels.data(), mask.data(), roi_pixels.size());
+		r.raw_pixels_NT.init (r.label, cloud_name);
+		for (const auto& p : r.raw_pixels)
+			r.raw_pixels_NT.add_pixel (p);
+		r.raw_pixels.clear();	// an oversized ROI has no in-RAM cloud
+		F f;
+		ImageLoader dummy;	// osized_calculate reads the cloud, not the loader
+		r.initialize_fvals();
+		ASSERT_NO_THROW (f.osized_calculate (r, s, dummy));
+		f.save_value (r.fvals);
+		ooc = r.fvals;
+		r.raw_pixels_NT.clear();	// closes the cloud and removes its backing file
+	}
+}
+
+// The ROI of the w x h x d box 'voxels' (z-major, then y, then x) with its voxel cloud in RAM and on
+// disk. A voxel of intensity 0 is background, unless 'zeros_are_voxels' makes every cell a ROI voxel.
+// The box is the ROI's bounding box, its corner at the origin, as the prescan records it. The caller
+// clears r.raw_voxels_NT.
+static void make_3d_roi_both_clouds (LR& r, const std::vector<PixIntens>& voxels, int w, int h, int d, const std::string& cloud_name, bool zeros_are_voxels = false)
+{
+	ASSERT_EQ (voxels.size(), size_t(w) * size_t(h) * size_t(d));
+	r.aabb.init_x (0); r.aabb.update_x (w - 1);
+	r.aabb.init_y (0); r.aabb.update_y (h - 1);
+	r.aabb.init_z (0); r.aabb.update_z (d - 1);
+
+	r.raw_voxels_NT.init (r.label, cloud_name);
+	for (int z = 0; z < d; z++)
+	{
+		r.raw_voxels_NT.begin_slab (z);
+		for (int y = 0; y < h; y++)
+			for (int x = 0; x < w; x++)
+			{
+				PixIntens v = voxels [(size_t(z) * h + y) * w + x];
+				if (v == 0 && ! zeros_are_voxels)
+					continue;	// background, outside the ROI
+				Pixel3 p (x, y, z, v);
+				r.raw_pixels_3D.push_back (p);
+				r.raw_voxels_NT.add_voxel (p);
+				r.aux_min = (std::min) (r.aux_min, v);
+				r.aux_max = (std::max) (r.aux_max, v);
+			}
+	}
+	r.aux_area = (unsigned int) r.raw_pixels_3D.size();
+	r.aux_image_cube.calculate_from_pixelcloud (r.raw_pixels_3D, r.aabb);
+}
+
+// Runs 3D feature method F over make_3d_roi_both_clouds()'s ROI through both paths that compute it, one
+// vector per feature code: 'in_ram' from calculate(), which reads the voxel cloud in RAM, and 'ooc' from
+// osized_calculate(), which streams the disk-backed one a plane at a time.
+template <class F>
+static void run_3d_feature_both_paths (
+	const std::vector<PixIntens>& voxels, int w, int h, int d, const Fsettings& s, const std::string& cloud_name,
+	std::vector<std::vector<double>>& in_ram, std::vector<std::vector<double>>& ooc, bool zeros_are_voxels = false)
+{
+	LR r (1);
+	ASSERT_NO_FATAL_FAILURE (make_3d_roi_both_clouds (r, voxels, w, h, d, cloud_name, zeros_are_voxels));
+	{
+		F f;
+		r.initialize_fvals();
+		ASSERT_NO_THROW (f.calculate (r, s));
+		f.save_value (r.fvals);
+		in_ram = r.fvals;
+	}
+	{
+		F f;
+		ImageLoader dummy;	// osized_calculate reads the cloud, not the loader
+		r.fvals.clear();	// initialize_fvals() appends a 0 to each feature's vector
+		r.initialize_fvals();
+		ASSERT_NO_THROW (f.osized_calculate (r, s, dummy));
+		f.save_value (r.fvals);
+		ooc = r.fvals;
+	}
+	r.raw_voxels_NT.clear();
+}
+
+// The w x h ROI whose every pixel has intensity 'level'
+static std::vector<NyxusPixel> make_2d_constant_roi (int w, int h, unsigned int level)
+{
+	std::vector<NyxusPixel> px;
+	for (int y = 0; y < h; y++)
+		for (int x = 0; x < w; x++)
+			px.push_back (NyxusPixel {(size_t) x, (size_t) y, level});
+	return px;
+}
+
+// bench_constant_roi_2d and bench_constant_roi_3d: a ROI of one grey level, 6 x 5 and 4 x 4 x 3, every
+// cell of the box a ROI pixel of intensity 7. The sides differ, so the run lengths of the directions do
+// too, and 7 is a level neither binning scheme gives, so the level a family used shows.
+static const int constant_roi_2d_w = 6, constant_roi_2d_h = 5;
+static const int constant_roi_3d_w = 4, constant_roi_3d_h = 4, constant_roi_3d_d = 3;
+static const PixIntens constant_roi_level = 7;
+
 #include "../src/nyx/features/contour.h"
 
 // ROI 'label' over the pixels of 'rows' ('1' = ROI) placed at (x0, y0), with a non-constant intensity,

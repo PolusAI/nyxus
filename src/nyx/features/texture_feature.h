@@ -2,7 +2,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
+#include <numeric>
 #include <stdexcept>
+#include <vector>
 #include "image_matrix.h"
 #include "image_cube.h"
 
@@ -90,10 +93,18 @@ public:
 	template <class Roi>
 	void bin_roi_matrix (pixData& D, Roi& r, int greybin_info, bool zeros_as_data)
 	{
+		bin_roi_matrix (D, r, greybin_info, zeros_as_data, binning_minimum (r, greybin_info, zeros_as_data));
+	}
+
+	// The same for a caller that bins one ROI more than once: 'min_inten' is its binning_minimum(), whose
+	// scan reads the pixel cloud, from disk when the ROI is processed out of core
+	template <class Roi>
+	void bin_roi_matrix (pixData& D, Roi& r, int greybin_info, bool zeros_as_data, PixIntens min_inten)
+	{
 		if (! zeros_as_data)
 		{
 			const pixData& I = r.aux_image_matrix.ReadablePixels();
-			bin_intensities (D, I, r.aux_min, r.aux_max, greybin_info);
+			bin_intensities (D, I, min_inten, r.aux_max, greybin_info);
 			if (matlab_grey_binning (greybin_info))
 				for (size_t i = 0, n = I.size(); i < n; i++)
 					if (I[i] == 0)
@@ -225,7 +236,7 @@ public:
 		return lowest;
 	}
 
-	// Whether the 2D ROI 'r' has one intensity, the case the texture families report as the substitute:
+	// Whether the 2D ROI 'r' has one intensity, the case 2D GLCM reports as the substitute:
 	// its lowest_roi_intensity() is its maximum, so by default a ROI of one intensity with pixels of
 	// intensity 0 is the ROI without them. The scan stops at the first pixel of another intensity.
 	template <class Roi>
@@ -247,6 +258,70 @@ public:
 				if (other_level (r.raw_pixels_NT.get_at (i).inten))
 					return false;
 		return true;
+	}
+
+	// The minimum of the range over which PyRadiomics-style binning spreads the 2D ROI 'r': its lowest
+	// intensity, except that a constant_roi() whose pixels of intensity 0 are background has the
+	// zero-width range of the ROI without them, which is level 1. The other binnings read no minimum, so
+	// they skip the scan.
+	template <class Roi>
+	static PixIntens binning_minimum (const Roi& r, int greybin_info, bool zeros_as_data)
+	{
+		return radiomics_grey_binning (greybin_info) && constant_roi (r, zeros_as_data) ? r.aux_max : r.aux_min;
+	}
+
+	// The grey levels heading the rows of a texture matrix with no binning, ascending, for a ROI whose
+	// lowest and highest nonzero levels are 'lowest' and 'highest': every level 1..highest, a level no
+	// pixel has keeping its empty row, as in IBSI. A constant ROI has the one row of its level instead.
+	// The rows below it would be empty, adding nothing to any feature, and there would be as many of them
+	// as its intensity, each as wide as the matrix: for GLSZM, whose one zone is the whole ROI, that is
+	// intensity times ROI size. Empty when highest is 0, a ROI with no grey level.
+	static std::vector<PixIntens> unbinned_grey_levels (PixIntens lowest, PixIntens highest)
+	{
+		std::vector<PixIntens> levels;
+		if (highest == 0)
+			return levels;
+		if (lowest == highest)
+		{
+			levels.push_back (highest);
+			return levels;
+		}
+		levels.resize (highest);
+		std::iota (levels.begin(), levels.end(), PixIntens(1));
+		return levels;
+	}
+
+	// unbinned_grey_levels() of the ROI held in 'D', its matrix or cube of levels with the background at 0
+	template <class Levels>
+	static std::vector<PixIntens> unbinned_grey_levels (const Levels& D)
+	{
+		PixIntens lowest = 0, highest = 0;
+		for (PixIntens x : D)
+		{
+			if (x == 0)
+				continue;
+			if (lowest == 0 || x < lowest)
+				lowest = x;
+			if (x > highest)
+				highest = x;
+		}
+		return unbinned_grey_levels (lowest, highest);
+	}
+
+	// The row of grey level 'level' in a texture matrix whose rows are headed by 'levels', ascending
+	static int grey_level_row (const std::vector<PixIntens>& levels, PixIntens level)
+	{
+		return (int) (std::lower_bound (levels.begin(), levels.end(), level) - levels.begin());
+	}
+
+	// The value a scan writes over the cells it has visited in a matrix or cube of the grey levels
+	// 'levels', ascending: the largest PixIntens, or the one below it when that is itself a level. It is
+	// one only in an unbinned ROI of that intensity alone, whose single row leaves the value below it free:
+	// any other ROI reaching it would need a matrix row for each of the 2^32 - 1 levels.
+	static PixIntens visited_mark (const std::vector<PixIntens>& levels)
+	{
+		constexpr PixIntens top = (std::numeric_limits<PixIntens>::max)();
+		return ! levels.empty() && levels.back() == top ? top - 1 : top;
 	}
 
 	// 'afv' is angled feature values

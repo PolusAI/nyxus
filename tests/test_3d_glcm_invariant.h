@@ -16,8 +16,8 @@
 void test_3d_glcm_ooc_gap_levels_invariant()
 {
     std::vector<std::vector<double>> in_ram, ooc;
-    run_3d_glcm_both_paths (glcm_3d_gap_levels_voxels, glcm_3d_gap_levels_w, glcm_3d_gap_levels_h, glcm_3d_gap_levels_d,
-        make_3d_glcm_settings (-20, false, 0.), "glcm3d_ooc_gap_levels", in_ram, ooc);
+    ASSERT_NO_FATAL_FAILURE (run_3d_glcm_both_paths (glcm_3d_gap_levels_voxels, glcm_3d_gap_levels_w, glcm_3d_gap_levels_h, glcm_3d_gap_levels_d,
+        make_3d_glcm_settings (-20, false, 0.), "glcm3d_ooc_gap_levels", in_ram, ooc));
 
     for (auto fc : D3_GLCM_feature::featureset)
     {
@@ -32,8 +32,8 @@ void test_3d_glcm_ooc_gap_levels_invariant()
 void test_3d_glcm_ooc_one_plane_invariant()
 {
     std::vector<std::vector<double>> in_ram, ooc;
-    run_3d_glcm_both_paths (glcm_3d_one_plane_voxels, glcm_3d_one_plane_w, glcm_3d_one_plane_h, 1,
-        make_3d_glcm_settings (0, true, 0.), "glcm3d_ooc_one_plane", in_ram, ooc);
+    ASSERT_NO_FATAL_FAILURE (run_3d_glcm_both_paths (glcm_3d_one_plane_voxels, glcm_3d_one_plane_w, glcm_3d_one_plane_h, 1,
+        make_3d_glcm_settings (0, true, 0.), "glcm3d_ooc_one_plane", in_ram, ooc));
 
     for (auto fc : D3_GLCM_feature::featureset)
     {

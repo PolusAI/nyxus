@@ -142,8 +142,8 @@ The symbols are those of the :doc:`2D page <f_gldm>`, with voxels in place of pi
    * - Symbol
      - Meaning
    * - :math:`N_g`
-     - Number of grey levels: the ROI maximum without binning, otherwise the number of distinct
-       binned levels in the bounding box.
+     - Number of grey levels: the ROI maximum without binning (1 for a constant ROI), otherwise the
+       number of distinct binned levels in the bounding box.
    * - :math:`N_d`
      - Largest possible dependence, 27.
    * - :math:`i,\; j`
@@ -407,8 +407,12 @@ Isolated voxels
    two separate voxels returns small and large dependence emphasis 1.
 
 Constant ROI
-   When all of a ROI's voxels have one intensity, every 3D GLDM feature returns the ``--noval``
-   substitute. PyRadiomics returns values for such a ROI.
+   A ROI whose voxels all have one intensity is computed like any other: its grey level is 64
+   with the default binning, 1 with PyRadiomics-style binning, and the intensity itself without
+   binning. On a constant 3 × 4 × 4 ROI small dependence emphasis is 0.006641 and large
+   dependence emphasis 239.4, in every binning mode, as in PyRadiomics. A ROI whose voxels all
+   have intensity 0 is computed with binning, on grey level 1; without binning it has no grey
+   level and every feature returns the ``--noval`` substitute (0 by default).
 
 
 Validation
@@ -420,8 +424,11 @@ The test suite checks every 3D GLDM feature against PyRadiomics, named in the
 thirteen features without a logarithm agree to an absolute 10\ :sup:`-9` (measured
 7 × 10\ :sup:`-15`), and the test also checks every cell of the dependence matrix. Dependence
 entropy agrees to an absolute 4 × 10\ :sup:`-3` because of the approximate logarithm. The
-unbinned and the positive binning are covered by regression tests only, and so is the
-constant-ROI result.
+unbinned and the positive binning are covered by regression tests only.
+
+On a constant 4 × 4 × 3 ROI with PyRadiomics-style binning, every feature agrees with PyRadiomics
+to a relative 10\ :sup:`-9`, dependence entropy to an absolute 4 × 10\ :sup:`-3`, in memory and
+out of core.
 
 
 References

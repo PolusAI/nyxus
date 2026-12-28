@@ -132,9 +132,6 @@ The second recipe is the same phantom at `GLSZM_GREYDEPTH=0` — `make_glszm3d_s
 is what `--coarseGrayDepth=0` or `3glszm/greydepth=0` selects: no binning. Its sixteen pins share one
 gtest case, `TEST_3D_GLSZM_NO_BINNING_REGRESSION`, because one phantom read answers all
 sixteen and the matrix at this setting is 3024 grey levels wide.
-`TEST_3D_GLSZM_CONSTANT_ROI_REGRESSION` sits beside them and needs no phantom at all: it pins the
-soft-NaN sentinel a constant-intensity ROI comes back as, which is a divergence rather than a value
-(see `matrix/glszm3d.md`).
 
 If a pin moves, the question is which side changed. The sixteen features are contractions of one
 size-zone matrix, so run the PyRadiomics gate first: if the matrix assertion and the sixteen oracle

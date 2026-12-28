@@ -59,6 +59,9 @@ public:
 private:
 
 	void clear_buffers();
+	void invalidate (double val);	// sets every feature to 'val'
+	// Sets LGLCE, LDLGLE and HDLGLE to 'noval' when the ROI, whose ascending grey levels are 'U', has level 0 alone
+	void invalidate_low_grey_emphases (const std::vector<PixIntens>& U, double noval);
 	// ZerosAsData is the roi_zeros_as_data setting, a template argument so that the per-pixel loops test no setting
 	template <bool ZerosAsData, class Pixelcloud> void gather_unique_intensities (std::vector<PixIntens> & V, Pixelcloud& C, PixIntens min_i, PixIntens max_i, int n_greys, bool ibsi);
 

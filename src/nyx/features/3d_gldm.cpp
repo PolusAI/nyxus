@@ -60,27 +60,6 @@ void D3_GLDM_feature::calculate (LR& r, const Fsettings& s)
 {
 	clear_buffers();
 
-	// intercept blank ROIs
-	if (r.aux_min == r.aux_max)
-	{
-		fv_SDE =
-		fv_LDE =
-		fv_GLN =
-		fv_DN =
-		fv_DNN =
-		fv_GLV =
-		fv_DV =
-		fv_DE =
-		fv_LGLE =
-		fv_HGLE =
-		fv_SDLGLE =
-		fv_SDHGLE =
-		fv_LDLGLE =
-		fv_LDHGLE = STNGS_NAN(s);
-
-		return;
-	}
-
 	//==== Make a list of intensity clusters (zones)
 	using ACluster = std::pair<PixIntens, int>;	// Pairs of (intensity,number_of_neighbors)
 	std::vector<ACluster> Z;
@@ -98,11 +77,7 @@ void D3_GLDM_feature::calculate (LR& r, const Fsettings& s)
 	// allocate intensities matrix
 	if (ibsi_grey_binning(greyInfo))
 	{
-		auto n_ibsi_levels = *std::max_element(D.begin(), D.end());
-
-		I.resize(n_ibsi_levels);
-		for (int i = 0; i < n_ibsi_levels; i++)
-			I[i] = i + 1;
+		I = unbinned_grey_levels (D);
 	}
 	else // radiomics and matlab
 	{
@@ -110,6 +85,27 @@ void D3_GLDM_feature::calculate (LR& r, const Fsettings& s)
 		U.erase(0);	// discard intensity '0'
 		I.assign(U.begin(), U.end());
 		std::sort(I.begin(), I.end());
+	}
+
+	// A ROI with no grey level, every voxel being at intensity 0 with no binning, has no dependence matrix
+	if (I.empty())
+	{
+		fv_SDE =
+		fv_LDE =
+		fv_GLN =
+		fv_DN =
+		fv_DNN =
+		fv_GLV =
+		fv_DV =
+		fv_DE =
+		fv_LGLE =
+		fv_HGLE =
+		fv_SDLGLE =
+		fv_SDHGLE =
+		fv_LDLGLE =
+		fv_LDHGLE = STNGS_NAN(s);
+
+		return;
 	}
 
 	// Gather zones
@@ -146,7 +142,7 @@ void D3_GLDM_feature::calculate (LR& r, const Fsettings& s)
 	}
 
 	//==== Fill the matrix
-	Ng = greyInfo == 0 ? *std::max_element(I.begin(), I.end()) : (int)I.size();
+	Ng = (int) I.size();
 	Nd = nsh + 1;	// (z +1, 0, -1) * (xy N, NE, E, SE, S, SW, W, NW) + zero
 
 	// --allocate the matrix
@@ -159,15 +155,7 @@ void D3_GLDM_feature::calculate (LR& r, const Fsettings& s)
 	for (auto& z : Z)
 	{
 		// row (grey level)
-		auto inten = z.first;
-		int row = -1;
-		if (STNGS_IBSI(s))
-			row = inten - 1;
-		else
-		{
-			auto lower = std::lower_bound(I.begin(), I.end(), inten);	// enjoy sorted vector 'I'
-			row = int(lower - I.begin());	// intensity index in array of unique intensities 'I'
-		}
+		int row = grey_level_row (I, z.first);
 
 		// col
 		int col = z.second - 1;	// 1-based
@@ -246,13 +234,6 @@ void D3_GLDM_feature::osized_calculate(LR& r, const Fsettings& s, ImageLoader&)
 	// z-1..z+1.
 	clear_buffers();
 
-	if (r.aux_min == r.aux_max)
-	{
-		fv_SDE = fv_LDE = fv_GLN = fv_DN = fv_DNN = fv_GLV = fv_DV = fv_DE =
-		fv_LGLE = fv_HGLE = fv_SDLGLE = fv_SDHGLE = fv_LDLGLE = fv_LDHGLE = STNGS_NAN(s);
-		return;
-	}
-
 	int greyInfo = STNGS_IBSI(s) ? 0 : STNGS_GLDM_GREYDEPTH(s);
 
 	// as in calculate(), the background outside the ROI takes level 0 and every ROI voxel 1 or more
@@ -264,23 +245,29 @@ void D3_GLDM_feature::osized_calculate(LR& r, const Fsettings& s, ImageLoader&)
 	std::set<PixIntens> uniq = vol.levels (/*with_background=*/ true, /*drop_zero=*/ true, maxbin);
 	I.clear();
 	if (ibsi_grey_binning(greyInfo))
-	{
-		int n = (int) maxbin;
-		I.resize (n);
-		for (int i = 0; i < n; i++) I[i] = i + 1;
-	}
+		I = unbinned_grey_levels (uniq.empty() ? 0 : *uniq.begin(), maxbin);
 	else
 		I.assign (uniq.begin(), uniq.end());		// std::set already sorted
-	Ng = (greyInfo == 0) ? (I.empty() ? 0 : (int) *std::max_element(I.begin(), I.end())) : (int) I.size();
+
+	// A ROI with no grey level, every voxel being at intensity 0 with no binning, has no dependence matrix
+	if (I.empty())
+	{
+		fv_SDE = fv_LDE = fv_GLN = fv_DN = fv_DNN = fv_GLV = fv_DV = fv_DE =
+		fv_LGLE = fv_HGLE = fv_SDLGLE = fv_SDHGLE = fv_LDLGLE = fv_LDHGLE = STNGS_NAN(s);
+		return;
+	}
+	Ng = (int) I.size();
 
 	Nd = nsh + 1;
 	P.allocate (Nd + 1, Ng + 1);
 	std::fill (P.begin(), P.end(), 0);
 	int max_Nd = 0;
 
-	// grey level -> matrix row; IBSI uses level-1 instead
-	std::vector<int> rowLUT = Nyxus::ooc_row_lut (I, maxbin);
-	const bool ibsi = STNGS_IBSI(s);
+	// grey level -> matrix row, a table the per-voxel loop reads. One level is row 0 and needs no table,
+	// which with no binning would have an entry per intensity up to the ROI's.
+	std::vector<int> rowLUT;
+	if (Ng > 1)
+		rowLUT = Nyxus::ooc_row_lut (I, maxbin);
 	for (int c = 0; c < Dz; c++)
 	{
 		const std::vector<PixIntens>& cur = vol.plane (c);
@@ -302,7 +289,7 @@ void D3_GLDM_feature::osized_calculate(LR& r, const Fsettings& s, ImageLoader&)
 						nd++;
 				}
 
-				int row = ibsi ? (int) pi - 1 : rowLUT[pi];
+				int row = Ng > 1 ? rowLUT[pi] : 0;
 				int col = nd - 1;
 				P.xy (col, row)++;
 				max_Nd = (std::max) (max_Nd, nd);

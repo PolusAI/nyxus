@@ -488,8 +488,13 @@ Negative or zero ``--coarseGrayDepth``
    ``HGLCE`` 25.15, while the count-only features keep their IBSI-mode values.
 
 Constant ROI
-   When all of a ROI's voxels have one intensity, every 3D NGLDM feature returns the ``--noval``
-   substitute (0 by default), in memory and out of core.
+   A ROI whose voxels all have one intensity is computed like any other: its grey level is 64
+   with the default binning, 1 with PyRadiomics-style binning, and the intensity itself without
+   binning. On a constant 3 × 4 × 4 ROI ``LDE`` is 0.006641 and ``HDE`` 239.4, in every binning
+   mode, as in MIRP. A ROI whose voxels all have intensity 0 is computed too, on grey level 0, or
+   on grey level 1 with PyRadiomics-style binning. On grey level 0 ``LGLCE``, ``LDLGLE`` and
+   ``HDLGLE`` return the ``--noval`` substitute (0 by default): they divide by :math:`g_i^2`, so no
+   voxel is left for them.
 
 The ROI is defined by the mask, not the bounding box
    Neighbours outside the mask never count, whatever their intensity. On the worked example placed
@@ -522,6 +527,9 @@ Dependence count percentage is pinned by a regression test only: Nyxus always re
 returns 1 on the test volume too, so an agreement could not fail. Grey level mean and dependence count mean have no MIRP
 counterpart and are covered by regression tests only. The validation of each feature is named in
 the :ref:`index <ngldm-3d-index>`.
+
+On a constant 4 × 4 × 3 ROI without binning, 16 features agree with MIRP to a relative 10\
+:sup:`-9`, in memory and out of core.
 
 
 References

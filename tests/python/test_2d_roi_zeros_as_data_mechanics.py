@@ -79,6 +79,9 @@ def test_2d_roi_zeros_default_constant_mechanics(depth):
     _, without = _featurize(inten, (inten != 0).astype(np.uint16), coarse_gray_depth=depth)
     assert len(cols) > 200
     np.testing.assert_allclose(with_zeros, without, rtol=1e-12, atol=1e-12, err_msg=str(cols))
+    # and they are values, not the substitute twice, in every family but GLCM
+    for name in ("GLRLM_SRE_AVE", "GLSZM_SAE", "GLDM_SDE", "NGTDM_COARSENESS", "GLDZM_SDE", "NGLDM_LDE"):
+        assert without[cols.index(name)] > 0, name
 
 
 @pytest.mark.parametrize("depth", [64, 8])

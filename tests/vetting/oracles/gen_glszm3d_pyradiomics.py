@@ -127,8 +127,8 @@ DOC_VOLUME = numpy.array([
 
 # The 3x3x3 volume behind recipe `glszm3d.pyradiomics_ibsi_gapped`, (z, y, x). Levels 1, 3 and 5 with
 # 2 and 4 absent, so the position of a level in the occupied-level list and the level itself are
-# different numbers -- which is the only thing that separates the IBSI row-index branch from the one
-# beside it.
+# different numbers, which tells a matrix with a row for every level from one with a row per occupied
+# level.
 GAPPED_VOLUME = numpy.array([
     [[1, 0, 3], [0, 0, 0], [5, 0, 5]],
     [[1, 0, 0], [0, 3, 0], [0, 0, 0]],

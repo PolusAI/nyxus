@@ -72,10 +72,11 @@ Tests reaching it today: `test_3d_glcm_pyradiomics.h`, `test_3d_firstorder_pyrad
 `tests/python/test_nyxus.py::test_3d_glszm_compatibility`,
 `tests/python/test_nyxus.py::test_3d_gldm_compatibility`.
 
-**It is not the fixture for the family's connectivity or its IBSI branch.** Its size-zone matrix has
+**It is not the fixture for the family's connectivity or its absent levels.** Its size-zone matrix has
 186 populated cells, which nobody checks by hand, and its grey levels after `binCount` binning are
-contiguous 1..20, which makes the IBSI row index and the one beside it the same number. Those two
-questions are asked on `bench_cube4x4x3_zcross` and `bench_cube3_gapped_levels` below.
+contiguous 1..20, which makes a matrix with a row for every level the same as one with a row per
+occupied level. Those two questions are asked on `bench_cube4x4x3_zcross` and
+`bench_cube3_gapped_levels` below.
 
 **Its liver segmentation has background, so PyRadiomics' public extractor loads it.** Worth stating
 because that is not automatic: `imageoperations.getMask()` raises "No labels found in this mask"
@@ -246,51 +247,21 @@ and only 6-connectivity differed. The fixture was measuring in-slice connectivit
 | Data | `glszm_3d_gapped_volume` in `tests/test_3d_glszm_common.h`, run through `run_3d_glszm_on_volume()` |
 | ROI | every non-zero voxel — 9 of the 27 |
 | Shape | three populated 3x3 slices; six 26-connected zones, sizes 1..3, over three occupied grey levels |
-| Why it exists | the only fixture on which the `IBSI=true` branch of `D3_GLSZM_feature::calculate()` is distinguishable from the code beside it |
+| Why it exists | the unbinned fixture with absent levels: it tells a matrix with a row for every level up to the ROI's largest from one with a row per occupied level |
 
 Recipes: `glszm3d.pyradiomics_ibsi_gapped`.
 
 Tests reaching it today: `test_3d_glszm_pyradiomics.h`, `test_3d_glszm_mechanics.h`.
 
-**The gap is the whole point.** `calculate()` indexes a zone's row as `zone.first - 1` when IBSI is
-on and as the position of that level in `I` when it is off, and reports `Ng` as `max(I)` against
-`I.size()`. On any fixture whose occupied levels run contiguously from 1 those are the same numbers.
-Here they are not, and both sides still agree: PyRadiomics reports `Ng = 5` for three occupied
+**The gap is the whole point.** With no binning `calculate()` lists every level `1..max` in `I`, a
+zone's row being the position of its level there and `Ng` the size of `I`. A list of the occupied
+levels alone would give the same matrix on any fixture whose levels run contiguously from 1. Here it
+would not, and both sides keep the empty rows: PyRadiomics reports `Ng = 5` for three occupied
 levels, leaving rows 2 and 4 empty, and so does Nyxus.
 
 **It also carries the family's connectivity questions in miniature** — a vertical pair, a level-3
 zone assembled from two z-corner steps, and three level-5 voxels that are pairwise non-adjacent
 (`dx = 2` in-slice, `dz = 2` across slices) and must stay three zones.
-
----
-
-## `bench_cube2_constant` — a 2x2x2 cube of one intensity
-
-| | |
-|---|---|
-| Data | `glszm_3d_constant_volume` in `tests/test_3d_glszm_common.h`, run through `run_3d_glszm_on_volume()` |
-| ROI | all 8 voxels, every one of them intensity 7 |
-| Shape | one grey level, one 26-connected zone of size 8, a size-zone matrix with a single populated cell |
-| Why it exists | the smallest ROI that reaches `calculate()`'s `aux_min == aux_max` intercept, which is the one input on which this family answers nothing |
-
-Recipes: `glszm3d.regression_constant_roi`.
-
-Tests reaching it today: `test_3d_glszm_regression.h`.
-
-**It is a fixture for a divergence, not for a value.** A constant-intensity ROI is fully populated
-and has sixteen finite features over it — on this cube `SAE = 1/64`, `LAE = 64`, `ZE = 0`, `GLV = 0`,
-`ZP = 1/8` — and Nyxus returns the soft-NaN sentinel for all sixteen instead. The assertions pin the
-sentinel, so they will fail the day the intercept is narrowed, which is the point:
-`tests/vetting/matrix/glszm3d.md` dispositions the cell `VALID-prod-only` rather than `INVALID`, and
-records that what it pins is a known defect.
-
-**Its intensity is 7 and its sentinel is `-98765`, both deliberately.** A zone landing on the wrong
-row is a visibly wrong level at 7, and a sentinel of `-98765` cannot be satisfied by the zero-filled
-buffer `initialize_fvals()` hands `calculate()` — a default `0.0` sentinel would let a feature that
-was never written pass.
-
-**Not interchangeable with the family's other small cubes.** `bench_cube4x4x3_zcross` and
-`bench_cube3_gapped_levels` both carry several grey levels, so neither reaches the intercept at all.
 
 ---
 
@@ -313,8 +284,8 @@ closed form. A zone or run of `L >= 46,341` puts `L^2` past `INT_MAX`, but up to
 compiler that reads the overflowed product as unsigned still gets `L^2` exactly, so the zone and
 run fixtures use `L = 65,536`, whose square `2^32` wraps to 0 in 32 bits however the product is
 read. A grey level `G >= 65,536` puts `G^2` past `UINT_MAX`. All are read with no binning (2D at `IBSI=true`, 3D at a
-family grey depth of 0), so the levels written are the levels used. Each carries two levels, because
-a ROI of one intensity is intercepted before any matrix is built. Each has its own recipe, named on
+family grey depth of 0), so the levels written are the levels used. Each carries two levels, so
+the matrix has more than one row. Each has its own recipe, named on
 its `Recipes:` line, and its own `analytic` rows in the registry.
 
 ---
@@ -548,29 +519,37 @@ Tests reaching it today: `test_3d_glrlm_analytic.h`.
 
 ---
 
-## `bench_constant_roi_3d` — a nonempty ROI of one intensity
+## `bench_constant_roi_2d` — a 2D ROI of one intensity
 
 | | |
 |---|---|
-| Data | built inline in `test_3d_gldm_constant_roi_regression()` (`tests/test_3d_gldm_regression.h`) |
-| ROI | one label filling the whole cube |
-| Shape | 4×4×3 voxels, every voxel intensity **7**, so `aux_min == aux_max` |
-| Why it exists | the degenerate ROI a texture family has to have an answer for. It is the smallest fixture on which `aux_min == aux_max` holds while the ROI is *not* blank, which is the case Nyxus and PyRadiomics answer differently |
+| Data | `make_2d_constant_roi (constant_roi_2d_w, constant_roi_2d_h, constant_roi_level)` in `tests/test_main_nyxus.h` |
+| Shape | 6 columns × 5 rows, every pixel in the ROI, intensity **7** |
+| Why it exists | a ROI of one grey level has a run-length, zone and dependence matrix like any other. The sides differ, so a run or a distance taken along the wrong axis changes the values, and the level is not 1, so a value that ignores the level differs too |
 
-Recipes: `gldm3d.regression_constant_roi`.
+Recipes: `glrlm.pyradiomics_constant_roi`, `glszm.pyradiomics_constant_roi`,
+`gldm.pyradiomics_constant_roi`, `gldzm.mirp_constant_roi`, `ngldm.mirp_constant_roi`.
 
-Tests reaching it today: `test_3d_gldm_regression.h`.
+Tests reaching it today: `test_2d_glrlm_pyradiomics.h`, `test_2d_glszm_pyradiomics.h`,
+`test_2d_gldm_pyradiomics.h`, `test_2d_gldzm_mirp.h`, `test_2d_ngldm_mirp.h`,
+`test_2d_constant_roi_mechanics.h`.
 
-**Reachable in production, and the fixture is deliberately tiny.** Any segmentation over a flat
-region produces this shape, and 4×4×3 is small enough that PyRadiomics' whole dependence matrix on
-the same voxels fits in the recipe entry — `[8, 20, 16, 4]` over one grey level — so the divergence
-is stated in numbers rather than in prose. The intensity value itself carries nothing: any single
-value reaches the same guard.
+---
 
-**Not interchangeable with `bench_cube2_constant`.** That cube is 2x2x2, so every voxel has the same
-26-neighbourhood count and PyRadiomics' dependence matrix over it is a single cell. This one spreads
-the same eight-voxel idea over four dependence values, which is what lets the negative control below
-check the dependence axis rather than one number.
+## `bench_constant_roi_3d` — a 3D ROI of one intensity
+
+| | |
+|---|---|
+| Data | `constant_roi_3d_w`, `constant_roi_3d_h`, `constant_roi_3d_d` and `constant_roi_level` in `tests/test_main_nyxus.h` |
+| Shape | 4×4×3 voxels, every voxel in the ROI, intensity **7** |
+| Why it exists | the 3D counterpart of `bench_constant_roi_2d`. Its dependence matrix can be counted by hand: 8 corners, 20 edge, 16 face and 4 inner voxels |
+
+Recipes: `glrlm3d.pyradiomics_constant_roi`, `glszm3d.pyradiomics_constant_roi`,
+`gldm3d.pyradiomics_constant_roi`, `gldzm3d.mirp_constant_roi`, `ngldm3d.mirp_constant_roi`.
+
+Tests reaching it today: `test_3d_glrlm_pyradiomics.h`, `test_3d_glszm_pyradiomics.h`,
+`test_3d_gldm_pyradiomics.h`, `test_3d_gldzm_mirp.h`, `test_3d_ngldm_mirp.h`,
+`test_3d_constant_roi_mechanics.h`.
 
 ---
 

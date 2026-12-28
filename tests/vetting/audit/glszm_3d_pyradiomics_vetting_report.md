@@ -46,29 +46,22 @@ assertion that named something stronger than what it was checking:
 | the 4×4×3 connectivity fixture | one populated slice between two empty ones — 26-, 18- and 2D 8-connectivity all produce its nine zones | three populated slices; the four readings give 9, 10, 13 and 13 |
 | the `IBSI=true` cell | `NOT MEASURED` in `matrix/glszm3d.md` | vetted, `glszm3d.pyradiomics_ibsi_gapped`, 16/16 + the matrix; and measured identical to `GLSZM_GREYDEPTH=0` |
 | the `GLSZM_GREYDEPTH=0` cell | asserted finite only | 16 numeric pins, `glszm3d.regression_ut_phantom_nobinning` |
-| `aux_min == aux_max` | `INVALID` — "a blank ROI has no zones" | `VALID-prod-only`, recipe `glszm3d.regression_constant_roi`, pinned by `test_3d_glszm_constant_roi_regression` — with the cell saying in full that the behaviour it pins is a defect |
 | registry rows | 16, each conflating the `-20` oracle with the `+64` regression | 64, one per assertion (SPEC §3) |
 | `scan_glszm3d_coverage.py --check` | one-way: passed when `current_test` held the right file plus others | exact file match, kind match, one-recipe-per-case, and (feature, recipe, oracle) uniqueness |
 
 `agrees_gt`'s third argument is a **divisor**: `10.` is ±10%, `1e9` is `rel=1e-9`. The old band
 accepted anything within a tenth of the golden on every feature of the family.
 
-A third pass closed the gap the second one opened. Splitting the rows per assertion made the registry
-say which configuration each case pins — and left `test_3d_glszm_constant_roi_regression`, sixteen
-assertions at a seventeenth configuration, with no row at all:
+A third pass made the scanner look the other way too, from the cases to the rows:
 
 | | before | after |
 |---|---|---|
-| `glszm3d.regression_constant_roi` | 16 assertions, no recipe, no rows, no benchmark | a recipe, `bench_cube2_constant`, and 16 `status=regression` rows at SPEC §7's absolute exact tier |
-| the constant cube | a `constant_volume` local inside the test function | `glszm_3d_constant_volume` in `test_3d_glszm_common.h`, named by the benchmark entry |
 | `scan_glszm3d_coverage.py --check` | walked the registry only, so a case with no row was invisible | also walks the other way: a case asserting feature values must be named by a row |
 | the scanner's coverage rule | credited a feature only where its name appears | also credits a function that range-loops `D3_GLSZM_feature::featureset`, which asserts all sixteen while naming none |
 
-**The scanner's blind spot was the real finding, not the missing rows.** Every check it ran started
-from a registry row, so the one thing it could not report was a row that had never been written —
-and the case it missed asserts the whole family, at a configuration no other row describes. Deleting
-the sixteen new rows and re-running `--check` now names the case; that is what makes the check worth
-having rather than a restatement of the rows it already reads.
+**Every check the scanner ran started from a registry row**, so the one thing it could not report was a
+row that had never been written. Deleting a recipe's rows and re-running `--check` names the case they
+belonged to.
 
 ---
 
@@ -201,15 +194,13 @@ upper-Z offset block: both fail, 11 zones against 9 and 8 against 6. No repeat h
 
 ---
 
-## The `IBSI=true` branch, measured
+## `IBSI=true`, measured
 
-`calculate()` overwrites `GLSZM_GREYDEPTH` with 0 whenever `IBSI` is on, and two of its expressions
-then read the flag directly: the row a zone lands in is `zone.first - 1` rather than the position of
-that level in `I`, and `Ng` is `max_element(I)` rather than `I.size()`. Nothing in the tree ran on
-that branch, and `matrix/glszm3d.md` recorded it as NOT MEASURED with the note that a fixture whose
-levels are contiguous from 1 cannot tell the two apart.
+`calculate()` overwrites `GLSZM_GREYDEPTH` with 0 whenever `IBSI` is on. With no binning `I` lists
+every level `1..max`, a zone's row being the position of its level there and `Ng` the size of `I`. A
+fixture whose levels are contiguous from 1 cannot tell that from a list of the occupied levels alone.
 
-`bench_cube3_gapped_levels` is that fixture: a 3×3×3 literal carrying levels 1, 3 and 5, with 2 and 4
+`bench_cube3_gapped_levels` can: a 3×3×3 literal carrying levels 1, 3 and 5, with 2 and 4
 absent, so a level's position in the occupied-level list and the level itself are different numbers.
 
 **PyRadiomics is a valid oracle at this point.** At `binWidth=1` it leaves integer levels where they
@@ -227,10 +218,9 @@ path; zone entropy sums `-p·log2(p)` over the matrix, so on six zones each term
 approximation's error at full weight, while on the phantom's 860 zones it is spread over 186 terms
 and partly cancels. Measured, banded at the measurement rounded up, not assumed.
 
-**And the branch turns out not to be a branch.** At `greyInfo == 0` the `ibsi_grey_binning` path
-builds `I` as the contiguous run `1..max(D)` whatever the volume holds — absent levels get empty rows
-rather than being packed out — so the position of a level in `I` is always `level - 1` and `I.size()`
-is always `max(I)`. The two forms compute the same numbers on every input.
+**`IBSI=true` and a grey depth of 0 are one configuration.** Both build `I` through
+`TextureFeature::unbinned_grey_levels()` — absent levels get empty rows rather than being packed out,
+and a constant ROI has the one row of its level — and index it the same way.
 `test_3d_glszm_ibsi_equals_no_binning_mechanics` asserts that on the gapped fixture: sixteen values
 and the whole `SimpleMatrix<int>`, bit for bit. It passes `GLSZM_GREYDEPTH=64` on the IBSI side, so
 it measures the overwrite too — a run that honoured the 64 would bin into MATLAB levels and miss.
@@ -256,36 +246,11 @@ to carry an oracle, which is `glszm3d.pyradiomics_ibsi_gapped` above.
 
 ---
 
-## A constant-intensity ROI is discarded, and should not be
+## A ROI of one intensity
 
-`calculate()` opens with
-
-```cpp
-// intercept blank ROIs (equal intensity)
-if (r.aux_min == r.aux_max) { invalidate (STNGS_NAN(s)); return; }
-```
-
-Those are two different conditions. A constant-intensity ROI is fully populated: at no binning or at
-MATLAB binning it has one grey level, one 26-connected zone if its voxels touch, a size-zone matrix
-with a single populated cell and sixteen finite features over it. On a 2×2×2 block of one intensity
-that is `SAE = 1/64`, `LAE = 64`, `ZE = 0`, `GLV = 0`, `ZP = 1/8`. Nyxus returns the soft-NaN
-sentinel — `--noval`, default `0.0` — for all sixteen.
-
-The guard is unconditional, so it discards every scheme's answer, radiomics binning's included:
-`TextureFeature::fixed_bin_number` puts a range of zero width into one bin.
-Negative control O makes one voxel of the constant block different, so the intercept does not fire,
-and the family computes `SAE = 0.51020408163265307` on the result — the arithmetic is there, it is
-the guard that is too wide.
-
-Recorded in `matrix/glszm3d.md` as `VALID-prod-only` — SPEC §5.1's disposition for a real
-configuration no external tool reproduces — with the cell stating that what it pins is a defect
-rather than a convention. Narrowing it changes a public feature's output
-on a reachable input, so it is `src/` work on its own branch; this pass pins the current behaviour
-instead, in `test_3d_glszm_constant_roi_regression`, with the sentinel set to a distinctive `-98765`
-so that a zero-filled feature buffer cannot satisfy the assertion. It carries its own recipe,
-`glszm3d.regression_constant_roi`, and sixteen `status=regression` registry rows on
-`bench_cube2_constant` — so the day the intercept is narrowed, sixteen named assertions fail and say
-so, rather than the behaviour changing unrecorded.
+PyRadiomics 3.0.1 and Nyxus agree on all sixteen features of `bench_constant_roi_3d`, in RAM and out of
+core: `test_3d_glszm_constant_roi_pyradiomics`, recipe `glszm3d.pyradiomics_constant_roi`. See
+`matrix/glszm3d.md`.
 
 ---
 
@@ -392,7 +357,6 @@ reverted:
 | L | **input** | one voxel of `bench_cube4x4x3_zcross`, the `(1,3,3)` level-1 voxel → 4 | connectivity test fails, 8 zones vs 9 |
 | M | **input** | one voxel of `bench_cube3_gapped_levels`, the bridging level-3 voxel → 5 | gapped test fails on the scalars |
 | N | golden | `3GLSZM_ZP` default-configuration pin perturbed by rel=1e-6 | default-greydepth regression fails |
-| O | **input** | the constant 2×2×2 block gets one different voxel, so the intercept does not fire | constant-ROI test fails, `0.51020408163265307` vs `-98765` |
 
 K is the control that answers the fixture question directly: under the old volume it changes nothing,
 because that volume's zones never crossed a slice.

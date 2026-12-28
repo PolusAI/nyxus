@@ -182,8 +182,8 @@ The symbols are those of the :doc:`2D page <f_glrlm>`, with voxels in place of p
    * - Symbol
      - Meaning
    * - :math:`N_g`
-     - Number of grey levels: the maximum grey level without binning or in IBSI mode, otherwise the
-       number of distinct binned levels in the bounding box.
+     - Number of grey levels: the maximum grey level without binning or in IBSI mode (1 for a
+       constant ROI), otherwise the number of distinct binned levels in the bounding box.
    * - :math:`N_r`
      - Length of the longest run along :math:`\theta`.
    * - :math:`i,\; j`
@@ -472,8 +472,12 @@ Directions that cross the ROI one voxel at a time enter the average
    plane.
 
 Constant ROI
-   When all of a ROI's voxels have one intensity, every 3D GLRLM feature, including the ``_AVE``
-   columns, returns the ``--noval`` substitute.
+   A ROI whose voxels all have one intensity is computed like any other: its grey level is 64
+   with the default binning, 1 with PyRadiomics-style binning, and the intensity itself without
+   binning. On a constant 2 × 2 × 2 ROI ``3GLRLM_SRE_AVE`` is 0.6786 and ``3GLRLM_LRE_AVE``
+   2.286, in every binning mode, as in PyRadiomics. A ROI whose voxels all have intensity 0 is
+   computed with binning, on grey level 1; without binning it has no grey level and every feature
+   returns the ``--noval`` substitute (0 by default).
 
 
 Validation
@@ -488,6 +492,10 @@ Out-of-core results are checked against the in-memory ones. The ``_AVE`` feature
 entropy are also checked against PyRadiomics with 8 bins (``coarse_gray_depth=-8``), to a relative
 10\ :sup:`-9`, in memory and out of core, on a phantom whose ROI holds the volume's lowest intensity.
 MATLAB-style binning is covered by regression tests only.
+
+On a constant 4 × 4 × 3 ROI with PyRadiomics-style binning, every ``_AVE`` feature agrees with
+PyRadiomics to a relative 10\ :sup:`-9`, run entropy to an absolute 4 × 10\ :sup:`-3`, in memory
+and out of core.
 
 
 References

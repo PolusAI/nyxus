@@ -58,6 +58,7 @@ RECIPE_READER = {
         r"^test_3d_gldzm_[a-z0-9]+_radiomics_(mirp|regression)$"),
     "gldzm3d.regression_ut_phantom": re.compile(r"^test_3d_gldzm_[a-z0-9]+_regression$"),
     "gldzm3d.mirp_fbn20_negdepth": re.compile(r"^test_3d_gldzm_negative_greydepth_mirp$"),
+    "gldzm3d.mirp_constant_roi": re.compile(r"^test_3d_gldzm_constant_roi_mirp$"),
     "gldzm3d.mirp_volmin_fbn8": re.compile(r"^test_3d_gldzm_volmin_mirp$"),
 }
 
@@ -109,7 +110,8 @@ FAMILY = scanlib.Family(
     # comparison measures is the GLDZM rather than the binning the two disagree about on a CT-like
     # fixture (audit/gldzm_3d_mirp_vetting_report.md).
     oracle_suffix=ORACLE_SUFFIX,
-    table_owner={"gldzm_3d_mirp_negdepth_ref_vals": "test_3d_gldzm_negative_greydepth_mirp"},
+    table_owner={"gldzm_3d_mirp_negdepth_ref_vals": "test_3d_gldzm_negative_greydepth_mirp",
+                 "gldzm_3d_mirp_constant_roi_ref_vals": "test_3d_gldzm_constant_roi_mirp"},
     notes=NOTE,
     enum_dim_prefix=True,
     other_note="asserted",

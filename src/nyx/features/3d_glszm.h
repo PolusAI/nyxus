@@ -97,7 +97,8 @@ public:
 	// Large Area High Gray Level Emphasis
 	double calc_LAHGLE();
 
-	static void gather_size_zones (std::vector<std::pair<PixIntens, int>> & zones, SimpleCube <PixIntens> & greybinned_image, PixIntens zero_intensity);
+	// Overwrites the voxels it visits with 'visited', a value no voxel holds (TextureFeature::visited_mark)
+	static void gather_size_zones (std::vector<std::pair<PixIntens, int>> & zones, SimpleCube <PixIntens> & greybinned_image, PixIntens zero_intensity, PixIntens visited);
 
 	// Read-only views of the size-zone matrix the last calculate() built, of the sorted grey levels
 	// its rows are indexed by, and of the four dimensions it was allocated and normalized from. The
