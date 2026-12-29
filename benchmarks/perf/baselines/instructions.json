@@ -41,42 +41,42 @@
    "value": 0.9840025094102886
   },
   "kernels/glcm/side256": {
-   "instructions": 30918517,
+   "instructions": 28110107,
    "library_instructions": 69943,
    "value": 50.390373602399784
   },
   "kernels/glcm/side64": {
-   "instructions": 10321727,
+   "instructions": 10143253,
    "library_instructions": 66904,
    "value": 85.16995181778361
   },
   "kernels/gldzm/side256": {
-   "instructions": 23296083,
+   "instructions": 22259726,
    "library_instructions": 9531231,
    "value": 0.03276342980774993
   },
   "kernels/gldzm/side64": {
-   "instructions": 1625952,
+   "instructions": 1561353,
    "library_instructions": 789984,
    "value": 0.13047228713631878
   },
   "kernels/glrlm/side256": {
-   "instructions": 38998683,
+   "instructions": 36277461,
    "library_instructions": 1882488,
    "value": 30156.86142365767
   },
   "kernels/glrlm/side64": {
-   "instructions": 2693283,
+   "instructions": 2519389,
    "library_instructions": 233445,
    "value": 1949.8331059572533
   },
   "kernels/glszm/side256": {
-   "instructions": 464666648,
+   "instructions": 463264912,
    "library_instructions": 2929049,
    "value": 19148.810452418096
   },
   "kernels/glszm/side64": {
-   "instructions": 26954410,
+   "instructions": 26865087,
    "library_instructions": 214217,
    "value": 1457.4872318692544
   },
@@ -122,17 +122,17 @@
   }
  },
  "meta": {
-  "finished": "2026-12-29T05:12:35",
+  "finished": "2026-12-29T15:28:30",
   "git_dirty": false,
-  "git_sha": "1aa25982aa135ce822bf1ae333625efcf9b8a85a",
+  "git_sha": "a31321a3e1b3d294c1c252ba53407003d32873bf",
   "kind": "instructions",
   "method": "valgrind callgrind Ir inside bench_kernel(), one repetition, no warm-up, no timing; GLIBC_TUNABLES=glibc.cpu.hwcaps=-SSE3,-SSSE3,-SSE4_1,-SSE4_2,-POPCNT,-AVX,-AVX2,-AVX_VNNI,-FMA,-FMA4,-F16C,-BMI1,-BMI2,-LZCNT,-MOVBE,-ERMS,-FSRM,-RTM,-AVX512F,-AVX512CD,-AVX512BW,-AVX512DQ,-AVX512VL,-AVX512_VNNI,-AVX512_BF16,-AVX512_FP16,-Fast_Rep_String,-Fast_Copy_Backward,-Fast_Unaligned_Load,-Fast_Unaligned_Copy,-Prefer_PMINUB_for_stringop,-Prefer_No_VZEROUPPER,-Prefer_ERMS,-Prefer_FSRM,-Prefer_No_AVX512,-Avoid_Short_Distance_REP_MOVSB,-Slow_SSE4_2,-Slow_BSF:glibc.cpu.x86_data_cache_size=32768:glibc.cpu.x86_shared_cache_size=1048576:glibc.cpu.x86_non_temporal_threshold=786432:glibc.cpu.x86_rep_movsb_threshold=2048:glibc.cpu.x86_rep_stosb_threshold=2048",
   "sides": [
    64,
    256
   ],
-  "source_sha": "6f6e5e56a60aa17824fc63df5f7ef7874b41a23b",
-  "started": "2026-12-29T05:12:29",
+  "source_sha": "259e99379cce919c7b2ca09d24cfb59a8dddb198",
+  "started": "2026-12-29T15:28:18",
   "toolchain": {
    "build_type": "Release",
    "checktiming": "off",
