@@ -69,7 +69,8 @@ binning is an input here, not a result. The other features count the level-0 vox
 not judge them.
 
 3NGLDM_GLM (grey level mean) and 3NGLDM_DCM (dependence count mean) have no MIRP counterpart -- its
-NGLDM emits no gl_mean / dc_mean column -- so they cannot be vetted here at all. 3NGLDM_DCP is
+NGLDM emits no gl_mean / dc_mean column -- so they are vetted against their closed form instead
+(gen_texture_means_analytic.py). 3NGLDM_DCP is
 computed by both and deliberately not pinned: Nyxus hard-codes it to 1 and MIRP returns 1 on any
 input where every voxel has a same-level neighbour, so the check below allows exactly that one
 omission and fails on any other; the negdepth and volmin tables leave it out for the same reason.
@@ -518,11 +519,11 @@ def main():
     # The Nyxus half of both tables is one run at GREYDEPTH=64 / IBSI=false, so both are backed by
     # the regression pins. The oracle header's own pins are checked against this MIRP run separately
     # below -- they are goldens, not a report column.
-    # The fbn64 and samelevels tables share one Nyxus run at GREYDEPTH=64 / IBSI=false; three of its
-    # nineteen values are pinned in the regression header and the other sixteen in the oracle header,
-    # so the Nyxus column is backed by whichever table owns the feature. The ibsi table is a
-    # different Nyxus run and is backed by its own oracle pins -- checked below in their own pass, so
-    # here the Nyxus column is compared against those same pins.
+    # The fbn64 and samelevels tables share one Nyxus run at GREYDEPTH=64 / IBSI=false; of the
+    # seventeen values they quote, 3NGLDM_DCP is pinned in the regression header and the other sixteen
+    # in the oracle header, so the Nyxus column is backed by whichever table owns the feature. The ibsi
+    # table is a different Nyxus run and is backed by its own oracle pins -- checked below in their own
+    # pass, so here the Nyxus column is compared against those same pins.
     pins = dict(parse_pins(REGRESSION_H, "ngldm_3d_regression_ref_vals"))
     pins.update(parse_pins(MIRP_H, "ngldm_3d_mirp_ref_vals"))
     ibsi_pins = dict(parse_pins(MIRP_H, "ngldm_3d_mirp_ibsi_ref_vals"))

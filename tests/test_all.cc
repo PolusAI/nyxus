@@ -81,7 +81,7 @@
 #include "test_2d_gldzm_ibsi.h"
 #include "test_2d_gldzm_invariant.h"
 #include "test_2d_gldzm_mirp.h"
-#include "test_2d_gldzm_regression.h"
+#include "test_2d_gldzm_analytic.h"
 #include "test_2d_glszm_ibsi.h"
 #include "test_2d_glszm_mirp.h"
 #include "test_2d_glszm_analytic.h"
@@ -91,6 +91,7 @@
 #include "test_2d_firstorder_mirp.h"
 #include "test_2d_ngldm_ibsi.h"
 #include "test_2d_ngldm_mirp.h"
+#include "test_2d_ngldm_analytic.h"
 #include "test_2d_ngldm_regression.h"
 #include "test_2d_ngldm_mechanics.h"
 #include "test_2d_constant_roi_mechanics.h"
@@ -135,6 +136,7 @@
 #include "test_3d_gldzm_common.h"
 #include "test_3d_gldzm_mechanics.h"
 #include "test_3d_gldzm_mirp.h"
+#include "test_3d_gldzm_analytic.h"
 #include "test_3d_gldzm_regression.h"
 #include "test_3d_ooc_segmented_mechanics.h"	// the segmented 3D out-of-core pass: its voxels and its status
 #include "test_3d_anisotropy_mechanics.h"	// voxel spacing reaches shape alone, on every volumetric path
@@ -145,6 +147,7 @@
 #include "test_lstsq_mechanics.h"	// the least-squares solver, defined in a header two translation units include
 #include "test_3d_morphology_pyradiomics.h"
 #include "test_3d_ngldm_mirp.h"
+#include "test_3d_ngldm_analytic.h"
 #include "test_3d_ngldm_regression.h"
 #include "test_3d_ngldm_mechanics.h"
 #include "test_3d_firstorder_pyradiomics.h"
@@ -1634,6 +1637,24 @@ TEST(TEST_NYXUS, TEST_3D_GLDZM_NEGATIVE_GREYDEPTH_MIRP) {
 	ASSERT_NO_THROW(test_3d_gldzm_negative_greydepth_mirp());
 }
 
+//***** 3D GLDZM means vetted vs their closed form *****
+
+TEST(TEST_NYXUS, TEST_3D_GLDZM_GLM_ANALYTIC) {
+	ASSERT_NO_THROW(test_3d_gldzm_glm_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_3D_GLDZM_ZDM_ANALYTIC) {
+	ASSERT_NO_THROW(test_3d_gldzm_zdm_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_3D_GLDZM_GLM_RADIOMICS_ANALYTIC) {
+	ASSERT_NO_THROW(test_3d_gldzm_glm_radiomics_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_3D_GLDZM_ZDM_RADIOMICS_ANALYTIC) {
+	ASSERT_NO_THROW(test_3d_gldzm_zdm_radiomics_analytic());
+}
+
 //***** 3D GLDZM regression *****
 
 TEST(TEST_NYXUS, TEST_3D_GLDZM_GLM_REGRESSION) {
@@ -1710,22 +1731,6 @@ TEST(TEST_NYXUS, TEST_3D_GLDZM_ZDE_REGRESSION) {
 
 TEST(TEST_NYXUS, TEST_3D_GLDZM_DUMP_REGRESSION) {
 	ASSERT_NO_THROW(test_3d_gldzm_dump_regression());
-}
-
-TEST(TEST_NYXUS, TEST_3D_GLDZM_GLM_COMPAT_REGRESSION) {
-	ASSERT_NO_THROW(test_3d_gldzm_glm_compat_regression());
-}
-
-TEST(TEST_NYXUS, TEST_3D_GLDZM_ZDM_COMPAT_REGRESSION) {
-	ASSERT_NO_THROW(test_3d_gldzm_zdm_compat_regression());
-}
-
-TEST(TEST_NYXUS, TEST_3D_GLDZM_GLM_RADIOMICS_REGRESSION) {
-	ASSERT_NO_THROW(test_3d_gldzm_glm_radiomics_regression());
-}
-
-TEST(TEST_NYXUS, TEST_3D_GLDZM_ZDM_RADIOMICS_REGRESSION) {
-	ASSERT_NO_THROW(test_3d_gldzm_zdm_radiomics_regression());
 }
 
 //***** 3D NGLDM vetted vs MIRP, at the recipe where both tools share a grey-level ladder *****
@@ -1868,19 +1873,29 @@ TEST(TEST_NYXUS, TEST_3D_NGLDM_DCENE_IBSI_MIRP) {
 	ASSERT_NO_THROW(test_3d_ngldm_dcene_ibsi_mirp());
 }
 
+//***** 3D NGLDM means vetted vs their closed form *****
+
+TEST(TEST_NYXUS, TEST_3D_NGLDM_GLM_ANALYTIC) {
+	ASSERT_NO_THROW(test_3d_ngldm_glm_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_3D_NGLDM_DCM_ANALYTIC) {
+	ASSERT_NO_THROW(test_3d_ngldm_dcm_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_3D_NGLDM_GLM_IBSI_ANALYTIC) {
+	ASSERT_NO_THROW(test_3d_ngldm_glm_ibsi_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_3D_NGLDM_DCM_IBSI_ANALYTIC) {
+	ASSERT_NO_THROW(test_3d_ngldm_dcm_ibsi_analytic());
+}
+
 
 //***** 3D NGLDM regression *****
 
 TEST(TEST_NYXUS, TEST_3D_NGLDM_DCP_REGRESSION) {
 	ASSERT_NO_THROW(test_3d_ngldm_dcp_regression());
-}
-
-TEST(TEST_NYXUS, TEST_3D_NGLDM_GLM_REGRESSION) {
-	ASSERT_NO_THROW(test_3d_ngldm_glm_regression());
-}
-
-TEST(TEST_NYXUS, TEST_3D_NGLDM_DCM_REGRESSION) {
-	ASSERT_NO_THROW(test_3d_ngldm_dcm_regression());
 }
 
 //***** Gabor (vetted vs scikit-image, plus the GPU path's plumbing guard) *****
@@ -4708,19 +4723,25 @@ TEST(TEST_NYXUS, TEST_2D_NGLDM_MATRIX_CORRECTNESS_NONIBSI_MODE_REGRESSION)
 	ASSERT_NO_THROW(test_2d_ngldm_matrix_correctness_nonibsi_mode_regression());
 }
 
-TEST(TEST_NYXUS, TEST_2D_NGLDM_GLM_REGRESSION)
-{
-	ASSERT_NO_THROW(test_2d_ngldm_glm_regression());
+TEST(TEST_NYXUS, TEST_2D_NGLDM_GLM_ANALYTIC) {
+	ASSERT_NO_THROW(test_2d_ngldm_glm_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_2D_NGLDM_LEVEL_ZERO_GLM_ANALYTIC) {
+	ASSERT_NO_THROW(test_2d_ngldm_level_zero_glm_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_2D_NGLDM_LEVEL_ZERO_DCM_ANALYTIC) {
+	ASSERT_NO_THROW(test_2d_ngldm_level_zero_dcm_analytic());
+}
+
+TEST(TEST_NYXUS, TEST_2D_NGLDM_DCM_ANALYTIC) {
+	ASSERT_NO_THROW(test_2d_ngldm_dcm_analytic());
 }
 
 TEST(TEST_NYXUS, TEST_2D_NGLDM_GLV_IBSI)
 {
 	ASSERT_NO_THROW(test_2d_ngldm_glv_ibsi());
-}
-
-TEST(TEST_NYXUS, TEST_2D_NGLDM_DCM_REGRESSION)
-{
-	ASSERT_NO_THROW(test_2d_ngldm_dcm_regression());
 }
 
 TEST(TEST_NYXUS, TEST_2D_NGLDM_DCV_IBSI)
@@ -5336,19 +5357,17 @@ TEST(TEST_NYXUS, TEST_3D_NGLDM_CONSTANT_ROI_MIRP) {
 }
 
 
-//***** 2D GLDZM drift guards *****
+//***** 2D GLDZM means vetted vs their closed form *****
 
-TEST(TEST_NYXUS, TEST_2D_GLDZM_GLM_REGRESSION)
-{
-	ASSERT_NO_THROW(test_2d_gldzm_glm_regression());
+TEST(TEST_NYXUS, TEST_2D_GLDZM_GLM_ANALYTIC) {
+	ASSERT_NO_THROW(test_2d_gldzm_glm_analytic());
 }
 
-TEST(TEST_NYXUS, TEST_2D_GLDZM_ZDM_REGRESSION)
-{
-	ASSERT_NO_THROW(test_2d_gldzm_zdm_regression());
+TEST(TEST_NYXUS, TEST_2D_GLDZM_ZDM_ANALYTIC) {
+	ASSERT_NO_THROW(test_2d_gldzm_zdm_analytic());
 }
 
-//***** 2D GLDZM regression ***** 
+//***** 2D GLDZM vetted vs IBSI *****
 
 TEST(TEST_NYXUS, TEST_2D_GLDZM_MATRIX_CORRECTNESS_IBSI)
 {

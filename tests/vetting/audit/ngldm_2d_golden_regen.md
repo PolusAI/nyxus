@@ -65,8 +65,17 @@ Nyxus writes `P`/`ENT`/`ENE` — the abbreviations do not line up, so map by mea
 similarity.
 
 **Do not regenerate as oracle values:** `NGLDM_GLM` and `NGLDM_DCM`. mirp has no grey-level-mean or
-dependence-count-mean column because neither is an IBSI NGLDM feature. They are regression
-snapshots in `test_2d_ngldm_regression.h`.
+dependence-count-mean column because neither is an IBSI NGLDM feature. Their goldens are the closed
+form below.
+
+## Closed form — `test_2d_ngldm_analytic.h`
+
+```
+python tests/vetting/oracles/gen_texture_means_analytic.py
+```
+
+Needs numpy only. It prints the `NGLDM_GLM` and `NGLDM_DCM` ratios per slice, paste-ready, after
+checking the matrix it builds against mirp's 17 pinned means, and exits non-zero on any mismatch.
 
 ## IBSI consensus — `test_2d_ngldm_ibsi.h`
 

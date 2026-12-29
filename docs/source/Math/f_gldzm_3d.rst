@@ -488,10 +488,11 @@ family's definition choices, to an absolute 10\ :sup:`-9`, in two configurations
 PyRadiomics-style binning with 8 bins, a bin count that leaves the phantom's levels 1 to 8
 unchanged. The largest difference is 5.7 × 10\ :sup:`-15`, on zone distance entropy; 13 of the 16
 values are bit-identical. The phantom is negative-controlled: 6- or 18-connected zones fail all 16
-checks, and a distance taken as the shortest of the six axis-aligned walks fails 9 of them. Grey
-level mean and zone distance mean have no independent implementation and are covered by
-regression tests. The default binning is covered by regression tests only. PyRadiomics-style
-binning at a bin count that merges levels is not tested.
+checks, and a distance taken as the shortest of the six axis-aligned walks fails 9 of them. Neither
+MIRP nor IBSI has grey level mean or zone distance mean, so those two are checked on the same
+phantom, in both configurations, against their closed form, a ratio of two integers counted from the
+zones, to an absolute 10\ :sup:`-9`. The default binning is covered by regression tests only.
+PyRadiomics-style binning at a bin count that merges levels is not tested.
 
 On a constant 4 × 4 × 3 ROI without binning, the 16 IBSI features agree with MIRP to a relative
 10\ :sup:`-9`, in memory and out of core.

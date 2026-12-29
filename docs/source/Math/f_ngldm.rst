@@ -609,8 +609,13 @@ also compared with IBSI's published consensus values at a relative 10\ :sup:`-2`
 those values are published to; that comparison is a consistency check, not one of the validations
 in the index. ``LGLCE``, ``LDLGLE`` and ``HDLGLE`` are also checked against MIRP on a ROI with pixels
 of grey level 0, given to MIRP without those pixels because it has no grey level 0. Grey level mean
-and dependence count mean have no IBSI or MIRP counterpart and are covered by regression tests only,
-as is the default grey-level conversion. The validation of each feature is named in the :ref:`index <ngldm-index>`.
+and dependence count mean have no IBSI or MIRP counterpart, so they are checked on each slice against
+their closed form, a ratio of two integers counted from the pixels, to an absolute 10\ :sup:`-9`. In
+the default mode the worked-example script pins the values quoted on this page, and one more test holds
+the matrix built at 128 grey levels to a published worked example. At a negative grey depth, where
+Nyxus bins as PyRadiomics does, the features are compared with MIRP on two more images: 16 of the 17 at
+20 bins, all but dependence count percentage, and all 17 at 8 bins with ``roi_zeros_as_data`` on. The
+validation of each feature is named in the :ref:`index <ngldm-index>`.
 
 On a constant 6 × 5 ROI without binning, the 17 features MIRP has agree with MIRP to a relative
 10\ :sup:`-9`, in memory and out of core.

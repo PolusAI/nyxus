@@ -22,10 +22,10 @@ import scanlib
 # feature, so it is not scanned. test_3d_coverage_common.h reads both pin tables, but only for their
 # key sets -- it asserts a count and a has-a-pin property, never a feature value -- so it covers
 # nothing per-feature either, matching every other 3D scanner here. The pytest file is VOLMIN's.
-SOURCES = ["test_3d_gldzm_mirp.h", "test_3d_gldzm_regression.h",
+SOURCES = ["test_3d_gldzm_analytic.h", "test_3d_gldzm_mirp.h", "test_3d_gldzm_regression.h",
            os.path.join("python", "test_3d_ooc_invariant.py")]
 
-ORACLE_SUFFIX = {"mirp": "mirp"}
+ORACLE_SUFFIX = {"mirp": "mirp", "analytic": "analytic"}
 
 # The volmin table is a Python dict in a pytest file. One declaration reads one table dialect and the
 # family's own tables are C++ initialisers, so the pytest file has a declaration of its own and its
@@ -38,24 +38,24 @@ VOLMIN = scanlib.Family(
     table_dialect="python",
 )
 
-# Only the two features no tool reaches are named. The other 16 are vetted against MIRP on
+# Only the two features MIRP does not compute are named. The other 16 are vetted against MIRP on
 # bench_compat_gldzm_3d and their measurements live in audit/gldzm_3d_mirp_vetting_report.md;
 # repeating them here would put a second copy of that table in a generated file.
 NOTE = {
     "3GLDZM_GLM": "no counterpart in any tool (MIRP's GLDZM emits no dzm_gl_mean column) and none "
-                  "in IBSI, so it is a drift guard at every recipe",
+                  "in IBSI, so it is vetted against its closed form",
     "3GLDZM_ZDM": "no counterpart in any tool (MIRP's GLDZM emits no dzm_zd_mean column) and none "
-                  "in IBSI, so it is a drift guard at every recipe",
+                  "in IBSI, so it is vetted against its closed form",
 }
 
 # recipe -> the function that asserts AT that recipe. The family has five config cells and two of
-# them are asserted against the same oracle on the same fixture, so feature, kind and oracle are
+# them are asserted against the same oracles on the same fixture, so feature, kind and oracle are
 # identical between them and only the function name says which cell a row records.
 RECIPE_READER = {
     "gldzm3d.mirp_compat_phantom": re.compile(
-        r"^test_3d_gldzm_(?!volmin_)[a-z0-9]+_(mirp|compat_regression)$"),
+        r"^test_3d_gldzm_(?!volmin_)[a-z0-9]+_(mirp|analytic)$"),
     "gldzm3d.mirp_compat_phantom_radiomics": re.compile(
-        r"^test_3d_gldzm_[a-z0-9]+_radiomics_(mirp|regression)$"),
+        r"^test_3d_gldzm_[a-z0-9]+_radiomics_(mirp|analytic)$"),
     "gldzm3d.regression_ut_phantom": re.compile(r"^test_3d_gldzm_[a-z0-9]+_regression$"),
     "gldzm3d.mirp_fbn20_negdepth": re.compile(r"^test_3d_gldzm_negative_greydepth_mirp$"),
     "gldzm3d.mirp_constant_roi": re.compile(r"^test_3d_gldzm_constant_roi_mirp$"),
@@ -105,7 +105,8 @@ FAMILY = scanlib.Family(
     sources=SOURCES,
     # the out-of-core case featurizes the whole group and compares every column
     group_compare=("_ooc_vs_ram_3d", "*3D_GLDZM*"),
-    # MIRP is the only mainstream oracle for this family -- PyRadiomics implements no GLDZM at all.
+    # MIRP is the only mainstream tool for this family -- PyRadiomics implements no GLDZM at all --
+    # and the two means it has no column for are vetted against their closed form.
     # The vetted cell is gldzm3d.mirp_compat_phantom, where neither tool discretises, so what the
     # comparison measures is the GLDZM rather than the binning the two disagree about on a CT-like
     # fixture (audit/gldzm_3d_mirp_vetting_report.md).

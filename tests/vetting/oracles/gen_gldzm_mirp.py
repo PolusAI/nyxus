@@ -41,8 +41,8 @@ box's edge; here the nearest pixel outside the ROI is a step of the disk's edge 
 test_2d_gldzm_common.h, so there is one copy of the disk. Pinned and checked like the negdepth table.
 
 NOT covered here: GLDZM_GLM and GLDZM_ZDM. mirp exposes no grey-level-mean or zone-distance-mean
-column -- neither is an IBSI GLDZM feature -- so those two stay regression rows in
-test_2d_gldzm_regression.h.
+column -- neither is an IBSI GLDZM feature -- so those two are vetted against their closed form
+(gen_texture_means_analytic.py).
 
 Provenance: tool=mirp (version printed by this script); numpy; env=nyxus_mirp (conda);
 generator=tests/vetting/oracles/gen_gldzm_mirp.py, with tests/vetting/oracles/square12_graded.py.

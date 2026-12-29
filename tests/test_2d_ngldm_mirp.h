@@ -21,8 +21,8 @@
 // fixes the definition, mirp fixes the digits.
 //
 // NGLDM_GLM and NGLDM_DCM are absent by design: mirp exposes no grey-level-mean or
-// dependence-count-mean column because they are not IBSI NGLDM features. They stay regression rows
-// in test_2d_ngldm_regression.h.
+// dependence-count-mean column because they are not IBSI NGLDM features. They are held to
+// their closed form in test_2d_ngldm_analytic.h.
 static const ref_vals_map<double> ngldm_2d_mirp_ref_vals
 {
 	{"NGLDM_LDE", 0.15807024738501638},
@@ -215,25 +215,6 @@ static const ref_vals_map<double> ngldm_2d_mirp_roi_zeros_level_zero_ref_vals{
 		{ "NGLDM_LDLGLE",	0.0953156300955043 },		// ngl_ldlge_d1_a0.0_2d
 		{ "NGLDM_HDLGLE",	1.7114399895178194 }		// ngl_hdlge_d1_a0.0_2d
 };
-
-// The feature values of bench_square8_inroi_zeros_holed at a positive 'greydepth'
-static std::vector<std::vector<double>> run_2d_ngldm_square8_holed (int greydepth, bool zeros_as_data)
-{
-	std::vector<NyxusPixel> intensity, mask;
-	Nyxus::make_2d_square8_inroi_zeros_phantom (intensity, mask, true);
-
-	Fsettings s = make_ngldm2d_settings (false);
-	s[(int)NyxSetting::GREYDEPTH].ival = greydepth;
-	s[(int)NyxSetting::ROI_ZEROS_AS_DATA].bval = zeros_as_data;
-
-	LR roidata;
-	Nyxus::load_masked_test_roi_data (roidata, intensity.data(), mask.data(), intensity.size());
-	NGLDMfeature f;
-	f.calculate (roidata, s);
-	roidata.initialize_fvals();
-	f.save_value (roidata.fvals);
-	return roidata.fvals;
-}
 
 void test_2d_ngldm_level_zero_mirp()
 {

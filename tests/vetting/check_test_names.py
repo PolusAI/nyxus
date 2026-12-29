@@ -111,7 +111,8 @@ DIM_AGNOSTIC = {
     "test_texture_binning_mechanics.h": "the grey-binning helpers every 2D and 3D texture family shares",
     "test_grey_bin_index_mechanics.h":
         "the bin index of a grey level, which the 2D and 3D first-order histograms, IH_* and NGLDM share",
-    "test_vetting_mechanics.py": "self-test of check_coverage.py / check_test_names.py",
+    "test_vetting_mechanics.py":
+        "self-test of check_coverage.py, check_test_names.py, report_features.py and an oracle generator",
     "test_environment_lifecycle_mechanics.py":
         "instance -> Environment binding in the bindings; no image dimensionality involved",
     # the native-OME readers address one 5D container (X,Y,Z,C,T) and are exercised at every

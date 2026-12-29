@@ -8,8 +8,8 @@ what [`oracle_coverage.csv`](oracle_coverage.csv) CLAIMS to what the test tree A
 
 ## Coverage
 
-Features vetted by >=1 oracle: 746/763 (98%)
-regression: 8  invariant: 9  untested: 0
+Features vetted by >=1 oracle: 754/763 (99%)
+regression: 6  invariant: 3  untested: 0
 
 | family | total | vetted | regression | invariant | untested |
 |---|---|---|---|---|---|
@@ -17,7 +17,7 @@ regression: 8  invariant: 9  untested: 0
 | gabor | 1 | 1 | 0 | 0 | 0 |
 | glcm | 120 | 120 | 0 | 0 | 0 |
 | gldm | 28 | 28 | 0 | 0 | 0 |
-| gldzm | 36 | 32 | 0 | 4 | 0 |
+| gldzm | 36 | 36 | 0 | 0 | 0 |
 | glrlm | 64 | 64 | 0 | 0 | 0 |
 | glszm | 32 | 32 | 0 | 0 | 0 |
 | imq | 6 | 6 | 0 | 0 | 0 |
@@ -25,18 +25,18 @@ regression: 8  invariant: 9  untested: 0
 | moments | 180 | 180 | 0 | 0 | 0 |
 | morphology | 114 | 106 | 6 | 2 | 0 |
 | neighbor | 9 | 9 | 0 | 0 | 0 |
-| ngldm | 38 | 33 | 2 | 3 | 0 |
+| ngldm | 38 | 37 | 0 | 1 | 0 |
 | ngtdm | 10 | 10 | 0 | 0 | 0 |
 | radial | 3 | 3 | 0 | 0 | 0 |
 | zernike | 1 | 1 | 0 | 0 | 0 |
 
 ## Verdicts
 
-2349 of 2349 assertion rows agree with the tree.
+2355 of 2355 assertion rows agree with the tree.
 
 | verdict | rows | meaning |
 |---|---:|---|
-| `agree` | 2349 | the claim and the tree say the same thing |
+| `agree` | 2355 | the claim and the tree say the same thing |
 
 ### How far each verdict reaches
 
@@ -45,7 +45,7 @@ regression: 8  invariant: 9  untested: 0
 
 | scope | rows | what was compared |
 |---|---:|---|
-| `row` | 1153 | the case named in `test_name` asserts this feature, at this row's kind; its configuration is unchecked, the family declaring no recipe reader |
+| `row` | 1159 | the case named in `test_name` asserts this feature, at this row's kind; its configuration is unchecked, the family declaring no recipe reader |
 | `feature` | 935 | `test_name` is empty, so the tree was read for the feature and not for this row's own assertion |
 | `row+config` | 261 | the case named in `test_name` asserts this feature at this `config_recipe` |
 
@@ -61,35 +61,35 @@ that alone understates every family that corroborates.
 | 2D | gabor | . | . | . | . | . | . | . | . | . | . | 1 | . |
 | 2D | glcm | 7 | . | . | 56 | . | . | 60 | . | . | 60 | . | . |
 | 2D | gldm | . | . | . | 14 | . | . | . | . | . | 14 | . | . |
-| 2D | gldzm | . | . | . | 14 | . | . | 16 | . | . | . | . | 2 |
+| 2D | gldzm | 2 | . | . | 14 | . | . | 16 | . | . | . | . | . |
 | 2D | glrlm | 14 | . | . | 32 | . | . | 32 | . | . | 32 | . | . |
 | 2D | glszm | 2 | . | . | 16 | . | . | 16 | . | . | 16 | . | . |
 | 2D | intensity_histogram | 27 | . | . | 16 | . | . | 28 | . | . | . | . | . |
 | 2D | moments | . | . | . | . | . | . | . | . | . | . | 180 | . |
 | 2D | morphology | 30 | 6 | 2 | . | 35 | 33 | . | 1 | . | . | 11 | 8 |
 | 2D | neighbor | 6 | 3 | . | . | . | . | . | . | . | . | . | . |
-| 2D | ngldm | . | . | . | 17 | . | . | 17 | . | . | . | . | 2 |
+| 2D | ngldm | 2 | . | . | 17 | . | . | 17 | . | . | . | . | . |
 | 2D | ngtdm | . | . | . | 5 | . | . | 5 | . | . | 5 | . | . |
 | 2D | radial | . | 3 | . | . | . | . | . | . | . | . | . | . |
 | 2D | zernike | 1 | . | . | . | . | . | . | . | . | . | . | . |
 | 3D | firstorder | 18 | . | . | . | . | 30 | 2 | . | . | 17 | . | . |
 | 3D | glcm | 9 | . | . | . | . | . | 30 | . | . | 60 | . | . |
 | 3D | gldm | . | . | . | . | . | . | . | . | . | 14 | . | . |
-| 3D | gldzm | . | . | . | . | . | . | 16 | . | . | . | . | 2 |
+| 3D | gldzm | 2 | . | . | . | . | . | 16 | . | . | . | . | . |
 | 3D | glrlm | 14 | . | . | . | . | . | . | . | . | 32 | . | . |
 | 3D | glszm | 2 | . | . | . | . | . | . | . | . | 16 | . | . |
 | 3D | morphology | 14 | . | . | . | . | 2 | 14 | . | . | 9 | . | . |
-| 3D | ngldm | . | . | . | . | . | . | 16 | . | . | . | . | 3 |
+| 3D | ngldm | 2 | . | . | . | . | . | 16 | . | . | . | . | 1 |
 | 3D | ngtdm | . | . | . | . | . | . | 5 | . | . | 5 | . | . |
 | IMQ | imq | 1 | 3 | . | . | . | . | . | 2 | 1 | . | . | . |
-| | **all** | **163** | **15** | **2** | **184** | **35** | **97** | **259** | **3** | **1** | **297** | **192** | **17** |
+| | **all** | **171** | **15** | **2** | **184** | **35** | **97** | **259** | **3** | **1** | **297** | **192** | **9** |
 
 ## By dimensionality
 
 | dim | features | vetted | scanned | no oracle assertion | unscanned |
 |---|---:|---:|---:|---:|---:|
-| 2D | 542 | 530 | 542 | 12 | 0 |
-| 3D | 215 | 210 | 215 | 5 | 0 |
+| 2D | 542 | 534 | 542 | 8 | 0 |
+| 3D | 215 | 214 | 215 | 1 | 0 |
 | IMQ | 6 | 6 | 6 | 0 | 0 |
 
 ## Reading a row

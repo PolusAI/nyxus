@@ -1,18 +1,18 @@
 # Regenerating the 3D NGLDM goldens
 
-Three golden tables on one benchmark: two MIRP oracle tables in `test_3d_ngldm_mirp.h`, one per
-config point, and the three drift guards in `test_3d_ngldm_regression.h`. Read
-`ngldm_3d_mirp_vetting_report.md` before touching any of them — which table a value belongs in
-follows from which config point produced it and whether a tool can judge it.
+Six golden tables on one benchmark: three MIRP oracle tables in `test_3d_ngldm_mirp.h`, for
+`ngldm3d.mirp_samelevels`, `ngldm3d.mirp_ibsi_rawlevels` and `ngldm3d.mirp_fbn20_negdepth`; two
+closed-form ones in `test_3d_ngldm_analytic.h`, for the first two of those; and the one drift guard in
+`test_3d_ngldm_regression.h`. Read `ngldm_3d_mirp_vetting_report.md` before touching any of them — which table a value belongs in
+follows from which config point produced it and what can judge it.
 
 ## Regression drift guards — `test_3d_ngldm_regression.h`
 
 Recipe `ngldm3d.regression_ut_phantom`: the segmented phantom
 (`tests/data/nifti/phantoms/ut_inten.nii` + `ut_mask57.nii`, label 57) at `GREYDEPTH=64`,
-`IBSI=false`. No oracle — Nyxus' own values, and only for the three features no tool can judge
-(`3NGLDM_DCP`, `3NGLDM_GLM`, `3NGLDM_DCM`). The other sixteen are asserted against MIRP on this same
-fixture and config, so a snapshot of them would pin one Nyxus run to a second literal and add no
-coverage.
+`IBSI=false`. No oracle — Nyxus' own value, and only for the one feature no reference can judge,
+`3NGLDM_DCP`. The other eighteen are asserted against an oracle on this same fixture and config, so a
+snapshot of them would pin one Nyxus run to a second literal and add no coverage.
 
 ```
 runAllTests --gtest_filter=*3D_NGLDM_DUMP_REGRESSION*
@@ -22,9 +22,19 @@ runAllTests --gtest_filter=*3D_NGLDM_DUMP_REGRESSION*
 `ngldm_3d_regression_ref_vals` wants; paste it over the table. It uses the same settings the
 assertions use, so the two cannot drift apart.
 
-Every value in the table moves if the NGLD matrix stops being built over the ROI, if the
-neighbourhood stops holding all 26 Chebyshev-1 shifts, or if the dependence count stops counting the
-centre voxel. That is what the `rel=1e-9` band is for.
+The pin is a constant in the code, so it moves only if that constant does.
+
+## Closed form — `test_3d_ngldm_analytic.h`
+
+```
+python tests/vetting/oracles/gen_texture_means_analytic.py
+```
+
+Needs numpy only. It prints the `3NGLDM_GLM` and `3NGLDM_DCM` ratios at both config points,
+paste-ready, after checking the matrices it builds against MIRP's 32 pins, and exits non-zero on any
+mismatch. Both means move if the NGLD matrix stops being built over the ROI; the dependence count mean
+also moves if the neighbourhood stops holding all 26 Chebyshev-1 shifts, or if the count stops counting
+the centre voxel.
 
 ## The retired coverage sweep
 
@@ -68,7 +78,7 @@ describes them.
   the raw intensity is the grey level. Worst relative difference: **7.54e-15**, over 2001 grey rows
   rather than 44.
 
-`ngldm3d.mirp_samelevels` is the config-matched one and carries the family's 16 `vetted` rows, pinned
+`ngldm3d.mirp_samelevels` is the config-matched one and carries 16 of the family's `vetted` rows, pinned
 in `test_3d_ngldm_mirp.h` at `rel=1e-3`. `ngldm3d.mirp_fbn64` asserts nothing: it is the measurement
 of the discretisation gap. The oracle's scope — the NGLDM given a set of levels, not the levels — is
 in the vetting report under "What this agreement covers".
@@ -118,7 +128,7 @@ config:
 | | | | `3NGLDM_DCENE` | `ngl_dc_energy` |
 
 `3NGLDM_GLM` and `3NGLDM_DCM` have **no** MIRP counterpart — MIRP's NGLDM emits no `gl_mean` /
-`dc_mean` column — so they cannot be vetted against this tool at any recipe.
+`dc_mean` column — so they are vetted against their closed form instead (above).
 
 It reads the `.nii` with no NIfTI library (the mirp env has neither SimpleITK nor nibabel) by parsing
 the uncompressed NIfTI-1 header with numpy — the same approach as `gen_morphology3d_mirp.py`. Do not
@@ -144,5 +154,6 @@ python tests/vetting/audit/scan_ngldm3d_coverage.py --check   # acceptance check
 python tests/vetting/report_features.py --write          # regenerate report_output.csv
 ```
 
-`ORACLE_SUFFIX` maps `mirp` to the `_mirp` suffix, so `--check` credits `test_3d_ngldm_mirp.h`'s 16
-assertions as oracle coverage and still rejects any row claiming `vetted` without one.
+`ORACLE_SUFFIX` maps `mirp` and `analytic` to their suffixes, so `--check` credits the assertions of
+`test_3d_ngldm_mirp.h` and `test_3d_ngldm_analytic.h` as oracle coverage and still rejects any row
+claiming `vetted` without one.

@@ -64,8 +64,18 @@ Note mirp writes `lge`/`hge` where Nyxus writes `LGLZE`/`HGLZE`, and `perc`/`ent
 writes `P`/`ZDE`/`ZDV` — map by meaning, not by string similarity.
 
 **Do not regenerate as oracle values:** `GLDZM_GLM` and `GLDZM_ZDM`. mirp has no grey-level-mean or
-zone-distance-mean column because neither is an IBSI GLDZM feature. They are regression snapshots in
-`test_2d_gldzm_regression.h`.
+zone-distance-mean column because neither is an IBSI GLDZM feature. Their goldens are the closed form
+below.
+
+## Closed form — `test_2d_gldzm_analytic.h`
+
+```
+python tests/vetting/oracles/gen_texture_means_analytic.py
+```
+
+Needs numpy only. It prints the `GLDZM_GLM` and `GLDZM_ZDM` ratios per slice, paste-ready, after
+checking the zones it builds against mirp's per-slice pins, and exits non-zero on any mismatch. The
+same run covers the 2D NGLDM, 3D GLDZM and 3D NGLDM means.
 
 ## IBSI consensus — `test_2d_gldzm_ibsi.h`
 
@@ -94,13 +104,6 @@ dzm_zdnu_2d    = 6.25  # -> sum of per-distance zone counts squared = 50        
 ```
 
 Those three pin the matrix uniquely. The table used to sum 9 zones, which none of them permits.
-
-## Regression pins — `test_2d_gldzm_regression.h`
-
-Not oracle values: Nyxus output for `GLDZM_GLM` and `GLDZM_ZDM` on the same phantom and recipe. To
-re-record them after an intended math change, read the values off a run at those settings —
-`gldzm_2d_phantom_slice_values(f)` averaged is the same call the test makes — and state in the PR
-why the values moved. A drift guard re-pinned without that reason is not a guard.
 
 ## Coverage check
 

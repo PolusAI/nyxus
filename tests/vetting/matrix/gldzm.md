@@ -28,7 +28,7 @@ outside the mask are left out either way, so it changes nothing on a ROI with no
 |---|---|---|---|---|
 | True | none (identity on an already-discrete fixture) | phantom's own 1..6 | VALID | `gldzm.ibsi_phantom_2d` — mirp + ibsi |
 | True | none | the disk's own 1..5 | VALID, all 16 | `gldzm.mirp_disk15_holed` — mirp on `bench_disk15_holed`, an ROI that does not fill its bounding box |
-| True | none | phantom's own 1..6 | VALID-prod-only, 2 features | `GLDZM_GLM`, `GLDZM_ZDM` — no oracle exposes either → `test_2d_gldzm_regression.h` |
+| True | none | phantom's own 1..6 | VALID, 2 features | `GLDZM_GLM`, `GLDZM_ZDM` at `gldzm.ibsi_phantom_2d` — analytic, the closed form over the same matrix → `test_2d_gldzm_analytic.h`. Not asserted at the other recipes |
 | False | MATLAB (`GREYDEPTH > 0`) | any | NOT MEASURED | see below |
 | False, `roi_zeros_as_data` on | radiomics (`GREYDEPTH = -8`) | 8 bins | VALID, all 16 | `gldzm.mirp_roi_zeros_fbn8` — mirp on `bench_square8_inroi_zeros`; `gldzm.mirp_roi_zeros_holed_fbn8` — the same ROI with holes |
 | True, or `GREYDEPTH = 0`, with `roi_zeros_as_data` | none | any | INVALID | refused: raw levels keep a ROI pixel of intensity 0 at level 0, the level of the background -- `test_2d_roi_zeros_as_data_refusal_mechanics` |
@@ -59,13 +59,13 @@ three significant figures is the precision those are published to, worst residua
 slices that cancel, and this family's connectivity defect had exactly that shape on a neighbouring
 fixture. Both quantities are pinned.
 
-## Why `GLDZM_GLM` and `GLDZM_ZDM` are prod-only at the same cell
+## Why the oracle for `GLDZM_GLM` and `GLDZM_ZDM` is analytic
 
-They sit at the VALID cell but have no oracle: neither is an IBSI GLDZM feature, so the published
-consensus has no entry, and mirp exposes no column for a grey-level mean or a zone-distance mean.
-They are Nyxus conventions computed from an otherwise-vetted matrix, so they are drift guards in
-`test_2d_gldzm_regression.h` at `rel=1e-3` and carry `status=regression` rows. This is the SPEC §5.1
-VALID-but-production-only disposition landing on two features rather than on a whole config point.
+Neither is an IBSI GLDZM feature, so the published consensus has no entry, and mirp exposes no column
+for a grey-level mean or a zone-distance mean. Each is the mean over the zones of a matrix mirp does
+judge, a ratio of two integers, so `test_2d_gldzm_analytic.h` pins that ratio per slice at `abs=1e-9`.
+`oracles/gen_texture_means_analytic.py` builds the zones from the IBSI definition and reproduces all 64
+of mirp's per-slice values from them; see `audit/texture_means_analytic_vetting_report.md`.
 
 ## The connectivity check is a fixture, not a cell
 

@@ -37,11 +37,10 @@ the fix is to split it rather than to pick the majority.
 
 - `GLDZM_SDLGLE` and `GLDZM_ZDV` move to `test_2d_gldzm_mirp.h`, where they are vetted at the exact
   tier. The IBSI file never held a published value for either.
-- `GLDZM_GLM` and `GLDZM_ZDM` move to `test_2d_gldzm_regression.h` as drift guards. They are not
-  IBSI GLDZM features and mirp exposes no column for either, so nothing independent covers them; the
-  registry rows are demoted to `status=regression` accordingly. Their values are re-recorded after
-  the connectivity fix (`GLDZM_GLM` 3.4761904761904758 → 3.5261904761904761, `GLDZM_ZDM`
-  1.1071428571428572 → 1.0714285714285714).
+- `GLDZM_GLM` and `GLDZM_ZDM` are not IBSI GLDZM features and mirp exposes no column for either. They
+  are vetted against their closed form in `test_2d_gldzm_analytic.h`
+  (`texture_means_analytic_vetting_report.md`). Over 8-connected zones their four-slice means are
+  3.5261904761904761 and 1.0714285714285714, not the two values in the table above.
 
 ## Result table — the fourteen published values
 
@@ -85,7 +84,7 @@ comparison can be trusted as more than agreement between two implementations of 
   **±50%** — 40x looser than the worst error it was covering.
 - The table is `const`. The `.at()` read behind a `count()` guard is kept from the original.
 - The settings block and the four-slice averaging move to `test_2d_gldzm_common.h`, shared with the
-  mirp and regression files. The copy here sized every slice's mask with `sizeof` of the intensity
+  mirp and analytic files. The copy here sized every slice's mask with `sizeof` of the intensity
   array; the arrays are all 20 entries, so the counts happened to agree.
 - `<unordered_map>` is gone: `test_ref_vals.h`, included two lines below it, already supplies it.
 - The `VERIFIABLE_WITH_3P_BUILTIN_ORACLE__` trace prefix is now the oracle token the assertion

@@ -136,7 +136,7 @@ churn names).
 | `opencv` | OpenCV 4.13 (`cv2`) | image-quality focus measures (`cv2.Laplacian(...).var()`), filters/convolution, 2D contour borders and `PERIMETER` (`cv2.findContours`) | Python |
 | `pydom` | pydom 0.1 (`github.com/umang-singhal/pydom`) | the image-quality `SHARPNESS`, the DOM measure of Kumar et al. (2012) | Python |
 | `ibsi` | IBSI reference tables | texture + first-order consensus values | hardcoded |
-| `analytic` | closed-form / hand-computed | any (on tiny fixtures) | in-test |
+| `analytic` | closed-form / hand-computed | any, on tiny fixtures or on the phantoms the tools run on | in-test, or a checked-in generator |
 
 Notes:
 - **`feature2djava` and `wndcharm` are the highest-value oracles for Nyxus-original features** (the
@@ -534,5 +534,6 @@ toward 100% continues one family at a time; the current figure is the headline o
 | `audit/run_scanners.py` | any family's registry rows disagree with what its tests assert, or a feature is asserted at a kind (an oracle, regression, invariant) no row of it records and the family does not declare that gap |
 | `report_features.py --check` | `report_output.csv` / `report_output.md` are stale, a row's verdict is neither `agree` nor `unscanned` and is not allowlisted, an `unscanned` family is not in `KNOWN_UNSCANNED` (empty), or two rows share the key dim, feature, oracle, recipe |
 
-`tests/python/test_vetting_mechanics.py` runs the first two checkers against planted defects as
+`tests/python/test_vetting_mechanics.py` runs the first two checkers against planted defects, and holds
+the report links of `report_features.py` and the pin reading of `gen_texture_means_analytic.py`, as
 part of the pytest suite.

@@ -110,7 +110,8 @@ Reference tools
    * - pydom
      - The image quality feature ``SHARPNESS``.
    * - analytic
-     - Values computed in closed form on purpose-built images.
+     - Values computed in closed form, on purpose-built images or on the phantoms the tools run on.
+       The NGLDM and GLDZM means are of the second kind.
 
 Tolerances range from exact agreement (``exact`` or ``abs=0``), or a relative 10\ :sup:`-9` to
 10\ :sup:`-12` where Nyxus and the tool compute the same arithmetic, to a few percent, where the

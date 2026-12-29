@@ -10,19 +10,15 @@
 //
 // Regenerate with test_3d_ngldm_dump_regression() below.
 //
-// THREE features, not the family's nineteen. The other sixteen are asserted against MIRP in
-// test_3d_ngldm_mirp.h, on this same fixture and config, so a snapshot of them here would pin the
-// same Nyxus run to a second literal and add no path or config coverage. These three cannot be
-// judged by any tool:
+// ONE feature, not the family's nineteen. Sixteen are asserted against MIRP in test_3d_ngldm_mirp.h
+// and the two means against their closed form in test_3d_ngldm_analytic.h, on this same fixture and
+// config, so a snapshot of them here would pin the same Nyxus run to a second literal and add no path
+// or config coverage. No reference can judge the last one:
 //
 //   3NGLDM_DCP  -- Nyxus hard-codes f_DCP = 1, and MIRP returns 1 on any input where every voxel has
 //                  a same-level neighbour, so an oracle row would agree at a degenerate constant.
-//   3NGLDM_GLM  -- MIRP's NGLDM emits no gl_mean column.
-//   3NGLDM_DCM  -- MIRP's NGLDM emits no dc_mean column.
 static const ref_vals_map<double> ngldm_3d_regression_ref_vals{
-		{ "3NGLDM_DCP",	1.0 },
-		{ "3NGLDM_GLM",	41.474725979477633 },
-		{ "3NGLDM_DCM",	5.10127098880597 }
+		{ "3NGLDM_DCP",	1.0 }
 };
 
 void assert_3d_ngldm_feature_regression (const std::string& fname, const Nyxus::Feature3D& expecting_fcode)
@@ -98,12 +94,3 @@ void test_3d_ngldm_dump_regression()
 void test_3d_ngldm_dcp_regression() {
 	assert_3d_ngldm_feature_regression ("3NGLDM_DCP", Feature3D::NGLDM_DCP);
 }
-
-void test_3d_ngldm_glm_regression() {
-	assert_3d_ngldm_feature_regression ("3NGLDM_GLM", Feature3D::NGLDM_GLM);
-}
-
-void test_3d_ngldm_dcm_regression() {
-	assert_3d_ngldm_feature_regression ("3NGLDM_DCM", Feature3D::NGLDM_DCM);
-}
-

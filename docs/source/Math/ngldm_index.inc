@@ -78,7 +78,7 @@
    * - :ref:`NGLDM_GLM <feature-ngldm-glm>`
      - Grey level mean
      - —
-     - regression
+     - analytic (abs. 1e-9)
      - 2.8
    * - :ref:`NGLDM_GLV <feature-ngldm-glv>`
      - Grey level variance
@@ -88,7 +88,7 @@
    * - :ref:`NGLDM_DCM <feature-ngldm-dcm>`
      - Dependence count mean
      - —
-     - regression
+     - analytic (abs. 1e-9)
      - 2.2
    * - :ref:`NGLDM_DCV <feature-ngldm-dcv>`
      - Dependence count variance

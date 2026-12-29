@@ -1366,13 +1366,13 @@ Definitions, formulas and settings: :doc:`/Math/f_gldzm`.
      - vetted: IBSI, MIRP
    * - ``GLDZM_GLM``
      - Grey level mean: the mean grey level over all zones.
-     - invariant
+     - vetted: analytic
    * - ``GLDZM_GLV``
      - Grey level variance: the variance of the grey level over all zones.
      - vetted: IBSI, MIRP
    * - ``GLDZM_ZDM``
      - Zone distance mean: the mean zone distance over all zones.
-     - invariant
+     - vetted: analytic
    * - ``GLDZM_ZDV``
      - Zone distance variance: the variance of the zone distance over all zones.
      - vetted: MIRP
@@ -1437,13 +1437,13 @@ Definitions, formulas and settings: :doc:`/Math/f_ngldm`.
      - vetted: IBSI, MIRP
    * - ``NGLDM_GLM``
      - Grey level mean: the mean grey level over the dependence matrix.
-     - regression
+     - vetted: analytic
    * - ``NGLDM_GLV``
      - Grey level variance: the variance of the grey level over the dependence matrix.
      - vetted: IBSI, MIRP
    * - ``NGLDM_DCM``
      - Dependence count mean: the mean dependence count over the dependence matrix.
-     - regression
+     - vetted: analytic
    * - ``NGLDM_DCV``
      - Dependence count variance: the variance of the dependence count over the dependence matrix.
      - vetted: IBSI, MIRP
@@ -2801,13 +2801,13 @@ Definitions, formulas and settings: :doc:`/Math/f_gldzm_3d`.
      - vetted: MIRP
    * - ``3GLDZM_GLM``
      - Grey level mean: the mean grey level over all zones.
-     - invariant
+     - vetted: analytic
    * - ``3GLDZM_GLV``
      - Grey level variance: the variance of the grey level over all zones.
      - vetted: MIRP
    * - ``3GLDZM_ZDM``
      - Zone distance mean: the mean zone distance over all zones.
-     - invariant
+     - vetted: analytic
    * - ``3GLDZM_ZDV``
      - Zone distance variance: the variance of the zone distance over all zones.
      - vetted: MIRP
@@ -2872,13 +2872,13 @@ Definitions, formulas and settings: :doc:`/Math/f_ngldm_3d`.
      - invariant
    * - ``3NGLDM_GLM``
      - Grey level mean: the mean grey level over the dependence matrix.
-     - invariant
+     - vetted: analytic
    * - ``3NGLDM_GLV``
      - Grey level variance: the variance of the grey level over the dependence matrix.
      - vetted: MIRP
    * - ``3NGLDM_DCM``
      - Dependence count mean: the mean dependence count over the dependence matrix.
-     - invariant
+     - vetted: analytic
    * - ``3NGLDM_DCV``
      - Dependence count variance: the variance of the dependence count over the dependence matrix.
      - vetted: MIRP

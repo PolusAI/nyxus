@@ -9,8 +9,9 @@ Sixteen of the family's nineteen features are `vetted` against MIRP 2.6.0, in
 - `ngldm3d.mirp_ibsi_rawlevels` — `IBSI=true`, worst residual **7.54e-15**. Not narrowed: binning is
   off there, so the raw intensity is the grey level on both sides and there is nothing to reproduce.
 
-The remaining three — `3NGLDM_DCP`, `3NGLDM_GLM`, `3NGLDM_DCM` — are the whole of the family's
-regression table, and are the only ones no tool can judge.
+MIRP judges none of the remaining three. `3NGLDM_GLM` and `3NGLDM_DCM` are vetted at both config
+points against their closed form (`texture_means_analytic_vetting_report.md`);
+`3NGLDM_DCP` is the whole of the family's regression table.
 
 A third MIRP mapping is measured and asserts nothing: at MIRP's own `fixed_bin_number` the two tools
 do not land on the same grey levels, and that gap is not the family's to close.
@@ -102,7 +103,7 @@ Worst relative difference over the seventeen: **8.7e-16**. Sixteen of them are a
 `test_3d_ngldm_mirp.h` at `rel=1e-3`, SPEC 7's same-definition tier -- a band far wider than the
 measurement, left there because it has to hold on every CI platform's float and not just this one's.
 `3NGLDM_GLM` and `3NGLDM_DCM` are absent from both tables: MIRP's NGLDM emits no `gl_mean` /
-`dc_mean` column, so no oracle exists for them.
+`dc_mean` column.
 
 **What this agreement covers.** The NGLD matrix — which voxels are centres, which neighbours count,
 how dependence maps to a matrix column — and all seventeen feature formulas over that matrix. It does
@@ -189,8 +190,8 @@ where every voxel has a same-binned neighbour it is exactly 1, which holds for t
 every neighbourhood and every level ladder, and both tools report 1. It is an agreement that cannot
 fail for the reasons an assertion would want it to fail, so it is left out of
 `test_3d_ngldm_mirp.h` and stays a drift guard. It is the only comparable feature excluded on those
-grounds; the other two without oracle rows, `3NGLDM_GLM` and `3NGLDM_DCM`, are excluded because MIRP
-does not compute them.
+grounds; the other two without MIRP rows, `3NGLDM_GLM` and `3NGLDM_DCM`, are absent because MIRP
+does not compute them, and carry `analytic` rows instead.
 
 ## Include hygiene and file-level observations
 

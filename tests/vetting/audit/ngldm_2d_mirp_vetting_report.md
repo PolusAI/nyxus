@@ -71,17 +71,17 @@ Measured agreement against the published IBSI consensus values, same aggregation
 The 0.45% is `NGLDM_GLNU`, and it is not disagreement — the IBSI consensus table publishes 10.2
 where both tools compute 10.2464. Every other feature lands under 0.2%. That is the precision of the
 published value, so the IBSI file now asserts at `rel=1e-2` and the mirp file at `rel=1e-9`: **IBSI
-fixes the definition, mirp fixes the digits.** The regression assertions moved to `rel=1e-9` as well
-— they pin Nyxus' own output to 17 digits, so a drift guard should catch any change at all.
+fixes the definition, mirp fixes the digits.** `NGLDM_GLM` and `NGLDM_DCM` are asserted per slice at
+`abs=1e-9` against their closed form (below).
 
 Tightening 50% → 1% / 1e-9 broke nothing: the suite goes from 785 to 802 tests, all passing.
 
-## NGLDM_GLM and NGLDM_DCM stay regression
+## NGLDM_GLM and NGLDM_DCM have no mirp column
 
 mirp exposes no grey-level-mean or dependence-count-mean column, because neither is an IBSI NGLDM
 feature — the IBSI table has no counterpart and `test_2d_ngldm_ibsi.h` marks both `--not in IBSI--`.
-No oracle can reproduce them, so they keep `status=regression` and their rows stop claiming
-`oracle=mirp`.
+Their rows therefore do not claim `oracle=mirp`: they are vetted against their closed form in
+`test_2d_ngldm_analytic.h` (`texture_means_analytic_vetting_report.md`).
 
 ## The non-IBSI matrix check was never an IBSI test
 
@@ -113,5 +113,5 @@ Beyond the status and oracle columns, every one of the 19 rows carried:
 - `current_test` naming **`test_3d_ngldm_regression.h`**, a 3D file, for 2D features;
 - `config_recipe` holding the generic "Not mode-specific…" blurb rather than a recipe id — now
   `ngldm.ibsi_phantom_2d`;
-- `source=tracker`, i.e. the verdict rested on an offline harness run nobody could repeat. All 19
-  now read `audit`.
+- `source=tracker`, i.e. the verdict rested on an offline harness run nobody could repeat. The
+  17 mirp rows now read `audit`, and the two analytic rows `in-tree`.

@@ -23,8 +23,8 @@
 // cancelling pair of per-slice errors fails the per-slice assertion and passes the mean one.
 //
 // GLDZM_GLM and GLDZM_ZDM are absent by design: mirp exposes no grey-level-mean or
-// zone-distance-mean column because neither is an IBSI GLDZM feature. They are drift-pinned in
-// test_2d_gldzm_regression.h.
+// zone-distance-mean column because neither is an IBSI GLDZM feature. They are held to
+// their closed form in test_2d_gldzm_analytic.h.
 static const ref_vals_map<double> gldzm_2d_mirp_ref_vals
 {
     {"GLDZM_SDE", 0.9464285714285714},

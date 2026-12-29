@@ -8,8 +8,8 @@
 // Dataset: dig phantom. Aggr. method: 2D, averaged)
 //
 // 17 of the family's 19 features. NGLDM_GLM (grey level mean) and NGLDM_DCM (dependence count mean)
-// have no entry in the IBSI NGLDM table and no mirp column either, so they cannot be oracle-vetted;
-// they are drift-pinned in test_2d_ngldm_regression.h.
+// have no entry in the IBSI NGLDM table and no mirp column either; they are held to their closed form
+// in test_2d_ngldm_analytic.h.
 //
 // These are published to three significant figures, which is what sets this file's rel=1e-2
 // tolerance. The full-precision digits are pinned against mirp in test_2d_ngldm_mirp.h.
