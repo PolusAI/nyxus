@@ -2801,13 +2801,13 @@ Definitions, formulas and settings: :doc:`/Math/f_gldzm_3d`.
      - vetted: MIRP
    * - ``3GLDZM_GLM``
      - Grey level mean: the mean grey level over all zones.
-     - regression
+     - invariant
    * - ``3GLDZM_GLV``
      - Grey level variance: the variance of the grey level over all zones.
      - vetted: MIRP
    * - ``3GLDZM_ZDM``
      - Zone distance mean: the mean zone distance over all zones.
-     - regression
+     - invariant
    * - ``3GLDZM_ZDV``
      - Zone distance variance: the variance of the zone distance over all zones.
      - vetted: MIRP
@@ -2869,16 +2869,16 @@ Definitions, formulas and settings: :doc:`/Math/f_ngldm_3d`.
      - vetted: MIRP
    * - ``3NGLDM_DCP``
      - Dependence count percentage: the fraction of ROI voxels that serve as neighbourhood centres; every ROI voxel is one, so the value is always 1.
-     - regression
+     - invariant
    * - ``3NGLDM_GLM``
      - Grey level mean: the mean grey level over the dependence matrix.
-     - regression
+     - invariant
    * - ``3NGLDM_GLV``
      - Grey level variance: the variance of the grey level over the dependence matrix.
      - vetted: MIRP
    * - ``3NGLDM_DCM``
      - Dependence count mean: the mean dependence count over the dependence matrix.
-     - regression
+     - invariant
    * - ``3NGLDM_DCV``
      - Dependence count variance: the variance of the dependence count over the dependence matrix.
      - vetted: MIRP

@@ -524,7 +524,7 @@ Tests reaching it today: `test_3d_glrlm_analytic.h`.
 
 | | |
 |---|---|
-| Data | `_make_volume_pair()` in `tests/python/test_ooc_mechanics.py`, written as an OME-TIFF pair per test |
+| Data | `_make_volume_pair()` in `tests/python/test_3d_ooc_invariant.py`, written as an OME-TIFF pair per test |
 | ROI | one label filling the volume, 64,800 voxels |
 | Shape | 8×90×90 (z, y, x), intensity `1 + x + 256 y + 10000 z` |
 | Why it exists | its in-memory footprint passes `ram_limit=1`, so one volume runs in RAM and out of core, and its intensity varies along all three axes |

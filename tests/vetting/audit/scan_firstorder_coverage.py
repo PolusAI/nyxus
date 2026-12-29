@@ -67,6 +67,8 @@ FAMILY = scanlib.Family(
     oracle_suffix={"analytic": "analytic", "ibsi": "ibsi", "matlab": "matlab",
                    "mirp": "mirp", "pyradiomics": "pyradiomics"},
     notes=NOTE,
+    # not_covered.md A.4: the pydicom cases on the CT slice have no recipe
+    unclaimed={"pydicom": {"INTEGRATED_INTENSITY", "MAX", "MEAN", "MIN"}},
     # the pyradiomics and matlab cases each loop a golden table keyed by feature name
     table_owner={"firstorder_2d_pyradiomics_ref_vals": "test_2d_firstorder_pyradiomics",
                  "firstorder_2d_matlab_ref_vals": "test_2d_firstorder_matlab"},

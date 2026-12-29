@@ -19,6 +19,7 @@ SOURCES = [
     "test_3d_ngtdm_regression.h",
     "test_3d_ngtdm_mechanics.h",
     os.path.join("python", "test_nyxus.py"),
+    os.path.join("python", "test_3d_ooc_invariant.py"),
 ]
 
 NOTE = {
@@ -45,6 +46,8 @@ RECIPE_READER = {
 FAMILY = scanlib.Family(
     dim="3D", family="ngtdm",
     sources=SOURCES,
+    # the out-of-core case featurizes the whole group and compares every column
+    group_compare=("_ooc_vs_ram_3d", "*3D_NGTDM*"),
     oracle_suffix={"pyradiomics": "pyradiomics", "mirp": "mirp"},
     notes=NOTE,
     enum_dim_prefix=True,

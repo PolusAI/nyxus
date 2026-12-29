@@ -347,6 +347,13 @@ def unclaimed():
         check(f"a declared {kind} kind that is closed",
               found(every, unclaimed={kind: "*"}), [gap[:4] + (True,)])
 
+    # the gate as a scanner runs it, through problems(), on a SPEC 4 token the family does not declare
+    fam = scanlib.Family(dim="2D", family="selftest", sources=[], oracle_suffix={"ibsi": "ibsi"},
+                         checks=frozenset())
+    cov = scanlib.Coverage([], {}, {}, {}, {"AREA": {"test_a_pydicom", "test_a_mechanics"}}, {})
+    check("problems() reports an assertion with no row",
+          [("AREA" in p, "pydicom" in p) for p in scanlib.problems(fam, cov)], [(True, True)])
+
 
 # ---------------------------------------------------------------- case -> function
 # test_all.cc writes a fifth of its registrations on one line. A body read to the first `}` at the
