@@ -31,14 +31,14 @@
    "value": 25.0
   },
   "kernels/gabor/side256": {
-   "instructions": 906538678,
-   "library_instructions": 1006038,
-   "value": 0.970198061134561
+   "instructions": 906538578,
+   "library_instructions": 1050097,
+   "value": 0.07583839695718725
   },
   "kernels/gabor/side64": {
-   "instructions": 53314474,
-   "library_instructions": 324180,
-   "value": 0.9840025094102886
+   "instructions": 53314374,
+   "library_instructions": 368239,
+   "value": 0.349435382685069
   },
   "kernels/glcm/side256": {
    "instructions": 28110107,
