@@ -147,8 +147,9 @@ With :math:`x_{\max}` and :math:`x_{\min}` the ROI's largest and smallest intens
      - :math:`\lfloor |N| (x - x_{\min}) / (x_{\max} - x_{\min}) \rfloor + 1`, capped at
        :math:`|N|`; a ROI of one intensity is one bin
      - :math:`|N|` equal-width bins over the ROI's own range, IBSI's fixed bin number. An
-       intensity on a bin edge goes to the bin above it, as in PyRadiomics and MIRP. In 2D,
-       intensity 0 stays level 0, the background level.
+       intensity on a bin edge goes to the bin above it, as in PyRadiomics and MIRP (for a
+       floating-point image, see :ref:`conventions-float-binning`). In 2D, intensity 0 stays
+       level 0, the background level.
    * - :math:`N = 0`, or IBSI mode
      - :math:`x`
      - No binning: each integer intensity is a grey level. IBSI mode overrides every family's
@@ -164,6 +165,74 @@ The 3D families read which voxels of the bounding box are the ROI's from the ROI
 from a grey level. Under both binning schemes every ROI voxel gets level 1 or more, one at the
 volume's lowest intensity included, and the rest of the box gets level 0, which the families skip.
 With no binning a ROI voxel of intensity 0 keeps level 0.
+
+.. _conventions-float-binning:
+
+Binning a floating-point image
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The intensity :math:`x` in the table above is the stored grey level, not the value in the file. A
+floating-point image that is rescaled when it is loaded (see :ref:`intensity-units`) is therefore
+discretized twice: its values are first rounded down to one of ``--fpimgdr`` (Python
+``dynamic_range``) grey levels, 10000 by default, and those grey levels are then binned.
+PyRadiomics bins the original values. A value close to a bin edge can fall in the neighbouring bin,
+and the texture features then differ from those of PyRadiomics with the same number of bins.
+
+The difference is largest for a ROI that covers a small part of the range the image is rescaled
+from, because few grey levels are left for each of its bins. Unless ``--fpimgmin`` and
+``--fpimgmax`` set it, that range runs from the lowest to the highest value among the pixels under
+the mask, all ROIs together, or among all pixels when there is no mask. Pixels outside every ROI do
+not widen it. A larger ``dynamic_range`` reduces the difference.
+
+The table gives the largest difference from PyRadiomics (``binCount``) over 13 3D GLSZM and NGTDM
+features of one ROI of 4139 voxels in a synthetic floating-point NIfTI volume, with
+``coarse_gray_depth`` -32 and -64. Alone in the volume, the ROI spans the whole range. The narrow
+ROI shares the volume with a second ROI of a much wider range, and spans 7% of the range:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 28 12 20 20 20
+
+   * - ROI
+     - Bins
+     - ``dynamic_range=10000``
+     - ``dynamic_range=100000``
+     - ``dynamic_range=1000000``
+   * - Alone in the volume
+     - 32
+     - 0.39%
+     - below 0.001%
+     - below 0.001%
+   * - Alone in the volume
+     - 64
+     - 0.13%
+     - 0.008%
+     - below 0.001%
+   * - Narrow
+     - 32
+     - 4.1%
+     - 0.30%
+     - below 0.001%
+   * - Narrow
+     - 64
+     - 5.7%
+     - 0.21%
+     - below 0.001%
+
+To compare binned features of floating-point images with PyRadiomics, raise ``dynamic_range``, for
+example to 1000000. That moves no voxel of the ROI above to a different bin, but no value
+guarantees it: a ROI with more voxels, a smaller share of the range or more bins needs a larger
+one. On the command line give ``--fpimgmin`` and ``--fpimgmax`` together with ``--fpimgdr``:
+``--fpimgdr`` alone also switches the image to the fixed range 0 to 1.
+
+- Do not raise it in IBSI mode or with a grey depth of 0. Every stored grey level is then a level
+  of the texture matrix, and the matrix can become very large.
+- It also changes the features computed on grey levels without binning, such as the intensity
+  moments, Gabor and image quality. Compare features only between runs with the same setting.
+- Integer images are not rescaled, so it does not affect them.
+
+Families with their own binning rule
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Two families do not use the shared rule:
 
@@ -401,6 +470,14 @@ passed to ``Nyxus.featurize`` or ``ImageQuality.featurize`` are converted to uns
 each image shifted up by its own minimum when it holds negative values, and truncated; no map is
 recorded for them.
 
+Integer storage has a cost for floating-point images, described below, and these benefits:
+
+- The texture matrices count how often levels occur or meet, so they need a limited set of discrete
+  levels. In raw floating-point data almost every pixel would be a level of its own.
+- Whether two pixels have the same level is an exact comparison, without a tolerance.
+- Images of every pixel type go through the same feature code.
+- The integers of an integer image are kept, at most shifted, so nothing is lost.
+
 Only the intensity families convert their values back through the map:
 
 .. list-table::
@@ -434,8 +511,11 @@ features that depend on the grey levels' distance from 0: the default texture bi
 weights, the Gabor scores, the intensity moments and the radial distribution. It also puts the
 image's lowest value at grey level 0, which the 2D texture families treat as background by default
 (see `Background`_): to keep the ROI pixels of that value in their matrices, use ``roi_zeros_as_data=True``
-(``--roiZerosAsData=true``). Floating-point images give grey-level-based
-features that depend on ``--fpimgdr``, ``--fpimgmin`` and ``--fpimgmax``.
+(``--roiZerosAsData=true``).
+
+On a floating-point image every feature computed on grey levels depends on ``--fpimgdr``,
+``--fpimgmin`` and ``--fpimgmax``. That includes the binned texture features: see
+:ref:`conventions-float-binning`.
 
 
 .. _conventions-units:

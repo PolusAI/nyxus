@@ -189,6 +189,9 @@ an unrecognized-feature error, and the ``greydepth`` metaparameters of the other
 (``3gldm/greydepth`` and so on) do not change this matrix. All options are listed in the
 :ref:`cli-reference`.
 
+A floating-point image is rounded to grey levels when it is loaded, before this binning, which can
+move values near a bin edge: see :ref:`conventions-float-binning`.
+
 
 Output columns
 --------------

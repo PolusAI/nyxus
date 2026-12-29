@@ -204,6 +204,9 @@ Settings
 The family has no direction, distance or connectivity setting. All options are listed in the
 :ref:`cli-reference`.
 
+A floating-point image is rounded to grey levels when it is loaded, before this binning, which can
+move values near a bin edge: see :ref:`conventions-float-binning`.
+
 On the worked example, ``3glszm/greydepth=-3`` bins levels 1, 2, 3 and 4 to 1, 2, 3 and 3: 5 zones,
 zone percentage 0.1852, small area emphasis 0.4286 and grey level variance 0.64.
 

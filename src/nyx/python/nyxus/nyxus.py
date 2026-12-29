@@ -294,6 +294,9 @@ class Nyxus:
     dynamic_range : float, optional
         Default 10000. Number of grey levels a floating-point image is
         rescaled to.
+        Values are rounded down to a grey level before
+        texture binning, so a larger value brings binned texture
+        features of floating-point images closer to PyRadiomics.
     min_intensity : float, optional
         Default 0.0. Intensity of a floating-point image mapped to the lowest
         grey level.
@@ -1285,6 +1288,9 @@ class Nyxus:
             Level of diagnostic output.
         dynamic_range : float, optional
             Number of grey levels a floating-point image is rescaled to.
+            Values are rounded down to a grey level before
+            texture binning, so a larger value brings binned texture
+            features of floating-point images closer to PyRadiomics.
         min_intensity : float, optional
             Intensity mapped to the lowest grey level. Negative values are
             ignored.
@@ -1639,6 +1645,9 @@ class Nyxus3D:
     dynamic_range : float, optional
         Default 10000. Number of grey levels a floating-point image is
         rescaled to.
+        Values are rounded down to a grey level before
+        texture binning, so a larger value brings binned texture
+        features of floating-point images closer to PyRadiomics.
     min_intensity : float, optional
         Default 0.0. Intensity of a floating-point image mapped to the lowest
         grey level.
@@ -2166,6 +2175,9 @@ class Nyxus3D:
             Level of diagnostic output.
         dynamic_range : float, optional
             Number of grey levels a floating-point image is rescaled to.
+            Values are rounded down to a grey level before
+            texture binning, so a larger value brings binned texture
+            features of floating-point images closer to PyRadiomics.
         min_intensity : float, optional
             Intensity mapped to the lowest grey level. Negative values are
             ignored.

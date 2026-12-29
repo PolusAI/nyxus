@@ -209,6 +209,9 @@ the result. ``get_metaparam`` does not read the ``3glcm/...`` values back (see
 :ref:`glcm-3d-possible-issues`). ``--glcmAngles`` and ``--glcmOff`` apply to
 the 2D family only. All options are listed in the :ref:`cli-reference`.
 
+A floating-point image is rounded to grey levels when it is loaded, before this binning, which can
+move values near a bin edge: see :ref:`conventions-float-binning`.
+
 
 Output columns
 --------------

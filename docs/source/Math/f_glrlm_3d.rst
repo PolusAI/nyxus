@@ -235,6 +235,9 @@ object; the command line has no option for it. It starts at the value of ``coars
 applies to this family only. ``--glcmAngles`` does not apply. All options are listed in the
 :ref:`cli-reference`.
 
+A floating-point image is rounded to grey levels when it is loaded, before this binning, which can
+move values near a bin edge: see :ref:`conventions-float-binning`.
+
 On the worked example, a depth of 2, from ``coarse_gray_depth=2`` or ``3glrlm/greydepth=2``, maps
 the levels 1, 2, 3 and 4 to 1, 2, 2 and 2, which merges runs: run percentage drops from 0.8519
 unbinned to 0.7407 and grey level variance from 0.9225 to 0.1875.

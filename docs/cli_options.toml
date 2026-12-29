@@ -427,7 +427,7 @@ default_at = "cli_fpimage_options.h:target_dyn_range_"
 values = "integer >= 1"
 build = ""
 summary = "Number of integer grey levels that floating-point intensities are rescaled into."
-notes = "Giving only --fpimgdr also switches float images to the fixed range 0 to 1 (the --fpimgmin/--fpimgmax defaults) instead of each image's own range. Pair it with --fpimgmin and --fpimgmax."
+notes = "Giving only --fpimgdr also switches float images to the fixed range 0 to 1 (the --fpimgmin/--fpimgmax defaults) instead of each image's own range. Pair it with --fpimgmin and --fpimgmax. Values are rounded down to a grey level before texture binning, so it also affects the binned texture features of float images."
 evidence = "cli_fpimage_options.h:67; cli_fpimage_options.cpp:43-56, 73-78; slideprops.cpp:572-589"
 
 [[option]]

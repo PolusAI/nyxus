@@ -207,6 +207,9 @@ Zone connectivity and the distance are fixed. No ``set_metaparam`` parameter app
 ``set_metaparam("3gldzm/greydepth=8")`` stops with an error. All options are listed in the
 :ref:`cli-reference`.
 
+A floating-point image is rounded to grey levels when it is loaded, before this binning, which can
+move values near a bin edge: see :ref:`conventions-float-binning`.
+
 
 Output columns
 --------------

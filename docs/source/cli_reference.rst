@@ -223,7 +223,7 @@ Image handling
    * - ``--fpimgdr``
      - no
      - ``10000``
-     - Number of integer grey levels that floating-point intensities are rescaled into. Values: integer >= 1. Giving only ``--fpimgdr`` also switches float images to the fixed range 0 to 1 (the ``--fpimgmin``/``--fpimgmax`` defaults) instead of each image's own range. Pair it with ``--fpimgmin`` and ``--fpimgmax``.
+     - Number of integer grey levels that floating-point intensities are rescaled into. Values: integer >= 1. Giving only ``--fpimgdr`` also switches float images to the fixed range 0 to 1 (the ``--fpimgmin``/``--fpimgmax`` defaults) instead of each image's own range. Pair it with ``--fpimgmin`` and ``--fpimgmax``. Values are rounded down to a grey level before texture binning, so it also affects the binned texture features of float images.
    * - ``--preserve-hu``
      - no
      - ``false``

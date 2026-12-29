@@ -162,10 +162,12 @@ they are reported in the image's own units:
 * An image without negative values is used as it is.
 * An image with negative values anywhere, such as a CT in Hounsfield units, is shifted up by its
   floored minimum, so one grey level is one intensity unit.
-* A floating-point TIFF or OME-Zarr image is rescaled from its own minimum and maximum into
-  ``0 .. --fpimgdr`` grey levels (10000 by default). ``--fpimgmin`` and ``--fpimgmax`` replace the
-  image's own range with a fixed one; giving any of the three options switches every
-  floating-point image to that fixed range, which is 0 to 1 unless set.
+* A floating-point TIFF or OME-Zarr image is rescaled into ``0 .. --fpimgdr`` grey levels (10000
+  by default) from the minimum and maximum of its pixels under the mask, all ROIs together, or of
+  all its pixels when there is no mask. ``--fpimgmin`` and ``--fpimgmax`` replace that range with a
+  fixed one; giving any of the three options switches every floating-point image to that fixed
+  range, which is 0 to 1 unless set. Each value is rounded down to a grey level, which can move it
+  to a neighbouring texture bin: see :ref:`conventions-float-binning`.
 * A floating-point NIfTI volume with fractional values (after its ``scl_slope`` and ``scl_inter``
   rescale) is rescaled the same way, so a volume normalised to 0 .. 1 keeps its fraction. One that
   holds only whole values, such as a CT saved as float, is not rescaled: it is shifted like an
@@ -203,3 +205,9 @@ becomes grey level 0, which is also the value reported for it. No map is recorde
 images, so their intensity features are reported in these shifted grey levels, not in the array's
 original units. To get features in the original units, write the image to a file and use
 ``featurize_files`` or ``featurize_directory``.
+
+.. warning::
+
+   An array scaled to 0 .. 1 loses almost all its information: every value below 1 becomes 0.
+   Multiply it by a constant first, for example ``image * 10000``. ``dynamic_range``,
+   ``min_intensity`` and ``max_intensity`` do not apply to arrays.
