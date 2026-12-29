@@ -231,6 +231,13 @@ Each feature produces a plain column and an average column:
   :math:`D` has no matrix to take a feature of, so IBSI, MIRP and PyRadiomics leave it out of the
   average too. When :math:`D` is empty, the average is the ``--noval`` substitute.
 
+  A direction in :math:`D` can still leave a feature undefined: correlation where its matrix holds
+  one grey level on a side, information correlation 1 where it holds one grey level on both sides.
+  It enters that feature's mean with the ``--noval`` substitute.
+  PyRadiomics and MIRP also average a value of their own for such a direction (PyRadiomics 1 for
+  correlation and 0 for information correlation 1, MIRP 1 for both), so an ``_AVE`` code that
+  includes one can differ from theirs.
+
 Every ``_AVE`` column is named ``3GLCM_<feature>_AVE``. The output lists the 30 plain columns first,
 then the 30 averages, in the order of the C++ feature set (``3GLCM_VARIANCE_AVE`` comes after
 ``3GLCM_INFOMEAS2_AVE``, for example), not alphabetically.
@@ -336,7 +343,13 @@ Correlation
 
 Defined as :ref:`GLCM_CORRELATION <feature-glcm-correlation>`. When a marginal has zero variance,
 because the direction's matrix holds one grey level on that side, the result is the ``--noval``
-substitute, 0 by default (``-0.0`` in Arrow and Parquet files; see :ref:`conventions-missing`).
+substitute, 0 by default. Such a direction has pairs, so it enters ``3GLCM_CORRELATION_AVE`` with
+the substitute.
+
+.. versionchanged:: 0.13.0+
+
+   Version 0.13.0 and earlier left NaN in such a direction and in ``3GLCM_CORRELATION_AVE``, written
+   as the substitute in CSV files and pandas and as ``-0.0`` in Arrow and Parquet files.
 
 
 .. _feature-3glcm-difave:
@@ -482,9 +495,8 @@ Information measure of correlation 1
 
 Defined as :ref:`GLCM_INFOMEAS1 <feature-glcm-infomeas1>`: it divides by :math:`\max(HX, HY)`.
 When :math:`HX = HY = 0`, because both marginals of the direction's matrix hold one grey level each,
-the result is the ``--noval`` substitute, 0 by default (``-0.0`` in Arrow and Parquet files; see
-:ref:`conventions-missing`). Such a direction has pairs, so it enters ``3GLCM_INFOMEAS1_AVE`` with
-the substitute.
+the result is the ``--noval`` substitute, 0 by default. Such a direction has pairs, so it enters
+``3GLCM_INFOMEAS1_AVE`` with the substitute.
 
 
 .. _feature-3glcm-infomeas2:
@@ -626,8 +638,8 @@ Constant ROI
    When all voxels share one grey level the matrix is a single diagonal entry and the features take
    their limiting values (``3GLCM_ASM`` 1, ``3GLCM_CONTRAST`` 0, ``3GLCM_JAVE`` the level).
    ``3GLCM_CORRELATION`` and ``3GLCM_INFOMEAS1`` divide by zero; the result is the ``--noval``
-   substitute in CSV files and pandas, and ``-0.0`` in Arrow and Parquet files. This differs from
-   the 2D family, which returns the substitute for every feature (see :ref:`glcm-possible-issues`).
+   substitute. This differs from the 2D family, which returns the substitute for every feature (see
+   :ref:`glcm-possible-issues`).
 
 ``get_metaparam("3glcm/...")`` returns the 2D settings
    ``get_metaparam("3glcm/greydepth")`` and ``get_metaparam("3glcm/offset")`` return the 2D GLCM

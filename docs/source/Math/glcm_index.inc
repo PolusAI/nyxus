@@ -13,7 +13,7 @@
    * - :ref:`GLCM_ASM <feature-glcm-asm>`
      - Angular second moment
      - 8ZQL
-     - PyRadiomics (rel. 1e-9)
+     - analytic (rel. 1e-9), PyRadiomics (rel. 1e-9)
      - 0.08
    * - :ref:`GLCM_ACOR <feature-glcm-acor>`
      - Autocorrelation
@@ -38,12 +38,12 @@
    * - :ref:`GLCM_CONTRAST <feature-glcm-contrast>`
      - Contrast
      - ACUI
-     - PyRadiomics (rel. 1e-9)
+     - analytic (rel. 1e-9), PyRadiomics (rel. 1e-9)
      - 2.9
    * - :ref:`GLCM_CORRELATION <feature-glcm-correlation>`
      - Correlation
      - NI2N
-     - PyRadiomics (rel. 1e-9)
+     - analytic (rel. 1e-9), PyRadiomics (rel. 1e-9)
      - 0.2927
    * - :ref:`GLCM_DIFAVE <feature-glcm-difave>`
      - Difference average
@@ -68,7 +68,7 @@
    * - :ref:`GLCM_ENERGY <feature-glcm-energy>`
      - Energy (same as angular second moment)
      - —
-     - PyRadiomics (rel. 1e-9)
+     - analytic (rel. 1e-9), PyRadiomics (rel. 1e-9)
      - 0.08
    * - :ref:`GLCM_ENTROPY <feature-glcm-entropy>`
      - Entropy (same as joint entropy)
@@ -78,7 +78,7 @@
    * - :ref:`GLCM_HOM1 <feature-glcm-hom1>`
      - Homogeneity 1 (same as inverse difference)
      - —
-     - PyRadiomics (rel. 1e-9)
+     - analytic (rel. 1e-9), PyRadiomics (rel. 1e-9)
      - 0.5125
    * - :ref:`GLCM_HOM2 <feature-glcm-hom2>`
      - Homogeneity 2 (same as inverse difference moment)

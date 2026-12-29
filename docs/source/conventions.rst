@@ -591,10 +591,11 @@ level, is reported as the ``--noval`` substitute, 0 by default. The Python class
 ``noval`` option and always use 0. Values that are still NaN or infinite when the results are
 written become ``--noval`` in CSV files and in pandas, and ``-0.0`` in Arrow and Parquet files, so
 the tables hold no NaN (see :ref:`output`). On the command line, a ``--noval`` that no real value
-can take, such as ``--noval=-999``, tells these cells apart from real zeros in CSV output. In Arrow
-and Parquet files the values that are still NaN or infinite at output time are ``-0.0`` whatever
-``--noval`` is, and some real values are also ``-0.0``, so these cells cannot be told apart from
-zeros there.
+can take, such as ``--noval=-999``, tells these cells apart from real zeros in CSV output. A GLCM
+``_AVE`` column can average the substitute of a direction that leaves a feature undefined
+(:doc:`Math/f_glcm`), so it can hold a value that is neither. In Arrow and Parquet files the values
+that are still NaN or infinite at output time are ``-0.0`` whatever ``--noval`` is, and some real
+values are also ``-0.0``, so these cells cannot be told apart from zeros there.
 
 A ROI whose pixels all have one intensity is the case the families treat most differently.
 Without ``roi_zeros_as_data`` the 2D texture families treat a ROI pixel of intensity 0 as
@@ -621,7 +622,7 @@ ROI of nonzero intensity:
    * - GLCM (:doc:`2D <Math/f_glcm>`, :doc:`3D <Math/f_glcm_3d>`)
      - Every feature returns the substitute, the ``_AVE`` columns included
      - Limiting values (``3GLCM_ASM`` 1, ``3GLCM_CONTRAST`` 0); ``3GLCM_CORRELATION`` and
-       ``3GLCM_INFOMEAS1`` return the substitute (``-0.0`` in Arrow and Parquet)
+       ``3GLCM_INFOMEAS1`` return the substitute
    * - GLRLM, GLSZM, GLDM, GLDZM, NGLDM
      - Computed from a matrix of one grey level, as in IBSI, PyRadiomics and MIRP
      - The same

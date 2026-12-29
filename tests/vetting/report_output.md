@@ -32,11 +32,11 @@ regression: 6  invariant: 3  untested: 0
 
 ## Verdicts
 
-2355 of 2355 assertion rows agree with the tree.
+2365 of 2365 assertion rows agree with the tree.
 
 | verdict | rows | meaning |
 |---|---:|---|
-| `agree` | 2355 | the claim and the tree say the same thing |
+| `agree` | 2365 | the claim and the tree say the same thing |
 
 ### How far each verdict reaches
 
@@ -45,7 +45,7 @@ regression: 6  invariant: 3  untested: 0
 
 | scope | rows | what was compared |
 |---|---:|---|
-| `row` | 1159 | the case named in `test_name` asserts this feature, at this row's kind; its configuration is unchecked, the family declaring no recipe reader |
+| `row` | 1169 | the case named in `test_name` asserts this feature, at this row's kind; its configuration is unchecked, the family declaring no recipe reader |
 | `feature` | 935 | `test_name` is empty, so the tree was read for the feature and not for this row's own assertion |
 | `row+config` | 261 | the case named in `test_name` asserts this feature at this `config_recipe` |
 
@@ -59,7 +59,7 @@ that alone understates every family that corroborates.
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 2D | firstorder | 18 | . | . | 14 | . | 32 | 2 | . | . | 17 | . | . |
 | 2D | gabor | . | . | . | . | . | . | . | . | . | . | 1 | . |
-| 2D | glcm | 7 | . | . | 56 | . | . | 60 | . | . | 60 | . | . |
+| 2D | glcm | 17 | . | . | 56 | . | . | 60 | . | . | 60 | . | . |
 | 2D | gldm | . | . | . | 14 | . | . | . | . | . | 14 | . | . |
 | 2D | gldzm | 2 | . | . | 14 | . | . | 16 | . | . | . | . | . |
 | 2D | glrlm | 14 | . | . | 32 | . | . | 32 | . | . | 32 | . | . |
@@ -82,7 +82,7 @@ that alone understates every family that corroborates.
 | 3D | ngldm | 2 | . | . | . | . | . | 16 | . | . | . | . | 1 |
 | 3D | ngtdm | . | . | . | . | . | . | 5 | . | . | 5 | . | . |
 | IMQ | imq | 1 | 3 | . | . | . | . | . | 2 | 1 | . | . | . |
-| | **all** | **171** | **15** | **2** | **184** | **35** | **97** | **259** | **3** | **1** | **297** | **192** | **9** |
+| | **all** | **181** | **15** | **2** | **184** | **35** | **97** | **259** | **3** | **1** | **297** | **192** | **9** |
 
 ## By dimensionality
 

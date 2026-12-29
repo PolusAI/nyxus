@@ -893,7 +893,7 @@ Definitions, formulas and settings: :doc:`/Math/f_glcm`.
      - Validation
    * - ``GLCM_ASM``
      - Angular second moment: the sum of the squared co-occurrence probabilities, which is high when a few grey-level pairs dominate (a uniform texture).
-     - vetted: PyRadiomics
+     - vetted: analytic, PyRadiomics
    * - ``GLCM_ACOR``
      - Autocorrelation: the co-occurrence-weighted mean of the product of the two grey levels of a pixel pair, which grows with both coarseness and brightness.
      - vetted: MIRP, PyRadiomics
@@ -908,10 +908,10 @@ Definitions, formulas and settings: :doc:`/Math/f_glcm`.
      - vetted: analytic, PyRadiomics
    * - ``GLCM_CONTRAST``
      - Contrast: the co-occurrence-weighted mean squared grey-level difference between the two pixels of a pair, which grows with local intensity variation.
-     - vetted: PyRadiomics
+     - vetted: analytic, PyRadiomics
    * - ``GLCM_CORRELATION``
      - Correlation: the linear correlation, from -1 to 1, between the grey levels of the two pixels of a pair.
-     - vetted: PyRadiomics
+     - vetted: analytic, PyRadiomics
    * - ``GLCM_DIFAVE``
      - Difference average: the mean absolute grey-level difference between the two pixels of a pair, taken from the distribution of those differences.
      - vetted: PyRadiomics
@@ -926,13 +926,13 @@ Definitions, formulas and settings: :doc:`/Math/f_glcm`.
      - vetted: PyRadiomics
    * - ``GLCM_ENERGY``
      - Energy: the sum of the squared co-occurrence probabilities; it returns the same value as GLCM_ASM.
-     - vetted: PyRadiomics
+     - vetted: analytic, PyRadiomics
    * - ``GLCM_ENTROPY``
      - Entropy: the base-2 entropy of the co-occurrence probabilities, which is high when many grey-level pairs are about equally likely; it returns the same value as GLCM_JE.
      - vetted: MIRP, PyRadiomics
    * - ``GLCM_HOM1``
      - Homogeneity 1: the co-occurrence probabilities weighted by one over one plus the grey-level difference of the pair; it returns the same value as GLCM_ID.
-     - vetted: PyRadiomics
+     - vetted: analytic, PyRadiomics
    * - ``GLCM_HOM2``
      - Homogeneity 2: the co-occurrence probabilities weighted by one over one plus the squared grey-level difference of the pair; it returns the same value as GLCM_IDM.
      - vetted: MIRP, PyRadiomics
@@ -983,7 +983,7 @@ Definitions, formulas and settings: :doc:`/Math/f_glcm`.
      - vetted: analytic, IBSI, PyRadiomics
    * - ``GLCM_ASM_AVE``
      - Angular second moment, averaged over the angles.
-     - vetted: MIRP, PyRadiomics
+     - vetted: analytic, MIRP, PyRadiomics
    * - ``GLCM_ACOR_AVE``
      - Autocorrelation, averaged over the angles.
      - vetted: MIRP, PyRadiomics
@@ -998,10 +998,10 @@ Definitions, formulas and settings: :doc:`/Math/f_glcm`.
      - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLCM_CONTRAST_AVE``
      - Contrast, averaged over the angles.
-     - vetted: MIRP, PyRadiomics
+     - vetted: analytic, MIRP, PyRadiomics
    * - ``GLCM_CORRELATION_AVE``
      - Correlation, averaged over the angles.
-     - vetted: MIRP, PyRadiomics
+     - vetted: analytic, MIRP, PyRadiomics
    * - ``GLCM_DIFAVE_AVE``
      - Difference average, averaged over the angles.
      - vetted: IBSI, MIRP, PyRadiomics
@@ -1016,13 +1016,13 @@ Definitions, formulas and settings: :doc:`/Math/f_glcm`.
      - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLCM_ENERGY_AVE``
      - Energy, averaged over the angles.
-     - vetted: MIRP, PyRadiomics
+     - vetted: analytic, MIRP, PyRadiomics
    * - ``GLCM_ENTROPY_AVE``
      - Entropy, averaged over the angles.
      - vetted: IBSI, MIRP, PyRadiomics
    * - ``GLCM_HOM1_AVE``
      - Homogeneity 1, averaged over the angles.
-     - vetted: MIRP, PyRadiomics
+     - vetted: analytic, MIRP, PyRadiomics
    * - ``GLCM_HOM2_AVE``
      - Homogeneity 2, averaged over the angles.
      - vetted: IBSI, MIRP, PyRadiomics

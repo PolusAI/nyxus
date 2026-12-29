@@ -11,30 +11,20 @@
 #include "../src/nyx/featureset.h"         // Feature3D
 #include "../src/nyx/features/3d_glcm.h"   // D3_GLCM_feature
 #include "../src/nyx/roi_cache.h"          // LR
+#include "test_3d_glcm_common.h"           // run_3d_glcm_asym and its box
 
 // 3D GLCM on an asymmetric co-occurrence matrix against the IBSI definitions evaluated in the test,
 // the 3D counterpart of test_2d_glcm_analytic.h, which states the definitions and why MATLAB-style
 // binning makes the matrix asymmetric.
 //
-// The fixture is a 5 x 5 x 3 box, every voxel the ROI's: slice 0 is the 5 x 5 GLCM example image of
-// the PyRadiomics documentation, slice 1 its left-right mirror and slice 2 its transpose. Its
-// left-right mirror is the second volume. Mirroring turns the matrix of a direction (1, dy, dz) into
+// The fixture, built in test_3d_glcm_common.h, is a 5 x 5 x 3 box, every voxel the ROI's: slice 0 is
+// the 5 x 5 GLCM example image of the PyRadiomics documentation, slice 1 its left-right mirror and
+// slice 2 its transpose. Its left-right mirror is the second volume. Mirroring turns the matrix of a direction (1, dy, dz) into
 // the transpose of the original's matrix of direction (1, -dy, -dz), so the features that do not
 // change under a transpose take that direction's value.
 //
 // Kind: *analytic* per tests/vetting/SPEC.md 4: the reference is the definition evaluated here, on a
 // co-occurrence matrix counted from the fixture without Nyxus.
-
-static const int glcm_3d_asym_side = 5, glcm_3d_asym_depth = 3;
-static const unsigned int glcm_3d_asym_slice[glcm_3d_asym_side][glcm_3d_asym_side] =
-{
-    {1, 2, 5, 2, 3},
-    {3, 2, 1, 3, 1},
-    {1, 3, 5, 5, 2},
-    {1, 1, 1, 1, 2},
-    {1, 2, 4, 3, 5}
-};
-static const int glcm_3d_asym_levels = 64;   // the default coarse grey depth
 
 // The 13 directions, (dx, dy, dz), in the order 3d_glcm.cpp walks them and stores their values
 static const int glcm_3d_asym_shifts[13][3] =
@@ -42,54 +32,6 @@ static const int glcm_3d_asym_shifts[13][3] =
     {1, 1, 1}, {1, 1, 0}, {1, 1, -1}, {1, 0, 1}, {1, 0, 0}, {1, 0, -1}, {1, -1, 1}, {1, -1, 0}, {1, -1, -1},
     {0, 1, 1}, {0, 1, 0}, {0, 1, -1}, {0, 0, 1}
 };
-
-static unsigned int glcm_3d_asym_intensity (int x, int y, int z, bool mirror)
-{
-    if (mirror)
-        x = glcm_3d_asym_side - 1 - x;
-    switch (z)
-    {
-    case 0: return glcm_3d_asym_slice[y][x];
-    case 1: return glcm_3d_asym_slice[y][glcm_3d_asym_side - 1 - x];
-    default: return glcm_3d_asym_slice[x][y];
-    }
-}
-
-static std::vector<std::vector<double>> run_3d_glcm_asym (bool mirror, double softnan)
-{
-    LR r (1);
-    r.slide_idx = -1;
-    r.aabb.init_x (0); r.aabb.update_x (glcm_3d_asym_side - 1);
-    r.aabb.init_y (0); r.aabb.update_y (glcm_3d_asym_side - 1);
-    r.aabb.init_z (0); r.aabb.update_z (glcm_3d_asym_depth - 1);
-    r.aux_min = ~(PixIntens) 0;
-    r.aux_max = 0;
-    for (int z = 0; z < glcm_3d_asym_depth; z++)
-        for (int y = 0; y < glcm_3d_asym_side; y++)
-            for (int x = 0; x < glcm_3d_asym_side; x++)
-            {
-                const PixIntens v = glcm_3d_asym_intensity (x, y, z, mirror);
-                r.raw_pixels_3D.push_back (Pixel3 (x, y, z, v));
-                r.aux_min = (std::min) (r.aux_min, v);
-                r.aux_max = (std::max) (r.aux_max, v);
-            }
-    r.aux_area = (decltype(r.aux_area)) r.raw_pixels_3D.size();
-
-    Fsettings s;
-    s.resize ((int)NyxSetting::__COUNT__);
-    s[(int)NyxSetting::SOFTNAN].rval = softnan;
-    s[(int)NyxSetting::IBSI].bval = false;
-    s[(int)NyxSetting::GREYDEPTH].ival = glcm_3d_asym_levels;
-    s[(int)NyxSetting::GLCM_GREYDEPTH].ival = glcm_3d_asym_levels;
-    s[(int)NyxSetting::GLCM_OFFSET].ival = 1;
-
-    D3_GLCM_feature::symmetric_glcm = false;
-    D3_GLCM_feature f;
-    f.calculate (r, s);
-    r.initialize_fvals();
-    f.save_value (r.fvals);
-    return r.fvals;
-}
 
 struct Glcm3dIbsiValues
 {

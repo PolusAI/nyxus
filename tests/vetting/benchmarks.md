@@ -888,11 +888,12 @@ worked example of the 2D GLCM documentation page.
 
 | | |
 |---|---|
-| Fixture | built in `tests/test_3d_glcm_analytic.h`: slice 0 the 5 x 5 example image, slice 1 its left-right mirror, slice 2 its transpose; and the x-mirror of the whole box |
+| Fixture | built in `tests/test_3d_glcm_common.h`: slice 0 the 5 x 5 example image, slice 1 its left-right mirror, slice 2 its transpose; and the x-mirror of the whole box |
 | ROI | every voxel of the 5 x 5 x 3 box |
 | Why it exists | asymmetric matrices in all 13 directions at the default binning; the x-mirror pairs direction (1, dy, dz) with the transpose of (1, -dy, -dz) |
 
-Recipes: `glcm3d.analytic_default_asymmetric`. Tests: `test_3d_glcm_analytic.h`.
+Recipes: `glcm3d.analytic_default_asymmetric`, `glcm3d.regression_asym_box_grey64`. Tests:
+`test_3d_glcm_analytic.h`, `test_3d_glcm_regression.h`.
 
 ---
 
