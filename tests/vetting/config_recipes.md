@@ -669,14 +669,17 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   so it would be the smallest of several ties.
 - The tolerances cover how far imea's own value moves with 0 to 35 empty pixels drawn for each side of
   the mask, here and on the outlines of `morphology.chord_oblique` and `morphology.chord_sector`, which the
-  generator prints and checks: one pixel for a maximum on the rectangle, half a pixel for `MAXCHORDS_MEDIAN`, 1.2% for
+  generator prints and checks: half a pixel for `MAXCHORDS_MEDIAN`, 1.2% for
   `MAXCHORDS_STDDEV`, 0.7% for the other means and standard deviations and nothing for
   `ALLCHORDS_MEDIAN` or a minimum where one is compared. Hence
-  `abs=1` for a maximum on the rectangle, `abs=0.5` for `MAXCHORDS_MEDIAN`, an exact `ALLCHORDS_MEDIAN` and minimum and, rounded up, `rel=2e-2` for
+  `abs=0.5` for `MAXCHORDS_MEDIAN`, an exact `ALLCHORDS_MEDIAN` and minimum and, rounded up, `rel=2e-2` for
   `MAXCHORDS_STDDEV` and `rel=1e-2` for the others. Dividing by `n` instead of `n - 1` puts `MAXCHORDS_STDDEV` 2.5% off, outside
   its band; over the 1416 chords of `ALLCHORDS_STDDEV` the two differ by 0.04%, which its band does not
   tell apart. `ALLCHORDS_MODE`, 31, does not move and is exact: it is far more frequent than the next
   length.
+- The two maxima are held to the range of imea's own values, 85 to 86 over the same draws, and not to
+  a band about the 86 of the cropped mask: 86 +/- 1 would let 87 pass, which imea never gives. The
+  generator fails if the draws give another range. The registry's `abs=1` is the farther side.
 
 ## morphology.chord_oblique
 - ROI: a disk of radius 20 joined with an oblique ellipse of semi-axes 80 and 10, 3005 pixels,

@@ -98,7 +98,7 @@ there. Note also that `nnz(bwperim(...))` counts perimeter *pixels* (846) and MA
 python tests/vetting/oracles/gen_morphology_imea.py
 ```
 
-Expect `41 verified, 0 failed, 0 unproducible`, plus seven evidence blocks printed for the record.
+Expect `37 verified, 0 failed, 0 unproducible`, plus seven evidence blocks printed for the record.
 
 Three groups of benchmarks with different scopes:
 

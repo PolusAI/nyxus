@@ -1395,7 +1395,8 @@ The test suite checks the morphology features against six references:
   5 × 10\ :sup:`-2` and the minimum,
   maximum, mean, median and standard deviation of the Feret, Martin and Nassenstein diameters
   to a relative 6 × 10\ :sup:`-2`, and ``ALLCHORDS_MIN`` exactly, on an ellipse; on an 81 × 31
-  rectangle, the maximum of the ``MAXCHORDS_*`` and ``ALLCHORDS_*`` lengths to a pixel,
+  rectangle, the maximum of the ``MAXCHORDS_*`` and ``ALLCHORDS_*`` lengths within the 85 to 86
+  pixels that imea gives as its raster moves (Nyxus gives 85),
   ``MAXCHORDS_MEDIAN`` to half a pixel, both means and ``ALLCHORDS_STDDEV`` to a relative 10\ :sup:`-2`, ``MAXCHORDS_STDDEV`` to
   2 × 10\ :sup:`-2`, and both minima, ``ALLCHORDS_MEDIAN`` and
   ``ALLCHORDS_MODE`` exactly; on an oblique
