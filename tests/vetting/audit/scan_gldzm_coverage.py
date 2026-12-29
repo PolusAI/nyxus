@@ -13,10 +13,10 @@ import sys
 import scanlib
 
 SOURCES = [
+    "test_2d_gldzm_analytic.h",
     "test_2d_gldzm_ibsi.h",
     "test_2d_gldzm_invariant.h",
     "test_2d_gldzm_mirp.h",
-    "test_2d_gldzm_regression.h",
 ]
 
 # The 14 published IBSI features are deliberately asserted twice, by test_2d_gldzm_ibsi.h and
@@ -28,8 +28,8 @@ DUAL_ORACLE = ("asserted against both oracles by design: IBSI fixes the definiti
                "3-significant-figure precision, mirp fixes the digits at 1.3e-15 absolute")
 
 NOTE = {
-    "GLDZM_GLM": "no IBSI GLDZM counterpart and no mirp column; regression drift guard only",
-    "GLDZM_ZDM": "no IBSI GLDZM counterpart and no mirp column; regression drift guard only",
+    "GLDZM_GLM": "no IBSI GLDZM counterpart and no mirp column; vetted against its closed form",
+    "GLDZM_ZDM": "no IBSI GLDZM counterpart and no mirp column; vetted against its closed form",
     "GLDZM_SDLGLE": "vetted by mirp only; the IBSI file never held a published value for it",
     "GLDZM_ZDV": "vetted by mirp only; the IBSI file never held a published value for it",
 }
@@ -37,7 +37,7 @@ NOTE = {
 FAMILY = scanlib.Family(
     dim="2D", family="gldzm",
     sources=SOURCES,
-    oracle_suffix={"mirp": "mirp", "ibsi": "ibsi"},
+    oracle_suffix={"mirp": "mirp", "ibsi": "ibsi", "analytic": "analytic"},
     # the loose-box case compares every feature of the calculator's own featureset and names none
     featureset_loop=re.compile(r"for\s*\(\s*auto\s+\w+\s*:\s*GLDZMFeature::featureset\s*\)"),
     table_owner={"gldzm_2d_mirp_negdepth_ref_vals": "test_2d_gldzm_negative_greydepth_mirp",

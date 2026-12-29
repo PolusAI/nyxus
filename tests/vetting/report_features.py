@@ -150,6 +150,14 @@ def dim_token(dim):
     return {"2D": "2d", "3D": "3d"}.get(dim, "")
 
 
+# One report covers the analytic oracle of these families in both dimensions, so no filename built from
+# a single family and dimension finds it.
+SHARED_REPORT = {
+    ("gldzm", "analytic"): "texture_means_analytic_vetting_report.md",
+    ("ngldm", "analytic"): "texture_means_analytic_vetting_report.md",
+}
+
+
 def pointers(family, dim, oracles):
     """-> (vetting_report, golden_regen, matrix), each a repo-relative path or "".
 
@@ -162,7 +170,7 @@ def pointers(family, dim, oracles):
     stem = f"{family}_{d}" if d else family
 
     report = ""
-    for cand in (f"{stem}_{o}_vetting_report.md" for o in oracles if o):
+    for cand in (SHARED_REPORT.get((family, o), f"{stem}_{o}_vetting_report.md") for o in oracles if o):
         if os.path.exists(os.path.join(AUDIT, cand)):
             report = f"audit/{cand}"
             break

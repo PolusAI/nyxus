@@ -527,9 +527,10 @@ levels of the default kind of conversion and with raw levels, at a relative 10\ 
 and out of core. MIRP has no grey level 0, so it is given the ROI without those voxels.
 
 Dependence count percentage is pinned by a regression test only: Nyxus always returns 1, and MIRP
-returns 1 on the test volume too, so an agreement could not fail. Grey level mean and dependence count mean have no MIRP
-counterpart and are covered by regression tests only. The validation of each feature is named in
-the :ref:`index <ngldm-3d-index>`.
+returns 1 on the test volume too, so an agreement could not fail. Grey level mean and dependence
+count mean have no MIRP counterpart, so they are checked at the same two settings against their
+closed form, a ratio of two integers counted from the voxels, to an absolute 10\ :sup:`-9`. The
+validation of each feature is named in the :ref:`index <ngldm-3d-index>`.
 
 On a constant 4 × 4 × 3 ROI without binning, 16 features agree with MIRP to a relative 10\
 :sup:`-9`, in memory and out of core.

@@ -15,12 +15,13 @@
 // input to the comparison rather than a result of it: the generator reproduces Nyxus' binning in
 // numpy and hands the resulting levels to MIRP. Nyxus' own binning is judged nowhere here.
 //
-// Three of the family's nineteen features are deliberately absent and stay regression-only:
+// Three of the family's nineteen features are deliberately absent:
 //   3NGLDM_DCP  -- Nyxus hard-codes it to 1 and MIRP returns 1 on any input where every voxel has a
 //                  same-level neighbour, so an assertion here could not fail for the reasons an
-//                  assertion should fail.
+//                  assertion should fail. It stays regression-only.
 //   3NGLDM_GLM  -- MIRP's NGLDM emits no gl_mean column.
-//   3NGLDM_DCM  -- MIRP's NGLDM emits no dc_mean column.
+//   3NGLDM_DCM  -- MIRP's NGLDM emits no dc_mean column. test_3d_ngldm_analytic.h holds both means to
+//                  their closed form at both recipes below.
 // ---------------------------------------------------------------------------------------------------
 
 // ORACLE goldens -- MIRP NGLDM over the grey levels Nyxus bins to.

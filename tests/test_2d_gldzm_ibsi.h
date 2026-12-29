@@ -15,9 +15,9 @@
 //
 // Four features are deliberately absent. GLDZM_SDLGLE and GLDZM_ZDV are covered by mirp at the
 // exact tier; GLDZM_GLM and GLDZM_ZDM are not IBSI GLDZM features and have no mirp column, so they
-// are drift-pinned in test_2d_gldzm_regression.h. Every entry here carries three significant
-// figures, which is the precision the reference manual publishes at: a longer literal in this table
-// is not a transcription of anything IBSI printed. See
+// are held to their closed form in test_2d_gldzm_analytic.h. Every entry here carries three
+// significant figures, which is the precision the reference manual publishes at: a longer literal in
+// this table is not a transcription of anything IBSI printed. See
 // tests/vetting/audit/gldzm_2d_ibsi_vetting_report.md.
 static const ref_vals_map<double> gldzm_2d_ibsi_ref_vals
 {

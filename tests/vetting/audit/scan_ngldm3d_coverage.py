@@ -21,6 +21,7 @@ import sys
 import scanlib
 
 SOURCES = [
+    "test_3d_ngldm_analytic.h",
     "test_3d_ngldm_mechanics.h",
     "test_3d_ngldm_mirp.h",
     "test_3d_ngldm_regression.h",
@@ -28,33 +29,37 @@ SOURCES = [
     os.path.join("python", "test_3d_ooc_invariant.py"),
 ]
 
-ORACLE_SUFFIX = {"mirp": "mirp"}
+ORACLE_SUFFIX = {"mirp": "mirp", "analytic": "analytic"}
 
 # The volmin tables are Python dicts in a pytest file. One declaration reads one table dialect and the
 # family's own tables are C++ initialisers, so the pytest file has a declaration of its own and its
 # scan joins the family's in collect() below.
 VOLMIN = scanlib.Family(
     dim="3D", family="ngldm",
-    sources=[os.path.join("python", "test_3d_ngldm_mirp.py")],
+    sources=[os.path.join("python", "test_3d_ngldm_mirp.py"),
+             os.path.join("python", "test_3d_ngldm_analytic.py")],
     oracle_suffix=ORACLE_SUFFIX,
     table_owner={"NGLDM_3D_VOLMIN_MIRP": "test_3d_ngldm_volmin_mirp",
                  "NGLDM_3D_LEVEL_ZERO_DEPTH8_MIRP": "test_3d_ngldm_level_zero_depth8_mirp",
-                 "NGLDM_3D_LEVEL_ZERO_RAW_MIRP": "test_3d_ngldm_level_zero_raw_mirp"},
+                 "NGLDM_3D_LEVEL_ZERO_RAW_MIRP": "test_3d_ngldm_level_zero_raw_mirp",
+                 "NGLDM_3D_LEVEL_ZERO_DEPTH8_ANALYTIC": "test_3d_ngldm_level_zero_depth8_analytic"},
     table_dialect="python",
 )
 
 # recipe -> the pytest function that asserts AT that recipe; see the module docstring
 PYTEST_RECIPES = {
     "ngldm3d.mirp_volmin_fbn8": re.compile(r"^test_3d_ngldm_volmin_mirp$"),
-    "ngldm3d.mirp_volmin_level_zero_depth8": re.compile(r"^test_3d_ngldm_level_zero_depth8_mirp$"),
+    "ngldm3d.mirp_volmin_level_zero_depth8": re.compile(r"^test_3d_ngldm_level_zero_depth8_(mirp|analytic)$"),
     "ngldm3d.mirp_volmin_level_zero_raw": re.compile(r"^test_3d_ngldm_level_zero_raw_mirp$"),
 }
 
 NOTE = {
     "3NGLDM_DCP": "no oracle row: Nyxus hard-codes f_DCP = 1 and MIRP returns 1 on any input where "
                   "every voxel has a same-level neighbour, so the agreement cannot fail",
-    "3NGLDM_GLM": "no counterpart in any tool (MIRP's NGLDM emits no gl_mean column)",
-    "3NGLDM_DCM": "no counterpart in any tool (MIRP's NGLDM emits no dc_mean column)",
+    "3NGLDM_GLM": "no counterpart in any tool (MIRP's NGLDM emits no gl_mean column), so it is "
+                  "vetted against its closed form",
+    "3NGLDM_DCM": "no counterpart in any tool (MIRP's NGLDM emits no dc_mean column), so it is "
+                  "vetted against its closed form",
 }
 
 def collect(fam, feat_re):
@@ -96,10 +101,10 @@ FAMILY = scanlib.Family(
     sources=SOURCES,
     # the out-of-core case featurizes the whole group and compares every column
     group_compare=("_ooc_vs_ram_3d", "*3D_NGLDM*"),
-    # The family's oracle is MIRP at ngldm3d.mirp_samelevels, where both tools evaluate the NGLDM
+    # The family's tool oracle is MIRP at ngldm3d.mirp_samelevels, where both tools evaluate the NGLDM
     # over one grey-level ladder (oracles/gen_ngldm3d_mirp.py, test_3d_ngldm_mirp.h). 16 of the 19
-    # features carry a vetted row there; 3NGLDM_DCP is a non-discriminating agreement and
-    # 3NGLDM_GLM / 3NGLDM_DCM have no MIRP counterpart, so those three stay regression-only.
+    # features carry a mirp row there. 3NGLDM_GLM / 3NGLDM_DCM have no MIRP counterpart and carry
+    # analytic rows; 3NGLDM_DCP is a non-discriminating agreement and stays regression-only.
     oracle_suffix=ORACLE_SUFFIX,
     table_owner={"ngldm_3d_mirp_negdepth_ref_vals": "test_3d_ngldm_negative_greydepth_mirp",
                  "ngldm_3d_mirp_constant_roi_ref_vals": "test_3d_ngldm_constant_roi_mirp"},

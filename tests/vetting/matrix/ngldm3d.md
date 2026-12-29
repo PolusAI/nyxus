@@ -30,11 +30,11 @@ One row per Nyxus config point, verdict per SPEC §5.1.
 
 | GREYDEPTH | IBSI | verdict | oracle / reason |
 |---|---|---|---|
-| 64 | false | **VALID** | `mirp` at recipe `ngldm3d.mirp_samelevels` — 16 features `vetted` in `test_3d_ngldm_mirp.h` at `rel=1e-3`. The same point carries the family's three remaining drift guards, `3NGLDM_DCP` / `3NGLDM_GLM` / `3NGLDM_DCM`, on `bench_ut57_3d` at `rel=1e-9` (`ngldm3d.regression_ut_phantom`) — the only three no tool can judge |
+| 64 | false | **VALID** | `mirp` at recipe `ngldm3d.mirp_samelevels` — 16 features `vetted` in `test_3d_ngldm_mirp.h` at `rel=1e-3`. `3NGLDM_GLM` / `3NGLDM_DCM` are `vetted` here against their closed form in `test_3d_ngldm_analytic.h` at `abs=1e-9`. The same point carries the family's one drift guard, `3NGLDM_DCP`, on `bench_ut57_3d` at `rel=1e-9` (`ngldm3d.regression_ut_phantom`) — the only one no reference can judge |
 | any other > 0 | false | **VALID** — same cell | a positive `GREYDEPTH` sets the ladder's height, not its kind. Every positive depth reaches MIRP the way `ngldm3d.mirp_samelevels` does, so it is one cell exercised at the depth the tests pin (64), not a family of cells |
 | 0 | false | **VALID** — the `IBSI=true` cell | no binning: the raw intensity is the grey level, exactly as at `IBSI=true`. `test_3d_ngldm_zero_greydepth_equals_ibsi_mechanics` holds all nineteen features equal to that run bit for bit, so the cell below covers it. `mirp` also vets 16 features here at `ngldm3d.mirp_constant_roi`, on `bench_constant_roi_3d`, a ROI of one intensity, in RAM and out of core |
 | < 0 | false | **VALID** | `mirp` at recipe `ngldm3d.mirp_fbn20_negdepth` — 16 features `vetted` in `test_3d_ngldm_mirp.h` at `rel=1e-9` (`3NGLDM_DCENT` at `rel=1e-6`), `GREYDEPTH=-20`, worst measured residual 5.1e-16. IBSI's fixed bin number over the ROI's range, which MIRP's `fixed_bin_number` computes for itself, so the binning is compared too. Again at `ngldm3d.mirp_volmin_fbn8` — 16 features `vetted` in `tests/python/test_3d_ngldm_mirp.py` at `rel=1e-9`, 8 bins on `bench_volmin_3d`, whose ROI holds the volume's lowest intensity and so has voxels stored as 0 that are its bin 1, and on its control, in RAM and out of core |
-| any | true | **VALID** | `mirp` at recipe `ngldm3d.mirp_ibsi_rawlevels` — 16 features `vetted` in `test_3d_ngldm_mirp.h` at `rel=1e-3`, worst measured residual 7.54e-15. `IBSI` keeps the raw level, so this point does not bin: the raw intensity is the grey level (2001 distinct here) and MIRP at `base_discretisation_method="none"` matches by construction. `GREYDEPTH` is not read when `IBSI=true`, which is why the cell spans every depth |
+| any | true | **VALID** | `mirp` at recipe `ngldm3d.mirp_ibsi_rawlevels` — 16 features `vetted` in `test_3d_ngldm_mirp.h` at `rel=1e-3`, worst measured residual 7.54e-15. `IBSI` keeps the raw level, so this point does not bin: the raw intensity is the grey level (2001 distinct here) and MIRP at `base_discretisation_method="none"` matches by construction. `GREYDEPTH` is not read when `IBSI=true`, which is why the cell spans every depth. `3NGLDM_GLM` / `3NGLDM_DCM` are `vetted` here too, against their closed form in `test_3d_ngldm_analytic.h` at `abs=1e-9` |
 
 `d` and `alpha` add no rows: neither can be varied from settings, so there is no further cross-product
 and no `INVALID` cell to record.
@@ -48,7 +48,8 @@ voxels of nonzero level. `bench_ut57_3d` has no such voxel, so the two cells are
 on `bench_volmin_3d` as well, `vetted` against `mirp` in `tests/python/test_3d_ngldm_mirp.py` at
 `rel=1e-9`, in RAM and out of core: `ngldm3d.mirp_volmin_level_zero_depth8` and
 `ngldm3d.mirp_volmin_level_zero_raw`. MIRP has no level 0, so it judges none of the features that count
-those voxels.
+those voxels. `3NGLDM_GLM` and `3NGLDM_DCM` do count them, and at the first of the two recipes are
+asserted against their closed form in `tests/python/test_3d_ngldm_analytic.py` at `abs=1e-9`.
 
 ## The two MIRP mappings of the `IBSI=false` point
 
@@ -57,7 +58,7 @@ These are *mappings onto the reference tool*, not config points — the Nyxus si
 
 | recipe | how MIRP is set | equivalent? |
 |---|---|---|
-| `ngldm3d.mirp_samelevels` | `base_discretisation_method="none"` over the grey levels Nyxus bins to | **Yes** — one ladder on both sides. This is what the 16 `vetted` rows assert, agreeing to a worst 8.7e-16 |
+| `ngldm3d.mirp_samelevels` | `base_discretisation_method="none"` over the grey levels Nyxus bins to | **Yes** — one ladder on both sides. This is what the 16 `mirp` rows assert, agreeing to a worst 8.7e-16 |
 | `ngldm3d.mirp_fbn64` | `fixed_bin_number` n=64, MIRP discretising the ROI itself | **No** — MIRP puts this ROI on levels 1-64 and Nyxus on 21-64, 44 distinct. Non-equivalent, so it carries no rows; kept because it is the measurement of that gap |
 
 Nyxus reaches its levels through the loader's shift by the volume minimum (−1024 on this CT phantom)
@@ -83,22 +84,26 @@ ROI itself at `fixed_bin_number` n=20 and Nyxus at `GREYDEPTH=-20`, and the two 
 there the binning is judged as well. The positive scheme is the one binning still judged nowhere --
 its lower bin edge of 0 has no tool counterpart, as the mappings above record.
 
-## The three features with no oracle row
+## The three features MIRP does not vet
 
 - **`3NGLDM_DCP`** — Nyxus hard-codes `f_DCP = 1`, and MIRP returns 1 on any input where every voxel
   has a same-level neighbour, at both config points. The agreement is real and cannot fail for the
   reasons an assertion should fail, so it is a drift guard only.
-- **`3NGLDM_GLM`, `3NGLDM_DCM`** — MIRP's NGLDM emits no `gl_mean` / `dc_mean` column, so no tool
-  reproduces them at any recipe.
+- **`3NGLDM_GLM`, `3NGLDM_DCM`** — MIRP's NGLDM emits no `gl_mean` / `dc_mean` column. Each is a mean
+  over the matrix MIRP does judge, a ratio of two integers, so their oracle is `analytic`, at
+  `ngldm3d.mirp_samelevels` and `ngldm3d.mirp_ibsi_rawlevels`
+  (`audit/texture_means_analytic_vetting_report.md`). At the first the scope is narrowed as MIRP's is:
+  the levels are Nyxus' binning reproduced in numpy. At the negative-`GREYDEPTH` recipes,
+  `ngldm3d.mirp_fbn20_negdepth` and `ngldm3d.mirp_volmin_fbn8`, they are not asserted.
 
-These three are the whole of `ngldm3d.regression_ut_phantom`. The other sixteen keep no snapshot:
-they are asserted against MIRP on the same fixture and config, so a second literal for the same Nyxus
-run would add no path or config coverage.
+`3NGLDM_DCP` is the whole of `ngldm3d.regression_ut_phantom`. The other eighteen keep no snapshot:
+they are asserted against an oracle on the same fixture and config, so a second literal for the same
+Nyxus run would add no path or config coverage.
 
 ## What is left
 
-Every config point above is VALID and asserted. What remains is the non-equivalent MIRP mapping:
-making Nyxus' texture binning span the ROI's own intensity range would put both tools on one ladder
+Every config point above is VALID and asserted, the two means aside at negative `GREYDEPTH`. What
+remains is the non-equivalent MIRP mapping: making Nyxus' texture binning span the ROI's own intensity range would put both tools on one ladder
 at `fixed_bin_number` and make `ngldm3d.mirp_fbn64` assertable too. The recipe, the fixture and the
 generator are already in place, so that is a re-measurement rather than new plumbing, and its rows
 would sit beside the existing ones rather than replacing them (SPEC §1 counts vetting per assertion).

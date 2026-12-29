@@ -133,13 +133,13 @@ that row of the tolerance table specifies, rather than a relative one of the sam
 
 ## Range and identity checks on the pinned goldens
 
-All 82 pinned values — 16 means, 64 per-slice, 2 regression — were checked against the bounds the
+All 88 pinned values — 16 means and 64 per-slice from mirp, 8 per-slice closed forms — were checked against the bounds the
 features hold by construction, since a golden outside its own range is the cheapest kind of wrong:
 
 | check | features | result |
 |---|---|---|
 | in [0, 1] | `SDE`, `ZP`, `GLNUN`, `ZDNUN`, `LGLZE`, `SDLGLE` | pass |
-| ≥ 1 | `LDE`, `ZDM` | pass |
+| ≥ 1 | `LDE`, `GLM`, `ZDM` | pass |
 | ≥ 0 | `ZDE`, `ZDV`, `GLV`, `GLNU`, `ZDNU` | pass |
 | normalised ≤ raw (`GLNUN ≤ GLNU`, `ZDNUN ≤ ZDNU`) | — | pass |
 | `LDE ≥ SDE` per slice | — | pass |
@@ -173,10 +173,9 @@ The other six features, `GLNU`, `GLNUN`, `ZP`, `GLV`, `LGLZE` and `HGLZE`, read 
 - The 16 mirp-covered rows: `status=vetted`, `oracle=mirp`, `config_recipe=gldzm.ibsi_phantom_2d`,
   `tolerance=abs=1e-9`, `current_test=test_2d_gldzm_ibsi.h;test_2d_gldzm_mirp.h`. Each row's notes
   say which quantity backs it — per slice and the four-slice mean.
-- `GLDZM_GLM` and `GLDZM_ZDM` → `status=regression`. Neither is an IBSI GLDZM feature and mirp
-  exposes no column for either, so nothing independent covers them; they are drift guards in
-  `test_2d_gldzm_regression.h`. Their previous `vetted` verdict rested on a pinned Nyxus value in a
-  table named `_ibsi`.
+- `GLDZM_GLM` and `GLDZM_ZDM`: `status=vetted`, `oracle=analytic`. Neither is an IBSI GLDZM feature
+  and mirp exposes no column for either; they are vetted against their closed form in
+  `test_2d_gldzm_analytic.h` (`texture_means_analytic_vetting_report.md`).
 - Every row's `current_test` had named `test_3d_gldzm_regression.h` — a 3D file, on 2D rows, for a
   different implementation. Dropped.
 - `GLDZM_ZDV` was the one row reading `oracle=ibsi`, citing the value 0.0816326530612245 as its

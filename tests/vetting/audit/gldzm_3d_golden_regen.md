@@ -1,8 +1,10 @@
 # Regenerating the 3D GLDZM goldens
 
-Two tables, two benchmarks, one generator. Read `gldzm_3d_mirp_vetting_report.md` before touching
-anything here — in particular before assuming the two tables should agree with each other. They are
-taken at different configurations on purpose, and only one of them is an oracle.
+Four oracle and regression tables, two benchmarks, two generators: the MIRP tables of
+`gldzm3d.mirp_compat_phantom` and `gldzm3d.mirp_fbn20_negdepth`, the closed-form one and the
+regression one. Read `gldzm_3d_mirp_vetting_report.md` before touching anything here — in particular
+before assuming the oracle tables should agree with the regression one. They are taken at different
+configurations on purpose.
 
 ## Oracle goldens — `test_3d_gldzm_mirp.h`
 
@@ -30,8 +32,17 @@ it was computed at: `dzm_sde_3d` with no discretisation, `dzm_sde_3d_fbn_n64` at
 silently reads a column computed at another configuration. The full map is `MIRP` in the generator.
 
 **Two features have no MIRP column at all.** `3GLDZM_GLM` and `3GLDZM_ZDM` — MIRP's GLDZM emits no
-`dzm_gl_mean` / `dzm_zd_mean`, and IBSI defines neither. They are drift guards below and cannot be
-regenerated from any oracle.
+`dzm_gl_mean` / `dzm_zd_mean`, and IBSI defines neither. Their goldens are the closed form below.
+
+## Closed form — `test_3d_gldzm_analytic.h`
+
+```
+python tests/vetting/oracles/gen_texture_means_analytic.py
+```
+
+Needs numpy only. It prints the `3GLDZM_GLM` and `3GLDZM_ZDM` ratios over the compatibility phantom's
+182 zones, paste-ready, after checking the zones it builds against MIRP's 16 pins, and exits non-zero
+on any mismatch.
 
 ## Regenerating the compatibility phantom
 
@@ -43,9 +54,9 @@ python tests/vetting/oracles/gen_gldzm3d_mirp.py --write-phantom
 
 Every other run of the generator rebuilds the same two volumes in memory and fails if the checked-in
 NIfTI pair no longer holds what `build_compat_phantom()` produces, so the fixture cannot drift away
-from the rule that describes it. **Changing that rule changes all sixteen oracle goldens**, so the
-two steps go together: rewrite the rule, `--write-phantom`, rerun the generator, paste the new
-table.
+from the rule that describes it. **Changing that rule changes all eighteen oracle goldens**, so the
+steps go together: rewrite the rule, `--write-phantom`, rerun both generators, paste the new
+tables.
 
 ## Regression drift guards — `test_3d_gldzm_regression.h`
 
@@ -95,7 +106,7 @@ python tests/vetting/audit/scan_gldzm3d_coverage.py --check   # acceptance check
 python tests/vetting/report_features.py --write          # regenerate report_output.csv
 ```
 
-`ORACLE_SUFFIX` is `{"mirp": "mirp"}`, so `--check` holds a `vetted` row to naming an oracle test
+`ORACLE_SUFFIX` maps `mirp` and `analytic`, so `--check` holds a `vetted` row to naming an oracle test
 whose function suffix is that oracle, holds every row's `test_name` to a registered gtest case in
 the file its `current_test` names, and holds every test function defined in the family to being
 registered — the last of which is the check `3GLDZM_ZDM` needed and did not have.

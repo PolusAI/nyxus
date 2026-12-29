@@ -14,8 +14,7 @@
 // 26-connectivity. 3GLDZM_ZP is that count over the ROI's 1512 voxels.
 //
 // 3GLDZM_GLM and 3GLDZM_ZDM are absent below because MIRP emits no dzm_gl_mean or dzm_zd_mean column
-// and IBSI defines neither, so no oracle in the tool matrix reaches them; they are pinned as drift
-// guards in test_3d_gldzm_regression.h instead.
+// and IBSI defines neither; test_3d_gldzm_analytic.h holds them to their closed form on this phantom.
 //
 // Goldens and their reproduction: tests/vetting/oracles/gen_gldzm3d_mirp.py, which re-verifies every
 // pin below against a live MIRP run. Measurements, including what each of the phantom's three design

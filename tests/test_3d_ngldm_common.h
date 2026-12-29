@@ -18,11 +18,11 @@
 static std::tuple<std::string, std::string, int> get_3d_segmented_phantom();
 
 // Fixture (SPEC 6.3.1): loads the segmented phantom, runs D3_NGLDM_feature at the caller's GREYDEPTH
-// and IBSI (64 / false unless stated) and hands one feature's value back. Both judging files in this
-// family -- the MIRP oracle and the regression drift guards -- read the SAME Nyxus run through this
-// helper, which is what makes the two comparisons in
-// tests/vetting/audit/ngldm_3d_mirp_vetting_report.md comparisons of one number rather than of two
-// runs that could drift apart. Goldens stay in their respective oracle/regression files.
+// and IBSI (64 / false unless stated) and hands one feature's value back. All judging files in this
+// family -- the MIRP oracle, the closed form and the regression drift guard -- read the SAME Nyxus run
+// through this helper, which is what makes the comparisons in
+// tests/vetting/audit/ngldm_3d_mirp_vetting_report.md comparisons of one number rather than of
+// separate runs that could drift apart. Goldens stay in their respective oracle/regression files.
 void calculate_3d_ngldm_feature_value (const std::string& fname, const Nyxus::Feature3D& expecting_fcode, double& out, bool ibsi = false, int greydepth = 64)
 {
 	// get segment info

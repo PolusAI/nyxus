@@ -150,7 +150,8 @@ Exact metric names + caveats are in `oracle_coverage.csv` (`candidate_oracle`, f
 (Nyxus/WIPP-unique), `GABOR` (WND-CHARM area-fraction score, no scalar oracle), neighbor angles
 (`CLOSEST_NEIGHBOR*_ANG`, `ANG_BW_NEIGHBORS_*` — CellProfiler's `AngleBetweenNeighbors` is a different
 quantity), 3D GLDZM/NGLDM intermediate means (`3GLDZM_GLM/ZDM`, `3NGLDM_GLM/DCM` — only their
-variances have oracles), `3HYPERSKEWNESS`/`3HYPERFLATNESS` (scipy `moment` only), `3COVERED_IMAGE_INTENSITY_RANGE` (uses image dynamic range).
+variances have tool oracles; **settled 2026-12-24: analytic**, with their 2D twins, see
+`audit/texture_means_analytic_vetting_report.md`), `3HYPERSKEWNESS`/`3HYPERFLATNESS` (scipy `moment` only), `3COVERED_IMAGE_INTENSITY_RANGE` (uses image dynamic range).
 **Superseded 2026-12-23.** "imea gives lengths not angles" did not survive for three of the chord
 angles: imea's per-rotation lengths do give the rotation of the longest chord and of the shortest of the
 per-rotation longest, so `MAXCHORDS_MAX_ANG`, `ALLCHORDS_MAX_ANG` and `MAXCHORDS_MIN_ANG` are vetted against it. See `audit/morphology_2d_imea_vetting_report.md`.

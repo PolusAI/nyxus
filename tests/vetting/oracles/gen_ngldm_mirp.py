@@ -43,8 +43,8 @@ The fixture is bench_square8_inroi_zeros_holed (square8_inroi_zeros.py), `by_sli
 difference level 0; the pins are held at rel 1e-12 like the negdepth ones.
 
 NOT covered here: NGLDM_GLM and NGLDM_DCM. mirp exposes no grey-level-mean or
-dependence-count-mean column -- they are not IBSI NGLDM features -- so those two stay regression
-rows in test_2d_ngldm_regression.h.
+dependence-count-mean column -- they are not IBSI NGLDM features -- so those two are vetted against
+their closed form (gen_texture_means_analytic.py).
 
 Provenance: tool=mirp (version printed by this script); numpy; env=nyxus_mirp (conda);
 generator=tests/vetting/oracles/gen_ngldm_mirp.py, with tests/vetting/oracles/square12_graded.py and

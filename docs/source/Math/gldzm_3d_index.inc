@@ -78,7 +78,7 @@
    * - :ref:`3GLDZM_GLM <feature-3gldzm-glm>`
      - Grey level mean
      - —
-     - invariant
+     - analytic (abs. 1e-9)
      - 3.286
    * - :ref:`3GLDZM_GLV <feature-3gldzm-glv>`
      - Grey level variance
@@ -88,7 +88,7 @@
    * - :ref:`3GLDZM_ZDM <feature-3gldzm-zdm>`
      - Zone distance mean
      - —
-     - invariant
+     - analytic (abs. 1e-9)
      - 1.143
    * - :ref:`3GLDZM_ZDV <feature-3gldzm-zdv>`
      - Zone distance variance

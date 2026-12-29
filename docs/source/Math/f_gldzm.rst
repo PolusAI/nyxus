@@ -563,8 +563,9 @@ The test suite checks the 16 IBSI features against MIRP on the four slices of th
 phantom in IBSI mode, to an absolute 10\ :sup:`-9`. The four-slice means of 14 of them are also
 compared with IBSI's published consensus values at a relative 10\ :sup:`-2`, the precision those
 values are published to; that comparison is a consistency check, not one of the validations in
-the index. Grey level mean and zone distance mean have no independent implementation and are
-covered by regression tests.
+the index. Neither MIRP nor IBSI has grey level mean or zone distance mean, so those two are checked
+on each slice against their closed form, a ratio of two integers counted from the zones, to an
+absolute 10\ :sup:`-9`.
 
 The same 16 features are checked against MIRP on ROIs where the distance needs more than the
 bounding box: a disk with a hole in IBSI mode, and an 8 × 8 ROI with three holes and pixels of

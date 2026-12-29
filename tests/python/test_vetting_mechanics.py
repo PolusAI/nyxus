@@ -1,4 +1,7 @@
 import csv, importlib.util, os, pathlib
+
+import numpy as np
+import pytest
 _HERE = pathlib.Path(__file__).resolve().parent
 _SCRIPT = _HERE.parent / "vetting" / "check_coverage.py"
 _spec = importlib.util.spec_from_file_location("check_coverage", _SCRIPT)
@@ -7,6 +10,11 @@ cc = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(cc)
 _NAMES = _HERE.parent / "vetting" / "check_test_names.py"
 _nspec = importlib.util.spec_from_file_location("check_test_names", _NAMES)
 ctn = importlib.util.module_from_spec(_nspec); _nspec.loader.exec_module(ctn)
+
+def _load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+    return mod
 _REPO = _HERE.parents[1]
 
 def _write(tmp_path, rows):
@@ -411,3 +419,45 @@ def test_vetting_name_checker_reads_the_perf_harness_tests_mechanics(tmp_path):
     # named by their paths, so the reader finds both
     assert any("two test files" in e and "benchmarks/perf/tests/test_ooc_mechanics.py" in e
                and "tests/python/test_ooc_mechanics.py" in e for e in errs), errs
+
+
+def test_vetting_report_links_the_shared_analytic_report_mechanics(monkeypatch):
+    """The analytic rows of NGLDM and GLDZM, 2D and 3D, link the one report that covers them all,
+    and the rows of another oracle keep their family's own."""
+    vetting = _HERE.parent / "vetting"
+    monkeypatch.syspath_prepend(str(vetting))       # it imports check_coverage from beside itself
+    rf = _load("report_features", vetting / "report_features.py")
+    for family in ("ngldm", "gldzm"):
+        for dim in ("2D", "3D"):
+            assert rf.pointers(family, dim, ["analytic", "mirp"])[0].endswith(
+                "/texture_means_analytic_vetting_report.md"), (family, dim)
+            assert rf.pointers(family, dim, ["mirp"])[0].endswith(
+                f"/{family}_{dim.lower()}_mirp_vetting_report.md"), (family, dim)
+
+
+def test_vetting_texture_means_generator_refuses_unread_pins_mechanics(tmp_path, monkeypatch):
+    """A golden the generator cannot read, or a feature with no golden, is a failure: a MIRP check
+    that is skipped would let the generator report success on an unchecked matrix."""
+    gen = _load("gen_texture_means_analytic",
+                _HERE.parent / "vetting" / "oracles" / "gen_texture_means_analytic.py")
+    monkeypatch.setattr(gen, "TESTS", str(tmp_path))
+    header = tmp_path / "h.h"
+    header.write_text('static const m tab { {"A", 1.5}, {"B", 2e-3} };', encoding="utf-8")
+    assert gen.value_pins("h.h", "tab") == {"A": 1.5, "B": 2e-3}
+    header.write_text('static const m tab { {"A", 1.5}, {"B", 1. / 2.} };', encoding="utf-8")
+    with pytest.raises(RuntimeError, match="not a decimal golden"):
+        gen.value_pins("h.h", "tab")
+
+    entries = (np.array([1, 1, 2]), np.array([1, 2, 1]))
+    pins = gen.mirp_features(*entries, 5, "GLDZM")
+    tally = gen.Tally()
+    gen.vet(tally, "GLDZM", "GLDZM_", entries, 5, pins, "whole")
+    assert tally.bad == 0
+    for partial in ({}, {k: v for k, v in pins.items() if k != "GLV"}):
+        tally = gen.Tally()
+        gen.vet(tally, "GLDZM", "GLDZM_", entries, 5, partial, "partial")
+        assert tally.bad == 1, partial
+        # the four-slice check reports it too, and goes on
+        tally = gen.Tally()
+        gen.vet_mean(tally, [gen.mirp_features(*entries, 5, "GLDZM")], {**partial, "UNKNOWN": 1.0})
+        assert tally.bad == 1, partial

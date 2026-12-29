@@ -40,10 +40,12 @@ Tests: `test_2d_firstorder_{matlab,mirp,pyradiomics,regression}.h`.
 | Why it exists | a solid single-label 3D ROI, large enough that a 13-direction texture matrix is well populated in every direction and small enough to featurise inside a unit test |
 
 Recipes: `firstorder3d.matlab_native`, `firstorder3d.mirp_statistics`, `firstorder3d.regression_ut_phantom`,
-`ngldm3d.regression_ut_phantom`, `ngldm3d.mirp_fbn64`, `gldzm3d.regression_ut_phantom`,
-`gldzm3d.mirp_fbn64`, `ngtdm3d.regression_ut_phantom`, `glszm3d.regression_ut_phantom`,
+`ngldm3d.regression_ut_phantom`, `ngldm3d.mirp_fbn64`, `ngldm3d.mirp_samelevels`,
+`ngldm3d.mirp_ibsi_rawlevels`, `ngldm3d.mirp_fbn20_negdepth`, `gldzm3d.regression_ut_phantom`,
+`gldzm3d.mirp_fbn64`, `gldzm3d.mirp_fbn20_negdepth`, `ngtdm3d.regression_ut_phantom`, `glszm3d.regression_ut_phantom`,
 `gldm3d.regression_ut_phantom`, `gldm3d.regression_ut_phantom_nobinning`.
-Tests reaching it today: `test_3d_ngldm_regression.h`, `test_3d_coverage_common.h`,
+Tests reaching it today: `test_3d_ngldm_{mirp,analytic,mechanics,regression}.h`, `test_3d_gldzm_mirp.h`,
+`test_3d_coverage_common.h`,
 `test_3d_{glcm,gldm,gldzm,glszm,ngtdm}_regression.h`, `test_3d_firstorder_{matlab,mirp,regression}.h`,
 `test_3d_morphology_matlab.h`, and the
 `get_3d_segmented_phantom()` helper the 3D `_pyradiomics` files define (several of those assert on
@@ -158,7 +160,8 @@ Tests reaching it today: `test_3d_ngtdm_pyradiomics.h`, `test_3d_ngtdm_mechanics
 | Shape | 16x16x16 at 1x1x1 spacing; a 12x12x12 cube of 2x2x2 bricks with a 6x6x6 corner cut out of it, grey levels 1..8 |
 | Why it exists | its voxel values ARE the grey levels, so a MIRP run at `base_discretisation_method="none"` and a Nyxus run at `IBSI=true` compare the GLDZM and not the discretisation the two tools disagree about on a CT-like fixture |
 
-Recipes: `gldzm3d.mirp_compat_phantom`. Tests reaching it today: `test_3d_gldzm_mirp.h`.
+Recipes: `gldzm3d.mirp_compat_phantom`, `gldzm3d.mirp_compat_phantom_radiomics`. Tests reaching it
+today: `test_3d_gldzm_{mirp,analytic,mechanics}.h`.
 
 **Built by `oracles/gen_gldzm3d_mirp.py`, not by hand.** `--write-phantom` writes the pair; every
 other run of that generator rebuilds the same volumes in memory and fails if the checked-in files
@@ -193,8 +196,8 @@ Recipes: `firstorder2d.ibsi_digital_phantom`, `glcm.ibsi_identity`, `ih.ibsi_fbn
 
 Tests reaching it today: `test_2d_{firstorder,glcm,gldm,gldzm,glszm,ngldm,ngtdm}_ibsi.h`,
 `test_2d_gldm_pyradiomics.h`, `test_2d_{gldzm,glszm,ngldm,ngtdm}_mirp.h`,
-`test_2d_{glcm,gldzm,glrlm,glszm,ngtdm}_regression.h`, `test_2d_glrlm_common.h`,
-`test_2d_{gldm,gldzm,glszm,intensity_histogram}_common.h`.
+`test_2d_{gldzm,ngldm}_analytic.h`, `test_2d_{glcm,glrlm,glszm,ngtdm}_regression.h`,
+`test_2d_glrlm_common.h`, `test_2d_{gldm,gldzm,glszm,intensity_histogram,ngldm}_common.h`.
 
 Aggregation matters here: the IBSI 2D-averaged values are the mean over the four slices featurised
 one at a time, which is what the per-family fixtures do.

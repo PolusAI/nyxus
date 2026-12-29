@@ -12,6 +12,7 @@ import sys
 import scanlib
 
 SOURCES = [
+    "test_2d_ngldm_analytic.h",
     "test_2d_ngldm_ibsi.h",
     "test_2d_ngldm_mechanics.h",
     "test_2d_ngldm_mirp.h",
@@ -27,14 +28,14 @@ DUAL_ORACLE = ("asserted against both oracles by design: IBSI fixes the definiti
                "3-significant-figure precision, mirp fixes the digits at 2.9e-16")
 
 NOTE = {
-    "NGLDM_GLM": "no IBSI NGLDM counterpart and no mirp column; regression drift guard only",
-    "NGLDM_DCM": "no IBSI NGLDM counterpart and no mirp column; regression drift guard only",
+    "NGLDM_GLM": "no IBSI NGLDM counterpart and no mirp column; vetted against its closed form",
+    "NGLDM_DCM": "no IBSI NGLDM counterpart and no mirp column; vetted against its closed form",
 }
 
 FAMILY = scanlib.Family(
     dim="2D", family="ngldm",
     sources=SOURCES,
-    oracle_suffix={"mirp": "mirp", "ibsi": "ibsi"},
+    oracle_suffix={"mirp": "mirp", "ibsi": "ibsi", "analytic": "analytic"},
     table_owner={"ngldm_2d_mirp_negdepth_ref_vals": "test_2d_ngldm_negative_greydepth_mirp", "ngldm_2d_mirp_roi_zeros_ref_vals": "test_2d_ngldm_roi_zeros_mirp",
                  "ngldm_2d_mirp_level_zero_ref_vals": "test_2d_ngldm_level_zero_mirp",
                  "ngldm_2d_mirp_roi_zeros_level_zero_ref_vals": "test_2d_ngldm_roi_zeros_level_zero_mirp",

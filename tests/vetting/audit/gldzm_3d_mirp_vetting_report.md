@@ -1,9 +1,9 @@
 # 3D GLDZM vs the MIRP oracle — vetting report
 
 The family computes the IBSI GLDZM and is vetted against MIRP 2.6.0 on the compatibility phantom, to
-a worst **absolute residual of 5.7e-15** over the sixteen features MIRP computes. Sixteen of the
-eighteen registry rows are `status=vetted` at that recipe. The two that are not — `3GLDZM_GLM` and
-`3GLDZM_ZDM` — have no counterpart in MIRP or in IBSI at all.
+a worst **absolute residual of 5.7e-15** over the sixteen features MIRP computes. The other two —
+`3GLDZM_GLM` and `3GLDZM_ZDM` — have no counterpart in MIRP or in IBSI at all, and are vetted at the
+same recipe against their closed form (`texture_means_analytic_vetting_report.md`).
 
 Getting there took four defects out of `src/nyx/features/3d_gldzm.cpp`. All eighteen values move.
 
@@ -248,9 +248,6 @@ phantom's size.
   `floor(n * i / ROI max) + 1` over a zero lower edge that every Nyxus texture family bins with, so
   any family whose oracle recipe is `fixed_bin_number` on a CT-like fixture is measuring it rather
   than itself.
-- **`3GLDZM_GLM` and `3GLDZM_ZDM`** have no counterpart in any tool — MIRP's GLDZM emits no
-  `dzm_gl_mean` / `dzm_zd_mean` column and IBSI defines neither — so they stay drift guards at every
-  recipe.
 - **The admission gate does not model per-feature scratch**, for this family or any other. Sized
   above; filed as its own item, since fixing it means every family declaring a worst case and the
   trivial/out-of-core decision moving repo-wide.

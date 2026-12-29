@@ -55,7 +55,7 @@ MIRP is the only mainstream oracle for this family: PyRadiomics implements no GL
 
 3GLDZM_GLM (grey level mean) and 3GLDZM_ZDM (zone distance mean) have no MIRP counterpart at any
 recipe -- its GLDZM emits no dzm_gl_mean / dzm_zd_mean column and IBSI defines neither -- so they
-cannot be vetted here and stay drift guards.
+are vetted against their closed form instead (gen_texture_means_analytic.py).
 
 BOTH OF THE FAMILY'S FIXTURES ARE BUILT HERE. `--write-phantom` writes the MIRP compatibility
 phantom (compat_int/compat_int_gldzm_3d.nii + compat_seg/compat_seg_gldzm_3d.nii) and the zero-level

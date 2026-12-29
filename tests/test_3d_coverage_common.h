@@ -59,7 +59,10 @@ static const std::set<std::string>& externally_vetted_3d_feature_names()
 		add_keys(morphology_3d_mirp_mesh_ref_vals);
 		add_keys(ngldm_3d_mirp_ref_vals);
 		add_keys(ngldm_3d_mirp_ibsi_ref_vals);
+		add_keys(ngldm_3d_analytic_ref_vals);
+		add_keys(ngldm_3d_analytic_ibsi_ref_vals);
 		add_keys(gldzm_3d_mirp_ref_vals);
+		add_keys(gldzm_3d_analytic_ref_vals);
 		return out;
 	}();
 	return names;
@@ -112,10 +115,10 @@ static std::string family_of_3d_feature(Nyxus::Feature3D code)
 // Features pinned by individually named tests -- glcm's and glrlm's "_grey64_regression" tests;
 // morphology's "_regression" ones, plus its five PCA axis features, which a MIRP oracle test pins at
 // rel=1e-9 and so needs no snapshot of its own; gldzm's "_regression" ones, which are that whole
-// family; ngldm's three, which are the only ones of its nineteen no tool can judge; firstorder's
-// "_regression" ones. Read straight off the tables those tests
-// assert against, the same way externally_vetted_3d_feature_names() is read off the oracle tables, so
-// migrating the next family is one add_keys() line and nothing has to be counted or opted out by hand.
+// family; ngldm's one, 3NGLDM_DCP, the only one of its nineteen no reference can judge; firstorder's
+// "_regression" ones. Read straight off the tables those tests assert against, the same way
+// externally_vetted_3d_feature_names() is read off the oracle tables, so migrating the next family is
+// one add_keys() line and nothing has to be counted or opted out by hand.
 static const std::set<std::string>& individually_pinned_3d_feature_names()
 {
 	static const std::set<std::string> names = [] {
@@ -139,11 +142,12 @@ static const std::set<std::string>& individually_pinned_3d_feature_names()
 TEST(TEST_NYXUS, TEST_3D_FEATURE_COVERAGE_COUNTS)
 {
 	EXPECT_EQ(215u, Nyxus::UserFacing_3D_featureNames.size());
-	// 151 of the 215 have an external reference behind them; the 16 NGLDM features and the 16 GLDZM
-	// features MIRP can discriminate, and the mesh area with its five ratios, are part of that count.
-	// The remaining 64 carry a named regression pin instead, which is what the loop below enforces.
-	EXPECT_EQ(151u, feature_3d_cases(true).size());
-	EXPECT_EQ(64u, feature_3d_cases(false).size());
+	// 155 of the 215 have an external reference behind them; the 16 NGLDM features and the 16 GLDZM
+	// features MIRP can discriminate, each family's two closed-form means, and the mesh area with its
+	// five ratios, are part of that count. The remaining 60 carry a named regression pin instead, which
+	// is what the loop below enforces.
+	EXPECT_EQ(155u, feature_3d_cases(true).size());
+	EXPECT_EQ(60u, feature_3d_cases(false).size());
 	EXPECT_EQ(Nyxus::UserFacing_3D_featureNames.size(), feature_3d_cases(true).size() + feature_3d_cases(false).size());
 
 	// SPEC 1: every public feature with no oracle behind it still has to have a named regression pin.
