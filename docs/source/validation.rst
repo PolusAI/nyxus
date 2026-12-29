@@ -98,7 +98,7 @@ Reference tools
      - Intensity, GLCM, GLRLM and GLDM in 2D and 3D; GLSZM, NGTDM and shape in 3D.
    * - MIRP
      - GLCM, GLSZM, GLDZM, NGLDM, NGTDM and the intensity histogram in 2D; GLDZM, NGLDM and shape
-       in 3D.
+       in 3D; the median absolute deviation and the robust mean in 2D and 3D.
    * - MATLAB
      - Intensity statistics and shape measurements in 2D and 3D.
    * - scikit-image
