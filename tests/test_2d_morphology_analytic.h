@@ -39,6 +39,43 @@ void test_2d_morphology_documented_formula_conformance_analytic()
 	// imea's geodeticlength_and_thickness, so they are not re-derived here either.
 }
 
+// COMPACTNESS against closed forms (oracle=analytic): 2*pi times the mean squared distance of the
+// pixels from the centroid, divided by the pixel count.
+//
+// Rectangles. The variance of w consecutive integers is (w^2 - 1)/12, so a w x h rectangle has
+// exactly 2*pi * ((w^2 - 1) + (h^2 - 1))/12 / (w h) = pi (w^2 + h^2 - 2) / (6 w h). A square tends to
+// pi/3 as it grows, a one-pixel-wide bar grows with its length, and a single pixel is 0. The
+// rectangles are drawn near the image origin and 50000 pixels out.
+//
+// Disks. A continuous disk of radius R has mean squared distance R^2/2 and area pi R^2, so its value
+// is 1, whatever its size. No ROI of N pixels is below 1 - pi/(3N): the pixels as unit squares have
+// a mean squared distance 1/6 above that of their centres, and no region of a given area has a
+// smaller one than the disk. The digital disks lie within 1/R^2 of 1.
+void test_2d_morphology_compactness_closed_form_analytic()
+{
+	const double PI = 3.14159265358979323846;
+
+	for (const auto& [w, h] : std::vector<std::pair<int, int>>{ {1, 1}, {2, 1}, {9, 9}, {40, 40}, {9, 5}, {5, 9}, {40, 4}, {13, 1} })
+		for (int origin : { 1, 50001 })
+		{
+			SCOPED_TRACE("ANALYTIC_ORACLE__COMPACTNESS__RECTANGLE_" + std::to_string(w) + "x" + std::to_string(h) + "_AT_" + std::to_string(origin));
+			std::vector<std::vector<double>> fvals;
+			calculate_drawn_roi_shape_values (std::vector<std::string>(h, std::string(w, 'X')), origin, origin, fvals);
+			const double expected = PI * (w * w + h * h - 2) / (6.0 * w * h);
+			ASSERT_NEAR(fvals[static_cast<int>(Nyxus::Feature2D::COMPACTNESS)][0], expected, 1e-12 * expected);
+		}
+
+	for (int R : { 10, 20, 40 })
+	{
+		SCOPED_TRACE("ANALYTIC_ORACLE__COMPACTNESS__DISK_R" + std::to_string(R));
+		std::vector<std::vector<double>> fvals;
+		calculate_drawn_roi_shape_values (disk_roi_rows(R), 2, 2, fvals);
+		const double n = fvals[static_cast<int>(Nyxus::Feature2D::AREA_PIXELS_COUNT)][0];
+		ASSERT_NEAR(fvals[static_cast<int>(Nyxus::Feature2D::COMPACTNESS)][0], 1.0, 1.0 / (R * R));
+		ASSERT_GE(fvals[static_cast<int>(Nyxus::Feature2D::COMPACTNESS)][0], 1.0 - PI / (3.0 * n));
+	}
+}
+
 // ROI_RADIUS_MAX against the closed form for a filled digital disk (oracle=analytic, SPEC 4), on the
 // same `bench_radius_disks` fixture test_2d_morphology_skimage.h pins against scikit-image. Two
 // independent oracles for one feature is the redundancy SPEC 3.1 tracks, and here they check

@@ -388,7 +388,7 @@ CENTROID_Y = { name = "Centroid y", ibsi = "", example = 6.75 }
 WEIGHTED_CENTROID_Y = { name = "Intensity-weighted centroid y", ibsi = "", example = 6.706 }
 WEIGHTED_CENTROID_X = { name = "Intensity-weighted centroid x", ibsi = "", example = 6.373 }
 MASS_DISPLACEMENT = { name = "Mass displacement", ibsi = "", example = 0.05448 }
-COMPACTNESS = { name = "Compactness", ibsi = "", example = 0.01369 }
+COMPACTNESS = { name = "Compactness", ibsi = "", example = 1.179 }
 BBOX_YMIN = { name = "Bounding box top row", ibsi = "", example = 1 }
 BBOX_XMIN = { name = "Bounding box left column", ibsi = "", example = 1 }
 BBOX_HEIGHT = { name = "Bounding box height", ibsi = "", example = 12 }

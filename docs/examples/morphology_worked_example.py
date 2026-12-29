@@ -127,19 +127,25 @@ check(run(one_piece * 4, one_piece), {"PERIMETER": 14}, "one piece")
 line = np.zeros((7, 20), dtype=np.uint32)
 line[3, 3:16] = 1
 flat = run(line * 100, line)
-check(flat, {"PERIMETER": 24}, "1 x 13 bar")
+check(flat, {"PERIMETER": 24, "COMPACTNESS": 6.767}, "1 x 13 bar")
 
 # A single pixel is its own contour; two pixels are walked there and back
 dot = run(np.pad(np.full((1, 1), 7, np.uint32), 2), np.pad(np.ones((1, 1), np.uint32), 2))
 check(dot, {"PERIMETER": 0, "EDGE_MEAN_INTENSITY": 7, "EDGE_INTEGRATED_INTENSITY": 7, "CIRCULARITY": 0,
             "DIAMETER_MIN_ENCLOSING_CIRCLE": 2e-4, "DIAMETER_CIRCUMSCRIBING_CIRCLE": 0,
             "DIAMETER_INSCRIBING_CIRCLE": 0, "ROI_RADIUS_MAX": 0, "CONVEX_HULL_AREA": 1,
-            "MAXCHORDS_MAX": 1, "ALLCHORDS_MIN": 1, "ALLCHORDS_STDDEV": 0}, "one pixel")
+            "MAXCHORDS_MAX": 1, "ALLCHORDS_MIN": 1, "ALLCHORDS_STDDEV": 0, "COMPACTNESS": 0}, "one pixel")
 pair = run(np.pad(np.full((1, 2), 7, np.uint32), 2), np.pad(np.ones((1, 2), np.uint32), 2))
-check(pair, {"PERIMETER": 2, "CIRCULARITY": 2.507}, "two pixels")
+check(pair, {"PERIMETER": 2, "CIRCULARITY": 2.507, "COMPACTNESS": 0.7854}, "two pixels")
 for stat in ("MIN", "MAX", "MEAN", "MEDIAN", "STDDEV", "MODE"):
     assert flat[f"STAT_NASSENSTEIN_DIAM_{stat}"][0] == 0, stat
     assert flat[f"STAT_MARTIN_DIAM_{stat}"][0] == 0, stat
+
+# COMPACTNESS: 2 pi times the first Hu invariant, on both ROIs; 1.034 on a 9 x 9 square
+hu = Nyxus(["COMPACTNESS", "HU_M1"]).featurize(img, mask)
+assert np.allclose(hu["COMPACTNESS"], 2 * math.pi * hu["HU_M1"], rtol=1e-12, atol=0)
+square = np.pad(np.ones((9, 9), np.uint32), 2)
+check(run(square * 3, square), {"COMPACTNESS": 1.034}, "9 x 9 square")
 
 # The neighbour gate is the gap between contours: ROI 2 moved right, 3 pixels from ROI 1
 gap = mask.copy()

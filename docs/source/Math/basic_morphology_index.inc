@@ -48,8 +48,8 @@
    * - :ref:`COMPACTNESS <feature-compactness>`
      - Compactness
      - —
-     - regression
-     - 0.01369
+     - analytic (rel. 1e-12), scikit-image (rel. 1e-9)
+     - 1.179
    * - :ref:`BBOX_YMIN <feature-bbox-ymin>`
      - Bounding box top row
      - —

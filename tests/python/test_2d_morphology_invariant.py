@@ -2,8 +2,8 @@
 (2026-06). These exercise the PRODUCTION featurize() path on ROIs *with background* and at
 the DEFAULT settings - the conditions the C++ unit tests miss.
 
-This module covers the chords max-angle / AC-vs-MC defect (bug #16), and the relation between the
-two edge-intensity standard deviations.
+This module covers the chords max-angle / AC-vs-MC defect (bug #16), the relation between the
+two edge-intensity standard deviations, and the one between COMPACTNESS and the first Hu moment.
 """
 import re
 from pathlib import Path
@@ -46,6 +46,38 @@ def _one(features, inten, label, **kw):
     return _run(features, inten, label, **kw).iloc[0]
 
 
+def _pair_on_every_path(tmp_path, feats, inten, label):
+    """-> [(side, (first feature, second feature))] in memory, and from files in RAM and out of core,
+    which are computed by different code. Without tifffile only the in-memory row is returned, so the
+    in-memory check still runs."""
+    rows = [("in memory", _one(feats, inten, label))]
+    try:
+        import tifffile
+    except ImportError:
+        return [(side, (r[feats[0]], r[feats[1]])) for side, r in rows]
+    ip, mp = tmp_path / "i.tif", tmp_path / "m.tif"
+    tifffile.imwrite(str(ip), inten)
+    tifffile.imwrite(str(mp), label)
+    found = nyxus.Nyxus(["MEAN"]).get_params("ram_limit")["ram_limit"]
+    try:
+        for side, limit in (("in RAM", 64), ("out of core", 0)):
+            nyx = nyxus.Nyxus(feats)
+            nyx.set_params(ram_limit=limit)
+            assert nyx.get_params("ram_limit")["ram_limit"] == limit
+            rows.append((side, nyx.featurize_files([str(ip)], [str(mp)], False).iloc[0]))
+    finally:
+        nyxus.Nyxus(["MEAN"]).set_params(ram_limit=found)
+    return [(side, (r[feats[0]], r[feats[1]])) for side, r in rows]
+
+
+def _edge_stddevs(tmp_path, inten, label):
+    return _pair_on_every_path(tmp_path, ["EDGE_STDDEV_INTENSITY", "EDGE_STDDEV_INTENSITY_BIASED"], inten, label)
+
+
+def _compactness_and_hu1(tmp_path, inten, label):
+    return _pair_on_every_path(tmp_path, ["COMPACTNESS", "HU_M1"], inten, label)
+
+
 # ============================ CHORDS ========================================
 def test_2d_morphology_chord_max_angle_distinct_from_min_invariant():
     """Bug #16 (FIXED): chords.cpp computed the max-chord angle index from iteMin
@@ -70,31 +102,6 @@ def test_2d_morphology_chord_max_angle_distinct_from_min_invariant():
 
 
 # ============================ EDGE INTENSITY ================================
-def _edge_stddevs(tmp_path, inten, label):
-    """-> [(side, (EDGE_STDDEV_INTENSITY, EDGE_STDDEV_INTENSITY_BIASED))] in memory, and from files
-    in RAM and out of core, whose contours are traced by different code. Without tifffile only the
-    in-memory row is returned, so the in-memory check still runs."""
-    feats = ["EDGE_STDDEV_INTENSITY", "EDGE_STDDEV_INTENSITY_BIASED"]
-    rows = [("in memory", _one(feats, inten, label))]
-    try:
-        import tifffile
-    except ImportError:
-        return [(side, (r["EDGE_STDDEV_INTENSITY"], r["EDGE_STDDEV_INTENSITY_BIASED"])) for side, r in rows]
-    ip, mp = tmp_path / "i.tif", tmp_path / "m.tif"
-    tifffile.imwrite(str(ip), inten)
-    tifffile.imwrite(str(mp), label)
-    found = nyxus.Nyxus(["MEAN"]).get_params("ram_limit")["ram_limit"]
-    try:
-        for side, limit in (("in RAM", 64), ("out of core", 0)):
-            nyx = nyxus.Nyxus(feats)
-            nyx.set_params(ram_limit=limit)
-            assert nyx.get_params("ram_limit")["ram_limit"] == limit
-            rows.append((side, nyx.featurize_files([str(ip)], [str(mp)], False).iloc[0]))
-    finally:
-        nyxus.Nyxus(["MEAN"]).set_params(ram_limit=found)
-    return [(side, (r["EDGE_STDDEV_INTENSITY"], r["EDGE_STDDEV_INTENSITY_BIASED"])) for side, r in rows]
-
-
 def test_2d_morphology_edge_stddev_two_pixel_contour_invariant(tmp_path):
     """EDGE_STDDEV_INTENSITY_BIASED divides the contour pixels' squared deviations by n and
     EDGE_STDDEV_INTENSITY by n - 1, so biased^2 * n == sample^2 * (n - 1). Checked on the smallest
@@ -107,3 +114,19 @@ def test_2d_morphology_edge_stddev_two_pixel_contour_invariant(tmp_path):
     for side, (sample, biased) in _edge_stddevs(tmp_path, inten, label):
         assert sample > 0, side
         assert biased == pytest.approx(sample * np.sqrt(1 / 2), rel=1e-12), side
+
+
+# ============================ COMPACTNESS ===================================
+@pytest.mark.parametrize("shape", ["disk", "bar", "pixel"])
+def test_2d_morphology_compactness_is_first_hu_moment_invariant(tmp_path, shape):
+    """COMPACTNESS and HU_M1 both measure the pixels' mean squared distance from the centroid over
+    the pixel count, so COMPACTNESS == 2*pi*HU_M1 whatever the ROI and the grey levels. In memory,
+    from files, and out of core, where each of the two features has its own code."""
+    yy, xx = np.mgrid[:60, :70]
+    label = {"disk": (xx - 33) ** 2 + (yy - 27) ** 2 <= 400,
+             "bar": (abs(xx - 30) <= 20) & (abs(yy - 40) <= 2),
+             "pixel": (xx == 7) & (yy == 9)}[shape].astype(np.uint32)
+    inten = (1 + (3 * xx + 5 * yy) % 9).astype(np.uint32)
+    for side, (compactness, hu1) in _compactness_and_hu1(tmp_path, inten, label):
+        assert compactness == pytest.approx(2 * np.pi * hu1, rel=1e-12, abs=1e-12), side
+        assert (compactness > 0) == (shape != "pixel"), side   # only a single pixel has no spread

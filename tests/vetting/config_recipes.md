@@ -488,6 +488,9 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
 - MATLAB and Nyxus both apply the +1/12 pixel finite-size correction to the second central moments,
   so `MAJOR_AXIS_LENGTH` / `MINOR_AXIS_LENGTH` / `ECCENTRICITY` vet against `matlab` and *not*
   against `skimage`, which omits it and differs ~1.4%.
+- `COMPACTNESS` is `2*pi` times skimage's first Hu moment of the mask, `regionprops.moments_hu[0]`:
+  the pixels' mean squared distance from the centroid divided by the pixel count, with no 1/12 pixel
+  term on either side. Asserted at `rel=1e-9`.
 - `PERIMETER` is **not** comparable on this fixture (Nyxus chain-code walk 26.935 vs skimage 12.657
   on a 26-pixel object with a hole); it is vetted at `morphology.perimeter_circles` instead.
 
@@ -623,6 +626,22 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   exactly. Both depend on the contour and the centroid being in one frame.
 - imea is not an oracle for these two: its own `shape_measurements_2d` reports 46.86 and 12.65 on
   this circle, values no circle of radius 15 can have.
+
+## morphology.compactness_closed_forms
+- ROIs drawn as rows of text by `calculate_drawn_roi_shape_values()` (`test_2d_morphology_common.h`),
+  at `make_shape2d_settings()`. Oracle: `analytic`. Used by: `test_2d_morphology_analytic.h`.
+- Rectangles of 1x1, 2x1, 9x9, 40x40, 9x5, 5x9, 40x4 and 13x1 pixels, at (1, 1) and 50000 pixels
+  further out: `COMPACTNESS = pi (w^2 + h^2 - 2) / (6 w h)`, since the variance of w consecutive
+  integers is `(w^2 - 1)/12`. `rel=1e-12`.
+- Digital disks of radius 10, 20 and 40: within `1/R^2` of the continuous disk's 1, and not below
+  `1 - pi/(3N)`, a lower bound for any ROI of N pixels.
+
+## morphology.compactness_hu_moment
+- A disk of radius 20, a 41x5 bar and a single pixel in a 60x70 image of varying grey levels, under
+  default settings: in memory, and read from files in RAM and out of core (`ram_limit=0`).
+- Invariant: `COMPACTNESS == 2*pi*HU_M1` at `rel=1e-12`. The two features are computed by separate
+  code, on each of the paths. Both are 0 for the single pixel only. No external tool is involved.
+- Used by: `python/test_2d_morphology_invariant.py`.
 
 ## morphology.fractal_perimeter_borders
 - ROIs of several borders built in `test_2d_morphology_invariant.h`, at `make_shape2d_settings()`.

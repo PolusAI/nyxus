@@ -76,7 +76,7 @@ correction — is the reverse.
 python tests/vetting/oracles/gen_morphology_skimage.py
 ```
 
-Expect `9 verified, 0 failed, 0 unproducible`.
+Expect `10 verified, 0 failed, 0 unproducible`.
 
 | Nyxus | from | note |
 |---|---|---|
@@ -86,6 +86,7 @@ Expect `9 verified, 0 failed, 0 unproducible`.
 | `EROSIONS_2_VANISH` | `erosion(np.pad(m, 1), diamond(1))` until empty, counting every erosion | the 4-connected cross; `footprint_rectangle((3,3))` gives 1, not 2, on shape2d |
 | `EROSIONS_2_VANISH_COMPLEMENT` | the same on `convex_hull_image(m, offset_coordinates=False) & ~m` | also on the bitten square, recipe `morphology.erosion_bitten_square` |
 | `DIAMETER_EQUAL_AREA` | `regionprops.equivalent_diameter_area` | `sqrt(4A/π)` |
+| `COMPACTNESS` | `2*pi*regionprops.moments_hu[0]` | the first Hu moment is the mean squared distance from the centroid over the pixel count; no 1/12 pixel term; checked at `rel=1e-9` |
 | `PERIMETER` | `measure.perimeter(mask)` | **circles fixture only** — recipe `morphology.perimeter_circles` |
 
 `PERIMETER` is not comparable on the small shape2d mask (26.935 vs 12.657). Do not regenerate it

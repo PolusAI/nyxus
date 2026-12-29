@@ -342,8 +342,8 @@ Definitions, formulas and settings: :doc:`/Math/f_morphology`.
      - Distance in pixels between the ROI's intensity-weighted centroid and its unweighted centroid.
      - vetted: CellProfiler
    * - ``COMPACTNESS``
-     - Unbiased (n-1) standard deviation of the distances from the ROI's pixels to its centroid, divided by the ROI's pixel count (differs from the mean squared distance to the centroid divided by the area).
-     - regression
+     - 2 pi times the mean squared distance of the ROI's pixels from its centroid, divided by the ROI's pixel count; equal to 2 pi times HU_M1. 1 for a disk and larger for a less compact ROI; ROIs of a few pixels can be below 1, down to 0 for a single pixel.
+     - vetted: analytic, scikit-image
    * - ``BBOX_YMIN``
      - Smallest y coordinate (top row) of the ROI's axis-aligned bounding box, in pixels.
      - vetted: MATLAB

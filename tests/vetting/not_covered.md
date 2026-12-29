@@ -154,7 +154,7 @@ the family's `audit/scan_*_coverage.py`, and an entry whose gap is closed fails 
 | 2D glrlm | ibsi 32, mirp 32, regression 32 |
 | 2D glszm, gldm | regression 16 and 14 |
 | 2D moments | regression 32 |
-| 2D morphology | analytic 2, regression 35, invariant 8 |
+| 2D morphology | analytic 2, regression 36, invariant 8 |
 | 2D intensity_histogram | analytic 4, regression 26, invariant 6 |
 | 2D neighbor | regression 2, invariant 3 |
 | 2D radial, zernike | invariant 3; regression 1 and invariant 1 |

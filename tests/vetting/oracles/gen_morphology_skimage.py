@@ -36,6 +36,10 @@ EROSIONS_2_VANISH / EROSIONS_2_VANISH_COMPLEMENT -- skimage.morphology.erosion w
 DIAMETER_EQUAL_AREA -- regionprops(...).equivalent_diameter_area = sqrt(4*Area/pi), the same closed
   form Nyxus uses, over an exact pixel count.
 
+COMPACTNESS -- 2*pi * regionprops(...).moments_hu[0]. The first Hu moment of a binary mask,
+  eta20 + eta02 = (mu20 + mu02) / mu00^2, is the pixels' mean squared distance from the centroid
+  divided by the pixel count. Neither side adds the 1/12 of a pixel's own second moment.
+
 PERIMETER -- skimage.measure.perimeter (the 4-neighbourhood boundary walk regionprops.perimeter
   uses) on the circles benchmark, where it and the Nyxus chain-code contour walk agree to ~4e-15.
   They do NOT agree on the small shape2d mask (12.657 vs 22.971), so PERIMETER is vetted on the
@@ -59,6 +63,7 @@ DATA_H = os.path.join(TESTS, "test_data.h")
 TEST_H = os.path.join(TESTS, "test_2d_morphology_skimage.h")
 
 RELTOL = 1e-3          # SPEC 7 same-definition-oracle tier, matching the C++ assertions
+TIGHTER = {"COMPACTNESS": 1e-9}   # pins the C++ asserts below RELTOL
 
 
 def parse_fixture(txt, name):
@@ -107,6 +112,7 @@ def main():
         "SOLIDITY": float(M.sum()) / hull_area,
         "ORIENTATION": float(90.0 - np.degrees(rp.orientation)),
         "DIAMETER_EQUAL_AREA": float(rp.equivalent_diameter_area),
+        "COMPACTNESS": float(2.0 * np.pi * rp.moments_hu[0]),
         "PERIMETER": float(perimeter(C)),
     }
     # both footprints are odd-sized, so erosion() applies no half-pixel shift
@@ -146,9 +152,10 @@ def main():
             continue
         have = got[name]
         rel = abs(have - want) / max(abs(want), 1e-12)
-        verdict = "OK  " if rel <= RELTOL else "FAIL"
+        ok = rel <= TIGHTER.get(name, RELTOL)
+        verdict = "OK  " if ok else "FAIL"
         print(f"  {verdict} {name}: skimage={have!r} pinned={want!r} rel={rel:.3g}")
-        nok, nfail = (nok + 1, nfail) if rel <= RELTOL else (nok, nfail + 1)
+        nok, nfail = (nok + 1, nfail) if ok else (nok, nfail + 1)
 
     print(f"\n{nok} verified, {nfail} failed, {nmiss} unproducible")
     if nfail or nmiss:
