@@ -21,11 +21,11 @@ MECHANICS = "test_2d_gabor_mechanics.h"
 SOURCES = [SKIMAGE, MECHANICS]
 
 NOTE = {
-    "GABOR": "two config points, both oracle-asserted on bench_dsb2018_2d. skimage supplies the "
-             "KERNEL; the f0=0 member and the WND-CHARM count-ratio SCORE are analytic (skimage has "
-             "no native equivalent of the score, and gabor_kernel cannot express frequency 0). No "
-             "regression file exists: every pinned value carries an oracle claim. The GPU path "
-             "carries no oracle claim and is guarded size-only by the mechanics case",
+    "GABOR": "two config points (default pairs at kernel size 16 and 15), both oracle-asserted on "
+             "bench_dsb2018_2d. skimage supplies the KERNEL; the WND-CHARM count-ratio SCORE is "
+             "analytic (skimage has no native equivalent of it). No regression file exists: every "
+             "pinned value carries an oracle claim. The GPU path carries no oracle claim and is "
+             "guarded size-only by the mechanics case",
 }
 
 
@@ -39,8 +39,8 @@ FAMILY = scanlib.Family(
     # each row names the case it runs in, and the case's name carries its configuration
     checks=scanlib.DEFAULT_CHECKS | scanlib.IDENTITY_CHECKS,
     recipe_reader={
-        "gabor.cpp_static_defaults": re.compile(r"test_2d_gabor_cpp_static_defaults_"),
-        "gabor.python_raw_defaults": re.compile(r"test_2d_gabor_python_raw_defaults_"),
+        "gabor.defaults": re.compile(r"test_2d_gabor_defaults_"),
+        "gabor.odd_kernel": re.compile(r"test_2d_gabor_odd_kernel_"),
     },
 )
 

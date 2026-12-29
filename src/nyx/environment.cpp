@@ -233,7 +233,7 @@ void Environment::show_cmdline_help()
 #endif
 
 	std::cout << "\t\t" << OPT << clo_GABOR_FREQS << "=<comma separated denominators of \\pi> \n"
-		<< "\t\t\tDefault: 1,2,4,8,16,32,64 \n"
+		<< "\t\t\tDefault: 4,16,32,64 \n"
 		<< "\t\t" << OPT << clo_GABOR_GAMMA << "=<anisotropy of the Gaussian> \n"
 		<< "\t\t\tDefault: 0.1 \n"
 		<< "\t\t" << OPT << clo_GABOR_SIG2LAM << "=<spatial frequency bandwidth (sigma over lambda)> \n"
@@ -243,7 +243,7 @@ void Environment::show_cmdline_help()
 		<< "\t\t" << OPT << clo_GABOR_F0 << "=<frequency of the baseline lowpass filter as denominator of \\pi> \n"
 		<< "\t\t\tDefault: 0.1 \n"
 		<< "\t\t" << OPT << clo_GABOR_THETA << "=<orientation of the Gaussian in degrees 0-180> \n"
-		<< "\t\t\tDefault: 45 \n"
+		<< "\t\t\tDefault: 0,45,90,135 \n"
 		<< "\t\t" << OPT << clo_GABOR_THRESHOLD << "=<lower threshold of the filtered image to baseline ratio> \n"
 		<< "\t\t\tDefault: 0.025 \n";
 

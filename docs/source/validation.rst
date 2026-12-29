@@ -146,8 +146,6 @@ ones are:
   :ref:`conventions-background`.
 * NGLDM: grey levels are converted differently from the other texture families. See
   :ref:`ngldm-possible-issues`.
-* Gabor: the command line and Python use different default filter pairs. See
-  :ref:`gabor-possible-issues`.
 * Zernike: the disk differs from CellProfiler's, and the features are intensity-weighted. See
   :ref:`zernike-possible-issues`.
 * Radial distribution: the image's border counts as an edge of the ROI, which CellProfiler does not

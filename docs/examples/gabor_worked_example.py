@@ -65,10 +65,9 @@ assert stored["gabor_freqs"] == [float(np.float32(f)) for f in (4, 16, 32, 64)],
 # IBSI mode has no effect
 check(columns(Nyxus(["GABOR"], ibsi=True).featurize(img, mask)), [25 / 24, 25 / 24, 25 / 24, 23 / 24], "ibsi")
 
-# An odd kernel size: the response image is shifted by one pixel
-# pins known defect https://github.com/PolusAI/nyxus/issues/505
+# An odd kernel size: the response is centred on each pixel, as at an even size
 check(columns(Nyxus(["GABOR"], gabor_kersize=15).featurize(img, mask)),
-      [1.0417, 0.9167, 0.8333, 0.9167], "kersize 15")
+      [25 / 24, 25 / 24, 25 / 24, 23 / 24], "kersize 15")
 
 # Stripes with a period of 4 pixels, varying along x (vertical stripes) and along y (horizontal)
 yy, xx = np.mgrid[0:24, 0:24]

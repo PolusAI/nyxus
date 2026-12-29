@@ -33,31 +33,30 @@ run. The script parses **both** tables out of the `.cc` — it holds no copy of 
 added later is checked automatically. Output sections:
 
 - **A** — the skimage kernel used for the values vs the hand-derived canonical Gabor closed form, at
-  every (f0, theta) point in both recipes. Expect `<= 1e-16`.
+  every (f0, theta) point and kernel size in both recipes. Expect `<= 1e-16`.
 - **B** — one block per table: `max |diff|` over its pins. Expect `0.000e+00`.
 - **C** — `1/baseline_count` per ROI, i.e. the smallest change one miscounted pixel makes. This is
   what justifies the `rel=1e-3` assertion tolerance.
-- **D1** — kernel widths and the share of L1 mass that survives Nyxus' 16×16 crop, per frequency.
+- **D1** — kernel widths and the share of L1 mass that survives Nyxus' n×n crop, per frequency.
 - **D2** — the negative control: the same score computed off `skimage.filters.gabor`, i.e. skimage's
   own untruncated kernel support and border handling, against the pinned values. Informational, never
   fails; it is what makes the "Nyxus' crop convention is part of the recipe" claim reproducible
-  instead of remembered. Expect ~1.005 and ~0.417 at `constant`; the `reflect` rows move between runs
+  instead of remembered. Expect ~0.417 (n=16) and ~0.453 (n=15) at `constant`; the `reflect` rows move between runs
   and are labelled as such (report §4.1).
 
 Parts A–C are instant. D2 convolves against kernels ~3000 px a side, so the whole script takes ~40 s.
 
 ## 4. Re-pinning after an intentional change
 
-The generator verifies; it does not print a paste-ready table. To emit one (e.g. after the
-`gabor.cpp` default is corrected — see `gabor_2d_skimage_vetting_report.md` §3.1):
+The generator verifies; it does not print a paste-ready table. To emit one:
 
 ```python
 import importlib.util
 spec = importlib.util.spec_from_file_location("gen", "tests/vetting/oracles/gen_gabor_skimage.py")
 g = importlib.util.module_from_spec(spec); spec.loader.exec_module(g)
-recipe, pairs = g.CONFIGS["gabor_2d_skimage_python_raw_defaults_ref_vals"]
+recipe, n, pairs = g.CONFIGS["gabor_2d_skimage_defaults_ref_vals"]
 for img in g.parse_images():
-    print("    {   " + ",\n        ".join(repr(v) for v in g.feature(img, pairs)) + " },\n")
+    print("    {   " + ",\n        ".join(repr(v) for v in g.feature(img, pairs, n)) + " },\n")
 ```
 
 Paste the rows into the matching table, keep `repr()` precision (17 significant digits), then re-run
@@ -67,7 +66,7 @@ the generator and `runAllTests --gtest_filter=*GABOR*`.
 
 | Nyxus setting | oracle equivalent |
 |---|---|
-| `gabor_kersize` n = 16 | kernel centre-cropped to 16×16 (`crop_to_nyxus_grid`) |
+| `gabor_kersize` n = 16 or 15 | kernel centre-cropped to n×n (`crop_to_nyxus_grid`) |
 | `gabor_gamma` = 0.1 | `sigma_y = sigma_x / gamma` |
 | `gabor_sig2lam` = 0.8 | `sigma_x = sig2lam * 2*pi / f0` |
 | frequency f0 | `gabor_kernel(frequency = f0 / (2*pi))` |
@@ -79,21 +78,17 @@ the generator and `runAllTests --gtest_filter=*GABOR*`.
 Convention differences to keep in mind:
 
 - **Kernel normalization order.** Nyxus L1-normalizes its full kernel; the oracle L1-normalizes the
-  skimage kernel, crops it to 16×16, then renormalizes. Anything outside the 16×16 grid is dropped
-  by both — and at `gamma=0.1` that is most of the kernel: 7.9% of the L1 mass survives the crop at
-  f0 = pi/4, 21% at pi/2, 31% at 3pi/4, 48% at f0 = 4, and 100% from f0 >= 16 (generator part D1).
-- **Convolution and border.** `mode="full"` then cropped at `offset = ceil(n/2)`, which is what
-  `GaborEnergy` does. skimage's own `skimage.filters.gabor()` convolves with `mode="reflect"` over
-  an untruncated kernel and is *not* interchangeable here: scoring off it moves values by up to 1.005
-  (report §4.1, generator part D2). If you regenerate through anything other than `gabor_kernel` +
-  crop + zero-padded `full` convolution, you are pinning a different feature. `mode='reflect'` is
-  additionally not reproducible at these ROI sizes — see §4.1.
-- **Real-valued response.** The magnitude is kept in `double`. Nyxus stored it in a `PixIntens`
-  (`unsigned int`) image until the truncation fix, which floored sub-integer responses to 0.
-- **Which pair element is which.** Nyxus' `f0_theta_pairs` is consumed as
-  `(frequency, angle-in-radians)`, but the compiled-in default in `gabor.cpp` is written in the
-  opposite order. The two recipes in `config_recipes.md` are exactly that difference; regenerate
-  against the recipe the table names, not against the documented parameter list.
-- **Frequency units.** `gabor_freqs` is documented as denominators of pi and implemented as raw
-  angular frequency — `4` reaches the filter as f0 = 4. The generator uses the implemented reading,
-  which is why the recipe is `gabor.python_raw_defaults`; report §8 item 3 carries the contract.
+  skimage kernel, crops it to n×n, then renormalizes. Anything outside the n×n grid is dropped
+  by both — and at `gamma=0.1` that is much of the low-frequency kernel: at f0 = 4, 48% of the L1
+  mass lies inside the 16×16 grid and 45% inside the 15×15 one, and 100% from f0 >= 16 (generator
+  part D1).
+- **Convolution and border.** `mode="full"` then read from `offset = n//2`, the kernel's centre tap,
+  which is what `GaborEnergy` does. skimage's own `skimage.filters.gabor()` convolves with
+  `mode="reflect"` over an untruncated kernel and is *not* interchangeable here: scoring off it moves
+  values widely (report §4.1, generator part D2). If you regenerate through anything other than
+  `gabor_kernel` + crop + zero-padded `full` convolution, you are pinning a different feature.
+  `mode='reflect'` is additionally not reproducible at these ROI sizes — see §4.1.
+- **Real-valued response.** The magnitude is kept in `double`.
+- **Which pair element is which.** Nyxus' `f0_theta_pairs` holds `(frequency, angle-in-radians)`.
+- **Frequency units.** `gabor_freqs` reaches the filter as raw angular frequency — `4` is f0 = 4.
+  The generator uses that reading; the CLI help describes the list as denominators of pi.

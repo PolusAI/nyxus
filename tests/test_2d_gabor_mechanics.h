@@ -5,6 +5,48 @@
 #include "../src/nyx/features/gabor.h"
 #include "test_main_nyxus.h"   // load_test_roi_data, and the dsb_data / roi_cache.h / featureset.h it includes
 
+// A one-tap kernel reads inside the convolution buffer: its single normalized tap is 1, so every
+// response, the baseline included, is the image itself. Each filter therefore counts the pixels above
+// GRAYthr times the largest intensity, over the pixels above the smallest one.
+//
+// The fixture is a 5 x 4 image whose first six pixels in row-major order are bright, one is zero and
+// the other 13 are dim (below GRAYthr times the bright level), which gives 6/19 for every filter.
+// What this assertion discriminates: a response read from row and column 1 of the convolution misses
+// the six bright pixels and takes six values from past the buffer. It gives 6/19 only if all six of
+// those are above the threshold, and an address sanitizer stops at the first of them.
+inline void test_2d_gabor_kernel_size_1_mechanics()
+{
+    const unsigned int levels[4][5] = {
+        {200, 200, 200, 200, 200},
+        {200,   4,   4,   4,   4},
+        {  4,   4,   0,   4,   4},
+        {  4,   4,   4,   4,   4} };
+    std::vector<NyxusPixel> intensity, mask;
+    for (size_t y = 0; y < 4; y++)
+        for (size_t x = 0; x < 5; x++)
+        {
+            intensity.push_back (NyxusPixel {x, y, levels[y][x]});
+            mask.push_back (NyxusPixel {x, y, 1u});
+        }
+
+    LR roidata;
+    roidata.initialize_fvals();
+    Nyxus::load_masked_test_roi_data (roidata, intensity.data(), mask.data(), intensity.size());
+
+    const int saved_n = GaborFeature::n;
+    GaborFeature::n = 1;
+
+    GaborFeature f;
+    Fsettings s;
+    f.calculate(roidata, s);
+    f.save_value(roidata.fvals);
+
+    GaborFeature::n = saved_n;
+
+    const std::vector<double> expected (GaborFeature::f0_theta_pairs.size(), 6.0 / 19.0);
+    EXPECT_EQ(expected, roidata.fvals[(int)Nyxus::Feature2D::GABOR]);
+}
+
 // Plumbing guard for the GPU Gabor path (SPEC 2 mechanics tier -- no oracle claim).
 //
 // GaborFeature::calculate_gpu convolves through an FFT rather than directly, and on the DSB2018

@@ -272,8 +272,8 @@ class Nyxus:
         Default False. Merge all nonzero mask labels into one whole-foreground
         ROI (background excluded) instead of one ROI per label.
     gabor_kersize : int, optional
-        Default 16. Side of the Gabor filter kernel, in pixels; at least 2
-        (1 is accepted, but its values are arbitrary).
+        Default 16. Side of the Gabor filter kernel, in pixels; a positive
+        integer.
     gabor_gamma : float, optional
         Default 0.1. Aspect ratio of the Gaussian factor.
     gabor_sig2lam : float, optional

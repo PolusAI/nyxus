@@ -16,12 +16,14 @@ double GaborFeature::sig2lam = 0.8;
 int GaborFeature::n = 16;   // convolution kernel size
 double GaborFeature::f0LP = 0.1;            
 double GaborFeature::GRAYthr = 0.025;      
+// (frequency, angle in radians): frequencies 4, 16, 32, 64 at 0, 45, 90 and 135 degrees, the pairs
+// of a run that names no frequencies and angles, and the Python API's defaults
 std::vector<std::pair<double, double>> GaborFeature::f0_theta_pairs
 {
-    {0,         4.0}, 
-    {M_PI_4,    16.0}, 
-    {M_PI_2,    32.0},  
-    {M_PI_4*3.0, 64.0} 
+    {4.0,  0.0},
+    {16.0, M_PI_4},
+    {32.0, M_PI_2},
+    {64.0, M_PI_4*3.0}
 };
 
 #ifdef USE_GPU
@@ -489,11 +491,13 @@ void GaborFeature::GaborEnergy (
     //=== Version 2
     conv_dud (auxC, pix_plane.data(), Gexp, Im.width, Im.height, n_gab, n_gab);
 
+    // The response of pixel (0,0) sits at the kernel's centre tap, row and column n/2 (rounded down)
+    // of the full convolution, for even and odd kernel sizes
     decltype(Im.height) b = 0;
-    for (auto y = (int)ceil((double)n / 2); b < Im.height; y++)
+    for (auto y = n / 2; b < Im.height; y++)
     {
         decltype(Im.width) a = 0;
-        for (auto x = (int)ceil((double)n / 2); a < Im.width; x++)
+        for (auto x = n / 2; a < Im.width; x++)
         {
             if (std::isnan(auxC[y * 2 * (Im.width + n - 1) + x * 2]) || std::isnan(auxC[y * 2 * (Im.width + n - 1) + x * 2 + 1]))
             {
@@ -534,11 +538,13 @@ void GaborFeature::GaborEnergyGPU (
         std::cerr << "Unable to calculate Gabor features on GPU \n";
     }
 
+    // The response of pixel (0,0) sits at the kernel's centre tap, row and column n/2 (rounded down)
+    // of the full convolution, for even and odd kernel sizes
     decltype(Im.height) b = 0;
-    for (auto y = (int)ceil((double)n / 2); b < Im.height; y++)
+    for (auto y = n / 2; b < Im.height; y++)
     {
         decltype(Im.width) a = 0;
-        for (auto x = (int)ceil((double)n / 2); a < Im.width; x++)
+        for (auto x = n / 2; a < Im.width; x++)
         {
             if (std::isnan(auxC[y * 2 * (Im.width + n - 1) + x * 2]) || std::isnan(auxC[y * 2 * (Im.width + n - 1) + x * 2 + 1]))
             {
@@ -641,14 +647,6 @@ void GaborFeature::gpu_process_all_rois(
 }
 #endif
 
-
-double GaborFeature::get_theta_in_degrees (int i) 
-{
-    // theta needs to be unpacked from a pair
-    const auto& ft = GaborFeature::f0_theta_pairs[i];
-    auto theta = ft.second;
-    return theta / M_PI * 180;
-}
 
 #ifdef USE_GPU
 
