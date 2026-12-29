@@ -180,6 +180,8 @@
 #include "test_2d_glcm_analytic.h"
 #include "test_3d_glcm_analytic.h"
 #include "test_3d_glcm_mechanics.h"
+#include "test_3d_direction_mechanics.h"
+#include "test_3d_glrlm_mechanics.h"
 #include "test_3d_glcm_invariant.h"
 #ifdef USE_ARROW
     #include "test_arrow_mechanics.h"
@@ -4151,6 +4153,21 @@ TEST(TEST_NYXUS, TEST_3D_GLCM_CONSTANT_ROI_IS_COMPUTED_MECHANICS)
 TEST(TEST_NYXUS, TEST_3D_GLCM_NO_PAIRS_REPORTS_NOVAL_MECHANICS)
 {
 	ASSERT_NO_THROW(test_3d_glcm_no_pairs_reports_noval_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_3D_GLCM_DIRECTION_SLOTS_MECHANICS)
+{
+	ASSERT_NO_THROW(test_3d_glcm_direction_slots_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_3D_GLRLM_DIRECTION_SLOTS_MECHANICS)
+{
+	ASSERT_NO_THROW(test_3d_glrlm_direction_slots_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_3D_DIRECTION_COLUMNS_MECHANICS)
+{
+	ASSERT_NO_THROW(test_3d_direction_columns_mechanics());
 }
 
 TEST(TEST_NYXUS, TEST_3D_GLCM_AVE_SKIPS_DIRECTIONS_WITHOUT_PAIRS_MECHANICS)

@@ -36,29 +36,12 @@ The per-direction values come from PyRadiomics' own feature formulas: RadiomicsG
 feature per angle and only then averages (`numpy.nanmean(x, 1)` as the last line of every feature
 method), so intercepting that average yields the per-angle vector with nothing reimplemented.
 
-ANGLE ORDER: SLOT k HERE IS SLOT k IN PYRADIOMICS. That is not the obvious answer, and it is the
-opposite of the 3D GLCM family, so it is worth stating why.
+ANGLE ORDER: SLOT k HERE IS SLOT k IN PYRADIOMICS.
 
-PyRadiomics returns its angle rows as (dz, dy, dx) -- verified by construction, not assumed: on a
-volume that is constant along numpy axis 2 only, the single slot carrying full-length runs is the
-one whose row reads (0, 0, 1).
-
-Nyxus' `shifts13` in 3d_glrlm.cpp is written `{1, 1, 1}, {1, 1, 0}, ...`, the same 13 triples in the
-same order, and it looks like the GLCM table -- but it is typed `AngleShift`, declared in
-texture_feature.h as
-
-    struct AngleShift { int dz, dy, dx; };
-
-while 3D GLCM's identical-looking table is typed `ShiftToNeighbor { int dx, dy, dz; }`. The same
-brace initialiser therefore lands in reversed fields: GLRLM's slot 4 `{1,0,0}` means dz=1 (the z
-direction) where GLCM's slot 4 means dx=1 (the x direction). Because PyRadiomics also orders its
-rows (dz, dy, dx), GLRLM's slots line up with PyRadiomics' one-to-one, and GLCM's need reversing.
-
-The two families therefore label the SAME slot index with different directions. Nothing is missing
-from either -- the 13 offsets are a complete set on both sides, which is why the averages agree to
-1e-16 and this went unnoticed -- but a caller reading the per-angle vector of a GLCM feature and of
-a GLRLM feature is reading two different directions at the same index. That is filed as a defect;
-this generator pins what Nyxus actually emits, and says which direction that is.
+PyRadiomics returns its angle rows as (dz, dy, dx) -- verified by construction: on a volume that is
+constant along numpy axis 2 only, the single slot carrying full-length runs is the one whose row
+reads (0, 0, 1). Nyxus' `DIRECTIONS_3D` (texture_feature.h) is typed `AngleShift { int dz, dy, dx; }`
+and lists the same 13 rows in the same order, and 3D GLCM's slot k is the same line.
 
 All 16 public Nyxus 3D GLRLM features have a PyRadiomics counterpart, so this table is complete: the
 family has no identity-vetted leftovers the way 3D GLCM does.
@@ -127,9 +110,9 @@ BOUNDS = {
 }
 
 
-# The 13 offsets each tool walks, in ITS OWN slot order, both as (dz, dy, dx): Nyxus' `shifts13`
-# (3d_glrlm.cpp) because AngleShift declares its fields in that order, PyRadiomics' `angles` array
-# because that is what cMatrices returns.
+# The 13 offsets each tool walks, in ITS OWN slot order, both as (dz, dy, dx): Nyxus'
+# `DIRECTIONS_3D` (texture_feature.h), and PyRadiomics' `angles` array because that is what
+# cMatrices returns.
 NYXUS_SHIFTS = [(1, 1, 1), (1, 1, 0), (1, 1, -1), (1, 0, 1), (1, 0, 0), (1, 0, -1),
                 (1, -1, 1), (1, -1, 0), (1, -1, -1), (0, 1, 1), (0, 1, 0), (0, 1, -1), (0, 0, 1)]
 PYRAD_ANGLES = [(1, 1, 1), (1, 1, 0), (1, 1, -1), (1, 0, 1), (1, 0, 0), (1, 0, -1),
@@ -139,13 +122,11 @@ PYRAD_ANGLES = [(1, 1, 1), (1, 1, 0), (1, 1, -1), (1, 0, 1), (1, 0, 0), (1, 0, -
 def nyxus_to_pyrad():
     """-> for each Nyxus GLRLM angle slot, the PyRadiomics slot holding the same direction.
 
-    Both are (dz, dy, dx) -- see the module docstring for why GLRLM's AngleShift is that way and
-    GLCM's ShiftToNeighbor is not -- so the mapping is the identity. It is still computed rather
-    than written down, so that a change to either table is caught here instead of silently
-    re-labelling 208 goldens.
+    It is computed from the two tables, so that a change to either is caught here instead of
+    silently re-labelling 208 goldens.
     """
     perm = []
-    for dz, dy, dx in NYXUS_SHIFTS:              # AngleShift field order: dz, dy, dx
+    for dz, dy, dx in NYXUS_SHIFTS:
         want = (dz, dy, dx)
         neg = tuple(-c for c in want)
         hit = [k for k, a in enumerate(PYRAD_ANGLES) if a == want or a == neg]
@@ -357,7 +338,7 @@ def main():
     print("# paste-ready per-direction goldens, in NYXUS angle order (identity; see nyxus_to_pyrad)")
     for k in range(13):
         dz, dy, dx = NYXUS_SHIFTS[k]
-        print(f"\t{{{k}, {{   // AngleShift dz={dz} dy={dy} dx={dx}")
+        print(f"\t{{{k}, {{   // direction (dz,dy,dx) = ({dz},{dy},{dx})")
         for name in sorted(ang):
             print(f'\t\t{{"{name}", {ang[name][k]!r}}},')
         print("\t}},")

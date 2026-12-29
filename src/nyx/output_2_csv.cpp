@@ -11,6 +11,8 @@
 #include <stdio.h>
 #include "constants.h"
 #include "environment.h"
+#include "features/3d_glcm.h"
+#include "features/3d_glrlm.h"
 #include "features/radial_distribution.h"
 #include "features/gabor.h"
 #include "features/glcm.h"
@@ -49,7 +51,18 @@ namespace Nyxus
 		return x;
 	}
 
-	std::vector<std::string> get_header (Environment & env) 
+	int n_direction_columns_3d (int fc)
+	{
+		auto listed = [fc](const std::initializer_list<Feature3D>& codes)
+		{
+			return std::find (codes.begin(), codes.end(), (Feature3D)fc) != codes.end();
+		};
+		bool angled = (listed (D3_GLCM_feature::featureset) && !listed (D3_GLCM_feature::nonAngledFeatures))
+			|| (listed (D3_GLRLM_feature::featureset) && !listed (D3_GLRLM_feature::nonAngledFeatures));
+		return angled ? N_DIRECTIONS_3D : 0;
+	}
+
+	std::vector<std::string> get_header (Environment & env)
 	{
 		// user's feature selection
 		std::vector<std::tuple<std::string, int>> F = env.theFeatureSet.getEnabledFeatures();
@@ -104,6 +117,14 @@ namespace Nyxus
 				std::stringstream temp;
 				temp << "feature" << fc;
 				fn = temp.str();
+			}
+
+			// --3D GLCM and GLRLM: one column per direction
+			if (int ndir = n_direction_columns_3d (fc))
+			{
+				for (int i = 0; i < ndir; i++)
+					head.emplace_back (fn + "_" + std::to_string(i));
+				continue;
 			}
 
 			// Parameterized feature
@@ -316,6 +337,19 @@ namespace Nyxus
 				auto fc = std::get<1>(enabdF);
 				auto fn = std::get<0>(enabdF);	// feature name, for debugging
 				auto vv = r.get_fvals(fc);
+
+				// --3D GLCM and GLRLM: one value per direction
+				if (int ndir = n_direction_columns_3d (fc))
+				{
+					vv.resize (ndir, 0.0);	// a ROI that was not featurized holds a single blank value
+					for (int i = 0; i < ndir; i++)
+					{
+						double fv = Nyxus::force_finite_number(vv[i], env.resultOptions.noval());
+						snprintf(rvbuf, VAL_BUF_LEN, rvfmt, fv);
+						ssVals << "," << rvbuf;
+					}
+					continue;
+				}
 
 				// Parameterized feature
 				// --GLCM family
@@ -618,6 +652,19 @@ namespace Nyxus
 					auto fn = std::get<0>(enabdF);	// debug
 					auto vv = r.get_fvals(fc);
 
+					// --3D GLCM and GLRLM: one value per direction
+					if (int ndir = n_direction_columns_3d (fc))
+					{
+						vv.resize (ndir, 0.0);	// a ROI that was not featurized holds a single blank value
+						for (int i = 0; i < ndir; i++)
+						{
+							double fv = Nyxus::force_finite_number(vv[i], env.resultOptions.noval());
+							snprintf(rvbuf, VAL_BUF_LEN, rvfmt, fv);
+							ssVals << "," << rvbuf;
+						}
+						continue;
+					}
+
 					// Parameterized feature
 					// --GLCM family
 					bool glcmFeature = std::find(GLCMFeature::featureset.begin(), GLCMFeature::featureset.end(), (Feature2D)fc) != GLCMFeature::featureset.end();
@@ -818,6 +865,15 @@ namespace Nyxus
 			auto fc = std::get<1>(enabdF);
 			auto vv = r.get_fvals(std::get<1>(enabdF));
 
+			// --3D GLCM and GLRLM: one value per direction
+			if (int ndir = n_direction_columns_3d (fc))
+			{
+				vv.resize (ndir, 0.0);	// a ROI that was not featurized holds a single blank value
+				for (int i = 0; i < ndir; i++)
+					fvals.push_back (vv[i]);
+				continue;
+			}
+
 			// Parameterized feature
 			// --GLCM family
 			bool glcmFeature = std::find(GLCMFeature::featureset.begin(), GLCMFeature::featureset.end(), (Feature2D)fc) != GLCMFeature::featureset.end();
@@ -981,6 +1037,15 @@ namespace Nyxus
 			{
 				auto fc = std::get<1>(enabdF);
 				auto vv = r.get_fvals(std::get<1>(enabdF));
+
+				// --3D GLCM and GLRLM: one value per direction
+				if (int ndir = n_direction_columns_3d (fc))
+				{
+					vv.resize (ndir, 0.0);	// a ROI that was not featurized holds a single blank value
+					for (int i = 0; i < ndir; i++)
+						feature_values.push_back (vv[i]);
+					continue;
+				}
 
 				// Parameterized feature
 				// --GLCM family

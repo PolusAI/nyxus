@@ -28,7 +28,7 @@ tifffile.imwrite("seg.ome.tif", seg, ome=True, metadata={"axes": "ZYX"})
 nyx = Nyxus3D(["*3D_GLCM*"], ibsi=True)
 features = nyx.featurize_files([os.path.abspath("int.ome.tif")],
                                [os.path.abspath("seg.ome.tif")], False)
-print(features[["3GLCM_ASM", "3GLCM_CONTRAST", "3GLCM_JE", "3GLCM_CONTRAST_AVE"]])
+print(features[["3GLCM_ASM_0", "3GLCM_CONTRAST_0", "3GLCM_JE_0", "3GLCM_CONTRAST_AVE"]])
 # example-end
 
 
@@ -43,7 +43,8 @@ def run(intensity, mask, tag, ibsi, metaparams=(), **kwargs):
 
 
 def check(table, column, expected, what):
-    got = table[column][0]
+    # a plain code is read in its _0 column, the direction (1, 1, 1) the page works through
+    got = table[column if column in table else column + "_0"][0]
     assert math.isclose(got, expected, rel_tol=5e-4, abs_tol=1e-12), f"{what} {column} = {got}, page says {expected}"
 
 

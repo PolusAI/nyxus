@@ -107,11 +107,11 @@ cancel leave it unchanged, so the 13 directional values of the unsuffixed base f
 by an assertion that could not see them.
 
 PyRadiomics computes every GLCM feature per angle and averages as its final step, so intercepting
-that step yields its own per-angle numbers without reimplementing a formula. The two tools walk the
-same 13 offsets in the same order — PyRadiomics as `(dz,dy,dx)`, Nyxus as `(dx,dy,dz)` in `shifts`
-(`3d_glcm.cpp`) — so a Nyxus triple reversed is a PyRadiomics row, up to a sign that denotes the
-same unordered pixel pair and hence the same symmetric matrix. `gen_glcm3d_pyradiomics.py` derives
-that mapping from the two offset lists rather than guessing it.
+that step yields its own per-angle numbers without reimplementing a formula. Slot `k` is the line of
+PyRadiomics' slot `k`, its angle rows being `(dz,dy,dx)`. `GLCM_NEIGHBORS_3D` (`texture_feature.h`)
+pairs a voxel with the neighbor either way along that line, which is the same unordered pixel pair
+and hence the same symmetric matrix. `gen_glcm3d_pyradiomics.py` checks the mapping from the two
+offset lists.
 
 The result is `glcm_3d_pyradiomics_ref_vals_by_angle`: 23 features × 13 directions = **299 pinned
 per-direction goldens**, all reproduced by the generator. The base assertions now compare every

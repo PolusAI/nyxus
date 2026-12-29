@@ -1222,8 +1222,8 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   the reference. The three-plane control has pairs in all 13 directions and holds either way. Its
   middle plane is level-shifted because on three identical planes the z direction pairs only equal
   levels, and MIRP then leaves that direction out of inverse variance, where the definition,
-  PyRadiomics and Nyxus give it 0. The plain codes are not compared: they report the single direction
-  (+1, +1, +1).
+  PyRadiomics and Nyxus give it 0. The plain codes are not compared: they hold one value per direction
+  and no mean.
 
 ## glcm3d.ooc_parity
 - Out of core against in memory, no external tool: `run_3d_glcm_both_paths()` in
@@ -1412,10 +1412,9 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
 - Out of core against in RAM, no external tool: `Nyxus3D(["*3D_GLRLM*"])` featurizes
   `bench_ooc_volume8x90x90` once at `ram_limit=1000`, through `calculate()` on the voxel cube, and
   once at `ram_limit=1` (MB), below the ROI's footprint, through `osized_calculate()`. Everything else
-  is at its default, so `coarse_gray_depth` is 64. Every column of the family is compared, one per
-  angled feature holding its first direction and one per `*_AVE` mean, so the other twelve directions
-  are compared through the means. The bound is within 1e-6 of the larger of the two values, or of 1 when
-  both are smaller. Used by `test_3d_glrlm_ooc_matches_in_ram_invariant` in `tests/python/test_3d_ooc_invariant.py`.
+  is at its default, so `coarse_gray_depth` is 64. Every column of the family is compared, thirteen per
+  angled feature, one for each direction, and one per `*_AVE` mean. The bound is within 1e-6 of the
+  larger of the two values, or of 1 when both are smaller. Used by `test_3d_glrlm_ooc_matches_in_ram_invariant` in `tests/python/test_3d_ooc_invariant.py`.
 - **What it separates.** Out of core the in-plane runs are read plane by plane and the runs that cross
   planes are carried over a window of two planes, so a run cut or counted twice at a plane boundary
   shows here. The mask fills the volume, so the recipe says nothing about background inside the ROI's

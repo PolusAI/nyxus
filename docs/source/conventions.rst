@@ -319,9 +319,9 @@ they differ in these ways:
        them.
    * - What a plain code reports
      - ``GLCM_*`` and ``GLRLM_*`` have one column per angle, ``_0`` to ``_135``, plus ``_AVE``.
-     - ``3GLCM_*`` and ``3GLRLM_*`` are one column: the direction :math:`(1,1,1)` only.
-       ``3GLRLM_*_AVE`` averages the 13 directions; ``3GLCM_*_AVE`` averages the directions that
-       have voxel pairs, all 13 unless the ROI is one voxel thin along some of them.
+     - ``3GLCM_*`` and ``3GLRLM_*`` have one column per direction, ``_0`` to ``_12``, plus
+       ``_AVE``. ``3GLRLM_*_AVE`` averages the 13 directions; ``3GLCM_*_AVE`` averages the
+       directions that have voxel pairs, all 13 unless the ROI is one voxel thin along some of them.
    * - Zones
      - GLSZM and GLDZM zones are 8-connected.
      - GLSZM and GLDZM zones are 26-connected.

@@ -145,42 +145,21 @@ slot — so the guard pinned one direction and let the other twelve drift unwatc
 `calc_ave` over the 13 angles, matching the GLCM regression file and the quantity the pins' names
 imply.
 
-## The direction-set scalar cannot vet 13 directions — and here it hid a real defect
+## The direction-set scalar cannot vet 13 directions
 
 `assert_3d_glrlm_feature_pyradiomics()` ended in `calc_ave(r.fvals[fcode])` compared against
 PyRadiomics' single scalar. That validates the average and only the average, and this family is the
 demonstration of why that matters: PyRadiomics computes each feature per angle and averages last, so
-intercepting that step yields its own per-angle numbers, and comparing them one by one gives
+intercepting that step yields its own per-angle numbers, compared one by one. An averaged assertion
+cannot see which direction a value belongs to; a per-direction one cannot miss it.
 
-| assumed angle mapping | worst per-direction error |
-|---|---|
-| the mapping 3D GLCM uses (triple reversed) | **554%** (`3GLRLM_RV`), 106% (`LRE`, `LRHGLE`, `LRLGLE`), 30% (`GLN`) |
-| the identity | ≤ 5.5e-16 on 15 features, 6.2e-4 on `3GLRLM_RE` |
+### Slot order
 
-**while the mean of the same 13 numbers agrees to 1e-16 either way.** An averaged assertion cannot
-tell those two apart; a per-direction one cannot miss.
-
-### Why the mapping differs from 3D GLCM — a real defect
-
-Both families walk the same 13 offsets, written as the same 13 brace-initialised triples in the same
-order. The structs they initialise are not the same:
-
-```cpp
-struct AngleShift      { int dz, dy, dx; };   // texture_feature.h -> 3D GLRLM's shifts13
-struct ShiftToNeighbor { int dx, dy, dz; };   // 3d_glcm.cpp       -> 3D GLCM's shifts
-```
-
-`{1, 0, 0}` at slot 4 is therefore **dx=1 (x)** in GLCM and **dz=1 (z)** in GLRLM. PyRadiomics
-orders its rows `(dz, dy, dx)` — verified by construction rather than assumed: on a volume constant
-along numpy axis 2 only, the one slot carrying full-length runs is the one whose row reads
-`(0, 0, 1)`. So GLRLM's slots line up with PyRadiomics one-to-one and GLCM's need reversing, which
-is exactly what both generators derive.
-
-Neither family loses a direction — 13 offsets is a complete set under either reading, which is why
-the `*_AVE` values are right and this went unnoticed. But the same index means different geometry in
-each family, and Nyxus publishes those base features as per-angle vectors, so it is user-visible.
-Filed as a defect; this PR pins what Nyxus emits, in Nyxus' own slot order, and says which direction
-that is.
+Slot `k` is the line of PyRadiomics' slot `k`, its angle rows being `(dz, dy, dx)` — verified by
+construction: on a volume constant along numpy axis 2 only, the one slot carrying full-length runs is
+the one whose row reads `(0, 0, 1)`. 3D GLRLM and 3D GLCM take their directions from one place
+(`texture_feature.h`), so slot `k` of a per-direction value, and the output column suffix `_k`, is the
+same line in both families.
 
 ### What is pinned
 

@@ -342,8 +342,8 @@ Step 11. Output more than one column per code, if needed
 column. A code that produces several values, like ``GABOR``, ``ZERNIKE2D``, ``FRAC_AT_D`` or
 ``HISTOGRAM``, resizes its vector in ``save_value`` and needs a branch in every writer that names the
 columns and copies the values. The writers are in ``output_2_buffer.cpp`` and ``output_2_csv.cpp``;
-search them for ``Feature2D::ZERNIKE2D`` to find every place. The per-angle GLCM and GLRLM codes use
-the angle lists instead of a code branch.
+search them for ``Feature2D::ZERNIKE2D`` to find every place. The per-angle 2D GLCM and GLRLM codes use
+the angle lists instead of a code branch, and the per-direction 3D ones ``n_direction_columns_3d()``.
 
 Step 12. Add the sources to the build
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

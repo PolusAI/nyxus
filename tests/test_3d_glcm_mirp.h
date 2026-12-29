@@ -136,8 +136,8 @@ static Fsettings make_3d_glcm_mirp_settings()
 }
 
 // MIRP's 3d_average computes every feature per direction and averages the directions that have voxel
-// pairs, which is what an _AVE code holds. The plain codes report one direction, so only the
-// _AVE codes are compared.
+// pairs, which is what an _AVE code holds. A plain code holds one value per direction and no mean, so
+// only the _AVE codes are compared.
 static void assert_3d_glcm_ave_mirp (const ref_vals_map<double>& goldens, int depth)
 {
     for (const auto& [name, code] : Nyxus::UserFacing_3D_featureNames)

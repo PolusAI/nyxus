@@ -15,6 +15,47 @@ struct AngleShift
 	int dz, dy, dx;
 };
 
+// The 13 directions of the 3D directional texture families (GLCM, GLRLM). Slot k of a per-direction
+// value, output column suffix _k, is the line of direction k in both families
+constexpr int N_DIRECTIONS_3D = 13;
+
+// GLRLM walks a run forward in scan order, so each of these points ahead of the voxel it starts at
+constexpr AngleShift DIRECTIONS_3D [N_DIRECTIONS_3D] =
+{
+	{1,  1,  1},
+	{1,  1,  0},
+	{1,  1, -1},
+	{1,  0,  1},
+	{1,  0,  0},
+	{1,  0, -1},
+	{1, -1,  1},
+	{1, -1,  0},
+	{1, -1, -1},
+	{0,  1,  1},
+	{0,  1,  0},
+	{0,  1, -1},
+	{0,  0,  1}
+};
+
+// The neighbor offset GLCM pairs a voxel with in each slot: the line of DIRECTIONS_3D[k], pointing
+// either way. The sense matters to the asymmetric matrix of MATLAB-style binning, which it transposes
+constexpr AngleShift GLCM_NEIGHBORS_3D [N_DIRECTIONS_3D] =
+{
+	{ 1,  1,  1},
+	{ 1,  1,  0},
+	{-1, -1,  1},
+	{ 1,  0,  1},
+	{ 1,  0,  0},
+	{-1,  0,  1},
+	{ 1, -1,  1},
+	{-1,  1,  0},
+	{-1,  1,  1},
+	{ 0,  1,  1},
+	{ 0,  1,  0},
+	{ 0, -1,  1},
+	{ 0,  0,  1}
+};
+
 class TextureFeature
 {
 public:

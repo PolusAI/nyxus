@@ -61,6 +61,17 @@ namespace Nyxus
 				if (fn.empty())
 					fn = "feature" + std::to_string(fc);
 
+				// --3D GLCM and GLRLM: one column per direction
+				if (int ndir = n_direction_columns_3d (fc))
+				{
+					for (int i = 0; i < ndir; i++)
+						{
+							std::string col = fn + "_" + std::to_string(i);
+							rescache.add_to_header (col);
+						}
+					continue;
+				}
+
 				// Parameterized feature
 				// --GLCM family
 				bool glcmFeature = std::find(GLCMFeature::featureset.begin(), GLCMFeature::featureset.end(), (Feature2D)fc) != GLCMFeature::featureset.end();
@@ -206,6 +217,15 @@ namespace Nyxus
 
 			auto vv = r.get_fvals(fc);
 
+			// --3D GLCM and GLRLM: one value per direction
+			if (int ndir = n_direction_columns_3d (fc))
+			{
+				vv.resize (ndir, 0.0);	// a ROI that was not featurized holds a single blank value
+				for (int i = 0; i < ndir; i++)
+					rescache.add_numeric (Nyxus::force_finite_number(vv[i], env.resultOptions.noval()));
+				continue;
+			}
+
 			// Parameterized feature
 			// --GLCM family
 			bool glcmFeature = std::find(GLCMFeature::featureset.begin(), GLCMFeature::featureset.end(), (Feature2D)fc) != GLCMFeature::featureset.end();
@@ -341,6 +361,17 @@ namespace Nyxus
 				// Handle missing feature name (which is a significant issue!) in order to at least be able to trace back to the feature code
 				if (fn.empty())
 					fn = "feature" + std::to_string(fc);
+
+				// --3D GLCM and GLRLM: one column per direction
+				if (int ndir = n_direction_columns_3d (fc))
+				{
+					for (int i = 0; i < ndir; i++)
+						{
+							std::string col = fn + "_" + std::to_string(i);
+							rescache.add_to_header (col);
+						}
+					continue;
+				}
 
 				// Parameterized feature
 				// --GLCM family
@@ -495,6 +526,15 @@ namespace Nyxus
 				auto fn = std::get<0>(enabdF);	// debug
 
 				auto vv = r.get_fvals(fc);
+
+				// --3D GLCM and GLRLM: one value per direction
+				if (int ndir = n_direction_columns_3d (fc))
+				{
+					vv.resize (ndir, 0.0);	// a ROI that was not featurized holds a single blank value
+					for (int i = 0; i < ndir; i++)
+						rescache.add_numeric (Nyxus::force_finite_number(vv[i], env.resultOptions.noval()));
+					continue;
+				}
 
 				// Parameterized feature
 				// --GLCM family

@@ -129,8 +129,6 @@ public:
 	// 16. Long Run High Gray Level Emphasis 
 	double calc_LRHGLE (const SimpleMatrix<int>& P, const std::vector<PixIntens>& I, const double sum_p);
 
-	constexpr static int rotAngles[] = {0, 45, 90, 135, 0, 45, 90, 135, 0, 45, 90, 135, 0};	// used to name featureset columns
-
 	// Overwrites the voxels it visits with 'visited', a value no voxel holds (TextureFeature::visited_mark)
 	static void gather_rl_zones (std::vector<std::pair<PixIntens, int>> &Zones, const AngleShift &sh, SimpleCube <PixIntens> &D, PixIntens zeroI, PixIntens visited);
 

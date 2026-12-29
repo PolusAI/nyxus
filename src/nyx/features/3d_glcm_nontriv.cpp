@@ -8,15 +8,6 @@
 
 using namespace Nyxus;
 
-// The 13 direction shifts of 3d_glcm.cpp
-namespace {
-	struct Sh { int dx, dy, dz; };
-	const Sh SHIFTS[13] = {
-		{1, 1, 1}, {1, 1, 0}, {1, 1, -1}, {1, 0, 1}, {1, 0, 0}, {1, 0, -1},
-		{1, -1, 1}, {1, -1, 0}, {1, -1, -1}, {0, 1, 1}, {0, 1, 0}, {0, 1, -1}, {0, 0, 1}
-	};
-}
-
 // Co-occurrence counts are additive and the 13 directions reach at most 'offset' planes in Z, so
 // the matrices accumulate over a window of offset+1 streamed planes.
 void D3_GLCM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&)
@@ -111,7 +102,7 @@ void D3_GLCM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&)
 
 		for (int k = 0; k < 13; k++)
 		{
-			const int dx = SHIFTS[k].dx * off, dy = SHIFTS[k].dy * off, dz = SHIFTS[k].dz * off;
+			const int dx = GLCM_NEIGHBORS_3D[k].dx * off, dy = GLCM_NEIGHBORS_3D[k].dy * off, dz = GLCM_NEIGHBORS_3D[k].dz * off;
 			SimpleMatrix<double>& M = mats[k];
 
 			if (dz == 0)

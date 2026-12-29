@@ -11,8 +11,8 @@ what is specific to 3D.
    :widths: 26 74
 
    * - **Feature codes**
-     - ``3GLRLM_*``: 16 features, each reporting one direction, and their ``3GLRLM_*_AVE``
-       averages over the 13 directions
+     - ``3GLRLM_*``: 16 features, each in 13 columns, one per direction, and their
+       ``3GLRLM_*_AVE`` averages over the 13 directions
    * - **Group**
      - ``*3D_GLRLM*``; also part of ``*3D_ALL_TEXTURE*`` and ``*3D_ALL*``
    * - **Dimensions**
@@ -29,7 +29,8 @@ what is specific to 3D.
 
 .. tip::
 
-   The plain codes, such as ``3GLRLM_SRE``, report a single direction, not an average. Use the
+   A plain code such as ``3GLRLM_SRE`` gives 13 columns, ``3GLRLM_SRE_0`` to ``3GLRLM_SRE_12``,
+   one per direction. Use the
    ``_AVE`` codes to compare with IBSI, PyRadiomics or MIRP values, which aggregate over the
    directions; PyRadiomics 3.0.1 leaves out a direction whose every line meets the ROI in one
    voxel at most, such as the 9 that cross slices on a ROI one slice thick (see
@@ -49,53 +50,49 @@ own matrix and its own feature values; the matrices are not merged.
 
 - **Directions:** the 13 directions of the 26-voxel neighbourhood, one of each opposite pair, as a
   step :math:`(\Delta z, \Delta y, \Delta x)` in voxels, with slices, rows and columns numbered from
-  0. They are computed in this order:
+  0. The column suffix numbers them:
 
   .. list-table::
      :widths: 10 30 10 30
      :header-rows: 1
 
-     * - #
+     * - Suffix
        - Step :math:`(\Delta z, \Delta y, \Delta x)`
-       - #
+       - Suffix
        - Step :math:`(\Delta z, \Delta y, \Delta x)`
-     * - 1
+     * - ``_0``
        - :math:`(1, 1, 1)`
-       - 8
+       - ``_7``
        - :math:`(1, -1, 0)`
-     * - 2
+     * - ``_1``
        - :math:`(1, 1, 0)`
-       - 9
+       - ``_8``
        - :math:`(1, -1, -1)`
-     * - 3
+     * - ``_2``
        - :math:`(1, 1, -1)`
-       - 10
+       - ``_9``
        - :math:`(0, 1, 1)`
-     * - 4
+     * - ``_3``
        - :math:`(1, 0, 1)`
-       - 11
+       - ``_10``
        - :math:`(0, 1, 0)`
-     * - 5
+     * - ``_4``
        - :math:`(1, 0, 0)`
-       - 12
+       - ``_11``
        - :math:`(0, 1, -1)`
-     * - 6
+     * - ``_5``
        - :math:`(1, 0, -1)`
-       - 13
+       - ``_12``
        - :math:`(0, 0, 1)`
-     * - 7
+     * - ``_6``
        - :math:`(1, -1, 1)`
        -
        -
 
-  Directions 1 to 9 cross slices; directions 10 to 13 stay within a slice and are the four 2D
+  Directions ``_0`` to ``_8`` cross slices; ``_9`` to ``_12`` stay within a slice and are the four 2D
   directions. Run lengths count voxels, whatever the voxel spacing. The 13 directions are always
   all computed; no setting selects them.
-  The :doc:`3D GLCM <f_glcm_3d>` page lists the same 13 triples in the same order, but written
-  :math:`(d_x, d_y, d_z)`, so a direction number names a different step in the two families:
-  direction 5, :math:`(1, 0, 0)`, crosses slices here and is a step along :math:`x` in 3D GLCM.
-  Directions 1, 4, 7 and 11, among them direction 1, :math:`(1, 1, 1)`, the one the plain codes
-  report, are the same step in both.
+  A suffix names the same line of voxels as in :doc:`3D GLCM <f_glcm_3d>`.
 - **Grey levels:** intensities are binned as set by ``--coarseGrayDepth`` (64 MATLAB-style levels
   by default), or by the ``3glrlm/greydepth`` metaparameter, which overrides it for this family. In
   IBSI mode, or with a depth of 0, they are not binned: each integer intensity is a grey level (see
@@ -132,7 +129,7 @@ Take a 3 × 3 × 3 ROI that already has four grey levels, shown slice by slice
    2 & 2 & 3\\
    1 & 2 & 1 \end{bmatrix}
 
-For direction 1, :math:`(1, 1, 1)`, the matrix is below, with grey levels 1 to 4 as rows and run
+For direction ``_0``, :math:`(1, 1, 1)`, the matrix is below, with grey levels 1 to 4 as rows and run
 lengths 1 to 3 as columns. Voxels are written :math:`(z, y, x)`. The main diagonal, level 1 at :math:`(0,0,0)`, :math:`(1,1,1)` and
 :math:`(2,2,2)`, is the one run of length 3; the 2 at :math:`(1,0,0)` continues to the 2 at
 :math:`(2,1,1)`, a run of length 2.
@@ -146,8 +143,8 @@ lengths 1 to 3 as columns. Voxels are written :math:`(z, y, x)`. The main diagon
    3 & 0 & 0 \end{bmatrix},
    \qquad N_s = \sum_{i,j} \textbf{P}(i,j) = 23, \qquad N_v = 27
 
-The *Example* value of each feature in the :ref:`index <glrlm-3d-index>` is what Nyxus returns for this ROI in the plain code, which is
-direction 1. The test suite runs this example and checks every one of them, in IBSI mode and with
+The *Example* value of each feature in the :ref:`index <glrlm-3d-index>` is what Nyxus returns for this ROI in the ``_0`` column,
+that of direction :math:`(1, 1, 1)`. The test suite runs this example and checks every one of them, in IBSI mode and with
 ``coarse_gray_depth=0``, which give the same values. The default 64 levels map the grey levels 1,
 2, 3 and 4 to 17, 33, 49 and 64: the runs are the same, so the features that use only run lengths
 and counts keep their values, while those that use the level's value change, grey level variance
@@ -199,7 +196,7 @@ The symbols are those of the :doc:`2D page <f_glrlm>`, with voxels in place of p
      - As on the :doc:`2D page <f_glrlm>`.
 
 Logarithms are computed with the same fast base-2 approximation as in 2D. On the worked example
-run entropy is 2.3975 for direction 1, while an exact logarithm gives 2.4013, a relative
+run entropy is 2.3975 in ``3GLRLM_RE_0``, while an exact logarithm gives 2.4013, a relative
 1.6 × 10\ :sup:`-3`.
 
 
@@ -246,14 +243,14 @@ unbinned to 0.7407 and grey level variance from 0.9225 to 0.1875.
 Output columns
 --------------
 
-Each feature produces two columns:
+Each feature produces 13 direction columns and an average column:
 
-- ``3GLRLM_SRE``: the value for direction 1, :math:`(1, 1, 1)`, only. The other twelve directions
-  are computed but not written to the output.
+- ``3GLRLM_SRE_0`` to ``3GLRLM_SRE_12``: the values of the 13 directions, numbered as in the table
+  above.
 - ``3GLRLM_SRE_AVE``: the mean of the 13 per-direction values.
 
-On the worked example ``3GLRLM_SRE`` is 0.8961 and ``3GLRLM_SRE_AVE`` is 0.9033; ``3GLRLM_RP`` is
-0.8519 and ``3GLRLM_RP_AVE`` is 0.8803.
+On the worked example ``3GLRLM_SRE_0`` is 0.8961 and ``3GLRLM_SRE_AVE`` is 0.9033;
+``3GLRLM_RP_0`` is 0.8519 and ``3GLRLM_RP_AVE`` is 0.8803.
 
 
 .. _glrlm-3d-index:
@@ -263,7 +260,7 @@ Feature index
 
 *Validation* names the independent implementation each feature is checked against in the test
 suite, with its tolerance; see the :doc:`/featurelist` for what the categories mean.
-*Example* is the direction-1 value on the worked example.
+*Example* is the ``_0`` column's value on the worked example.
 
 .. include:: glrlm_3d_index.inc
 
@@ -447,10 +444,10 @@ Defined as :ref:`GLRLM_SRLGLE <feature-glrlm-srlgle>`.
 Possible issues
 ---------------
 
-The plain codes report one direction
-   ``3GLRLM_SRE`` and the other plain codes hold direction 1, :math:`(1, 1, 1)`, only: a diagonal
-   through the slices. They are not comparable with a single direction of another tool unless that
-   tool's direction is the same step, and they change if the volume is transposed. The ``_AVE``
+Direction columns depend on the orientation
+   ``3GLRLM_SRE_0`` is the value along :math:`(1, 1, 1)`, a diagonal through the slices. A direction
+   column is comparable with a single direction of another tool only if that tool's direction is the
+   same step, and its value moves to another column when the volume is transposed. The ``_AVE``
    codes use all 13 directions and do not depend on their order.
 
 Grey-level values depend on the binning
@@ -464,8 +461,8 @@ Directions that cross the ROI one voxel at a time enter the average
    length 1. Nyxus keeps such a direction, and it enters the ``_AVE`` columns, as in the IBSI
    average over the 13 directions. PyRadiomics 3.0.1 counts no runs along it and leaves it out of
    its average, so the ``_AVE`` columns differ from PyRadiomics. On a ROI one slice thick these
-   are the 9 directions with :math:`\Delta z \neq 0`, direction 1 among them, so the plain codes
-   report runs of length 1 only (``3GLRLM_SRE`` and ``3GLRLM_RP`` are 1, ``3GLRLM_RV`` is 0);
+   are the 9 directions with :math:`\Delta z \neq 0`, columns ``_0`` to ``_8``, which report runs of
+   length 1 only (``3GLRLM_SRE_0`` and ``3GLRLM_RP_0`` are 1, ``3GLRLM_RV_0`` is 0);
    there MIRP's ``3d_average`` gives the Nyxus values. A sheet one voxel thick tilted at 45°, such
    as the voxels with :math:`z = x`, loses 9 directions the same way. On the middle plane of the
    worked example, masked alone, in IBSI mode, ``3GLRLM_SRE_AVE`` is 0.9598 and ``3GLRLM_RV_AVE``
