@@ -189,6 +189,9 @@ The 2D family has no direction, distance or metaparameter settings, and zone con
 No ``set_metaparam`` parameter applies to ``GLDZM_*`` or ``3GLDZM_*``. All options are listed in the
 :ref:`cli-reference`.
 
+A floating-point image is rounded to grey levels when it is loaded, before this binning, which can
+move values near a bin edge: see :ref:`conventions-float-binning`.
+
 
 Output columns
 --------------

@@ -200,6 +200,9 @@ Settings
 The neighbourhood, the distance and :math:`\alpha` are fixed. The grey-level settings apply to
 in-memory and out-of-core ROIs alike. All options are listed in the :ref:`cli-reference`.
 
+A floating-point image is rounded to grey levels when it is loaded, before this binning, which can
+move values near a bin edge: see :ref:`conventions-float-binning`.
+
 
 Output columns
 --------------

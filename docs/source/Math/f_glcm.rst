@@ -208,6 +208,9 @@ Settings
 test (see :ref:`glcm-possible-issues`), in place of ``coarse_gray_depth``.
 All options are listed in the :ref:`cli-reference`.
 
+A floating-point image is rounded to grey levels when it is loaded, before this binning, which can
+move values near a bin edge: see :ref:`conventions-float-binning`.
+
 
 Output columns
 --------------

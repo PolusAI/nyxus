@@ -180,6 +180,9 @@ The four directions are always computed; ``--glcmAngles`` does not apply to GLRL
 ``set_metaparam`` parameter changes the 2D matrix; ``3glrlm/greydepth`` applies to the 3D family
 only. All options are listed in the :ref:`cli-reference`.
 
+A floating-point image is rounded to grey levels when it is loaded, before this binning, which can
+move values near a bin edge: see :ref:`conventions-float-binning`.
+
 
 Output columns
 --------------

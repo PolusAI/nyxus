@@ -185,6 +185,9 @@ Settings
 The neighbourhood is fixed at the 8 neighbours with :math:`\alpha = 0`. The 2D family has no
 direction, distance or metaparameter settings. All options are listed in the :ref:`cli-reference`.
 
+A floating-point image is rounded to grey levels when it is loaded, before this binning, which can
+move values near a bin edge: see :ref:`conventions-float-binning`.
+
 
 Output columns
 --------------

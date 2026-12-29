@@ -201,6 +201,9 @@ coarseness 0.08807, contrast 0.9837, busyness 1.518, complexity 15.52 and streng
 ``--pixelDistance`` does not apply. An unrecognised ``3ngtdm/...`` parameter is rejected with an
 error. All options are listed in the :ref:`cli-reference`.
 
+A floating-point image is rounded to grey levels when it is loaded, before this binning, which can
+move values near a bin edge: see :ref:`conventions-float-binning`.
+
 
 Output columns
 --------------
