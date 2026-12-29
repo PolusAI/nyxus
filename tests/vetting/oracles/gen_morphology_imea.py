@@ -3,8 +3,9 @@
     python tests/vetting/oracles/gen_morphology_imea.py        (from the repository root)
 
 Prints the paste-ready goldens AND re-verifies every golden pinned in test_2d_morphology_imea.h --
-the shape2d ISO-transform table, the ellipse caliper table and the three chord tables. Any pin this
-generator cannot produce is reported by name and the script exits non-zero on any mismatch.
+the shape2d ISO-transform table, the ellipse caliper table and the three chord tables, and checks the
+ranges the maxima are held to. Any pin this generator cannot produce is reported by name and the script
+exits non-zero on any mismatch.
 
 Three groups of benchmarks, because the claims have different scopes:
 
@@ -51,9 +52,9 @@ CHORDS (a solid 81x31 rectangle, a disk joined with an oblique ellipse, and a do
   20, 19 and 18 in Nyxus.
   The masks are cropped to their bounding box, as shape_measurements_2d crops them. The `margin
   spread` block measures how far an empty margin moves imea's values; the run fails if an assertion's
-  band is narrower than that, or if the range it holds the oblique outline's maxima to is not the one
-  measured. The `wide raster` block gives imea's values on a 130x400 bar, for the
-  record: no pin is compared with them, since Nyxus reads only some columns of a raster that wide.
+  band is narrower than that, or if a range it holds a maximum to, on the rectangle or the oblique
+  outline, is not the one measured. The `wide raster` block gives imea's values on a 130x400 bar, for
+  the record: no pin is compared with them, since Nyxus reads only some columns of a raster that wide.
 
 Provenance: tool=imea 0.3.5; numpy 2.4.6; scipy 1.17.1; scikit-image 0.26.0, whose
 rotate() makes the chord rasters; env=nyxus_mirp (conda);
@@ -324,15 +325,16 @@ def main():
     test = open(TEST_H, encoding="utf-8", errors="replace").read()
     tol_abs = parse_pins(test, "morphology_2d_imea_chords_abs_ref_tols")
     tol_rel = parse_pins(test, "morphology_2d_imea_chords_rel_ref_tols")
-    lows = parse_pins(test, "morphology_2d_imea_chords_oblique_low_ref_vals")
-    highs = parse_pins(test, "morphology_2d_imea_chords_oblique_high_ref_vals")
+    ranges = {label: [parse_pins(test, f"morphology_2d_imea_chords_{label}_{end}_ref_vals")
+                      for end in ("low", "high")] for label in ("rectangle", "oblique")}
     outside = 0
     for (label, mask), values in zip(outlines.items(), chord_got.values()):
+        lows, highs = ranges.get(label, ({}, {}))
         runs = [chord_goldens(np.pad(mask, ((top, bottom), (left, right))), label)
                 for top, bottom, left, right in margins]
         for name, value in values.items():
             low, high = min(r[name] for r in runs), max(r[name] for r in runs)
-            if label == "oblique" and name in lows:
+            if name in lows:
                 covered = (low, high) == (lows[name], highs[name])
                 held = f"range={lows[name]:g}..{highs[name]:g}"
             else:
@@ -403,7 +405,9 @@ def main():
         pins = parse_pins(test, table)
         checks += [(table, name, value, rel, values) for name, value in sorted(pins.items())]
         if values is not got:
-            unpinned += [(table, name) for name in sorted(set(values) - set(pins))]
+            ranged = {name for label, (lows, _) in ranges.items()
+                      if table == f"morphology_2d_imea_chords_{label}_ref_vals" for name in lows}
+            unpinned += [(table, name) for name in sorted(set(values) - set(pins) - ranged)]
 
     print(f"\n# verifying {len(checks)} pinned goldens against this run")
     nok = nfail = nmiss = 0

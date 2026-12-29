@@ -22,8 +22,8 @@ measured and what changed.
 python tests/vetting/oracles/gen_morphology_imea.py
 ```
 
-Verifies every golden in the five tables, prints the evidence blocks below, and exits non-zero on
-mismatch. Current run: **41 verified, 0 failed, 0 unproducible**.
+Verifies every golden in the five tables, checks the ranges the maxima are held to, prints the evidence blocks below, and exits non-zero on
+mismatch. Current run: **37 verified, 0 failed, 0 unproducible**.
 
 ## Finding 1 — an imea-named table held Nyxus snapshots
 
@@ -156,7 +156,7 @@ empty pixels drawn for each side of the mask, 150 draws, on every outline:
 | feature | largest move of imea's value | tolerance |
 |---|---|---|
 | MAXCHORDS_MAX, ALLCHORDS_MAX, oblique outline | 2 px (138 to 141) | that range |
-| MAXCHORDS_MAX, ALLCHORDS_MAX, rectangle | 1 px (85 to 86) | 1 px |
+| MAXCHORDS_MAX, ALLCHORDS_MAX, rectangle | 1 px (85 to 86) | that range |
 | MAXCHORDS_MEDIAN | 0.5 px | 0.5 px |
 | MAXCHORDS_STDDEV | 1.2%, on the rectangle | 2% |
 | MAXCHORDS_MEAN, ALLCHORDS_MEAN, ALLCHORDS_STDDEV | 0.7% | 1% |

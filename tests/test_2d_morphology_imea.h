@@ -11,8 +11,8 @@
 
 // imea goldens, one table per benchmark: the shape2d mask, the a=20/b=10 ellipse, the 81x31
 // rectangle, the oblique disk-and-ellipse outline and the double sector. They cannot be one table: the
-// same feature is measured on more than one fixture with different values (MAXCHORDS_MAX is 86 on the rectangle and
-// 139 on the oblique outline), so merging would collide keys and drop one fixture's numbers.
+// same feature is measured on more than one fixture with different values (MAXCHORDS_MIN is 31 on the rectangle and
+// 47 on the double sector), so merging would collide keys and drop one fixture's numbers.
 // SPEC 6.3.1 covers this with the _<subject> qualifier.
 //
 // This table holds only what imea actually produces on the shape2d fixture: the two ISO transforms.
@@ -86,12 +86,10 @@ static const ref_vals_map<double> morphology_2d_imea_ellipse_ref_vals{
 // in equal pairs and no length is the most frequent. ALLCHORDS_STDDEV does not
 // tell n - 1 from n, which differ by 0.04% over the rectangle's 1416 chords; MAXCHORDS_STDDEV, over 20, does.
 static const ref_vals_map<double> morphology_2d_imea_chords_rectangle_ref_vals{
-	{"MAXCHORDS_MAX", 86.0},
 	{"MAXCHORDS_MIN", 31.0},
 	{"MAXCHORDS_MEDIAN", 43.5},
 	{"MAXCHORDS_MEAN", 52.8},
 	{"MAXCHORDS_STDDEV", 21.199801389337786},
-	{"ALLCHORDS_MAX", 86.0},
 	{"ALLCHORDS_MIN", 1.0},
 	{"ALLCHORDS_MEDIAN", 33.0},
 	{"ALLCHORDS_MEAN", 35.45268361581921},
@@ -110,17 +108,25 @@ static const ref_vals_map<double> morphology_2d_imea_chords_rectangle_ref_vals{
 // raster moves and Nyxus' is 41, a pixel of rounding, while the other two outlines hold it exactly.
 // ALLCHORDS_MIN is one pixel here too, as on the ellipse and the rectangle, where it is compared.
 static const ref_vals_map<double> morphology_2d_imea_chords_oblique_ref_vals{
-	{"MAXCHORDS_MAX", 139.0},
 	{"MAXCHORDS_MEDIAN", 43.0},
 	{"MAXCHORDS_MEAN", 59.4},
-	{"ALLCHORDS_MAX", 139.0},
 	{"MAXCHORDS_MAX_ANG", 0.6283185307179586},	// 36 degrees
 	{"ALLCHORDS_MAX_ANG", 0.6283185307179586},
 	{"MAX_FERET_ANGLE", 130.0},
 };
-// The smallest and the largest of imea's own values of the two maxima as the raster moves; 139 above is
-// its value on the cropped mask. The test holds Nyxus to this range, because 139 +/- 2 would let 137 pass, which imea
-// never gives. The generator fails if its draws give another range.
+
+// The two maxima of the rectangle and of the oblique outline: the smallest and the largest of imea's own
+// values as the raster moves. On the cropped mask imea gives 86 and 139. The test holds Nyxus to these
+// ranges, because 86 +/- 1 would let 87 pass and 139 +/- 2 would let 137 pass, which imea never gives.
+// The generator fails if its draws give another range.
+static const ref_vals_map<double> morphology_2d_imea_chords_rectangle_low_ref_vals{
+	{"MAXCHORDS_MAX", 85.0},
+	{"ALLCHORDS_MAX", 85.0},
+};
+static const ref_vals_map<double> morphology_2d_imea_chords_rectangle_high_ref_vals{
+	{"MAXCHORDS_MAX", 86.0},
+	{"ALLCHORDS_MAX", 86.0},
+};
 static const ref_vals_map<double> morphology_2d_imea_chords_oblique_low_ref_vals{
 	{"MAXCHORDS_MAX", 138.0},
 	{"ALLCHORDS_MAX", 138.0},
@@ -295,9 +301,9 @@ void test_2d_morphology_min_enclosing_circle_imea()
 // reads these tables. A run is rounded to whole pixels by where the rotated raster falls, which differs
 // between the tools, so a tolerance has to cover how far imea's own value moves when only that changes.
 // The generator measures it, with 0 to 35 empty pixels drawn for each side of the mask, and fails if a
-// tolerance is narrower: a maximum moves by one pixel on the rectangle (on the oblique outline it is held
-// to a range instead, in the tables above), MAXCHORDS_MEDIAN by half, MAXCHORDS_STDDEV by
-// 1.2% and the other means and standard deviations by 0.7%; the relative tolerances round these up.
+// tolerance is narrower: MAXCHORDS_MEDIAN moves by half a pixel, MAXCHORDS_STDDEV by 1.2% and the other
+// means and standard deviations by 0.7%; the relative tolerances round these up. The two maxima have no
+// tolerance here, they are held to the ranges in the tables above.
 // Dividing by n rather than n - 1
 // would put MAXCHORDS_STDDEV 2.5% off. The minima, the modes, ALLCHORDS_MEDIAN and
 // the angles compared here do not move: on
@@ -305,13 +311,11 @@ void test_2d_morphology_min_enclosing_circle_imea()
 // from what the longest chords alone would give, and an angle is a rotation of the sweep, so it is the same
 // one or a different one.
 static const ref_vals_map<double> morphology_2d_imea_chords_abs_ref_tols{
-	{"MAXCHORDS_MAX", 1.0},
 	{"MAXCHORDS_MIN", 1e-9},
 	{"MAXCHORDS_MEDIAN", 0.5},
 	{"MAXCHORDS_MODE", 1e-9},
 	{"MAXCHORDS_MAX_ANG", 1e-9},
 	{"MAXCHORDS_MIN_ANG", 1e-9},
-	{"ALLCHORDS_MAX", 1.0},
 	{"ALLCHORDS_MIN", 1e-9},
 	{"ALLCHORDS_MEDIAN", 1e-9},
 	{"ALLCHORDS_MODE", 1e-9},
@@ -338,14 +342,15 @@ static void assert_chords_imea(const std::vector<std::vector<double>>& fvals,
 	ASSERT_NEAR(fvals[static_cast<int>(feature)][0], imea_ref, tolerance) << feature_name;
 }
 
-// A maximum on the oblique outline against the range of imea's own values.
+// A maximum against the range of imea's own values on the same outline.
 static void assert_chords_in_imea_range(const std::vector<std::vector<double>>& fvals,
+	const ref_vals_map<double>& low_ref_vals, const ref_vals_map<double>& high_ref_vals,
 	Nyxus::Feature2D feature, const std::string& feature_name)
 {
 	SCOPED_TRACE(std::string("CHORDS_IN_IMEA_RANGE__") + feature_name);
 	const double value = fvals[static_cast<int>(feature)][0];
-	ASSERT_GE(value, morphology_2d_imea_chords_oblique_low_ref_vals.at(feature_name)) << feature_name;
-	ASSERT_LE(value, morphology_2d_imea_chords_oblique_high_ref_vals.at(feature_name)) << feature_name;
+	ASSERT_GE(value, low_ref_vals.at(feature_name)) << feature_name;
+	ASSERT_LE(value, high_ref_vals.at(feature_name)) << feature_name;
 }
 
 void test_2d_morphology_chords_rectangle_imea()
@@ -354,12 +359,14 @@ void test_2d_morphology_chords_rectangle_imea()
 	calculate_drawn_roi_shape_values (std::vector<std::string>(31, std::string(81, 'X')), 4, 4, fvals);
 
 	const auto& ref = morphology_2d_imea_chords_rectangle_ref_vals;
-	assert_chords_imea(fvals, ref, Nyxus::Feature2D::MAXCHORDS_MAX, "MAXCHORDS_MAX");
+	const auto& low = morphology_2d_imea_chords_rectangle_low_ref_vals;
+	const auto& high = morphology_2d_imea_chords_rectangle_high_ref_vals;
+	assert_chords_in_imea_range(fvals, low, high, Nyxus::Feature2D::MAXCHORDS_MAX, "MAXCHORDS_MAX");
 	assert_chords_imea(fvals, ref, Nyxus::Feature2D::MAXCHORDS_MIN, "MAXCHORDS_MIN");
 	assert_chords_imea(fvals, ref, Nyxus::Feature2D::MAXCHORDS_MEDIAN, "MAXCHORDS_MEDIAN");
 	assert_chords_imea(fvals, ref, Nyxus::Feature2D::MAXCHORDS_MEAN, "MAXCHORDS_MEAN");
 	assert_chords_imea(fvals, ref, Nyxus::Feature2D::MAXCHORDS_STDDEV, "MAXCHORDS_STDDEV");
-	assert_chords_imea(fvals, ref, Nyxus::Feature2D::ALLCHORDS_MAX, "ALLCHORDS_MAX");
+	assert_chords_in_imea_range(fvals, low, high, Nyxus::Feature2D::ALLCHORDS_MAX, "ALLCHORDS_MAX");
 	assert_chords_imea(fvals, ref, Nyxus::Feature2D::ALLCHORDS_MIN, "ALLCHORDS_MIN");
 	assert_chords_imea(fvals, ref, Nyxus::Feature2D::ALLCHORDS_MEDIAN, "ALLCHORDS_MEDIAN");
 	assert_chords_imea(fvals, ref, Nyxus::Feature2D::ALLCHORDS_MEAN, "ALLCHORDS_MEAN");
@@ -380,10 +387,12 @@ void test_2d_morphology_chords_oblique_imea()
 	calculate_drawn_roi_shape_values (rows, 0, 0, fvals);
 
 	const auto& ref = morphology_2d_imea_chords_oblique_ref_vals;
-	assert_chords_in_imea_range(fvals, Nyxus::Feature2D::MAXCHORDS_MAX, "MAXCHORDS_MAX");
+	const auto& low = morphology_2d_imea_chords_oblique_low_ref_vals;
+	const auto& high = morphology_2d_imea_chords_oblique_high_ref_vals;
+	assert_chords_in_imea_range(fvals, low, high, Nyxus::Feature2D::MAXCHORDS_MAX, "MAXCHORDS_MAX");
 	assert_chords_imea(fvals, ref, Nyxus::Feature2D::MAXCHORDS_MEDIAN, "MAXCHORDS_MEDIAN");
 	assert_chords_imea(fvals, ref, Nyxus::Feature2D::MAXCHORDS_MEAN, "MAXCHORDS_MEAN");
-	assert_chords_in_imea_range(fvals, Nyxus::Feature2D::ALLCHORDS_MAX, "ALLCHORDS_MAX");
+	assert_chords_in_imea_range(fvals, low, high, Nyxus::Feature2D::ALLCHORDS_MAX, "ALLCHORDS_MAX");
 	assert_chords_imea(fvals, ref, Nyxus::Feature2D::MAXCHORDS_MAX_ANG, "MAXCHORDS_MAX_ANG");
 	assert_chords_imea(fvals, ref, Nyxus::Feature2D::ALLCHORDS_MAX_ANG, "ALLCHORDS_MAX_ANG");
 	assert_chords_imea(fvals, ref, Nyxus::Feature2D::MAX_FERET_ANGLE, "MAX_FERET_ANGLE");
