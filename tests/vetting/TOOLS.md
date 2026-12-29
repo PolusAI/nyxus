@@ -132,16 +132,16 @@ when mirp is updated, and the version belongs in the provenance line either way.
 Gotchas hit while vetting GABOR against it:
 
 - **`gabor_kernel(frequency=0)` is undefined.** It sizes its own support from the frequency, so a
-  zero-frequency filter has to be supplied in closed form (at f0 = 0 the envelope and the carrier
-  are both identically 1, i.e. a flat window).
+  zero-frequency filter would have to be supplied in closed form (at f0 = 0 the envelope and the
+  carrier are both identically 1, i.e. a flat window). The default pairs have no such member.
 - **`gabor_kernel` and `skimage.filters.gabor()` are not interchangeable as oracles — measured.**
   The kernel function gives you the filter and lets you convolve it the way the feature under test
   does; `gabor()` additionally imposes skimage's own border handling (`mode="reflect"`) and its
-  untruncated kernel support. Scoring Nyxus' GABOR off `gabor()` instead moves values by up to
-  **1.0**, the whole range of the feature, because an aspect ratio like Nyxus' `gamma=0.1` makes the
-  analytic kernel hundreds of pixels wide (369×113 at the lowest frequency) while the feature crops
-  it to 16×16 — only 7.9% of the kernel's L1 mass survives there. Run both legs before describing a
-  filter feature as "vetted against skimage": which convolution the goldens assume is the claim.
+  untruncated kernel support. Scoring Nyxus' GABOR off `gabor()` instead, with the same zero
+  padding, moves values by up to **0.45**, because an aspect ratio like Nyxus' `gamma=0.1` makes the
+  analytic kernel far wider than the feature's n×n crop at a low frequency: at f0 = 4, under half
+  of the kernel's L1 mass lies inside 16×16. Run both legs before describing a filter feature as
+  "vetted against skimage": which convolution the goldens assume is the claim.
 - **A count-based feature hides small kernel differences.** GABOR scores a pixel count over a
   threshold, so it only moves in steps of `1/baseline_count`. Print that step (generator part C)
   before believing that an exact match proves the filters agree to machine precision — it does not,

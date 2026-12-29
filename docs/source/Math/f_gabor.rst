@@ -30,14 +30,6 @@ orientation.
      - No identifier. IBSI defines no Gabor feature; its image-feature chapter names Gabor filters
        only as an image transformation.
 
-.. tip::
-
-   The Python package and the command line start from different filter pairs. To get the same
-   columns from both, give the frequencies and orientations explicitly, for example
-   ``--gaborfreqs=4,16,32,64 --gabortheta=0,45,90,135`` on the command line, which is the Python
-   default (see :ref:`gabor-settings`).
-
-
 How the features are computed
 -----------------------------
 
@@ -109,17 +101,14 @@ Response and score
 ^^^^^^^^^^^^^^^^^^
 
 The response of filter :math:`k` is the magnitude of the full 2D convolution of :math:`I` with
-:math:`h_k`, read at an offset of :math:`\lceil n/2 \rceil`:
+:math:`h_k`, read at the offset of the kernel's centre tap, :math:`\lfloor n/2 \rfloor`, so the
+response of a pixel is centred on it at even and odd kernel sizes:
 
 .. math::
 
-   R_k(y, x) = \left| \sum_{u,v} I(y + s - v,\; x + s - u)\, h_k(u, v) \right|,
-   \qquad s = \lceil n/2 \rceil - \lfloor n/2 \rfloor
+   R_k(y, x) = \left| \sum_{u,v} I(y - v,\; x - u)\, h_k(u, v) \right|
 
-for :math:`0 \le y < H`, :math:`0 \le x < W`, with :math:`I = 0` outside the bounding box. For an
-even kernel size :math:`s = 0` and the response is centred on each pixel. For an odd size
-:math:`s = 1` and the response image is shifted by one pixel down and right, a known defect
-(`#505 <https://github.com/PolusAI/nyxus/issues/505>`__; see :ref:`gabor-possible-issues`).
+for :math:`0 \le y < H`, :math:`0 \le x < W`, with :math:`I = 0` outside the bounding box.
 
 With :math:`R_0` the baseline response, :math:`M = \max R_0` and :math:`m = \min R_0` over the
 bounding box,
@@ -263,9 +252,8 @@ Settings
    * - Kernel size
      - ``--gaborkersize=16``
      - ``Nyxus(..., gabor_kersize=16)``
-     - :math:`n`; an integer of at least 2. An odd size shifts the response by one pixel. Size 1
-       is accepted but reads past the end of the convolution buffer, so its values are arbitrary
-       (a known defect, `#506 <https://github.com/PolusAI/nyxus/issues/506>`__).
+     - :math:`n`; a positive integer. At :math:`n = 1` the kernel is a single tap of 1, so every
+       response is the image itself.
    * - Baseline frequency
      - ``--gaborf0=0.1``
      - ``Nyxus(..., gabor_f0=0.1)``
@@ -276,10 +264,8 @@ Settings
      - :math:`T`. Any real number; at :math:`T < 0` every pixel is counted.
 
 The frequency and orientation lists go together: give both or neither, with the same number of
-values, or the run stops with an error. Without them the command line uses its built-in pairs,
-frequencies :math:`0, \pi/4, \pi/2, 3\pi/4` at orientations of 4, 16, 32 and 64 *radians*, which act
-as 49.2°, 16.7°, 33.5° and 66.9°. The Python package always passes its own defaults, frequencies 4,
-16, 32 and 64 at 0°, 45°, 90° and 135°, so a Python run never uses the built-in pairs. Every value is
+values, or the run stops with an error. Without them both the command line and the Python package
+use frequencies 4, 16, 32 and 64 at 0°, 45°, 90° and 135°. Every value is
 read as a single-precision number, so ``gabor_gamma=0.1`` is used as 0.100000001.
 
 In Python, ``Nyxus.set_gabor_feature_params(kersize=, gamma=, sig2lam=, f0=, thold=, thetas=,
@@ -345,18 +331,11 @@ frequencies and the other conventions.
 Possible issues
 ---------------
 
-Different default pairs on the command line and in Python
-   Without ``--gaborfreqs`` and ``--gabortheta``, the command line pairs frequencies
-   :math:`0, \pi/4, \pi/2, 3\pi/4` with orientations of 4, 16, 32 and 64 radians: the built-in list
-   stores each frequency where an orientation belongs, and the reverse, a known defect (`#504 <https://github.com/PolusAI/nyxus/issues/504>`__). Python uses frequencies 4,
-   16, 32, 64 at 0°, 45°, 90°, 135°. The same image gives different ``GABOR`` columns from the two
-   unless both lists are given.
-
 Frequencies are in radians per pixel
    The command-line help describes ``--gaborfreqs`` and ``--gaborf0`` as "denominators of
    :math:`\pi`", but the code uses each value as :math:`f` in :math:`\lambda = 2\pi/f`, as the
-   Python docstrings say. The Python
-   defaults 4, 16, 32 and 64 are therefore wavelengths of 1.57, 0.39, 0.20 and 0.10 pixels, all
+   Python docstrings say. The default frequencies 4, 16, 32 and 64 are therefore wavelengths of
+   1.57, 0.39, 0.20 and 0.10 pixels, all
    shorter than the 2-pixel limit a pixel grid can represent, with envelope widths of 1.26 down to
    0.08 pixels. The last three kernels shrink to a short line of a few taps and respond to almost
    any intensity. On 24 × 24 stripes with a period of 4 pixels, the defaults give 1.0017 in every
@@ -380,13 +359,6 @@ Pixels outside the mask take part
    adding 100 changes ``GABOR_0`` from 1.0417 to 0.8333. Multiplying every intensity by a constant
    changes nothing.
 
-Odd kernel sizes shift the response
-   The response is read from the full convolution at an offset of :math:`\lceil n/2 \rceil`, while
-   the kernel's centre tap is at :math:`\lfloor n/2 \rfloor`. For odd :math:`n` the response image
-   is shifted by one pixel down and right, a known defect (`#505 <https://github.com/PolusAI/nyxus/issues/505>`__). With
-   ``--gaborkersize=15`` the worked example gives 1.0417, 0.9167, 0.8333, 0.9167; a centred
-   response would give 1.0417, 1.0417, 1.0417, 0.9583.
-
 Settings are shared by all ``Nyxus`` objects in a process
    The Gabor settings are held once per process, not per object, and every ``Nyxus`` constructor
    sets all of them. An object built with ``gabor_freqs=[1.5708, 1.5708]``,
@@ -395,10 +367,10 @@ Settings are shared by all ``Nyxus`` objects in a process
 
 GPU values
    The GPU path, used only from the command line, builds the same kernels and computes the linear
-   convolution through an FFT. It differs from the CPU path in three ways: it stores the
-   responses in single precision, which can move a response across the threshold; it reads the
-   response at an offset of :math:`\lfloor n/2 \rfloor`, so odd kernel sizes are centred on the
-   GPU and shifted on the CPU (`#505 <https://github.com/PolusAI/nyxus/issues/505>`__); and it has no guard for a constant baseline, a known defect (`#507 <https://github.com/PolusAI/nyxus/issues/507>`__): where the CPU stores
+   convolution through an FFT. It differs from the CPU path in two ways: it stores the
+   responses in single precision, which can move a response across the threshold; and it has no
+   guard for a constant baseline, a known defect
+   (`#507 <https://github.com/PolusAI/nyxus/issues/507>`__): where the CPU stores
    the ``--noval`` value, it divides by a count of 0, and the infinite or NaN result is replaced
    at output time (by ``--noval`` in CSV and pandas, by ``-0.0`` in Arrow and Parquet). A ROI is
    refused when :math:`(H+n-1)(W+n-1)` times the number of filters, the frequency–angle pairs
@@ -415,16 +387,15 @@ Validation
 ----------
 
 The test suite checks ``GABOR`` against scikit-image 0.26.0 on four DSB2018 nuclei, in bounding
-boxes of 90 to 224 pixels, to a relative 10\ :sup:`-3`, at two settings: the command line's built-in
-pairs and the Python default pairs. All 32 values agree exactly. scikit-image supplies the kernels:
-its ``gabor_kernel`` at frequency :math:`f/2\pi`, cropped to the 16 × 16 grid. The frequency-0
-kernel of the built-in pairs is the flat window in closed form, because ``gabor_kernel`` cannot take
-a frequency of 0. scikit-image has no equivalent of the count-ratio score, so the score is computed
-by the test's own code from the definition above. The check covers the CPU path in memory; the GPU
-path is not checked in continuous integration. The ``GABOR`` values quoted in the worked example
-and under Possible issues, and the wavelengths and envelope widths, are asserted by the
-worked-example script; the intermediate responses (the baseline range, the threshold and the
-smallest high-pass response) and the centred-response values for an odd kernel are not. None is
+boxes of 90 to 224 pixels, to a relative 10\ :sup:`-3`, at the default frequency and orientation
+pairs with a kernel size of 16 and of 15. All 32 values agree exactly. scikit-image supplies the
+kernels: its ``gabor_kernel`` at frequency :math:`f/2\pi`, cropped to the :math:`n \times n` grid.
+scikit-image has no equivalent of the count-ratio score, so the score is computed by the test's own
+code from the definition above. The check covers the CPU path in memory; the GPU path is not
+checked in continuous integration. The ``GABOR`` values quoted in the worked example and under
+Possible issues, and the wavelengths and envelope widths, are asserted by the worked-example
+script; the intermediate responses (the baseline range, the threshold and the smallest high-pass
+response) are not. None is
 compared with a reference tool.
 
 

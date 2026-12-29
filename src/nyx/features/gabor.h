@@ -59,11 +59,8 @@ public:
     // Threshold of the filtered at frequency f0[i] to baseline image ratio
     static double GRAYthr;  
 
-    // Pairs of orientation angles of the Gaussian (in radians) and frequency of corresponding highpass filters
+    // One (frequency, angle in radians) pair per highpass filter, in output column order
     static std::vector<std::pair<double, double>> f0_theta_pairs;
-
-    // Returns the angle of i-th pair of 'f0_theta_pairs'
-    static double get_theta_in_degrees (int i);
 
     // Sends the filter bank to the device on a GPU run; nothing otherwise
     static bool init_class (bool using_gpu);

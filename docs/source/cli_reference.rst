@@ -174,12 +174,12 @@ Gabor
      - Description
    * - ``--gaborfreqs``
      - no
-     - ``built-in pairs (see notes)``
-     - Frequencies of the Gabor high-pass filters. A value f gives a wavelength of 2\*pi/f pixels. GABOR output has one column per frequency/orientation pair. Values: comma-separated real numbers; same count as ``--gabortheta``. Give ``--gaborfreqs`` and ``--gabortheta`` together, with the same number of values: value i of one pairs with value i of the other. Without both, the command line uses its built-in pairs: frequencies 0, pi/4, pi/2 and 3\*pi/4 at orientations 4, 16, 32 and 64 radians. The Python API's default set is frequencies 4, 16, 32, 64 at 0, 45, 90, 135 degrees; to compute that set from the command line, pass ``--gaborfreqs=4,16,32,64`` ``--gabortheta=0,45,90,135``. 2D only.
+     - ``4,16,32,64``
+     - Frequencies of the Gabor high-pass filters. A value f gives a wavelength of 2\*pi/f pixels. GABOR output has one column per frequency/orientation pair. Values: comma-separated real numbers; same count as ``--gabortheta``. Give ``--gaborfreqs`` and ``--gabortheta`` together, with the same number of values: value i of one pairs with value i of the other. Without both, the pairs are frequencies 4, 16, 32, 64 at 0, 45, 90, 135 degrees, the same as the Python API's default. 2D only.
    * - ``--gabortheta``
      - no
-     - ``built-in pairs (see --gaborfreqs)``
-     - Orientations of the Gabor filters in degrees, one per frequency in ``--gaborfreqs``. Values: comma-separated real numbers in degrees; same count as ``--gaborfreqs``. Converted to radians internally; no range check is made. Give it together with ``--gaborfreqs``, with the same number of values. See ``--gaborfreqs`` for the built-in pairs. 2D only.
+     - ``0,45,90,135``
+     - Orientations of the Gabor filters in degrees, one per frequency in ``--gaborfreqs``. Values: comma-separated real numbers in degrees; same count as ``--gaborfreqs``. Converted to radians internally; no range check is made. Give it together with ``--gaborfreqs``, with the same number of values. See ``--gaborfreqs`` for the default pairs. 2D only.
    * - ``--gaborgamma``
      - no
      - ``0.1``
@@ -191,7 +191,7 @@ Gabor
    * - ``--gaborkersize``
      - no
      - ``16``
-     - Width and height, in pixels, of the square Gabor convolution kernel. Values: integer >= 2. 1 is accepted but reads past the end of the convolution buffer, so its values are arbitrary (known defect, https://github.com/PolusAI/nyxus/issues/506).
+     - Width and height, in pixels, of the square Gabor convolution kernel. Values: integer >= 1.
    * - ``--gaborf0``
      - no
      - ``0.1``

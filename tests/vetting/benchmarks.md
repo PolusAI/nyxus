@@ -636,13 +636,13 @@ which puts intensity 147 exactly on a level edge.
 | Shape | four 8-bit crops, 10×9, 16×14, 11×17 and 13×15 pixels; nuclei from the 2018 Data Science Bowl set |
 | Why it exists | real-image intensity texture at a size a unit test can carry as a literal, on four ROIs with different aspect ratios and different amounts of zero border — which is what makes it a spread rather than one shape |
 
-Recipes: `gabor.cpp_static_defaults`, `gabor.python_raw_defaults`.
+Recipes: `gabor.defaults`, `gabor.odd_kernel`.
 
 Tests reaching it today: `test_2d_gabor_skimage.cc`, `test_2d_gabor_mechanics.h`.
 
 **These ROIs are small relative to a Gabor kernel, and that is load-bearing rather than incidental.**
-At `gamma = 0.1` the analytic filter runs to hundreds of pixels a side while these ROIs are 9–17
-pixels, so Nyxus' 16×16 crop decides most of the value. A benchmark swap here does not preserve the
+At `gamma = 0.1` the analytic filter at f0 = 4 is 77 pixels long, and the baseline filter far longer,
+while these ROIs are 9–17 pixels, so Nyxus' n×n crop decides most of the value. A benchmark swap here does not preserve the
 goldens' meaning — see `audit/gabor_2d_skimage_vetting_report.md` §4.1.
 
 ---

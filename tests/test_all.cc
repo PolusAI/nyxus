@@ -1900,12 +1900,16 @@ TEST(TEST_NYXUS, TEST_3D_NGLDM_DCP_REGRESSION) {
 
 //***** Gabor (vetted vs scikit-image, plus the GPU path's plumbing guard) *****
 
-TEST(TEST_NYXUS, TEST_2D_GABOR_CPP_STATIC_DEFAULTS_SKIMAGE){
-    test_2d_gabor_cpp_static_defaults_skimage();
+TEST(TEST_NYXUS, TEST_2D_GABOR_DEFAULTS_SKIMAGE){
+    test_2d_gabor_defaults_skimage();
 }
 
-TEST(TEST_NYXUS, TEST_2D_GABOR_PYTHON_RAW_DEFAULTS_SKIMAGE){
-    test_2d_gabor_python_raw_defaults_skimage();
+TEST(TEST_NYXUS, TEST_2D_GABOR_ODD_KERNEL_SKIMAGE){
+    test_2d_gabor_odd_kernel_skimage();
+}
+
+TEST(TEST_NYXUS, TEST_2D_GABOR_KERNEL_SIZE_1_MECHANICS){
+    ASSERT_NO_FATAL_FAILURE(test_2d_gabor_kernel_size_1_mechanics());
 }
 
 TEST(TEST_NYXUS, TEST_2D_GABOR_GPU_RUNS_MECHANICS){
