@@ -202,7 +202,7 @@ void D3_GLCM_feature::finalize_angle (double soft_nan)
 	// Compute Haralick statistics 
 	fvals_ASM.push_back(f_asm(P_matrix));
 	fvals_contrast.push_back(f_contrast(P_matrix));
-	fvals_correlation.push_back(f_corr());
+	fvals_correlation.push_back(f_corr(soft_nan));
 	fvals_energy.push_back(f_energy(P_matrix));
 	fvals_homo.push_back(f_homogeneity());
 	// 3GLCM_VARIANCE and 3GLCM_JVAR are both IBSI joint variance, sum_ij (i - mu_x)^2 p(i,j), so it is
@@ -480,7 +480,7 @@ double D3_GLCM_feature::f_contrast(const SimpleMatrix<double>& P)
 *
 * Returns marginal totals 'px' and their mean 'meanx'
 */
-double D3_GLCM_feature::f_corr()
+double D3_GLCM_feature::f_corr(double softnan)
 {
 	auto Ng = P_matrix.width();
 
@@ -521,7 +521,13 @@ double D3_GLCM_feature::f_corr()
 	for (int c = 0; c < Ng; c++)
 		for (int r = 0; r < Ng; r++)
 			tmp1 += (double(I[r]) - mr) * (double(I[c]) - mc) * P_matrix.yx(r, c) / sum_p;
-	double cor = tmp1 / (sr * sc);
+	// Correlation is undefined when a grey-tone marginal has zero variance (a single grey level),
+	// i.e. sr*sc == 0, and is the soft-NaN substitute there, which the _AVE code averages
+	double denom = sr * sc;
+	if (!(denom > 0.0))
+		return softnan;
+
+	double cor = tmp1 / denom;
 
 	return cor;
 }

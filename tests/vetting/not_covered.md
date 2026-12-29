@@ -308,25 +308,13 @@ sample (n-1) estimator, and each one a reference tool defines also has a `_BIASE
 this fixture at the same 1e-6 band as its siblings. `EDGE_STDDEV_INTENSITY` stays `regression`, and
 the generator still checks the n vs n-1 ratio as an identity, so neither side can drift unnoticed.
 
-**`test_2d_glcm_matlab.h` was a different case, and is now closed by demotion.** Its own header
-declared its provenance gap tracked here, but this section never listed it, and the gap was not the
-missing kind. The other entries hold MATLAB values with no recipe; that file held **no MATLAB values
-at all**. Its ten functions called `assert_glcm_feature_regression` on the regression file's fixture,
-against the regression file's snapshot table, at the regression file's 1% tolerance — nothing but the
-names separated them from a regression assertion. The table cannot be MATLAB's, because it pins Nyxus
-output and was refreshed in 2026-06 to follow a Nyxus bug fix; and three of the five features
-(`ASM`, `ENERGY`, `CORRELATION`) sit in the transpose-sensitive group measured to diverge from a
-symmetric-matrix tool by 3.7% and more. The rows read `source=tracker` with no recipe and no
-tolerance, so the claim was inherited from a spreadsheet, never executed. The ten assertions moved
-into `test_2d_glcm_regression.h` as `_regression` (no coverage lost — no other file asserted them)
-and the ten rows now read `status=regression`, `candidate_oracle=matlab (graycoprops)`,
-`flag=unproven-reference`.
-
-Re-vetting them needs goldens from `graycoprops` itself — the five map onto its four properties
-(Contrast, Correlation, Energy, Homogeneity). Note for whoever picks it up: the Octave harness cannot
-do it as it stands. Octave's `image` package ships `graycomatrix` but **not** `graycoprops`, so this
-one needs real MATLAB, or a checked-in reimplementation of the four published formulas recorded
-honestly as `oracle=analytic` rather than as `matlab`.
+**No GLCM value rests on MATLAB.** `ASM`, `CONTRAST`, `CORRELATION`, `ENERGY`, `HOM1` and their `_AVE`
+twins are the five features that map onto `graycoprops`' four properties. Octave's `image` package
+ships `graycomatrix` but **not** `graycoprops`, so no row names `matlab` for them. They are vetted
+against PyRadiomics and MIRP on the symmetric IBSI path, and on the default asymmetric matrix against
+the four published formulas evaluated in the test (`oracle=analytic`,
+`glcm.analytic_default_asymmetric`). Their regression assertions in `test_2d_glcm_regression.h` pin
+Nyxus output only.
 
 **`tests/python/test_2d_gldm_pyradiomics.py` was a third variant, and is now closed by renaming.**
 Unlike the two above, its three pinned numbers *are* PyRadiomics output and reproduce exactly. What

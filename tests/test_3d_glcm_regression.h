@@ -10,11 +10,14 @@
 #include "../src/nyx/features/3d_glcm.h"
 #include "../src/nyx/helpers/fsystem.h"
 #include "test_ref_vals.h"   // ref_vals_map, and the <string> / <vector> it already includes
+#include "test_3d_glcm_common.h"     // run_3d_glcm_asym, the asymmetric 5 x 5 x 3 box
 
-// Drift guards on the segmented phantom (ut_inten.nii + ut_mask57.nii, label 57), at 100 grey
-// levels, offset 1, asymmetric cooc matrix, averaged over the 13 3D angles. Nyxus' own output, so
-// these claim no oracle (SPEC 1); the implementation is vetted against PyRadiomics on the compat
-// phantom in test_3d_glcm_pyradiomics.h.
+// Drift guards on the segmented phantom (ut_inten.nii + ut_mask57.nii, label 57), at GLCM grey depth
+// -100 (PyRadiomics-style binning, binCount 100), offset 1, averaged over the 13 3D angles. That
+// binning counts every voxel pair in both orders, so the co-occurrence matrices are symmetric and no
+// value of this table depends on which marginal a definition reads; the grey64 table below guards the
+// asymmetric matrices. Nyxus' own output, so these claim no oracle (SPEC 1); the implementation is
+// vetted against PyRadiomics on the compat phantom in test_3d_glcm_pyradiomics.h.
 //
 // Regenerate with test_3d_glcm_dump_regression() below.
 //
@@ -57,9 +60,9 @@ static const ref_vals_map<double> glcm_3d_regression_ref_vals
 // build (and with it, the 25 assertions below).
 static std::tuple<std::string, std::string, int> get_3d_segmented_phantom();
 
-// Shared by both regression assert helpers below; only grey_depth/glcm_grey_depth differ between
-// the -100/binCount and +64/matlab_grey_binning profiles. ASSERT_* needs void return, so callers
-// must check ::testing::Test::HasFatalFailure() before touching fvals.
+// Computes one feature on the segmented phantom for the -100/binCount regression assert helper
+// below. ASSERT_* needs void return, so callers must check ::testing::Test::HasFatalFailure()
+// before touching fvals.
 static void run_3d_glcm_feature_pipeline (Environment& e, const std::string& fname,
     const Nyxus::Feature3D& expecting_fcode, int grey_depth, int glcm_grey_depth,
     int& label_out, int& fcode_out)
@@ -324,57 +327,55 @@ void test_3d_glcm_sum_variance_regression()
 }
 
 // -----------------------------------------------------------------------------------------------
-// "grey64" profile: the same phantom as above (ut_inten.nii / ut_mask57.nii, label 57), but
-// GREYDEPTH=64 with GLCM_GREYDEPTH=+64 -- a positive value, which bin_roi_3d (3d_ooc_volume.h)
-// routes through matlab_grey_binning (a FIXED 64-level count) rather than the -100 bincount
-// profile the rest of this file uses (radiomics_grey_binning, bin count derived from the ROI's own
-// min/max). The ROI's voxels take levels 1..64 and the rest of its bounding box level 0, which pairs
-// with nothing; tests/python/test_3d_glcm_analytic.py holds that to the definition.
+// "grey64" profile: the asymmetric 5 x 5 x 3 box of test_3d_glcm_common.h at the default binning,
+// GLCM_GREYDEPTH=+64 -- a positive value, which bin_roi_3d (3d_ooc_volume.h) routes through
+// matlab_grey_binning (a FIXED 64-level count). Each ordered pair is counted once, so the matrices
+// are asymmetric; test_3d_glcm_asymmetric_fixture_grey64_mechanics holds the box's marginals apart.
 //
-// Every one of these 36 features is independently oracle-vetted against PyRadiomics elsewhere in
-// test_3d_glcm_pyradiomics.h, under the -100 bincount profile (some directly, some by the
+// Every one of these 36 features is independently oracle-vetted against PyRadiomics in
+// test_3d_glcm_pyradiomics.h, under PyRadiomics-style binning (some directly, some by the
 // same-value identity trick documented there). This table claims no vetting of its own (SPEC 1):
-// it is a drift guard on the grey64 configuration, which nothing else in the tree exercises.
+// it is a drift guard on the default configuration's asymmetric matrices.
 // History: tests/vetting/audit/glcm_3d_golden_regen.md, "grey64 table and the retired Wave-9 sweep".
 static const ref_vals_map<std::vector<double>> glcm_3d_regression_grey64_ref_vals
 {
-	{ "3GLCM_ACOR_AVE", { 1850.8335249149752 } },
-	{ "3GLCM_ASM_AVE", { 0.0030350561133472989 } },
-	{ "3GLCM_CLUPROM_AVE", { 550983.97325296595 } },
-	{ "3GLCM_CLUSHADE_AVE", { 1238.9760409253222 } },
-	{ "3GLCM_CLUTEND_AVE", { 549.80591230753862 } },
-	{ "3GLCM_CONTRAST_AVE", { 19.016529791925713 } },
-	{ "3GLCM_CORRELATION_AVE", { 0.93278972762567192 } },
-	{ "3GLCM_DIFAVE_AVE", { 2.9100685893942364 } },
-	{ "3GLCM_DIFENTRO_AVE", { 3.0538649265280329 } },
-	{ "3GLCM_DIFVAR_AVE", { 10.005140883354468 } },
-	{ "3GLCM_DIS", { 3.6053408854667164, 3.2839273033734186, 3.6053408854667164, 2.399984767707537, 2.061109849345141, 2.399984767707537, 3.6053408854667164, 3.2839273033734186, 3.6053408854667164, 3.086066240557813, 2.7754196143709273, 3.086066240557813, 1.0330420332645887 } },
-	{ "3GLCM_DIS_AVE", { 2.9100685893942355 } },
-	{ "3GLCM_ENERGY", { 0.0023030621867733323, 0.0028088930799635334, 0.0023030621867733323, 0.0030448295764018982, 0.0035340118946216316, 0.0030448295764018982, 0.0023030621867733323, 0.0028088930799635334, 0.0023030621867733323, 0.0026388187617093438, 0.0030383743490557998, 0.0026388187617093438, 0.0066860116465945725 } },
-	{ "3GLCM_ENERGY_AVE", { 0.0030350561133472989 } },
-	{ "3GLCM_ENTROPY", { 9.4153193770961963, 9.299903315485146, 9.4153193770961963, 8.7578969505445148, 8.6423403764115676, 8.7578969505445148, 9.4153193770961963, 9.299903315485146, 9.4153193770961963, 9.1637111582840536, 9.0566213630012591, 9.1637111582840536, 7.4438525203583197 } },
-	{ "3GLCM_ENTROPY_AVE", { 9.0190088166756421 } },
-	{ "3GLCM_HOM1", { 0.36892514882970728, 0.45044986312487578, 0.36892514882970728, 0.41424874300616815, 0.49224180198970136, 0.41424874300616815, 0.36892514882970728, 0.45044986312487578, 0.36892514882970728, 0.39005648807915821, 0.45950108578725052, 0.39005648807915821, 0.58069852668437139 } },
-	{ "3GLCM_HOM1_AVE", { 0.42443478447696592 } },
-	{ "3GLCM_HOM2_AVE", { 0.35139004587558276 } },
-	{ "3GLCM_HOM2", { 0.28872829324757127, 0.38383297610972528, 0.28872829324757127, 0.33348704011686431, 0.42513980234144694, 0.33348704011686431, 0.28872829324757127, 0.38383297610972528, 0.28872829324757127, 0.30925413808751828, 0.39117578581244239, 0.30925413808751828, 0.54369352661018644 } },
-	{ "3GLCM_ID_AVE", { 0.42443478447696553 } },
-	{ "3GLCM_IDM_AVE", { 0.35139004587558276 } },
-	{ "3GLCM_IDMN_AVE", { 0.99550994848928454 } },
-	{ "3GLCM_IDN_AVE", { 0.95855194861389903 } },
-	{ "3GLCM_INFOMEAS1_AVE", { -0.32870346918013804 } },
-	{ "3GLCM_INFOMEAS2_AVE", { 0.97988073861294089 } },
-	{ "3GLCM_IV_AVE", { 0.32337710991277124 } },
-	{ "3GLCM_JAVE_AVE", { 41.44965196578697 } },
-	{ "3GLCM_JE_AVE", { 9.0190088166756421 } },
-	{ "3GLCM_JMAX_AVE", { 0.016882088924277859 } },
-	{ "3GLCM_JVAR_AVE", { 142.20561052486624 } },
-	{ "3GLCM_SUMAVERAGE_AVE", { 82.89930393157394 } },
-	{ "3GLCM_SUMENTROPY_AVE", { 6.360910266199463 } },
-	{ "3GLCM_SUMVARIANCE", { 534.9226533913079, 542.12060325402661, 534.9226533913079, 559.99883944107921, 567.68016633279228, 559.99883944107921, 534.9226533913079, 542.12060325402661, 534.9226533913079, 546.51186802586574, 553.43733294451715, 546.51186802586574, 589.40612571351767 } },
-	{ "3GLCM_SUMVARIANCE_AVE", { 549.80591230753862 } },
-	{ "3GLCM_VARIANCE", { 140.45030020213335, 141.90140614909257, 140.45030020213335, 142.39253925859447, 143.9625353374569, 142.39253925859447, 140.45030020213335, 141.90140614909257, 140.45030020213335, 141.72606113778599, 143.10885929152289, 141.72606113778599, 147.7603282948017 } },
-	{ "3GLCM_VARIANCE_AVE", { 142.20561052486622 } },
+	{ "3GLCM_ACOR_AVE", { 929.65298076923079 } },
+	{ "3GLCM_ASM_AVE", { 0.078593776709401722 } },
+	{ "3GLCM_CLUPROM_AVE", { 909461.35931910062 } },
+	{ "3GLCM_CLUSHADE_AVE", { 5732.9431130090088 } },
+	{ "3GLCM_CLUTEND_AVE", { 597.02166781517087 } },
+	{ "3GLCM_CONTRAST_AVE", { 740.86230769230758 } },
+	{ "3GLCM_CORRELATION_AVE", { -0.10473817024873613 } },
+	{ "3GLCM_DIFAVE_AVE", { 21.435192307692304 } },
+	{ "3GLCM_DIFENTRO_AVE", { 2.4949139169240606 } },
+	{ "3GLCM_DIFVAR_AVE", { 275.80135077457265 } },
+	{ "3GLCM_DIS", { 21.65625, 25.104166666666664, 23.21875, 19.224999999999998, 20.100000000000001, 16.699999999999996, 24.0625, 24.583333333333332, 21.5625, 21.175000000000001, 22.25, 20.5, 18.52 } },
+	{ "3GLCM_DIS_AVE", { 21.435192307692304 } },
+	{ "3GLCM_ENERGY", { 0.078125, 0.080729166666666671, 0.080078125, 0.080000000000000016, 0.07166666666666667, 0.07375000000000001, 0.08203125, 0.078125, 0.078125, 0.078750000000000014, 0.083888888888888902, 0.081250000000000017, 0.075200000000000017 } },
+	{ "3GLCM_ENERGY_AVE", { 0.078593776709401722 } },
+	{ "3GLCM_ENTROPY", { 3.8642145618796349, 3.7621563076972953, 3.850571520626545, 3.9217309296131124, 4.0227514624595644, 3.981908375024795, 3.7772860825061798, 3.8251151343186689, 3.7772860825061798, 3.8128993511199951, 3.7665186444918319, 3.8235354363918299, 3.871458263397217 } },
+	{ "3GLCM_ENTROPY_AVE", { 3.8505717040025265 } },
+	{ "3GLCM_HOM1", { 0.25357619810744814, 0.16368220899470898, 0.2515888914326414, 0.33192918192918186, 0.23734856193189524, 0.29013456450956449, 0.19113470441595437, 0.16463611619861615, 0.25283533017908016, 0.26166488603988602, 0.23459740876407539, 0.33028439153439149, 0.31377635327635328 } },
+	{ "3GLCM_HOM1_AVE", { 0.25209144594721516 } },
+	{ "3GLCM_HOM2_AVE", { 0.21894518933660267 } },
+	{ "3GLCM_HOM2", { 0.22090504393546026, 0.12743047468005866, 0.22070869716861352, 0.30202863607175534, 0.20233517561088718, 0.25283242858745308, 0.15821245105620252, 0.12753860616794793, 0.22078827804004642, 0.22743392458764447, 0.20205255608015399, 0.30188022104293427, 0.28214096834667679 } },
+	{ "3GLCM_ID_AVE", { 0.25209144594721516 } },
+	{ "3GLCM_IDM_AVE", { 0.21894518933660267 } },
+	{ "3GLCM_IDMN_AVE", { 0.87064388581287544 } },
+	{ "3GLCM_IDN_AVE", { 0.77780105138589184 } },
+	{ "3GLCM_INFOMEAS1_AVE", { -0.12914863540054025 } },
+	{ "3GLCM_INFOMEAS2_AVE", { 0.64551724700150259 } },
+	{ "3GLCM_IV_AVE", { 0.0022252753386956389 } },
+	{ "3GLCM_JAVE_AVE", { 30.909967948717949 } },
+	{ "3GLCM_JE_AVE", { 3.8505717040025265 } },
+	{ "3GLCM_JMAX_AVE", { 0.13006410256410256 } },
+	{ "3GLCM_JVAR_AVE", { 331.40984987980767 } },
+	{ "3GLCM_SUMAVERAGE_AVE", { 62.141730769230769 } },
+	{ "3GLCM_SUMENTROPY_AVE", { 2.9091346042507733 } },
+	{ "3GLCM_SUMVARIANCE", { 606.1083984375, 471.74956597222217, 506.1083984375, 661.44937499999992, 711.12888888888892, 839.94999999999982, 541.74609375, 455.83159722222229, 630.9375, 528.39437500000008, 548.93638888888893, 554.62749999999994, 704.31359999999995 } },
+	{ "3GLCM_SUMVARIANCE_AVE", { 597.02166781517087 } },
+	{ "3GLCM_VARIANCE", { 343.83984375, 349.82638888888886, 343.83984375, 335.2193749999999, 328.58749999999998, 326.11937499999999, 337.6240234375, 333.41623263888891, 336.52734375, 308.38999999999999, 316.78222222222223, 320.83749999999998, 327.31839999999994 } },
+	{ "3GLCM_VARIANCE_AVE", { 331.40984987980767 } },
 };
 
 // Regenerates glcm_3d_regression_grey64_ref_vals at full precision, in the table's own shape: one
@@ -382,16 +383,11 @@ static const ref_vals_map<std::vector<double>> glcm_3d_regression_grey64_ref_val
 //     runAllTests --gtest_filter=*3D_GLCM_GREY64_DUMP_REGRESSION*
 void test_3d_glcm_grey64_dump_regression()
 {
-    Environment e;
-    int label = -1, fcode = -1;
-    run_3d_glcm_feature_pipeline(e, "3GLCM_ACOR_AVE", Nyxus::Feature3D::GLCM_ACOR_AVE, 64, 64, label, fcode);
-    if (::testing::Test::HasFatalFailure()) return;
+    const auto fv = run_3d_glcm_asym (false, 0.);
 
     for (const auto& kv : glcm_3d_regression_grey64_ref_vals)
     {
-        int fc = -1;
-        ASSERT_TRUE(e.theFeatureSet.find_3D_FeatureByString(kv.first, fc)) << kv.first;
-        const auto& v = e.roiData[label].fvals[fc];
+        const auto& v = fv[(int)Nyxus::UserFacing_3D_featureNames.at (kv.first)];
         const std::size_t n = kv.second.size() == 1 ? 1 : v.size();
         std::cout << "[3DGLCM-GREY64-REGEN]\t{ \"" << kv.first << "\", { ";
         for (std::size_t i = 0; i < n; i++)
@@ -400,18 +396,15 @@ void test_3d_glcm_grey64_dump_regression()
     }
 }
 
-// Same shared pipeline as above; checks every angled value against the table instead of averaging.
+// Every value of the feature on the box, one per direction or the one _AVE value, against the table.
 static void assert_3d_glcm_feature_grey64_regression (const Nyxus::Feature3D& expecting_fcode, const std::string& fname)
 {
     auto iter = glcm_3d_regression_grey64_ref_vals.find(fname);
     ASSERT_TRUE(iter != glcm_3d_regression_grey64_ref_vals.end()) << fname;
+    ASSERT_EQ((int)Nyxus::UserFacing_3D_featureNames.at(fname), (int)expecting_fcode);
 
-    Environment e;
-    int label = -1, fcode = -1;
-    run_3d_glcm_feature_pipeline(e, fname, expecting_fcode, 64, 64, label, fcode);
-    if (::testing::Test::HasFatalFailure()) return;
-
-    const auto& actual = e.roiData[label].fvals[fcode];
+    const auto fv = run_3d_glcm_asym (false, 0.);
+    const auto& actual = fv[(int)expecting_fcode];
     const auto& expected = iter->second;
     ASSERT_EQ(expected.size(), actual.size()) << fname;
     for (std::size_t i = 0; i < expected.size(); ++i)

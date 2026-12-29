@@ -175,3 +175,64 @@ void test_3d_glcm_infomeas1_single_level_reports_noval_mechanics()
     ASSERT_GT (r.fvals[(int)Nyxus::Feature3D::GLCM_ASM][x_dir], 0.);
     ASSERT_EQ (r.fvals[(int)Nyxus::Feature3D::GLCM_INFOMEAS1][x_dir], noval);
 }
+
+// A direction with voxel pairs and an undefined correlation (its matrix holds one grey level on a
+// side) or information correlation 1 (one on both sides) enters the _AVE mean with the substitute; a direction without pairs
+// stays out. PyRadiomics and MIRP also average a value of their own for such a direction and drop only
+// empty ones. The ROI is one plane, two voxels of level 7 along x and levels 7, 3, 5 down y, so
+// (1,0,0) pairs 7 with 7 only and (0,1,0) is defined. The substitute is -999 so that its share of the
+// mean is unmistakable. Holds in RAM and out of core.
+void test_3d_glcm_ave_keeps_undefined_directions_mechanics()
+{
+    const double noval = -999.;
+    const std::vector<PixIntens> voxels { 7, 7,  3, 0,  7, 0,  5, 0 };   // 2 x 4 x 1
+
+    std::vector<std::vector<double>> in_ram, ooc;
+    ASSERT_NO_FATAL_FAILURE (run_3d_glcm_both_paths (voxels, 2, 4, 1, make_3d_glcm_settings (64, false, noval), "glcm3d_undefined_direction", in_ram, ooc));
+
+    using F = Nyxus::Feature3D;
+    const int x_dir = 4, y_dir = 10;    // (1,0,0) and (0,1,0) in the family's order of the 13
+    for (const auto* fv : { &in_ram, &ooc })
+    {
+        SCOPED_TRACE (fv == &in_ram ? "in RAM" : "out of core");
+        const auto& contrast = (*fv)[(int)F::GLCM_CONTRAST];
+        ASSERT_EQ (contrast.size(), 13u);
+        for (const auto& [angled, ave] : { std::pair {F::GLCM_CORRELATION, F::GLCM_CORRELATION_AVE}, std::pair {F::GLCM_INFOMEAS1, F::GLCM_INFOMEAS1_AVE} })
+        {
+            SCOPED_TRACE ("feature code " + std::to_string ((int)angled));
+            const auto& v = (*fv)[(int)angled];
+            ASSERT_EQ (v.size(), 13u);
+            ASSERT_EQ (v[x_dir], noval);
+            ASSERT_NE (v[y_dir], noval);
+
+            double sum = 0;
+            int with_pairs = 0;
+            for (int d = 0; d < 13; d++)
+                if (contrast[d] != noval)
+                {
+                    sum += v[d];
+                    with_pairs++;
+                }
+            ASSERT_LT (with_pairs, 13);
+            EXPECT_DOUBLE_EQ ((*fv)[(int)ave][0], sum / with_pairs);
+        }
+    }
+}
+
+// The grey64 drift table of test_3d_glcm_regression.h tells a definition reading one marginal from one
+// reading the other only while the box's marginals differ. Sum average is mu_x + mu_y and joint average
+// is mu_x, so a direction where the first is not twice the second has marginals that differ. That holds
+// in 12 directions. The last, (0,0,1), pairs slices that are rearrangements of one image, so its two
+// marginals hold the same values.
+void test_3d_glcm_asymmetric_fixture_grey64_mechanics()
+{
+    const auto fv = run_3d_glcm_asym (false, 0.);
+    const auto& sum_average = fv[(int)Nyxus::Feature3D::GLCM_SUMAVERAGE];
+    const auto& joint_average = fv[(int)Nyxus::Feature3D::GLCM_JAVE];
+    ASSERT_EQ (sum_average.size(), 13u);
+    ASSERT_EQ (joint_average.size(), 13u);
+
+    for (int k = 0; k < 12; k++)
+        EXPECT_GT (std::abs (sum_average[k] - 2. * joint_average[k]), 1e-6) << "direction " << k;
+    EXPECT_NEAR (sum_average[12], 2. * joint_average[12], 1e-9);
+}

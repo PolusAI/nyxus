@@ -175,7 +175,7 @@ private:
 
 	double f_asm(const SimpleMatrix<double>& P_matrix);
 	double f_contrast(const SimpleMatrix<double>& P_matix);
-	double f_corr();
+	double f_corr(double softnan);
 	double f_var(const SimpleMatrix<double>& P_matrix);
 	double f_idm();
 	double f_savg();

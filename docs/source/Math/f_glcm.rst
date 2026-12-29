@@ -224,6 +224,14 @@ Each feature produces one column per enabled direction and one average:
   ``--noval`` substitute, and it does not enter the average, as in IBSI, MIRP and PyRadiomics. When
   no direction has pairs, the average is the substitute too.
 
+A direction can have pairs and still leave a feature undefined: ``GLCM_CORRELATION`` divides by zero
+where the direction's matrix holds one grey level on a side, and ``GLCM_INFOMEAS1`` where it holds
+one grey level on both sides. The feature's column for that direction holds the ``--noval``
+substitute, and the direction enters the ``_AVE`` column with that value. PyRadiomics and MIRP also
+average a value of their own for such a direction rather than leaving it out (PyRadiomics 1 for
+correlation and 0 for information correlation 1, MIRP 1 for both), so an ``_AVE`` column that
+includes one can differ from theirs.
+
 Each direction has its own matrix; the matrices are not merged.
 
 
@@ -860,8 +868,9 @@ MIRP is also compared on a ROI one pixel tall, where only the 0-degree direction
 ``_AVE`` feature.
 With the default asymmetric counting, cluster prominence, shade and tendency, sum variance, joint
 variance and the first information measure of correlation are checked against their IBSI
-definitions on an independently counted matrix, on an image and on its mirror; the other features
-are covered there by regression tests only.
+definitions on an independently counted matrix, on an image and on its mirror, and ASM, contrast,
+correlation, energy and HOM1, with their ``_AVE`` columns, against the ``graycoprops`` formulas on the
+same matrix; the other features are covered there by regression tests only.
 
 
 References

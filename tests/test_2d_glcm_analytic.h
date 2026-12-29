@@ -25,6 +25,17 @@
 // ClusterProminence, SumSquares, Imc1); on the binned levels of the fixture below it agrees with this
 // reference to 2e-15 for both orientations.
 //
+// MATLAB's graycomatrix counts pairs the same way by default ('Symmetric' false), so given these grey
+// levels it builds this matrix. The four graycoprops properties are evaluated on it from their
+// published formulas:
+//
+//   Contrast     sum_ij |i - j|^2 p_ij                                  GLCM_CONTRAST
+//   Correlation  sum_ij (i - mu_x) (j - mu_y) p_ij / (sigma_x sigma_y)  GLCM_CORRELATION
+//   Energy       sum_ij p_ij^2                                          GLCM_ASM, GLCM_ENERGY
+//   Homogeneity  sum_ij p_ij / (1 + |i - j|)                            GLCM_HOM1
+//
+// The reference is the formula, not MATLAB's output, so the kind is analytic.
+//
 // The fixture is the 5 x 5 GLCM example image of the PyRadiomics documentation, and its left-right
 // mirror. Mirroring turns the 0-degree matrix into its transpose, so a feature that depends on the
 // matrix only through the IBSI expressions above, all symmetric in the two marginals except joint
@@ -92,6 +103,7 @@ static std::vector<std::vector<double>> run_2d_glcm_asym (bool mirror)
 struct Glcm2dIbsiValues
 {
     double clutend, clushade, cluprom, sumvariance, jvar, infomeas1;
+    double contrast, correlation, energy, homogeneity;     // graycoprops
 };
 
 // The IBSI values of the fixture at offset (dx, dy), each angle's offset in glcm.cpp. Levels are
@@ -160,6 +172,19 @@ static Glcm2dIbsiValues glcm_2d_ibsi_values (bool mirror, int dx, int dy)
             hy -= py[i] * std::log2 (py[i]);
     }
     v.infomeas1 = (hxy - hxy1) / std::max (hx, hy);
+
+    double varx = 0, vary = 0, cov = 0;
+    for (int i = 1; i <= n; i++)
+        for (int j = 1; j <= n; j++)
+        {
+            varx += (i - mux) * (i - mux) * p[i][j];
+            vary += (j - muy) * (j - muy) * p[i][j];
+            cov += (i - mux) * (j - muy) * p[i][j];
+            v.contrast += double(i - j) * (i - j) * p[i][j];
+            v.energy += p[i][j] * p[i][j];
+            v.homogeneity += p[i][j] / (1. + std::abs (i - j));
+        }
+    v.correlation = cov / std::sqrt (varx * vary);
 
     double sa = 0;
     for (int k = 2; k <= 2 * n; k++)
@@ -239,4 +264,37 @@ void test_2d_glcm_infomeas1_asymmetric_analytic()
     const int code = (int)Nyxus::Feature2D::GLCM_INFOMEAS1;
     assert_2d_glcm_near (mirror[code][0], fixture[code][0], 1e-12, "INFOMEAS1 at 0 degrees, mirror vs fixture");
     assert_2d_glcm_near (mirror[code][3], fixture[code][1], 1e-12, "INFOMEAS1 at 135 degrees on the mirror vs 45 on the fixture");
+}
+
+// One feature against a graycoprops property, at every angle, and its _AVE twin against the mean of
+// the four angles' references.
+static void assert_2d_glcm_graycoprops (const std::vector<std::vector<double>>& fv, bool mirror,
+    Nyxus::Feature2D angled, Nyxus::Feature2D ave, double Glcm2dIbsiValues::* property)
+{
+    const std::string where = std::string (mirror ? "mirror" : "fixture") + " feature code " + std::to_string ((int)angled);
+    double mean = 0;
+    for (int a = 0; a < 4; a++)
+    {
+        const auto ref = glcm_2d_ibsi_values (mirror, glcm_2d_asym_offsets[a][0], glcm_2d_asym_offsets[a][1]);
+        assert_2d_glcm_near (fv[(int)angled][a], ref.*property, 1e-9, where + " angle " + std::to_string (GLCMFeature::angles[a]));
+        mean += ref.*property / 4.;
+    }
+    assert_2d_glcm_near (fv[(int)ave][0], mean, 1e-9, where + " _AVE");
+}
+
+// The four graycoprops properties on the asymmetric matrix, on the fixture and on its mirror.
+// GLCM_ASM and GLCM_ENERGY are both graycoprops' Energy, the sum of squares, and GLCM_HOM1 is its
+// Homogeneity. No log is involved, so the band is rounding only.
+void test_2d_glcm_graycoprops_asymmetric_analytic()
+{
+    using F = Nyxus::Feature2D;
+    for (bool mirror : {false, true})
+    {
+        const auto fv = run_2d_glcm_asym (mirror);
+        assert_2d_glcm_graycoprops (fv, mirror, F::GLCM_ASM, F::GLCM_ASM_AVE, &Glcm2dIbsiValues::energy);
+        assert_2d_glcm_graycoprops (fv, mirror, F::GLCM_CONTRAST, F::GLCM_CONTRAST_AVE, &Glcm2dIbsiValues::contrast);
+        assert_2d_glcm_graycoprops (fv, mirror, F::GLCM_CORRELATION, F::GLCM_CORRELATION_AVE, &Glcm2dIbsiValues::correlation);
+        assert_2d_glcm_graycoprops (fv, mirror, F::GLCM_ENERGY, F::GLCM_ENERGY_AVE, &Glcm2dIbsiValues::energy);
+        assert_2d_glcm_graycoprops (fv, mirror, F::GLCM_HOM1, F::GLCM_HOM1_AVE, &Glcm2dIbsiValues::homogeneity);
+    }
 }

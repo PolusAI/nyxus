@@ -470,9 +470,9 @@ void test_2d_glcm_sum_variance_ave_regression()
 // transpose-sensitive group documented above, measured to diverge from a symmetric-matrix tool by
 // 3.7% and more, which is why this recipe cannot be compared to one.
 //
-// What vets these ten features is test_2d_glcm_{pyradiomics,mirp}.h on the IBSI path, not anything
-// here; the registry rows name pyradiomics accordingly. Vetting them against MATLAB graycoprops
-// specifically is open work and needs goldens generated from graycoprops itself (SPEC 6.4).
+// What vets these ten features is test_2d_glcm_{pyradiomics,mirp}.h on the IBSI path, and
+// test_2d_glcm_analytic.h on an asymmetric matrix, where it evaluates the graycoprops formulas; not
+// anything here.
 void test_2d_glcm_asm_regression()
 {
     assert_glcm_feature_regression(Nyxus::Feature2D::GLCM_ASM, "GLCM_ASM");

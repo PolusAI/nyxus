@@ -222,6 +222,58 @@ inline void test_2d_glcm_ave_skips_angles_without_pairs_mechanics()
     ASSERT_EQ (n_checked, (int) GLCMFeature::nonAngledFeatures.size());
 }
 
+// An angle can have pixel pairs and still leave a feature undefined: correlation divides by zero where
+// the angle's matrix holds one grey level on a side, information correlation 1 where it holds one on
+// both sides. Such an angle
+// reports the substitute and, having pairs, enters the _AVE mean with it; an angle without pairs stays
+// out. PyRadiomics and MIRP also average a value of their own for such an angle and drop only empty
+// ones. The ROI below pairs 7 with 7 only at 0 degrees, has one pair at 135, none at 45, and levels
+// 7, 3, 5 down its column at 90. The substitute is -999 so that its share of the mean is unmistakable.
+inline void test_2d_glcm_ave_keeps_undefined_angles_mechanics()
+{
+    const double noval = -999.;
+    const unsigned int image[4][2] = { {7, 7}, {3, 0}, {7, 0}, {5, 0} };
+    std::vector<NyxusPixel> intensity, mask;
+    for (unsigned int y = 0; y < 4; y++)
+        for (unsigned int x = 0; x < 2; x++)
+        {
+            intensity.push_back (NyxusPixel {x, y, image[y][x]});
+            mask.push_back (NyxusPixel {x, y, image[y][x] ? 1u : 0u});
+        }
+
+    Fsettings s = make_2d_glcm_dense_settings();
+    s[(int)NyxSetting::IBSI].bval = false;
+    s[(int)NyxSetting::GREYDEPTH].ival = 64;
+    s[(int)NyxSetting::GLCM_GREYDEPTH].ival = 64;
+    s[(int)NyxSetting::SOFTNAN].rval = noval;
+
+    // the angle set is a static; restore it however this test exits
+    struct Restore { std::vector<int> a; ~Restore() { GLCMFeature::angles = a; } } restore { GLCMFeature::angles };
+    GLCMFeature::symmetric_glcm = false;
+    GLCMFeature::angles = {0, 45, 90, 135};
+    LR roidata;
+    Nyxus::load_masked_test_roi_data (roidata, intensity.data(), mask.data(), intensity.size());
+    roidata.initialize_fvals();
+    GLCMFeature::extract (roidata, s);
+
+    using F = Nyxus::Feature2D;
+    const auto& contrast = roidata.fvals[(int)F::GLCM_CONTRAST];
+    ASSERT_EQ (contrast.size(), 4u);
+    ASSERT_EQ (contrast[1], noval) << "45 degrees has no pairs";
+    for (int a : {0, 2, 3})
+        ASSERT_NE (contrast[a], noval) << "angle index " << a << " has pairs";
+
+    for (const auto& [angled, ave] : { std::pair {F::GLCM_CORRELATION, F::GLCM_CORRELATION_AVE}, std::pair {F::GLCM_INFOMEAS1, F::GLCM_INFOMEAS1_AVE} })
+    {
+        SCOPED_TRACE ("feature code " + std::to_string ((int)angled));
+        const auto& v = roidata.fvals[(int)angled];
+        ASSERT_EQ (v.size(), 4u);
+        ASSERT_EQ (v[0], noval);
+        ASSERT_NE (v[2], noval);
+        EXPECT_DOUBLE_EQ (roidata.fvals[(int)ave][0], (v[0] + v[2] + v[3]) / 3.);
+    }
+}
+
 // An empty angle list computes no angle at all, so every _AVE feature is the mean over no angle and
 // reports the substitute, as it does when no angle has pairs. The ROI has two grey levels and pairs at
 // 0 degrees, so only the angle list keeps it from being computed. The substitute is -999 so that it
