@@ -29,6 +29,7 @@ SOURCES = [
     "test_3d_glszm_regression.h",
     "test_3d_glszm_mechanics.h",
     os.path.join("python", "test_nyxus.py"),
+    os.path.join("python", "test_3d_ooc_invariant.py"),
 ]
 # A golden table whose keys are never named in the asserting function's body. Two cases assert their
 # sixteen features by looping their table and resolving each name at runtime, so the names appear
@@ -191,6 +192,8 @@ def disagreements(fam, cov):
                            f"asserting it at this kind in {r['current_test'] or 'empty'}; a pytest "
                            f"row needs one, in the one file current_test names")
             continue
+        if not name and scanlib.pytest_invariant_row(cov, r):
+            continue
         if not name:
             out.append(f"{f}: no test_name, so current_test names an assertion nothing identifies")
             continue
@@ -229,6 +232,8 @@ def disagreements(fam, cov):
 FAMILY = scanlib.Family(
     dim="3D", family="glszm",
     sources=SOURCES,
+    # the out-of-core case featurizes the whole group and compares every column
+    group_compare=("_ooc_vs_ram_3d", "*3D_GLSZM*"),
     oracle_suffix=ORACLE_SUFFIX,
     notes=note,
     table_owner=TABLE_OWNER,

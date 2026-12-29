@@ -73,12 +73,12 @@
    * - :ref:`3NGLDM_DCP <feature-3ngldm-dcp>`
      - Dependence count percentage
      - 6XV8
-     - regression
+     - invariant
      - 1
    * - :ref:`3NGLDM_GLM <feature-3ngldm-glm>`
      - Grey level mean
      - —
-     - regression
+     - invariant
      - 2.407
    * - :ref:`3NGLDM_GLV <feature-3ngldm-glv>`
      - Grey level variance
@@ -88,7 +88,7 @@
    * - :ref:`3NGLDM_DCM <feature-3ngldm-dcm>`
      - Dependence count mean
      - —
-     - regression
+     - invariant
      - 4.852
    * - :ref:`3NGLDM_DCV <feature-3ngldm-dcv>`
      - Dependence count variance

@@ -5,7 +5,7 @@ The gtest oracle assertions (tests/test_3d_ngtdm_pyradiomics.h) cover calculate(
 phantoms. The out-of-core osized_calculate() is reached only by a ROI whose footprint passes
 ram_limit, which takes a volume too large to commit as a fixture, so it is built here instead.
 
-test_ooc_mechanics.py::test_ooc_3d_ngtdm_matches_in_ram_mechanics holds the two paths to each other on
+test_3d_ooc_invariant.py::test_3d_ngtdm_ooc_matches_in_ram_invariant holds the two paths to each other on
 a whole-volume mask, which has no background in its bounding box; two paths that both took background
 into the neighbourhood would agree there. This holds each of them to the oracle instead.
 

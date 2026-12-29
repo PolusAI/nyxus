@@ -1381,13 +1381,54 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
 - Out of core against in RAM, no external tool: `Nyxus3D(["*3D_GLRLM*"])` featurizes
   `bench_ooc_volume8x90x90` once at `ram_limit=1000`, through `calculate()` on the voxel cube, and
   once at `ram_limit=1` (MB), below the ROI's footprint, through `osized_calculate()`. Everything else
-  is at its default, so `coarse_gray_depth` is 64. Every column of the family is compared, the 13
-  directional values and the `*_AVE` means, within 1e-6 of the larger of the two values, or of 1 when
-  both are smaller. Used by `test_ooc_3d_glrlm_matches_in_ram_mechanics` in `tests/python/test_ooc_mechanics.py`.
+  is at its default, so `coarse_gray_depth` is 64. Every column of the family is compared, one per
+  angled feature holding its first direction and one per `*_AVE` mean, so the other twelve directions
+  are compared through the means. The bound is within 1e-6 of the larger of the two values, or of 1 when
+  both are smaller. Used by `test_3d_glrlm_ooc_matches_in_ram_invariant` in `tests/python/test_3d_ooc_invariant.py`.
 - **What it separates.** Out of core the in-plane runs are read plane by plane and the runs that cross
   planes are carried over a window of two planes, so a run cut or counted twice at a plane boundary
   shows here. The mask fills the volume, so the recipe says nothing about background inside the ROI's
   bounding box; `test_ooc_3d_partial_mask_matches_in_ram_mechanics` covers that.
+
+## gldm3d.ooc_parity
+- Out of core against in RAM, no external tool: `Nyxus3D(["*3D_GLDM*"])` featurizes
+  `bench_ooc_volume8x90x90` once at `ram_limit=1000`, through `calculate()`, and once at
+  `ram_limit=1` (MB), below the ROI's footprint, through `osized_calculate()`. Everything else is at
+  its default. Every column of the family is compared, within 1e-6 of the larger of the two values,
+  or of 1 when both are smaller. Used by `test_3d_gldm_ooc_matches_in_ram_invariant` in
+  `tests/python/test_3d_ooc_invariant.py`.
+
+## gldzm3d.ooc_parity
+- Out of core against in RAM, no external tool: `Nyxus3D(["*3D_GLDZM*"])` featurizes
+  `bench_ooc_volume8x90x90` once at `ram_limit=1000`, through `calculate()`, and once at
+  `ram_limit=1` (MB), below the ROI's footprint, through `osized_calculate()`. Everything else is at
+  its default. Every column of the family is compared, within 1e-6 of the larger of the two values,
+  or of 1 when both are smaller. Used by `test_3d_gldzm_ooc_matches_in_ram_invariant` in
+  `tests/python/test_3d_ooc_invariant.py`.
+
+## glszm3d.ooc_parity
+- Out of core against in RAM, no external tool: `Nyxus3D(["*3D_GLSZM*"])` featurizes
+  `bench_ooc_volume8x90x90` once at `ram_limit=1000`, through `calculate()`, and once at
+  `ram_limit=1` (MB), below the ROI's footprint, through `osized_calculate()`. Everything else is at
+  its default. Every column of the family is compared, within 1e-6 of the larger of the two values,
+  or of 1 when both are smaller. Used by `test_3d_glszm_ooc_matches_in_ram_invariant` in
+  `tests/python/test_3d_ooc_invariant.py`.
+
+## ngldm3d.ooc_parity
+- Out of core against in RAM, no external tool: `Nyxus3D(["*3D_NGLDM*"])` featurizes
+  `bench_ooc_volume8x90x90` once at `ram_limit=1000`, through `calculate()`, and once at
+  `ram_limit=1` (MB), below the ROI's footprint, through `osized_calculate()`. Everything else is at
+  its default. Every column of the family is compared, within 1e-6 of the larger of the two values,
+  or of 1 when both are smaller. Used by `test_3d_ngldm_ooc_matches_in_ram_invariant` in
+  `tests/python/test_3d_ooc_invariant.py`.
+
+## ngtdm3d.ooc_parity
+- Out of core against in RAM, no external tool: `Nyxus3D(["*3D_NGTDM*"])` featurizes
+  `bench_ooc_volume8x90x90` once at `ram_limit=1000`, through `calculate()`, and once at
+  `ram_limit=1` (MB), below the ROI's footprint, through `osized_calculate()`. Everything else is at
+  its default. Every column of the family is compared, within 1e-6 of the larger of the two values,
+  or of 1 when both are smaller. Used by `test_3d_ngtdm_ooc_matches_in_ram_invariant` in
+  `tests/python/test_3d_ooc_invariant.py`.
 
 ## glrlm3d.analytic_two_long_runs
 - `bench_glrlm_3d_two_long_runs` — a `2L x 1 x 1` line of voxels, `L = 65,536`, built in

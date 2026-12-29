@@ -25,6 +25,7 @@ SOURCES = [
     "test_3d_ngldm_mirp.h",
     "test_3d_ngldm_regression.h",
     os.path.join("python", "test_nyxus.py"),
+    os.path.join("python", "test_3d_ooc_invariant.py"),
 ]
 
 ORACLE_SUFFIX = {"mirp": "mirp"}
@@ -58,7 +59,8 @@ NOTE = {
 
 def collect(fam, feat_re):
     """-> the five coverage maps of the family's sources and of VOLMIN's, joined."""
-    maps = scanlib.collect(fam, feat_re)
+    names = {r["feature"] for r in scanlib.registry_rows(fam)}
+    maps = scanlib.collect(fam, feat_re, names)
     for into, more in zip(maps, scanlib.collect(VOLMIN, feat_re)):
         for key, val in more.items():
             if isinstance(val, set):
@@ -72,7 +74,7 @@ def pytest_identity_problems(fam, cov):
     """scanlib's missing_test_name, with a pytest row identified by its recipe (module docstring)."""
     out = []
     for r in cov.rows:
-        if r["test_name"].strip():
+        if r["test_name"].strip() or scanlib.pytest_invariant_row(cov, r):
             continue
         f, recipe = r["feature"], r["config_recipe"].strip()
         if recipe not in PYTEST_RECIPES:
@@ -92,6 +94,8 @@ def pytest_identity_problems(fam, cov):
 FAMILY = scanlib.Family(
     dim="3D", family="ngldm",
     sources=SOURCES,
+    # the out-of-core case featurizes the whole group and compares every column
+    group_compare=("_ooc_vs_ram_3d", "*3D_NGLDM*"),
     # The family's oracle is MIRP at ngldm3d.mirp_samelevels, where both tools evaluate the NGLDM
     # over one grey-level ladder (oracles/gen_ngldm3d_mirp.py, test_3d_ngldm_mirp.h). 16 of the 19
     # features carry a vetted row there; 3NGLDM_DCP is a non-discriminating agreement and

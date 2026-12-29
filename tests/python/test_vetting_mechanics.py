@@ -121,6 +121,19 @@ def test_vetting_test_file_without_a_row_flagged_mechanics(tmp_path):
     assert len(gone) == 1 and "test_2d_y_ibsi.h" in gone[0] and "exists" in gone[0]
 
 
+def test_vetting_main_check_runs_the_file_gate_mechanics(tmp_path, capsys):
+    """--check holds the test files of the registry's tree to the rows, not only the function does."""
+    vetting = tmp_path / "tests" / "vetting"
+    vetting.mkdir(parents=True)
+    (tmp_path / "tests" / "test_2d_x_invariant.h").write_text("void test_2d_x_a_invariant()\n{\n}\n")
+    path = _write(vetting, [{"dim": "2D", "feature": "A", "family": "x", "status": "untested"}])
+    args = ["--check", "--registry", path, "--report", str(tmp_path / "absent.md")]
+    assert cc.main(args) == 1
+    assert "test_2d_x_invariant.h: asserts values" in capsys.readouterr().out
+    (vetting / "not_covered.md").write_text("### A.2 Gaps\n\n| `test_2d_x_invariant.h` | 1 |\n\n## B\n")
+    assert cc.main(args) == 0
+
+
 def test_vetting_drift_and_main_write_mechanics(tmp_path):
     path = _write(tmp_path, [
         {"dim":"2D","feature":"A","family":"glcm","status":"vetted","oracle":"pyradiomics",

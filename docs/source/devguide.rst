@@ -631,8 +631,8 @@ out-of-core path is correct only by being equal to it.
 
 The rule is enforced by invariant tests that featurize the same input twice, once with a large RAM
 limit and once with ``ram_limit=0`` or ``1``, and compare every column:
-``tests/python/test_2d_ooc_invariant.py``, ``test_imq_ooc_invariant.py`` and the out-of-core cases
-in ``test_ooc_mechanics.py`` and ``tests/test_all.cc``.
+``tests/python/test_2d_ooc_invariant.py``, ``test_3d_ooc_invariant.py``, ``test_imq_ooc_invariant.py``
+and the out-of-core cases in ``test_ooc_mechanics.py`` and ``tests/test_all.cc``.
 
 The ways to meet it, in order of preference:
 

@@ -22,7 +22,8 @@ import scanlib
 # feature, so it is not scanned. test_3d_coverage_common.h reads both pin tables, but only for their
 # key sets -- it asserts a count and a has-a-pin property, never a feature value -- so it covers
 # nothing per-feature either, matching every other 3D scanner here. The pytest file is VOLMIN's.
-SOURCES = ["test_3d_gldzm_mirp.h", "test_3d_gldzm_regression.h"]
+SOURCES = ["test_3d_gldzm_mirp.h", "test_3d_gldzm_regression.h",
+           os.path.join("python", "test_3d_ooc_invariant.py")]
 
 ORACLE_SUFFIX = {"mirp": "mirp"}
 
@@ -66,7 +67,8 @@ PYTEST_RECIPES = {"gldzm3d.mirp_volmin_fbn8"}
 
 def collect(fam, feat_re):
     """-> the five coverage maps of the family's sources and of VOLMIN's, joined."""
-    maps = scanlib.collect(fam, feat_re)
+    names = {r["feature"] for r in scanlib.registry_rows(fam)}
+    maps = scanlib.collect(fam, feat_re, names)
     for into, more in zip(maps, scanlib.collect(VOLMIN, feat_re)):
         for key, val in more.items():
             if isinstance(val, set):
@@ -80,7 +82,7 @@ def pytest_identity_problems(fam, cov):
     """scanlib's missing_test_name, with a pytest row identified by its recipe (module docstring)."""
     out = []
     for r in cov.rows:
-        if r["test_name"].strip():
+        if r["test_name"].strip() or scanlib.pytest_invariant_row(cov, r):
             continue
         f, recipe = r["feature"], r["config_recipe"].strip()
         if recipe not in PYTEST_RECIPES:
@@ -100,6 +102,8 @@ def pytest_identity_problems(fam, cov):
 FAMILY = scanlib.Family(
     dim="3D", family="gldzm",
     sources=SOURCES,
+    # the out-of-core case featurizes the whole group and compares every column
+    group_compare=("_ooc_vs_ram_3d", "*3D_GLDZM*"),
     # MIRP is the only mainstream oracle for this family -- PyRadiomics implements no GLDZM at all.
     # The vetted cell is gldzm3d.mirp_compat_phantom, where neither tool discretises, so what the
     # comparison measures is the GLDZM rather than the binning the two disagree about on a CT-like

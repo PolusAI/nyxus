@@ -9,7 +9,7 @@ what [`oracle_coverage.csv`](oracle_coverage.csv) CLAIMS to what the test tree A
 ## Coverage
 
 Features vetted by >=1 oracle: 745/763 (98%)
-regression: 16  invariant: 2  untested: 0
+regression: 11  invariant: 7  untested: 0
 
 | family | total | vetted | regression | invariant | untested |
 |---|---|---|---|---|---|
@@ -17,7 +17,7 @@ regression: 16  invariant: 2  untested: 0
 | gabor | 1 | 1 | 0 | 0 | 0 |
 | glcm | 120 | 120 | 0 | 0 | 0 |
 | gldm | 28 | 28 | 0 | 0 | 0 |
-| gldzm | 36 | 32 | 4 | 0 | 0 |
+| gldzm | 36 | 32 | 2 | 2 | 0 |
 | glrlm | 64 | 64 | 0 | 0 | 0 |
 | glszm | 32 | 32 | 0 | 0 | 0 |
 | imq | 6 | 6 | 0 | 0 | 0 |
@@ -25,18 +25,18 @@ regression: 16  invariant: 2  untested: 0
 | moments | 180 | 180 | 0 | 0 | 0 |
 | morphology | 114 | 105 | 7 | 2 | 0 |
 | neighbor | 9 | 9 | 0 | 0 | 0 |
-| ngldm | 38 | 33 | 5 | 0 | 0 |
+| ngldm | 38 | 33 | 2 | 3 | 0 |
 | ngtdm | 10 | 10 | 0 | 0 | 0 |
 | radial | 3 | 3 | 0 | 0 | 0 |
 | zernike | 1 | 1 | 0 | 0 | 0 |
 
 ## Verdicts
 
-2074 of 2074 assertion rows agree with the tree.
+2146 of 2146 assertion rows agree with the tree.
 
 | verdict | rows | meaning |
 |---|---:|---|
-| `agree` | 2074 | the claim and the tree say the same thing |
+| `agree` | 2146 | the claim and the tree say the same thing |
 
 ### How far each verdict reaches
 
@@ -46,7 +46,7 @@ regression: 16  invariant: 2  untested: 0
 | scope | rows | what was compared |
 |---|---:|---|
 | `row` | 980 | the case named in `test_name` asserts this feature, at this row's kind; its configuration is unchecked, the family declaring no recipe reader |
-| `feature` | 849 | `test_name` is empty, so the tree was read for the feature and not for this row's own assertion |
+| `feature` | 921 | `test_name` is empty, so the tree was read for the feature and not for this row's own assertion |
 | `row+config` | 245 | the case named in `test_name` asserts this feature at this `config_recipe` |
 
 ## Every oracle a feature was matched against

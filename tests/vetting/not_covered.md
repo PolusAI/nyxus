@@ -149,6 +149,7 @@ the family's `audit/scan_*_coverage.py`, and an entry whose gap is closed fails 
 
 | family | features with no row, by kind |
 |---|---|
+| 2D firstorder | pydicom 4 |
 | 2D glcm | ibsi 34, mirp 22, regression 60 |
 | 2D glrlm | ibsi 32, mirp 32, regression 32 |
 | 2D glszm, gldm | regression 16 and 14 |

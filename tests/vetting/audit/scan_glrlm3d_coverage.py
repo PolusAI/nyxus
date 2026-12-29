@@ -19,6 +19,7 @@ SOURCES = [
     os.path.join("python", "test_nyxus.py"),
     os.path.join("python", "test_3d_glrlm_pyradiomics.py"),
     os.path.join("python", "test_ooc_mechanics.py"),
+    os.path.join("python", "test_3d_ooc_invariant.py"),
 ]
 
 NOTE = {
@@ -46,7 +47,7 @@ FAMILY = scanlib.Family(
     # the out-of-core cases featurize the whole group and compare every column
     group_compare=("_ooc_vs_ram_3d", "*3D_GLRLM*"),
     # it backs the glrlm3d.ooc_parity rows alone, so the oracle and regression rows need not name it
-    current_exempt=("test_ooc_mechanics.py",),
+    current_exempt=("test_ooc_mechanics.py", "test_3d_ooc_invariant.py"),
 )
 
 if __name__ == "__main__":

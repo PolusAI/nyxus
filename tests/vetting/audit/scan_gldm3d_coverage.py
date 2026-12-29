@@ -40,6 +40,7 @@ SOURCES = [
     "test_3d_gldm_regression.h",
     "test_3d_gldm_common.h",
     os.path.join("python", "test_nyxus.py"),
+    os.path.join("python", "test_3d_ooc_invariant.py"),
     os.path.join("python", "test_3d_gldm_pyradiomics.py"),
 ]
 
@@ -101,8 +102,9 @@ def collect(fam, feat_re):
     """-> the five coverage maps, with dump helpers excluded and the pytest oracle credited."""
     asserted, oracles, regression, other, where = {}, {}, {}, {}, {}
     _DUMPS.clear()
+    names = {r["feature"] for r in scanlib.registry_rows(fam)}
     for rel in fam.sources:
-        hits = scanlib.scan(fam, os.path.join(scanlib.TESTS, rel), feat_re)
+        hits = scanlib.scan(fam, os.path.join(scanlib.TESTS, rel), feat_re, names)
         for fn, feats in hits.items():
             if not feats:
                 continue
@@ -260,6 +262,8 @@ def disagreements(fam, cov):
             if r["oracle"].strip():
                 out.append(f"{f}: status=regression but names oracle {r['oracle']!r}")
         else:
+            if st == "invariant" and not scanlib.pytest_invariant_row(cov, r):
+                out.append(f"{f}: status=invariant but no invariant case in {sorted(claimed)} asserts it")
             continue
         files = {cov.where[fn] for fn in covering}
         for stale in sorted(claimed - files):
@@ -276,6 +280,8 @@ def disagreements(fam, cov):
 FAMILY = scanlib.Family(
     dim="3D", family="gldm",
     sources=SOURCES,
+    # the out-of-core case featurizes the whole group and compares every column
+    group_compare=("_ooc_vs_ram_3d", "*3D_GLDM*"),
     oracle_suffix=ORACLE_SUFFIX,
     table_owner=TABLE_OWNER,
     table_dialect="python",

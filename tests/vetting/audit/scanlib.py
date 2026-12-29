@@ -54,12 +54,16 @@ import argparse
 import csv
 import os
 import re
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 VETTING = os.path.dirname(HERE)
 TESTS = os.path.dirname(VETTING)
 REGISTRY = os.path.join(VETTING, "oracle_coverage.csv")
 TEST_ALL = os.path.join(TESTS, "test_all.cc")
+
+sys.path.insert(0, VETTING)
+from check_coverage import ALLOWED_ORACLES  # noqa: E402 - the SPEC 4 tokens
 
 # `inline void` is a legal way to declare a case, so the optional keyword is part of the pattern --
 # without it such a function is invisible and its features look uncovered.
@@ -814,6 +818,17 @@ def case_to_file(fam, cov):
     return {case: cov.where[fns[-1]] for case, fns in case_to_fns(fam, cov).items()}
 
 
+def pytest_invariant_row(cov, r):
+    """-> True for an invariant row backed by a pytest `_invariant` case in a file it names.
+
+    Such a row has no gtest case for `test_name` to hold, so the file is what identifies it.
+    """
+    claimed = set(r["current_test"].split(";"))
+    return r["status"] == "invariant" and any(
+        fn.endswith("_invariant") and cov.where[fn].endswith(".py") and cov.where[fn] in claimed
+        for fn in cov.other.get(r["feature"], ()))
+
+
 def disagreements(fam, cov):
     out = []
     cases = case_to_file(fam, cov) if fam.checks & IDENTITY_CHECKS else {}
@@ -854,7 +869,7 @@ def disagreements(fam, cov):
         # current_test is the file the case named in test_name is defined in.
         name = r.get("test_name", "")
         if not name:
-            if "missing_test_name" in fam.checks:
+            if "missing_test_name" in fam.checks and not pytest_invariant_row(cov, r):
                 out.append(f"{f}: no test_name, so current_test names an assertion nothing identifies")
         elif "unresolved_test_name" in fam.checks and name not in cases:
             out.append(f"{f}: test_name {name} resolves to no registered case in test_all.cc")
@@ -875,7 +890,8 @@ def disagreements(fam, cov):
 def unclaimed_assertions(fam, cov):
     """Assertions of a kind that no row of their feature records, and `unclaimed` entries left over."""
     # mechanics records no row: such a case claims nothing about a value (SPEC 2)
-    claiming = set(fam.oracle_suffix.values()) | {"regression", "invariant"}
+    # every SPEC 4 token claims a value, whether or not the family declares it as its own
+    claiming = ALLOWED_ORACLES | set(fam.oracle_suffix.values()) | {"regression", "invariant"}
     recorded, found = {}, {}
     for r in cov.rows:
         recorded.setdefault(r["feature"], set()).add(r["oracle"] or r["status"])
