@@ -25,7 +25,7 @@ tifffile.imwrite("seg.ome.tif", mask, ome=True, photometric="minisblack", metada
 
 nyx = Nyxus3D(["*3D_GLRLM*"], ibsi=True)
 features = nyx.featurize_files([os.path.abspath("int.ome.tif")], [os.path.abspath("seg.ome.tif")], False)
-print(features[["3GLRLM_SRE", "3GLRLM_RP", "3GLRLM_SRE_AVE", "3GLRLM_RP_AVE"]])
+print(features[["3GLRLM_SRE_0", "3GLRLM_RP_0", "3GLRLM_SRE_AVE", "3GLRLM_RP_AVE"]])
 # example-end
 
 
@@ -38,8 +38,13 @@ def run(img, mask, metaparam=None, **kwargs):
     return n.featurize_files([os.path.abspath("int.ome.tif")], [os.path.abspath("seg.ome.tif")], False)
 
 
+def value(table, code):
+    # a plain code is read in its _0 column, the direction (1, 1, 1) the page works through
+    return table[code if code in table else code + "_0"][0]
+
+
 def check(table, column, expected, what):
-    got = table[column][0]
+    got = value(table, column)
     assert math.isclose(got, expected, rel_tol=5e-4), f"{what} {column} = {got}, page says {expected}"
 
 
@@ -62,7 +67,7 @@ for kwargs, meta in (({"coarse_gray_depth": 0}, None), ({}, "3glrlm/greydepth=0"
 # the level-weighted features move
 default = run(img, mask)
 for code in ("3GLRLM_SRE", "3GLRLM_RP", "3GLRLM_SRE_AVE", "3GLRLM_RP_AVE"):
-    check(default, code, features[code][0], "default")
+    check(default, code, value(features, code), "default")
 check(default, "3GLRLM_GLV", 229.4, "default")
 check(default, "3GLRLM_HGLRE", 1707, "default")
 
@@ -90,7 +95,7 @@ plane[1] = 1
 thin = run(img, plane, ibsi=True)
 check(thin, "3GLRLM_SRE", 1.0, "one-plane")
 check(thin, "3GLRLM_RP", 1.0, "one-plane")
-assert math.isclose(thin["3GLRLM_RV"][0], 0.0, abs_tol=1e-12), "one-plane 3GLRLM_RV"
+assert math.isclose(thin["3GLRLM_RV_0"][0], 0.0, abs_tol=1e-12), "one-plane 3GLRLM_RV"
 check(thin, "3GLRLM_SRE_AVE", 0.9598, "one-plane")
 check(thin, "3GLRLM_RV_AVE", 0.0398, "one-plane")
 in_plane = Nyxus(["*ALL_GLRLM*"], ibsi=True).featurize(img[1].astype(np.uint32), np.ones((3, 3), np.uint32))

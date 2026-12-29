@@ -20,20 +20,13 @@
 //   glrlm_3d_pyradiomics_ref_vals_by_angle   one value per direction         -> the base features
 //
 // The base (unsuffixed) features hold one value per 3D angle. Comparing their average against the
-// direction-set scalar validates the average and nothing more, and here that is not hypothetical:
-// on this fixture the two agree to 1e-16 on the mean while individual directions differ by up to
-// 554% under the wrong angle mapping. The per-direction goldens come from PyRadiomics' own feature
-// formulas (RadiomicsGLRLM computes each feature per angle and averages last, so intercepting that
-// average yields the per-angle vector).
+// direction-set scalar validates the average and nothing more: the mean stays the same however the
+// 13 values are paired with the directions. The per-direction goldens come from PyRadiomics' own
+// feature formulas (RadiomicsGLRLM computes each feature per angle and averages last, so
+// intercepting that average yields the per-angle vector).
 //
-// ANGLE ORDER: slot k here is slot k in PyRadiomics -- the identity, and the OPPOSITE of 3D GLCM.
-// Both tools order angles (dz, dy, dx); Nyxus' shifts13 looks identical to the GLCM table but is
-// typed AngleShift { int dz, dy, dx; } (texture_feature.h) where GLCM's is
-// ShiftToNeighbor { int dx, dy, dz; } (3d_glcm.cpp), so the same brace initialiser lands in
-// reversed fields. GLRLM slot 4 {1,0,0} is therefore dz=1 (z) where GLCM slot 4 is dx=1 (x). Both
-// families still sweep a complete set of 13 directions -- which is why their averages are right and
-// this went unnoticed -- but the same slot index means different geometry in each. That is filed as
-// a defect; the table below pins what Nyxus emits, in Nyxus' own slot order.
+// ANGLE ORDER: slot k here is slot k in PyRadiomics, and the same line as slot k of 3D GLCM. Both
+// Nyxus families take their directions from texture_feature.h, as (dz, dy, dx).
 //
 // Regenerate with tests/vetting/oracles/gen_glrlm3d_pyradiomics.py, which also re-verifies every
 // pin. See tests/vetting/audit/glrlm_3d_golden_regen.md.
@@ -77,7 +70,7 @@ static double glrlm_3d_pyradiomics_frac_tolerance (const std::string& feature_na
 // PyRadiomics' double numpy.log2: measured 6.2e-4 worst per direction, held to 2e-3 below.
 static const ref_vals_map_by_angle<double> glrlm_3d_pyradiomics_ref_vals_by_angle
 {
-	{0, {   // AngleShift dz=1 dy=1 dx=1
+	{0, {   // direction (dz,dy,dx) = (1,1,1)
 		{"3GLRLM_GLN", 431.5570076611086},
 		{"3GLRLM_GLNN", 0.09724132664738815},
 		{"3GLRLM_GLV", 9.1269362206565},
@@ -95,7 +88,7 @@ static const ref_vals_map_by_angle<double> glrlm_3d_pyradiomics_ref_vals_by_angl
 		{"3GLRLM_SRHGLE", 123.3033273246207},
 		{"3GLRLM_SRLGLE", 0.012077123007699968},
 	}},
-	{1, {   // AngleShift dz=1 dy=1 dx=0
+	{1, {   // direction (dz,dy,dx) = (1,1,0)
 		{"3GLRLM_GLN", 430.52962460425147},
 		{"3GLRLM_GLNN", 0.09736083776667831},
 		{"3GLRLM_GLV", 9.141368319784245},
@@ -113,7 +106,7 @@ static const ref_vals_map_by_angle<double> glrlm_3d_pyradiomics_ref_vals_by_angl
 		{"3GLRLM_SRHGLE", 123.16419794964573},
 		{"3GLRLM_SRLGLE", 0.012073632720583882},
 	}},
-	{2, {   // AngleShift dz=1 dy=1 dx=-1
+	{2, {   // direction (dz,dy,dx) = (1,1,-1)
 		{"3GLRLM_GLN", 430.8488003621548},
 		{"3GLRLM_GLNN", 0.0975212314083646},
 		{"3GLRLM_GLV", 9.122894765047143},
@@ -131,7 +124,7 @@ static const ref_vals_map_by_angle<double> glrlm_3d_pyradiomics_ref_vals_by_angl
 		{"3GLRLM_SRHGLE", 122.38485551531618},
 		{"3GLRLM_SRLGLE", 0.012121189922986374},
 	}},
-	{3, {   // AngleShift dz=1 dy=0 dx=1
+	{3, {   // direction (dz,dy,dx) = (1,0,1)
 		{"3GLRLM_GLN", 431.413357400722},
 		{"3GLRLM_GLNN", 0.09734055898030732},
 		{"3GLRLM_GLV", 9.099020528010923},
@@ -149,7 +142,7 @@ static const ref_vals_map_by_angle<double> glrlm_3d_pyradiomics_ref_vals_by_angl
 		{"3GLRLM_SRHGLE", 122.80035348977135},
 		{"3GLRLM_SRLGLE", 0.01209445532657953},
 	}},
-	{4, {   // AngleShift dz=1 dy=0 dx=0
+	{4, {   // direction (dz,dy,dx) = (1,0,0)
 		{"3GLRLM_GLN", 429.7341485507246},
 		{"3GLRLM_GLNN", 0.09731298653775468},
 		{"3GLRLM_GLV", 9.135849053507666},
@@ -167,7 +160,7 @@ static const ref_vals_map_by_angle<double> glrlm_3d_pyradiomics_ref_vals_by_angl
 		{"3GLRLM_SRHGLE", 122.51553693639292},
 		{"3GLRLM_SRLGLE", 0.01209640486114401},
 	}},
-	{5, {   // AngleShift dz=1 dy=0 dx=-1
+	{5, {   // direction (dz,dy,dx) = (1,0,-1)
 		{"3GLRLM_GLN", 428.3653454133635},
 		{"3GLRLM_GLNN", 0.09702499329861008},
 		{"3GLRLM_GLV", 9.141280484911292},
@@ -185,7 +178,7 @@ static const ref_vals_map_by_angle<double> glrlm_3d_pyradiomics_ref_vals_by_angl
 		{"3GLRLM_SRHGLE", 122.65652919340629},
 		{"3GLRLM_SRLGLE", 0.012094771438164618},
 	}},
-	{6, {   // AngleShift dz=1 dy=-1 dx=1
+	{6, {   // direction (dz,dy,dx) = (1,-1,1)
 		{"3GLRLM_GLN", 427.14816492976894},
 		{"3GLRLM_GLNN", 0.09677121996596487},
 		{"3GLRLM_GLV", 9.15053376731654},
@@ -203,7 +196,7 @@ static const ref_vals_map_by_angle<double> glrlm_3d_pyradiomics_ref_vals_by_angl
 		{"3GLRLM_SRHGLE", 122.77461706439105},
 		{"3GLRLM_SRLGLE", 0.01208620252636292},
 	}},
-	{7, {   // AngleShift dz=1 dy=-1 dx=0
+	{7, {   // direction (dz,dy,dx) = (1,-1,0)
 		{"3GLRLM_GLN", 429.9393461104848},
 		{"3GLRLM_GLNN", 0.09694235538004166},
 		{"3GLRLM_GLV", 9.14293135596344},
@@ -221,7 +214,7 @@ static const ref_vals_map_by_angle<double> glrlm_3d_pyradiomics_ref_vals_by_angl
 		{"3GLRLM_SRHGLE", 123.00077351872729},
 		{"3GLRLM_SRLGLE", 0.012128377423873645},
 	}},
-	{8, {   // AngleShift dz=1 dy=-1 dx=-1
+	{8, {   // direction (dz,dy,dx) = (1,-1,-1)
 		{"3GLRLM_GLN", 432.1786918408631},
 		{"3GLRLM_GLNN", 0.09714063651176964},
 		{"3GLRLM_GLV", 9.138830776673732},
@@ -239,7 +232,7 @@ static const ref_vals_map_by_angle<double> glrlm_3d_pyradiomics_ref_vals_by_angl
 		{"3GLRLM_SRHGLE", 123.44914119277736},
 		{"3GLRLM_SRLGLE", 0.012119313335221924},
 	}},
-	{9, {   // AngleShift dz=0 dy=1 dx=1
+	{9, {   // direction (dz,dy,dx) = (0,1,1)
 		{"3GLRLM_GLN", 371.99552984485933},
 		{"3GLRLM_GLNN", 0.09781633706149338},
 		{"3GLRLM_GLV", 8.95187898837632},
@@ -257,7 +250,7 @@ static const ref_vals_map_by_angle<double> glrlm_3d_pyradiomics_ref_vals_by_angl
 		{"3GLRLM_SRHGLE", 109.05832851257777},
 		{"3GLRLM_SRLGLE", 0.01019743894572805},
 	}},
-	{10, {   // AngleShift dz=0 dy=1 dx=0
+	{10, {   // direction (dz,dy,dx) = (0,1,0)
 		{"3GLRLM_GLN", 347.8561797752809},
 		{"3GLRLM_GLNN", 0.09771241004923621},
 		{"3GLRLM_GLV", 8.952221626057314},
@@ -275,7 +268,7 @@ static const ref_vals_map_by_angle<double> glrlm_3d_pyradiomics_ref_vals_by_angl
 		{"3GLRLM_SRHGLE", 103.84269482184258},
 		{"3GLRLM_SRLGLE", 0.009901624924371319},
 	}},
-	{11, {   // AngleShift dz=0 dy=1 dx=-1
+	{11, {   // direction (dz,dy,dx) = (0,1,-1)
 		{"3GLRLM_GLN", 366.3831134564644},
 		{"3GLRLM_GLNN", 0.09667100618904073},
 		{"3GLRLM_GLV", 9.173514247324928},
@@ -293,7 +286,7 @@ static const ref_vals_map_by_angle<double> glrlm_3d_pyradiomics_ref_vals_by_angl
 		{"3GLRLM_SRHGLE", 109.51369964819703},
 		{"3GLRLM_SRLGLE", 0.010761326217803426},
 	}},
-	{12, {   // AngleShift dz=0 dy=0 dx=1
+	{12, {   // direction (dz,dy,dx) = (0,0,1)
 		{"3GLRLM_GLN", 328.9828757012105},
 		{"3GLRLM_GLNN", 0.09713105276091247},
 		{"3GLRLM_GLV", 9.024077629178203},

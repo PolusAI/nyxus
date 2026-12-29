@@ -13,6 +13,7 @@
 #endif
 #include "../src/nyx/helpers/fsystem.h"
 #include "../src/nyx/roi_cache.h"
+#include "../src/nyx/features/texture_feature.h"    // AngleShift
 #include "../src/nyx/globals.h"
 #include "../src/nyx/image_loader.h"
 #include "test_dsb2018_data.h"
@@ -465,6 +466,28 @@ static void run_3d_feature_both_paths (
 		ooc = r.fvals;
 	}
 	r.raw_voxels_NT.clear();
+}
+
+// A cube of 'side' voxels whose every line along the direction (dz,dy,dx) has a grey level of its own,
+// so that two neighbors share a level along that direction and along no other
+static std::vector<PixIntens> make_3d_lines_volume (int side, const AngleShift& d)
+{
+	auto inside = [side](int c) { return c >= 0 && c < side; };
+	std::vector<PixIntens> v;
+	for (int z = 0; z < side; z++)
+		for (int y = 0; y < side; y++)
+			for (int x = 0; x < side; x++)
+			{
+				int a = x, b = y, c = z;	// walk back to the line's first voxel
+				while (inside (a - d.dx) && inside (b - d.dy) && inside (c - d.dz))
+				{
+					a -= d.dx;
+					b -= d.dy;
+					c -= d.dz;
+				}
+				v.push_back (1 + a + side * (b + side * c));
+			}
+	return v;
 }
 
 // The w x h ROI whose every pixel has intensity 'level'

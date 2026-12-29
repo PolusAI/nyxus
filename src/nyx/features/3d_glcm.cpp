@@ -10,27 +10,6 @@ int D3_GLCM_feature::offset = 1;
 bool D3_GLCM_feature::symmetric_glcm = false;
 std::vector<int> D3_GLCM_feature::angles = { 0, 45, 90, 135 };
 
-struct ShiftToNeighbor
-{
-	int dx, dy, dz;
-};
-const static ShiftToNeighbor shifts[] =
-{
-	{1,  1,  1},
-	{1,  1,  0},
-	{1,  1, -1},
-	{1,  0,  1},
-	{1,  0,  0},
-	{1,  0, -1},
-	{1, -1,  1},
-	{1, -1,  0},
-	{1, -1, -1},
-	{0,  1,  1},
-	{0,  1,  0},
-	{0,  1, -1},
-	{0,  0,  1}
-};
-
 D3_GLCM_feature::D3_GLCM_feature() : FeatureMethod("D3_GLCM_feature")
 {
 	provide_features(D3_GLCM_feature::featureset);
@@ -50,7 +29,7 @@ void D3_GLCM_feature::calculate (LR& r, const Fsettings& s)
 	Nyxus::bin_roi_3d (D, r, greyBinningInfo);
 
 	// calculate features for all the 13 directions
-	for (const ShiftToNeighbor & sh : shifts)
+	for (const AngleShift & sh : GLCM_NEIGHBORS_3D)
 	{
 		extract_texture_features_at_angle(
 			sh.dx * offset,

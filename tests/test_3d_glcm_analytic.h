@@ -26,11 +26,11 @@
 // Kind: *analytic* per tests/vetting/SPEC.md 4: the reference is the definition evaluated here, on a
 // co-occurrence matrix counted from the fixture without Nyxus.
 
-// The 13 directions, (dx, dy, dz), in the order 3d_glcm.cpp walks them and stores their values
+// The 13 neighbor offsets, (dx, dy, dz), in the order 3d_glcm.cpp stores their values
 static const int glcm_3d_asym_shifts[13][3] =
 {
-    {1, 1, 1}, {1, 1, 0}, {1, 1, -1}, {1, 0, 1}, {1, 0, 0}, {1, 0, -1}, {1, -1, 1}, {1, -1, 0}, {1, -1, -1},
-    {0, 1, 1}, {0, 1, 0}, {0, 1, -1}, {0, 0, 1}
+    {1, 1, 1}, {0, 1, 1}, {1, -1, -1}, {1, 0, 1}, {0, 0, 1}, {1, 0, -1}, {1, -1, 1}, {0, 1, -1}, {1, 1, -1},
+    {1, 1, 0}, {0, 1, 0}, {1, -1, 0}, {1, 0, 0}
 };
 
 struct Glcm3dIbsiValues

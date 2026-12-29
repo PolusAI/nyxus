@@ -291,6 +291,8 @@ namespace Nyxus
 		size_t c_index);
 
 	std::vector<std::string> get_header (Environment & env);
+	/// @brief Number of output columns of a per-direction 3D code (plain 3D GLCM and GLRLM), 0 for any other code
+	int n_direction_columns_3d (int fc);
 	std::string get_arrow_filename(const std::string& output_path, const std::string& default_filename, const SaveOption& arrow_file_type);
 
 	void init_slide_rois (std::unordered_set<int> & uniqueLabels, std::unordered_map<int, LR> & roiData);

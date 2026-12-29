@@ -15,23 +15,6 @@ D3_GLRLM_feature::D3_GLRLM_feature() : FeatureMethod("D3_GLRLM_feature")
 	provide_features(D3_GLRLM_feature::featureset);
 }
 
-const static AngleShift shifts13 [] =
-{
-	{1,  1,  1},
-	{1,  1,  0},
-	{1,  1, -1},
-	{1,  0,  1},
-	{1,  0,  0},
-	{1,  0, -1},
-	{1, -1,  1},
-	{1, -1,  0},
-	{1, -1, -1},
-	{0,  1,  1},
-	{0,  1,  0},
-	{0,  1, -1},
-	{0,  0,  1}
-};
-
 /*static*/ void D3_GLRLM_feature::gather_rl_zones (
 	// out
 	std::vector<std::pair<PixIntens, int>> &Zones, 
@@ -102,7 +85,7 @@ const static AngleShift shifts13 [] =
 
 void D3_GLRLM_feature::calculate (LR& r, const Fsettings& s)
 {
-	n_angles_ = sizeof(shifts13) / sizeof(AngleShift);
+	n_angles_ = N_DIRECTIONS_3D;
 
 	//==== Clear the feature values buffers
 	clear_buffers();
@@ -156,7 +139,7 @@ void D3_GLRLM_feature::calculate (LR& r, const Fsettings& s)
 	}
 
 	//==== Iterate angles 
-	for (const AngleShift & ash : shifts13)
+	for (const AngleShift & ash : DIRECTIONS_3D)
 	{
 		// a scratch copy
 

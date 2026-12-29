@@ -36,12 +36,11 @@ The per-direction values come from PyRadiomics' own feature formulas: RadiomicsG
 feature per angle and only then averages, so intercepting that final average yields the per-angle
 vector without reimplementing anything (see per_angle() below).
 
-ANGLE ORDER. Both tools walk the same 13 offsets in the same order, but PyRadiomics rows are
-(dz, dy, dx) while Nyxus' `shifts` table (3d_glcm.cpp) is (dx, dy, dz). Reversing a Nyxus triple
-therefore lands on a PyRadiomics row, up to an overall sign -- and a sign flip is the same
-unordered pixel pair, hence the same symmetric cooccurrence matrix. NYXUS_TO_PYRAD below is derived
-from those two lists rather than guessed, and the assertion would fail loudly if the mapping were
-wrong: the 13 values of a feature like ACOR are all distinct.
+ANGLE ORDER. Both tools give offsets as (dz, dy, dx) and Nyxus' direction slot k is the line of
+PyRadiomics' slot k. Nyxus pairs a voxel with the neighbor either way along that line, which is the
+same unordered pixel pair, hence the same symmetric cooccurrence matrix. NYXUS_TO_PYRAD below is
+computed from the two lists, and the assertion fails if they disagree: the 13 values of a feature
+like ACOR are all distinct.
 
 SYMMETRY. Nyxus symmetrises the cooccurrence matrix whenever radiomics grey binning is active
 (3d_glcm.cpp: `if (symmetric_glcm || radiomics_grey_binning(greyInfo) || ibsi_grey_binning(...))`),
@@ -114,10 +113,11 @@ PYRAD = {
 }
 
 
-# The 13 offsets each tool walks, in ITS OWN slot order. Nyxus: `shifts` in 3d_glcm.cpp, as
-# (dx, dy, dz). PyRadiomics: the `angles` array cMatrices.calculate_glcm returns, as (dz, dy, dx).
-NYXUS_SHIFTS = [(1, 1, 1), (1, 1, 0), (1, 1, -1), (1, 0, 1), (1, 0, 0), (1, 0, -1),
-                (1, -1, 1), (1, -1, 0), (1, -1, -1), (0, 1, 1), (0, 1, 0), (0, 1, -1), (0, 0, 1)]
+# The 13 offsets each tool walks, in ITS OWN slot order, both as (dz, dy, dx). Nyxus:
+# `GLCM_NEIGHBORS_3D` in texture_feature.h. PyRadiomics: the `angles` array cMatrices.calculate_glcm
+# returns.
+NYXUS_SHIFTS = [(1, 1, 1), (1, 1, 0), (-1, -1, 1), (1, 0, 1), (1, 0, 0), (-1, 0, 1),
+                (1, -1, 1), (-1, 1, 0), (-1, 1, 1), (0, 1, 1), (0, 1, 0), (0, -1, 1), (0, 0, 1)]
 PYRAD_ANGLES = [(1, 1, 1), (1, 1, 0), (1, 1, -1), (1, 0, 1), (1, 0, 0), (1, 0, -1),
                 (1, -1, 1), (1, -1, 0), (1, -1, -1), (0, 1, 1), (0, 1, 0), (0, 1, -1), (0, 0, 1)]
 
@@ -125,16 +125,16 @@ PYRAD_ANGLES = [(1, 1, 1), (1, 1, 0), (1, 1, -1), (1, 0, 1), (1, 0, 0), (1, 0, -
 def nyxus_to_pyrad():
     """-> for each Nyxus angle slot, the PyRadiomics slot holding the same direction.
 
-    A Nyxus (dx, dy, dz) reversed is a PyRadiomics (dz, dy, dx); the negated offset is the same
-    unordered pixel pair and so the same symmetric matrix, which is why the sign is matched too.
+    An offset and its negation are the same unordered pixel pair and so the same symmetric matrix,
+    which is why the sign is matched too. The mapping is computed from the two tables, so that a
+    change to either is caught here instead of silently re-labelling the goldens.
     """
     perm = []
-    for dx, dy, dz in NYXUS_SHIFTS:
-        want = (dz, dy, dx)
+    for want in NYXUS_SHIFTS:
         neg = tuple(-c for c in want)
         hit = [k for k, a in enumerate(PYRAD_ANGLES) if a == want or a == neg]
         if len(hit) != 1:
-            raise RuntimeError(f"offset {(dx, dy, dz)} maps to {hit}, expected exactly one slot")
+            raise RuntimeError(f"offset {want} maps to {hit}, expected exactly one slot")
         perm.append(hit[0])
     if sorted(perm) != list(range(13)):
         raise RuntimeError(f"angle mapping is not a permutation: {perm}")
@@ -336,8 +336,8 @@ def main():
     print("")
     print("# paste-ready per-direction goldens, in NYXUS angle order (see nyxus_to_pyrad)")
     for k in range(13):
-        dx, dy, dz = NYXUS_SHIFTS[k]
-        print(f"\t{{{k}, {{   // Nyxus shift ({dx},{dy},{dz})")
+        dz, dy, dx = PYRAD_ANGLES[nyxus_to_pyrad()[k]]
+        print(f"\t{{{k}, {{   // direction (dz,dy,dx) = ({dz},{dy},{dx})")
         for name in sorted(ang):
             print(f'\t\t{{"{name}", {ang[name][k]!r}}},')
         print("\t}},")

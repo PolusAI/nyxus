@@ -9,20 +9,12 @@
 
 using namespace Nyxus;
 
-// The 13 direction shifts of 3d_glrlm.cpp: dz in {0,1}, one of each direction and its opposite.
-// AngleShift order is {dz,dy,dx}.
-static const AngleShift SHIFTS13[] =
-{
-	{1,  1,  1}, {1,  1,  0}, {1,  1, -1}, {1,  0,  1}, {1,  0,  0}, {1,  0, -1},
-	{1, -1,  1}, {1, -1,  0}, {1, -1, -1}, {0,  1,  1}, {0,  1,  0}, {0,  1, -1}, {0,  0,  1}
-};
-
 // A dz==0 run never leaves its plane, so gather_rl_zones() runs on each streamed plane as a depth-1
 // cube. A dz==1 run takes exactly one voxel per plane, so its length is carried across a 2-plane
 // window, indexed by the current plane's (y,x), and recorded when the run fails to continue.
 void D3_GLRLM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&)
 {
-	n_angles_ = (int) (sizeof(SHIFTS13) / sizeof(AngleShift));
+	n_angles_ = N_DIRECTIONS_3D;
 	clear_buffers();
 
 	int greyInfo = STNGS_IBSI(s) ? 0 : STNGS_GLRLM_GREYDEPTH(s);
@@ -68,7 +60,7 @@ void D3_GLRLM_feature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&
 	const size_t Np = nvox;
 
 	// --- stream one direction at a time
-	for (const AngleShift& ash : SHIFTS13)
+	for (const AngleShift& ash : DIRECTIONS_3D)
 	{
 		std::vector<std::vector<int>> counts (Ng > 0 ? Ng : 1);	// counts[row][length-1] = run count
 

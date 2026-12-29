@@ -138,8 +138,8 @@ void test_3d_glcm_ave_unflagged_direction_excluded_mechanics()
 
 // Information correlation 1 is undefined where both marginals of a direction hold one grey level
 // (HX = HY = 0), and reports the soft-NaN substitute there rather than NaN. The ROI is two voxels of
-// level 7 side by side in x and one voxel of level 3 two slices away, so the direction (1, 0, 0),
-// the fifth of the 13, pairs only 7 with 7 while the ROI itself has two levels. The substitute is -999
+// level 7 side by side in x and one voxel of level 3 two slices away, so the direction along x,
+// the last of the 13, pairs only 7 with 7 while the ROI itself has two levels. The substitute is -999
 // so that it cannot be mistaken for a computed value.
 void test_3d_glcm_infomeas1_single_level_reports_noval_mechanics()
 {
@@ -171,7 +171,7 @@ void test_3d_glcm_infomeas1_single_level_reports_noval_mechanics()
     f.save_value (r.fvals);
 
     // the direction has pairs, so the value comes from the quotient's own guard
-    const int x_dir = 4;
+    const int x_dir = 12;
     ASSERT_GT (r.fvals[(int)Nyxus::Feature3D::GLCM_ASM][x_dir], 0.);
     ASSERT_EQ (r.fvals[(int)Nyxus::Feature3D::GLCM_INFOMEAS1][x_dir], noval);
 }
@@ -191,7 +191,7 @@ void test_3d_glcm_ave_keeps_undefined_directions_mechanics()
     ASSERT_NO_FATAL_FAILURE (run_3d_glcm_both_paths (voxels, 2, 4, 1, make_3d_glcm_settings (64, false, noval), "glcm3d_undefined_direction", in_ram, ooc));
 
     using F = Nyxus::Feature3D;
-    const int x_dir = 4, y_dir = 10;    // (1,0,0) and (0,1,0) in the family's order of the 13
+    const int x_dir = 12, y_dir = 10;    // (1,0,0) and (0,1,0) in the slot order of GLCM_NEIGHBORS_3D
     for (const auto* fv : { &in_ram, &ooc })
     {
         SCOPED_TRACE (fv == &in_ram ? "in RAM" : "out of core");
@@ -222,7 +222,7 @@ void test_3d_glcm_ave_keeps_undefined_directions_mechanics()
 // The grey64 drift table of test_3d_glcm_regression.h tells a definition reading one marginal from one
 // reading the other only while the box's marginals differ. Sum average is mu_x + mu_y and joint average
 // is mu_x, so a direction where the first is not twice the second has marginals that differ. That holds
-// in 12 directions. The last, (0,0,1), pairs slices that are rearrangements of one image, so its two
+// in 12 directions. The fifth, (0,0,1), pairs slices that are rearrangements of one image, so its two
 // marginals hold the same values.
 void test_3d_glcm_asymmetric_fixture_grey64_mechanics()
 {
@@ -232,7 +232,34 @@ void test_3d_glcm_asymmetric_fixture_grey64_mechanics()
     ASSERT_EQ (sum_average.size(), 13u);
     ASSERT_EQ (joint_average.size(), 13u);
 
-    for (int k = 0; k < 12; k++)
-        EXPECT_GT (std::abs (sum_average[k] - 2. * joint_average[k]), 1e-6) << "direction " << k;
-    EXPECT_NEAR (sum_average[12], 2. * joint_average[12], 1e-9);
+    const int z_dir = 4;    // (0,0,1) in the slot order of GLCM_NEIGHBORS_3D
+    for (int k = 0; k < 13; k++)
+        if (k != z_dir)
+            EXPECT_GT (std::abs (sum_average[k] - 2. * joint_average[k]), 1e-6) << "direction " << k;
+    EXPECT_NEAR (sum_average[z_dir], 2. * joint_average[z_dir], 1e-9);
+}
+
+// Slot k of a per-direction value is the line of DIRECTIONS_3D[k], on both paths: on the volume of
+// lines along that direction the co-occurrence contrast is 0 in slot k only. 3D GLRLM's mechanics
+// hold the same of its own slot k, so a slot number is one line in both families
+void test_3d_glcm_direction_slots_mechanics()
+{
+    const int side = 4;
+    const Fsettings s = make_3d_glcm_settings (0, true, -999.);
+    for (int k = 0; k < N_DIRECTIONS_3D; k++)
+    {
+        SCOPED_TRACE ("direction slot " + std::to_string (k));
+        std::vector<std::vector<double>> in_ram, ooc;
+        ASSERT_NO_FATAL_FAILURE (run_3d_glcm_both_paths (make_3d_lines_volume (side, DIRECTIONS_3D[k]), side, side, side, s, "glcm3d_direction", in_ram, ooc));
+        for (const auto* fv : { &in_ram, &ooc })
+        {
+            const auto& contrast = (*fv)[(int)Nyxus::Feature3D::GLCM_CONTRAST];
+            ASSERT_EQ (contrast.size(), (size_t)N_DIRECTIONS_3D);
+            for (int j = 0; j < N_DIRECTIONS_3D; j++)
+                if (j == k)
+                    EXPECT_EQ (contrast[j], 0.) << "slot " << j;
+                else
+                    EXPECT_GT (contrast[j], 0.) << "slot " << j;
+        }
+    }
 }

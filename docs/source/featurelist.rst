@@ -2315,7 +2315,7 @@ Definitions, formulas and settings: :doc:`/Math/f_morphology_3d`.
 GLCM (3D)
 ^^^^^^^^^
 
-The co-occurrence matrix counts pairs of voxels one voxel apart within the bounding box, built separately for the 13 unique directions of the 26-voxel neighbourhood; pairs touching a voxel of the bounding box outside the ROI are skipped under every binning, and with no binning or under ``--ibsi`` so are pairs touching a ROI voxel of intensity 0. Each _AVE code is the mean over the directions that have voxel pairs, all 13 unless the ROI is one voxel thin along some of them, and is the ``--noval`` substitute when none has pairs; the plain code is a single value taken from the first direction only (one voxel step along x, y and z together), not an average. Grey levels come from ``--coarseGrayDepth`` binning (overridable with the 3glcm/greydepth metaparameter) or are the raw intensities under ``--ibsi``; each ordered pair is counted once with a positive grey depth, and the matrix is made symmetric with a negative or zero grey depth and under ``--ibsi``.
+The co-occurrence matrix counts pairs of voxels one voxel apart within the bounding box, built separately for the 13 unique directions of the 26-voxel neighbourhood; pairs touching a voxel of the bounding box outside the ROI are skipped under every binning, and with no binning or under ``--ibsi`` so are pairs touching a ROI voxel of intensity 0. Each _AVE code is the mean over the directions that have voxel pairs, all 13 unless the ROI is one voxel thin along some of them, and is the ``--noval`` substitute when none has pairs; the plain code gives one column per direction, _0 to _12. Grey levels come from ``--coarseGrayDepth`` binning (overridable with the 3glcm/greydepth metaparameter) or are the raw intensities under ``--ibsi``; each ordered pair is counted once with a positive grey depth, and the matrix is made symmetric with a negative or zero grey depth and under ``--ibsi``.
 
 Definitions, formulas and settings: :doc:`/Math/f_glcm_3d`.
 
@@ -2512,7 +2512,7 @@ Definitions, formulas and settings: :doc:`/Math/f_glcm_3d`.
 GLRLM (3D)
 ^^^^^^^^^^
 
-Runs of consecutive voxels with the same grey level are collected separately along the 13 unique directions of the 26-voxel neighbourhood. Each _AVE code is the mean over the 13 directions; the plain code is a single value taken from the first direction only (one voxel step along x, y and z together), not an average. Grey levels come from ``--coarseGrayDepth`` binning (overridable with the 3glrlm/greydepth metaparameter) or are the raw intensities under ``--ibsi``.
+Runs of consecutive voxels with the same grey level are collected separately along the 13 unique directions of the 26-voxel neighbourhood. Each _AVE code is the mean over the 13 directions; the plain code gives one column per direction, _0 to _12. Grey levels come from ``--coarseGrayDepth`` binning (overridable with the 3glrlm/greydepth metaparameter) or are the raw intensities under ``--ibsi``.
 
 Definitions, formulas and settings: :doc:`/Math/f_glrlm_3d`.
 

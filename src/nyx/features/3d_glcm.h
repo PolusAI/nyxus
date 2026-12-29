@@ -201,7 +201,7 @@ private:
 	using AngledFeatures = std::vector<double>;
 	void copyfvals(AngledFeatures& dst, const AngledFeatures& src);
 
-	// Angled feature values. Each vector contains 1 to 4 values corresponding to angles 0, 45, 90, and 135 degrees
+	// Angled feature values. Each vector holds 13 values, one per direction, in the slot order of GLCM_NEIGHBORS_3D
 	std::vector<double> fvals_ASM,
 		fvals_acor,
 		fvals_cluprom,

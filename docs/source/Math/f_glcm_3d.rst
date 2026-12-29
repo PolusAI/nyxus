@@ -4,13 +4,14 @@
 3D GLCM features describe how often pairs of grey levels occur next to each other inside a 3D ROI,
 along each of the 13 directions of the 26-voxel neighbourhood. Every formula is the one of the
 :doc:`2D GLCM <f_glcm>`, applied to a 3D co-occurrence matrix. This page covers what is specific to
-3D: the directions, which direction a plain code reports, binning, background and the settings.
+3D: the directions, their output columns, binning, background and the settings.
 
 .. list-table::
    :widths: 26 74
 
    * - **Feature codes**
-     - ``3GLCM_*``: 30 features, each a single column, and 30 ``3GLCM_*_AVE`` direction averages
+     - ``3GLCM_*``: 30 features, each in 13 columns, one per direction, and 30 ``3GLCM_*_AVE``
+       direction averages
    * - **Group**
      - ``*3D_GLCM*``; also part of ``*3D_ALL_TEXTURE*`` and ``*3D_ALL*``
    * - **Dimensions**
@@ -28,8 +29,8 @@ along each of the 13 directions of the 26-voxel neighbourhood. Every formula is 
 
 .. tip::
 
-   A plain code such as ``3GLCM_CONTRAST`` reports **one direction only**, the diagonal step
-   :math:`(1,1,1)`. It is not an average and it changes when the volume is rotated or mirrored. For
+   A plain code such as ``3GLCM_CONTRAST`` gives **13 columns**, ``3GLCM_CONTRAST_0`` to
+   ``3GLCM_CONTRAST_12``, one per direction. Each depends on the orientation of the volume. For
    a value over all directions, as IBSI, PyRadiomics and MIRP report it, use the ``_AVE`` code, and
    run in IBSI mode (``ibsi=True``).
 
@@ -42,28 +43,25 @@ bounding box and pairs it with the voxel one step along :math:`\mathbf{d}`, wher
 column, :math:`y` the row and :math:`z` the plane. If both voxels are inside the bounding box, the
 pair of their grey levels is counted.
 
-- **Directions:** the 13 directions that cover the 26-voxel neighbourhood once each, in this order:
+- **Directions:** the 13 directions that cover the 26-voxel neighbourhood once each. The column
+  suffix numbers them:
 
   .. list-table::
      :widths: 10 90
      :header-rows: 1
 
-     * - #
+     * - Suffix
        - :math:`(d_x, d_y, d_z)`
-     * - 1–9
-       - :math:`(1,1,1)`, :math:`(1,1,0)`, :math:`(1,1,-1)`, :math:`(1,0,1)`, :math:`(1,0,0)`,
-         :math:`(1,0,-1)`, :math:`(1,-1,1)`, :math:`(1,-1,0)`, :math:`(1,-1,-1)`
-     * - 10–13
-       - :math:`(0,1,1)`, :math:`(0,1,0)`, :math:`(0,1,-1)`, :math:`(0,0,1)`
+     * - ``_0`` to ``_8``
+       - :math:`(1,1,1)`, :math:`(0,1,1)`, :math:`(1,-1,-1)`, :math:`(1,0,1)`, :math:`(0,0,1)`,
+         :math:`(1,0,-1)`, :math:`(1,-1,1)`, :math:`(0,1,-1)`, :math:`(1,1,-1)`
+     * - ``_9`` to ``_12``
+       - :math:`(1,1,0)`, :math:`(0,1,0)`, :math:`(1,-1,0)`, :math:`(1,0,0)`
 
   Each direction gets its own matrix and its own feature values; the matrices are not merged.
-- **Which direction a plain code reports:** the first one, :math:`(1,1,1)`. The other 12 values
-  enter only the ``_AVE`` codes.
-- **Numbering:** the :doc:`3D GLRLM <f_glrlm_3d>` page lists the same 13 triples in the same
-  order, but written :math:`(\Delta z, \Delta y, \Delta x)`, so a direction number names a
-  different step in the two families. Direction 5, :math:`(1,0,0)`, is a step along :math:`x`
-  here and a step across planes in 3D GLRLM. Directions 1, 4, 7 and 11, among them direction 1,
-  :math:`(1,1,1)`, which the plain codes report, are the same step in both.
+- **Numbering:** a suffix names the same line of voxels as in :doc:`3D GLRLM <f_glrlm_3d>`. The
+  sense along that line, which matters only where the matrix is not symmetric, is the one listed
+  above.
 - **Distance:** 1 voxel, along each axis of the direction. It cannot be changed (see
   `Settings`_).
 - **Grey levels:** intensities are binned into :math:`N_g` equal-width levels spanning 0 to the
@@ -77,7 +75,7 @@ pair of their grey levels is counted.
 - **Background:** pairs that include a voxel of the bounding box outside the ROI are not counted,
   whatever the binning. Under both binning schemes every ROI voxel gets level 1 or more, so only
   those voxels are left out; in IBSI mode, or with no binning, a ROI voxel of intensity 0 is left
-  out too. Removing three voxels from the worked example's mask gives ``3GLCM_CONTRAST`` 493.2 with
+  out too. Removing three voxels from the worked example's mask gives ``3GLCM_CONTRAST_0`` 493.2 with
   the default settings and 2.0 in IBSI mode.
 
 
@@ -110,7 +108,7 @@ columns :math:`x`):
 Along :math:`(1,1,1)` each voxel of planes 0 and 1 that is not in the last row or column has a
 neighbour, which gives :math:`2 \times 3 \times 3 = 18` pairs. The voxel at :math:`z=0, y=0, x=0`
 (level 1) pairs with :math:`z=1, y=1, x=1` (level 2), for example. In IBSI mode each pair is also
-counted reversed, and the matrix the plain codes are computed from is:
+counted reversed, and the matrix the ``_0`` columns are computed from is:
 
 .. math::
 
@@ -123,12 +121,12 @@ counted reversed, and the matrix the plain codes are computed from is:
 
 The other directions give other matrices, with sums of 54 for :math:`(1,1,0)`, 72 for
 :math:`(1,0,0)`, 64 for :math:`(0,0,1)`, and so on. The per-direction values differ widely on this ROI. Contrast runs from
-1.778 along :math:`(1,-1,0)` to 3.25 along :math:`(0,1,1)`. ``3GLCM_CONTRAST`` is 1.944, the
-:math:`(1,1,1)` value, and ``3GLCM_CONTRAST_AVE`` is 2.519, the mean of all 13. Correlation even
-changes sign: ``3GLCM_CORRELATION`` is 0.1855 and ``3GLCM_CORRELATION_AVE`` is −0.0387.
+1.778 along :math:`(1,-1,0)` to 3.25 along :math:`(0,1,1)`. ``3GLCM_CONTRAST_0``, along
+:math:`(1,1,1)`, is 1.944, and ``3GLCM_CONTRAST_AVE`` is 2.519, the mean of all 13. Correlation even
+changes sign: ``3GLCM_CORRELATION_0`` is 0.1855 and ``3GLCM_CORRELATION_AVE`` is −0.0387.
 
 The *Example* value of each feature in the :ref:`index <glcm-3d-index>` is what Nyxus returns for
-this ROI in IBSI mode in the plain column, that is for :math:`\textbf{P}_{(1,1,1)}` above. The test suite runs
+this ROI in IBSI mode in the ``_0`` column, that is for :math:`\textbf{P}_{(1,1,1)}` above. The test suite runs
 this example and checks every one of them.
 
 .. tab-set::
@@ -216,10 +214,10 @@ move values near a bin edge: see :ref:`conventions-float-binning`.
 Output columns
 --------------
 
-Each feature produces a plain column and an average column:
+Each feature produces 13 direction columns and an average column:
 
-- ``3GLCM_CONTRAST``: the value for the direction :math:`(1,1,1)`. Unlike the 2D family, the
-  column has no direction suffix, and there are no columns for the other 12 directions.
+- ``3GLCM_CONTRAST_0`` to ``3GLCM_CONTRAST_12``: the values of the 13 directions, numbered as in
+  the table above. A direction with no voxel pairs holds the ``--noval`` substitute.
 - ``3GLCM_CONTRAST_AVE``: the mean over the directions that have voxel pairs, all 13 unless the
   ROI is one voxel thin along some of them,
 
@@ -238,8 +236,8 @@ Each feature produces a plain column and an average column:
   correlation and 0 for information correlation 1, MIRP 1 for both), so an ``_AVE`` code that
   includes one can differ from theirs.
 
-Every ``_AVE`` column is named ``3GLCM_<feature>_AVE``. The output lists the 30 plain columns first,
-then the 30 averages, in the order of the C++ feature set (``3GLCM_VARIANCE_AVE`` comes after
+Every ``_AVE`` column is named ``3GLCM_<feature>_AVE``. The output lists the direction columns of
+the 30 features first, then the 30 averages, in the order of the C++ feature set (``3GLCM_VARIANCE_AVE`` comes after
 ``3GLCM_INFOMEAS2_AVE``, for example), not alphabetically.
 
 
@@ -250,7 +248,7 @@ Feature index
 
 *Validation* names the independent implementation each feature is checked against in the test
 suite, with its tolerance; see the :doc:`/featurelist` for what the categories mean.
-*Example* is the plain-column value, direction :math:`(1,1,1)`, on the worked example in IBSI
+*Example* is the ``_0`` column's value, direction :math:`(1,1,1)`, on the worked example in IBSI
 mode.
 
 .. include:: glcm_3d_index.inc
@@ -261,7 +259,8 @@ Features
 
 Each feature is computed from one directional matrix exactly as its 2D counterpart, with
 :math:`\textbf{P}_{\mathbf{d}}` in place of the 2D matrix. The plain code reports
-:math:`F_{(1,1,1)}`; the ``_AVE`` code reports the mean over the directions that have pairs. Ranges are those of
+:math:`F_{\mathbf{d}}` for each of the 13 directions, one column each; the ``_AVE`` code reports the
+mean over the directions that have pairs. Ranges are those of
 the 2D feature.
 
 .. _feature-3glcm-acor:
@@ -329,8 +328,8 @@ Contrast
 :Range: :math:`[0, (N_g-1)^2]`, squared grey levels
 
 Defined as :ref:`GLCM_CONTRAST <feature-glcm-contrast>`. It scales with the square of the
-grey-level spacing: on the worked example it is 1.944 in IBSI mode and 478.61 with the default
-64-level binning.
+grey-level spacing: on the worked example ``3GLCM_CONTRAST_0`` is 1.944 in IBSI mode and 478.61 with
+the default 64-level binning.
 
 
 .. _feature-3glcm-correlation:
@@ -563,7 +562,7 @@ Joint variance
 :Range: :math:`[0, \infty)`, squared grey levels
 
 Defined as :ref:`GLCM_JVAR <feature-glcm-jvar>`: the reference voxel's level :math:`i` around its
-mean :math:`\mu_x`. It returns the same value as ``3GLCM_VARIANCE``, 334.03 on the worked example
+mean :math:`\mu_x`. It returns the same value as ``3GLCM_VARIANCE``; ``3GLCM_JVAR_0`` is 334.03 on the worked example
 with the default settings.
 
 
@@ -617,15 +616,15 @@ every matrix and returns the same value as ``3GLCM_JVAR``.
 Possible issues
 ---------------
 
-Plain codes report one direction
-   ``3GLCM_<feature>`` is the value along :math:`(1,1,1)` only. It depends on the orientation of
-   the volume, and on the worked example it differs from the 13-direction mean by 23 % for
-   contrast (1.944 against 2.519) and in sign for correlation (0.1855 against −0.0387). Use the
-   ``_AVE`` codes for orientation-averaged values.
+Direction columns depend on the orientation
+   ``3GLCM_<feature>_<k>`` is the value along one direction, so it moves to another column when the
+   volume is rotated or mirrored. On the worked example the ``_0`` value differs from the
+   13-direction mean by 23 % for contrast (1.944 against 2.519) and in sign for correlation (0.1855
+   against −0.0387). Use the ``_AVE`` codes for orientation-averaged values.
 
 ROI one plane thick
-   The 9 directions with :math:`d_z \neq 0`, :math:`(1,1,1)` among them, have no pairs. Every plain
-   code, which reports :math:`(1,1,1)`, is the ``--noval`` substitute, and the ``_AVE`` codes are the
+   The 9 directions with :math:`d_z \neq 0`, :math:`(1,1,1)` among them, have no pairs. Their
+   columns, ``_0`` among them, hold the ``--noval`` substitute, and the ``_AVE`` codes are the
    means of the 4 in-plane directions: on the middle plane of the worked example
    ``3GLCM_CONTRAST_AVE`` is 2.1875.
 
