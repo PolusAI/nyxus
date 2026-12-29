@@ -31,6 +31,9 @@ static const ref_vals_map<double> morphology_2d_skimage_shape2d_ref_vals{
 	{"ORIENTATION", 70.417394498420663},
 	// regionprops.equivalent_diameter_area = sqrt(4*Area/pi); no convention gap
 	{"DIAMETER_EQUAL_AREA", 5.7536273917515919},
+	// 2*pi*regionprops.moments_hu[0]: the first Hu moment of the mask is its pixels' mean squared
+	// distance from the centroid divided by the pixel count; no convention gap
+	{"COMPACTNESS", 1.148247110074012},
 };
 
 // PERIMETER on the circles fixture (roiDataForPerimeterTest), a separate benchmark from the shape2d
@@ -140,6 +143,17 @@ void test_2d_morphology_diameter_equal_area_skimage()
 	calculate_shape2d_feature_values(fvals);
 
 	assert_morphology_shape2d_skimage(fvals, Nyxus::Feature2D::DIAMETER_EQUAL_AREA, "DIAMETER_EQUAL_AREA");
+}
+
+// COMPACTNESS = 2*pi times skimage's first Hu moment of the mask, regionprops.moments_hu[0]. Both are
+// sums over the same integer pixel positions, so they agree to double precision; the 1/12 of a
+// pixel's own second moment, which neither side adds, would move the value by pi/(3*26) = 0.04.
+void test_2d_morphology_compactness_skimage()
+{
+	std::vector<std::vector<double>> fvals;
+	calculate_shape2d_feature_values(fvals);
+
+	assert_morphology_shape2d_skimage(fvals, Nyxus::Feature2D::COMPACTNESS, "COMPACTNESS", 1e9);
 }
 
 // EROSIONS_2_VANISH / EROSIONS_2_VANISH_COMPLEMENT vs scikit-image's cross-footprint erosion on the

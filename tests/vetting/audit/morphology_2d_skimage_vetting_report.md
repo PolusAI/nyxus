@@ -17,20 +17,21 @@ Closes the two `oracle=skimage` gap rows (`DIAMETER_EQUAL_AREA`, `ROI_RADIUS_MED
 | Recipes | `morphology.shape2d_native`, `morphology.perimeter_circles`, `morphology.erosion_bitten_square` |
 | Fixtures | `shape2d_morphology_mask`, `roiDataForPerimeterTest` and `erosion_bitten_square_mask`, read out of `tests/test_data.h` |
 | Test | `test_2d_morphology_skimage.h` |
-| Tolerance | `rel=1e-3`, except the hull pair at `rel=1e-2` |
+| Tolerance | `rel=1e-3`, except the hull pair at `rel=1e-2` and `COMPACTNESS` at `rel=1e-9` |
 
 ```
 python tests/vetting/oracles/gen_morphology_skimage.py
 ```
 
 Verifies every golden pinned in the three tables of the test header it reads and exits non-zero on mismatch.
-Current run: **9 verified, 0 failed, 0 unproducible**; the four erosion pins (shape2d and the bitten square) are in their own table.
+Current run: **10 verified, 0 failed, 0 unproducible**; the four erosion pins (shape2d and the bitten square) are in their own table.
 
 ## Results
 
 | feature | Nyxus | scikit-image | rel | source |
 |---|---|---|---|---|
 | DIAMETER_EQUAL_AREA | 5.7536273917515919 | 5.753627391751592 | 0 | `regionprops.equivalent_diameter_area` |
+| COMPACTNESS | 1.148247110074012 | 1.148247110074012 | 0 | `2*pi*regionprops.moments_hu[0]` |
 | ORIENTATION | 70.417394498420663 | 70.417394498420663 | 0 | `90 - degrees(regionprops.orientation)` |
 | EROSIONS_2_VANISH | 2 | 2 | 0 | `erosion(np.pad(m, 1), diamond(1))` count |
 | EROSIONS_2_VANISH_COMPLEMENT | 1 | 1 | 0 | the same on the hull pixels outside the ROI |

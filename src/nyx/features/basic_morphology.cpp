@@ -1,6 +1,5 @@
 #define _USE_MATH_DEFINES	// For M_PI, etc.
 #include "../environment.h"
-#include "histogram.h"
 #include "basic_morphology.h"
 #include "pixel.h"
 
@@ -46,16 +45,16 @@ void BasicMorphologyFeatures::calculate (LR& r, const Fsettings& sett)
 	val_CENTROID_X /= n;
 	val_CENTROID_Y /= n;
 
-	// --COMPACTNESS
-	Moments2 mom2;
+	// --COMPACTNESS: 2 pi times the pixels' mean squared distance from the centroid over the pixel
+	// count, which is 2 pi HU_M1. 1 for a disk, larger for a less compact ROI, 0 for a single pixel
+	double sum_sqdist = 0;
 	for (auto& px : r.raw_pixels)
 	{
 		double dx = static_cast<double>(px.x) - val_CENTROID_X;
 		double dy = static_cast<double>(px.y) - val_CENTROID_Y;
-		double dst = std::sqrt(dx * dx + dy * dy);
-		mom2.add(dst);
+		sum_sqdist += dx * dx + dy * dy;
 	}
-	val_COMPACTNESS = mom2.std() / n;
+	val_COMPACTNESS = 2.0 * M_PI * sum_sqdist / (n * n);
 
 	//==== Basic morphology :: Weighted centroids
 	double x_mass = 0, y_mass = 0, mass = 0;
@@ -122,17 +121,17 @@ void BasicMorphologyFeatures::osized_calculate (LR& r, const Fsettings& s, Image
 	val_CENTROID_X /= n;
 	val_CENTROID_Y /= n;
 
-	// --COMPACTNESS
-	Moments2 mom2;
+	// --COMPACTNESS: 2 pi times the pixels' mean squared distance from the centroid over the pixel
+	// count, which is 2 pi HU_M1. 1 for a disk, larger for a less compact ROI, 0 for a single pixel
+	double sum_sqdist = 0;
 	for (size_t i = 0; i < r.raw_pixels_NT.size(); i++)	// for (auto& px : r.raw_pixels)
 	{
 		auto px = r.raw_pixels_NT.get_at(i);
 		double dx = static_cast<double>(px.x) - val_CENTROID_X;
 		double dy = static_cast<double>(px.y) - val_CENTROID_Y;
-		double dst = std::sqrt(dx * dx + dy * dy);
-		mom2.add(dst);
+		sum_sqdist += dx * dx + dy * dy;
 	}
-	val_COMPACTNESS = mom2.std() / n;
+	val_COMPACTNESS = 2.0 * M_PI * sum_sqdist / (n * n);
 
 	//==== Basic morphology :: Weighted centroids
 	double x_mass = 0, y_mass = 0, mass = 0;

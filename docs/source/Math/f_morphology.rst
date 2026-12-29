@@ -426,18 +426,29 @@ Compactness
 """""""""""
 
 :Code: ``COMPACTNESS``
-:Range: :math:`[0, \infty)`, 1/pixel
+:Range: :math:`[0, \infty)`, dimensionless; 1 for a disk
 
-The spread of the pixels' distances from the centroid, divided by the area.
+How far the ROI's pixels lie from its centroid, relative to a disk of the same area. It is 1 for a
+disk and **larger the less compact the ROI is**.
 
 .. math::
 
    d_k = \sqrt{(x_k - c_x)^2 + (y_k - c_y)^2}, \qquad
-   \mathrm{COMPACTNESS} = \frac{\mathrm{sd}_{n-1}(d_k)}{N}
+   \mathrm{COMPACTNESS} = \frac{2\pi}{N} \cdot \frac{1}{N}\sum_k d_k^2
 
-**Possible issues.** The value is a standard deviation of distances divided by a pixel count, not
-a dimensionless shape ratio: it falls as the ROI grows. On the worked example it is 0.01369; the
-mean squared distance to the centroid divided by the area, another common definition, is 0.1877.
+A disk of radius :math:`R` has mean squared distance :math:`R^2/2` and area :math:`\pi R^2`, which
+the factor :math:`2\pi` brings to 1. The value does not depend on the ROI's size, position or
+orientation, apart from the effect of the pixel grid. An ellipse with semi-axes :math:`a` and
+:math:`b` gives :math:`(a^2 + b^2)/(2ab)`, and a large square :math:`\pi/3 = 1.047`. Elongation,
+holes and separate parts all move a disk's value above 1.
+
+``COMPACTNESS`` is :math:`2\pi` times the first Hu invariant of the shape,
+:ref:`HU_M1 <feature-hu-m1>`, so the two carry the same information.
+
+**Possible issues.** Each pixel counts as a point at its centre, so ROIs of a few pixels are below
+the value of the shape they draw: a :math:`w \times h` rectangle gives
+:math:`\pi (w^2 + h^2 - 2)/(6wh)`, which is 0 for a single pixel, 0.7854 for two pixels, 1.034 for a
+9 × 9 square and 6.767 for a 1 × 13 bar. The value is never below :math:`1 - \pi/(3N)`.
 
 
 .. _feature-bbox-xmin:
@@ -1298,11 +1309,14 @@ Neighbour statistics
    neighbour gate is the gap between contours, not the distance between centroids, which the
    ``*_DIST`` codes report.
 
-``AREA_UM2`` and ``COMPACTNESS``
+``AREA_UM2``
    ``AREA_UM2`` is the ``--noval`` substitute, 0 by default, when the run is given no resolution;
    a ROI has at least one pixel, so a 0 there means the area in micrometres is not available.
-   ``COMPACTNESS`` is a sample standard deviation of distances divided by the pixel count,
-   which falls with the ROI's size.
+
+``COMPACTNESS`` above 1
+   1 is a disk, the most compact shape, and the value rises as the ROI gets less compact:
+   1.179 for ROI 1 of the worked example and 6.767 for a 1 × 13 bar. Only ROIs of a few pixels are
+   clearly below 1, down to 0 for a single pixel; see :ref:`Compactness <feature-compactness>`.
 
 ``CIRCULARITY`` above 1
    Pixel-count areas and centre-to-centre perimeters put small or blocky ROIs above 1: 1.144 for a
@@ -1385,8 +1399,9 @@ The test suite checks the morphology features against six references:
   ``NUM_NEIGHBORS`` and ``CLOSEST_NEIGHBOR1_DIST`` to an absolute 10\ :sup:`-9`;
   ``PERCENT_TOUCHING`` exactly, on a scene of five ROIs with ``--pixelDistance=1``.
 - **scikit-image**: ``DIAMETER_EQUAL_AREA``, ``PERIMETER`` (on digital circles), ``ROI_RADIUS_MAX``,
-  ``ROI_RADIUS_MEAN`` and ``ROI_RADIUS_MEDIAN`` to a relative 10\ :sup:`-3`; ``CONVEX_HULL_AREA``,
-  ``SOLIDITY`` and ``ORIENTATION``.
+  ``ROI_RADIUS_MEAN`` and ``ROI_RADIUS_MEDIAN`` to a relative 10\ :sup:`-3`; ``COMPACTNESS``, as
+  :math:`2\pi` times the first Hu moment of ``regionprops``, to a relative 10\ :sup:`-9`;
+  ``CONVEX_HULL_AREA``, ``SOLIDITY`` and ``ORIENTATION``.
 - **OpenCV** 4.13.0 (``cv2.findContours`` with ``RETR_LIST`` and ``CHAIN_APPROX_NONE``):
   ``PERIMETER`` exactly, the summed closed length of every border, on an irregular blob and on a
   ROI with a hole.
@@ -1414,6 +1429,8 @@ The test suite checks the morphology features against six references:
   separate disks under one label; ``CLOSEST_NEIGHBOR1_ANG``,
   ``CLOSEST_NEIGHBOR2_DIST``, ``CLOSEST_NEIGHBOR2_ANG`` and the three ``ANG_BW_NEIGHBORS_*`` codes
   to an absolute 10\ :sup:`-9`; ``CIRCULARITY`` and ``ROUNDNESS`` against their formulas;
+  ``COMPACTNESS`` on rectangles, near the image origin and 50000 pixels out, to a relative
+  10\ :sup:`-12`, and on digital disks of radius 10, 20 and 40 to within :math:`1/R^2` of 1;
   ``DIAMETER_MIN_ENCLOSING_CIRCLE`` on ROI 1 of the worked example, a one-pixel-wide line and a
   digital disk, to within its :math:`2 \times 10^{-4}`, and on three-armed ROIs a thousand pixels
   across and, in optimised builds, five thousand pixels across, to :math:`10^{-7}` of their
@@ -1428,7 +1445,7 @@ The test suite checks the morphology features against six references:
 ``EDGE_STDDEV_INTENSITY`` divides by :math:`M - 1` where CellProfiler divides by :math:`M`, so it
 is checked through its relation to ``EDGE_STDDEV_INTENSITY_BIASED`` on the same contour, in memory
 and out of core, and by a regression value.
-``COMPACTNESS``, ``POLYGONALITY_AVE``, ``HEXAGONALITY_AVE``,
+``POLYGONALITY_AVE``, ``HEXAGONALITY_AVE``,
 ``HEXAGONALITY_STDDEV`` and the three ``*_DIAM_MODE``
 codes are regression-only. ``ALLCHORDS_MIN_ANG`` has no reference either: it has regression values and
 the out-of-core check below. Regression-only too are the chord codes of a
@@ -1438,9 +1455,11 @@ out-of-core values of every code except the neighbour features, ``POLYGONALITY_A
 ``HEXAGONALITY_*`` are checked against the in-memory values of the same build, on ROIs away from
 the image origin, with a diagonal boundary, with a hole, in two fragments, across several tiles
 and with anisotropy. The *Example* values and the values the
-worked-example script checks beside them, the whole-slide ones included, are pinned by that script. The comparisons with
-``skimage.measure.regionprops`` and with imea's chords on an ellipse and on the 130 × 400
-bar, the bar's longest chord with every column read, the merged-ROI alternative and the out-of-core and anisotropy values are measured but not pinned.
+worked-example script checks beside them, the whole-slide ones included, are pinned by that script. The values
+quoted above from ``skimage.measure.regionprops`` for the axis lengths, the convex area and the
+Feret diameter, the comparisons with imea's chords on an ellipse and on the 130 × 400 bar, the bar's
+longest chord with every column read, the merged-ROI alternative and the out-of-core and anisotropy
+values are measured but not pinned.
 
 
 References

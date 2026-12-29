@@ -2569,6 +2569,16 @@ TEST(TEST_NYXUS, TEST_2D_MORPHOLOGY_ORIENTATION_SKIMAGE)
 	ASSERT_NO_THROW(test_2d_morphology_orientation_skimage());
 }
 
+TEST(TEST_NYXUS, TEST_2D_MORPHOLOGY_COMPACTNESS_SKIMAGE)
+{
+	ASSERT_NO_THROW(test_2d_morphology_compactness_skimage());
+}
+
+TEST(TEST_NYXUS, TEST_2D_MORPHOLOGY_COMPACTNESS_CLOSED_FORM_ANALYTIC)
+{
+	ASSERT_NO_THROW(test_2d_morphology_compactness_closed_form_analytic());
+}
+
 TEST(TEST_NYXUS, TEST_2D_MORPHOLOGY_ROI_RADIUS_DISK_CLOSED_FORM_ANALYTIC)
 {
 	ASSERT_NO_THROW(test_2d_morphology_roi_radius_disk_closed_form_analytic());
