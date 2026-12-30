@@ -4,6 +4,10 @@
   1, read as 1, so a 3D volume whose dim[4] is 0 featurizes as the same volume with dim[4] = 1.
 - A compressed NIfTI (.nii.gz) featurizes as its uncompressed twin.
 - A tiled real-valued mask is refused with the loader's own message, in 2D and in 3D.
+- A striped real-valued mask is refused with the same message, and a real-valued intensity image is
+  read in either layout.
+- A TIFF tile that does not decode, or that the file stores no data for, stops the run; it is not
+  read as a tile of zeros.
 - The montage entry point compares the label stack's shape with the intensity stack's, and refuses
   a label stack of another frame count or frame size before reading it.
 """
@@ -135,6 +139,95 @@ def test_io_tiled_float_mask_refusal_reports_its_text_mechanics(tmp_path, dim):
     nyx = nyxus.Nyxus3D(["3MEAN"]) if dim == 3 else nyxus.Nyxus(["MEAN"])
     with pytest.raises(RuntimeError, match=r"not permitted to have TIFF sample format \(3\)"):
         nyx.featurize_files([str(ip)], [str(mp)], False)
+
+
+# --- TIFF tiles, label domains and layouts --------------------------------------------------------
+
+_LAYOUTS = {"tiled": {"tile": (16, 16)}, "striped": {"rowsperstrip": 4}}
+
+
+def _pair(tmp_path, layout, mask_dtype=np.uint16, inten_dtype=np.uint16, **inten_kw):
+    """A 32 x 32 intensity image and an all-ones mask, written in one layout."""
+    inten = (100 + np.arange(32 * 32) % 50).astype(inten_dtype).reshape(32, 32)
+    mask = np.ones((32, 32), mask_dtype)
+    ip, mp = tmp_path / "i.tif", tmp_path / "m.tif"
+    tifffile.imwrite(str(ip), inten, photometric="minisblack", **_LAYOUTS[layout], **inten_kw)
+    tifffile.imwrite(str(mp), mask, photometric="minisblack", **_LAYOUTS[layout])
+    return ip, mp, inten
+
+
+def _featurize(ip, mp):
+    return nyxus.Nyxus(["MEAN", "MIN"]).featurize_files([str(ip)], [str(mp)], False)
+
+
+def _corrupt_first_tile(path):
+    """Overwrite the compressed bytes of the first tile of the first page."""
+    with tifffile.TiffFile(str(path)) as tf:
+        page = tf.pages[0]
+        offset, size = page.dataoffsets[0], page.databytecounts[0]
+    with open(path, "r+b") as f:
+        f.seek(offset)
+        f.write(b"\xff" * size)
+
+
+def test_io_corrupt_tiff_tile_refused_mechanics(tmp_path):
+    """A zlib tile that does not decode raises, naming the tile.
+
+    What this discriminates: a loader that fills a tile it cannot read with zeros reports MIN = 0
+    and a lowered MEAN, and raises nothing. The intact file pins the values.
+    """
+    ip, mp, inten = _pair(tmp_path, "tiled", compression="zlib")
+    df = _featurize(ip, mp)
+    assert float(df["MEAN"].iloc[0]) == pytest.approx(inten.mean(), rel=1e-12)
+    assert float(df["MIN"].iloc[0]) == inten.min()
+
+    _corrupt_first_tile(ip)
+    with pytest.raises(RuntimeError, match=r"error reading the tile at \(x,y\)=\(0,0\)"):
+        _featurize(ip, mp)
+
+
+def _drop_second_tile(path):
+    """Zero the offset and byte count of the second tile of the first page, as a sparse file has them."""
+    with tifffile.TiffFile(str(path)) as tf:
+        tags = [tf.pages[0].tags[name] for name in ("TileOffsets", "TileByteCounts")]
+        entries = [(t.valueoffset, t.valuebytecount // t.count) for t in tags]
+    with open(path, "r+b") as f:
+        for start, width in entries:
+            f.seek(start + width)
+            f.write(bytes(width))
+
+
+def test_io_sparse_tiff_tile_refused_mechanics(tmp_path):
+    """A tile the file stores no data for raises, naming the tile.
+
+    What this discriminates: a loader that reads an absent tile as zeros reports MIN = 0 and raises
+    nothing. The intact file pins the values.
+    """
+    ip, mp, inten = _pair(tmp_path, "tiled")
+    df = _featurize(ip, mp)
+    assert float(df["MIN"].iloc[0]) == inten.min()
+
+    _drop_second_tile(ip)
+    with pytest.raises(RuntimeError, match=r"error reading the tile at \(x,y\)=\(16,0\)"):
+        _featurize(ip, mp)
+
+
+@pytest.mark.parametrize("layout", sorted(_LAYOUTS))
+def test_io_float_mask_refused_in_both_layouts_mechanics(tmp_path, layout):
+    """What this discriminates: a layout whose loader truncates a real-valued label image into
+    labels returns a table instead of raising."""
+    ip, mp, _ = _pair(tmp_path, layout, mask_dtype=np.float32)
+    with pytest.raises(RuntimeError, match=r"not permitted to have TIFF sample format \(3\)"):
+        _featurize(ip, mp)
+
+
+@pytest.mark.parametrize("layout", sorted(_LAYOUTS))
+def test_io_float_intensity_read_in_both_layouts_mechanics(tmp_path, layout):
+    """The control of the refusal above: it concerns label images, not the sample format."""
+    ip, mp, inten = _pair(tmp_path, layout, inten_dtype=np.float32)
+    df = _featurize(ip, mp)
+    assert len(df) == 1
+    assert float(df["MIN"].iloc[0]) == pytest.approx(inten.min(), rel=1e-3)
 
 
 def test_io_nested_unreadable_mask_reports_its_text_mechanics(tmp_path):

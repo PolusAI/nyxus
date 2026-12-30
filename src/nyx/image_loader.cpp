@@ -116,7 +116,7 @@ bool ImageLoader::open (SlideProps & p, const FpImageOptions & fpopts)
 					} 
 					else 
 					{
-						intFL = new NyxusGrayscaleTiffStripLoader<uint32_t>(n_threads, int_fpath, fpmin, fpmax, dr, quantize, round_offset);
+						intFL = new NyxusGrayscaleTiffStripLoader<uint32_t>(n_threads, int_fpath, Nyxus::PixelDomain::real_permitted, fpmin, fpmax, dr, quantize, round_offset);
 					}
 				}
 	}
@@ -198,7 +198,7 @@ bool ImageLoader::open (SlideProps & p, const FpImageOptions & fpopts)
 					} 
 					else 
 					{
-						segFL = new NyxusGrayscaleTiffStripLoader<uint32_t>(n_threads, seg_fpath);
+						segFL = new NyxusGrayscaleTiffStripLoader<uint32_t>(n_threads, seg_fpath, Nyxus::PixelDomain::labels_only);
 					}
 				}
 	}

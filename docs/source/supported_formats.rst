@@ -54,8 +54,10 @@ per page; consecutive pages of the same size form the volume.
 * Only the full-resolution image is read. Pyramid levels and reduced-resolution pages are skipped.
 * An OME-TIFF whose planes are stored in companion files (multi-file OME-TIFF) is refused. Combine
   the planes into one file first.
-* A floating-point label image is read when striped, its values narrowed as described under
-  :ref:`label-values`, and refused when tiled.
+* A floating-point TIFF label image is refused, whether tiled or striped. Save the labels as
+  integers.
+* A tile or strip that cannot be read, one that does not decode or that the file stores no data for,
+  stops the run with an error.
 
 OME-Zarr
 --------
@@ -106,9 +108,10 @@ reported intensities (see :ref:`intensity-units`). Pixel spacing is not read.
 Label values
 ------------
 
-Label values in a label image file are read as integers. A floating-point label value is
-truncated, so 2.7 is label 2. A floating-point label that is NaN, infinite or below 1 reads as 0,
-the background, and one of 2\ :sup:`32` or more reads as 4294967295.
+Label values in a label image file are read as integers. A floating-point TIFF label image is
+refused. In a floating-point NIfTI or OME-Zarr label image each value is truncated, so 2.7 is
+label 2; a value that is NaN, infinite or below 1 reads as 0, the background, and one of
+2\ :sup:`32` or more reads as 4294967295.
 
 Dimensions, channels and timepoints
 -----------------------------------

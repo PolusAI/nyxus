@@ -51,8 +51,9 @@ bool ImageLoader1x::open (const std::string& fpath, const FpImageOptions & fpopt
 			else
 			{
 				FL = std::make_unique<NyxusGrayscaleTiffStripLoader<uint32_t>> (
-					n_threads, 
-					fpath);
+					n_threads,
+					fpath,
+					Nyxus::PixelDomain::labels_only);
 			}
 
 		}

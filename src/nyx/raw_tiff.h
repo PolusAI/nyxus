@@ -25,6 +25,7 @@
 #include "ome/ome_tiff_planes.h"   // OME-XML reading and (z,c,t) -> directory selection
 #include "tiff_sample.h"           // the sample type of each (SampleFormat, BitsPerSample)
 #include "tiff_strip_band.h"       // one tile row of a striped directory, decoded once
+#include "tiff_tile_read.h"        // one tile, with a failed read refused
 
 class RawTiffTileLoader : public RawFormatLoader
 {
@@ -72,8 +73,9 @@ public:
             if (sampleFormat_ == 0 || sampleFormat_ == SAMPLEFORMAT_VOID)
                 sampleFormat_ = 1;
 
-            // Test if the file is greyscale
-            if (samplesPerPixel != 1)
+            // Test if the file is greyscale. SamplesPerPixel is optional and defaults to 1, and
+            // TIFFGetField leaves the 0 above in place for a file that omits it.
+            if (samplesPerPixel > 1)
             {
                 std::string erm = "RawTiffTileLoader error: file " + filePath + " is not greyscale, SamplesPerPixel = " + std::to_string(samplesPerPixel);
                 std::cerr << erm << "\n";
@@ -107,6 +109,10 @@ public:
     /// @brief NyxusGrayscaleTiffTileLoader destructor
     ~RawTiffTileLoader()
     {
+        // the tile buffer outlives a read that throws, which no free_tile() call follows
+        _TIFFfree (tiffTile);
+        tiffTile = nullptr;
+
         if (tiff_) 
         {
             TIFFClose(tiff_);
@@ -136,18 +142,7 @@ public:
             throw std::runtime_error(erm);
         }
         
-        auto errcode = TIFFReadTile(tiff_, tiffTile, indexColGlobalTile * tileWidth_, indexRowGlobalTile * tileHeight_, 0, 0);
-        if (errcode < 0)
-        {
-            if (errcode == -1) // the TIFF file is not tiled, don't break for each image like that
-                memset (tiffTile, 0, t_szb);    
-            else // something else
-            {
-                std::string erm = "Tile Loader ERROR: error reading tile data returning code " + std::to_string(errcode);
-                std::cerr << "\n\n" << erm << "\n\n";
-                throw std::runtime_error(erm);
-            }
-        }
+        Nyxus::read_tiff_tile (tiff_, tiffTile, indexColGlobalTile * tileWidth_, indexRowGlobalTile * tileHeight_, "RawTiffTileLoader");
     }
 
     void free_tile() override
