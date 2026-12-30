@@ -19,6 +19,7 @@ SOURCES = [
     "test_3d_firstorder_pyradiomics.h",
     "test_3d_firstorder_regression.h",
     "test_3d_firstorder_mechanics.h",
+    "test_3d_firstorder_invariant.h",
     os.path.join("python", "test_3d_firstorder_analytic.py"),
 ]
 

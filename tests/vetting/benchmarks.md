@@ -406,14 +406,15 @@ levels apart against a span of 100.5 in its own units, so a slide range taken in
 
 | | |
 |---|---|
-| Data | built inline by `test_2d_firstorder_cov_biased_analytic()` and `test_3d_firstorder_cov_biased_analytic()` (`tests/test_2d_firstorder_analytic.h`, `tests/test_3d_firstorder_analytic.h`) |
+| Data | built inline by `test_2d_firstorder_cov_biased_analytic()` and `test_3d_firstorder_cov_biased_analytic()` (`tests/test_2d_firstorder_analytic.h`, `tests/test_3d_firstorder_analytic.h`), and by `test_3d_firstorder_ooc_higher_moments_invariant()` (`tests/test_3d_firstorder_invariant.h`) |
 | ROI | a one-row ROI carrying {2, 4, 4, 4, 5, 5, 7, 9} as grey levels, and the same set scaled by 1000 on the quantized slide of `covered_range_quantized_slide()` |
 | Shape | the n-1 and n coefficients of variation 7% apart |
-| Why it exists | COV_BIASED and 3COV_BIASED on every path that computes them -- the grey-level pass in RAM and out of core, and the source-domain pass of a quantized slide -- with an n-1 slip far outside the band |
+| Why it exists | COV_BIASED and 3COV_BIASED on every path that computes them -- the grey-level pass in RAM and out of core, and the source-domain pass of a quantized slide -- with an n-1 slip far outside the band. The skewed samples also give 3HYPERSKEWNESS and 3HYPERFLATNESS nonzero values to compare between the in-RAM and out-of-core paths |
 
-Recipes: `firstorder2d.cov_analytic`, `firstorder3d.cov_analytic`.
+Recipes: `firstorder2d.cov_analytic`, `firstorder3d.cov_analytic`, `firstorder3d.ooc_parity`.
 
-Tests reaching it today: `test_2d_firstorder_analytic.h`, `test_3d_firstorder_analytic.h`.
+Tests reaching it today: `test_2d_firstorder_analytic.h`, `test_3d_firstorder_analytic.h`,
+`test_3d_firstorder_invariant.h`.
 
 ---
 

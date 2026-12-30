@@ -386,8 +386,8 @@ void PixelIntensityFeatures::osized_calculate_grey_levels (LR& r, const Fsetting
 	// to 0 independently, so subtracting 3 yielded -3 out-of-core against 0 in-core.
 	val_EXCESS_KURTOSIS = mom.excess_kurtosis();
 
-	// Hyperskewness / Hyperflatness from explicit central moments over the disk-backed cloud,
-	// matching the in-core path's sum-of-powers definition rather than the Moments4 variant
+	// Hyperskewness / Hyperflatness from the fifth and sixth power sums over the disk-backed cloud,
+	// which Moments4 does not accumulate, as in the in-core path
 	double sumPow5 = 0, sumPow6 = 0;
 	for (size_t i = 0; i < r.raw_pixels_NT.size(); i++)
 	{

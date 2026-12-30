@@ -65,8 +65,6 @@ public:
         M4 = M4 + term1 * delta_n2 * (_n * _n - 3 * _n + 3) + 6 * delta_n2 * M2 - 4 * delta_n * M3;
         M3 = M3 + term1 * delta_n * (_n - 2) - 3 * delta_n * M2;
         M2 = M2 + term1;
-        M5 = M4 * delta;
-        M6 = M4 * delta;
 
         if (x > _max) _max = x;
         if (x < _min) _min = x;
@@ -111,25 +109,9 @@ public:
     }
 
     void momentVector(double* z) { z[0] = mean(); z[1] = std(); z[2] = skewness(); z[3] = kurtosis(); }
-    double hyperskewness() const 
-    { 
-        // Intercept an overflow result
-        if (M2 == 0.0)
-            return 0.0;
-
-        return (_n > 5 ? (_n * M4) / (pow(M2, 5./2.)) : 0.0);
-    }
-    double hyperflatness() const 
-    { 
-        // Intercept an overflow result
-        if (M2 == 0.0)
-            return 0.0;
-
-        return (_n > 6 ? (_n * M5) / (M2*M2*M2) : 0.0);
-    }
 
 private:
-    double _min, _max, _mean, M2, M3, M4, M5, M6;
+    double _min, _max, _mean, M2, M3, M4;
     size_t _n;
 };
 
