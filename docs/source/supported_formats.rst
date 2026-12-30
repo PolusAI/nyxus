@@ -71,10 +71,12 @@ version 3 arrays, with OME-NGFF metadata version 0.4 or 0.5. The metadata is rea
 * The physical pixel size comes from the level's ``scale`` transformation.
 * Arrays may be uncompressed or compressed with Blosc or zlib; Zstandard is read when the build
   includes it.
-* Big-endian arrays are refused. bioformats2raw 0.9 writes them and 0.12 writes little-endian
-  arrays; convert again with 0.12 or newer.
-* The root of a bioformats2raw store is not an image group: open the numbered series inside it,
-  for example ``store.zarr/0``, under a name that ends in ``.zarr``.
+* Little-endian and big-endian arrays are read; bioformats2raw 0.9 writes big-endian ones.
+  A sharded array whose shard index is big-endian is refused.
+* The root of a bioformats2raw store with one image series is read as that series, so the
+  directory the converter writes can be given to Nyxus as it is. A store holding several series
+  is refused, and the message lists them: copy the series you want, for example ``store.zarr/1``,
+  to a directory whose name ends in ``.zarr``.
 
 NIfTI
 -----

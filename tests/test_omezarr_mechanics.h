@@ -505,29 +505,95 @@ void test_omezarr_nested_chunk_keys_mechanics()
     ASSERT_NO_THROW (assert_omezarr_facade_volume("dim3_nested.ome.zarr", 1, 1, 4));
 }
 
-// The two refusals a store from the common converter runs into must say what is wrong, not
-// only that something is. Both stores below hold perfectly good data.
+// Big-endian arrays. z5 opens only the little-endian and single-byte v2 dtypes, and it does not
+// apply the byte order a v3 `bytes` codec states, so the loaders swap each stored sample:
 //
-//  * bigendian.ome.zarr declares `dtype: ">u2"`. z5's zarrToDtype() map holds only the '<' and
-//    '|' spellings, so openDataset throws "Unsupported zarr dtype: >u2" -- accurate, and no
-//    help at all: it names neither big-endianness nor the way out. bioformats2raw through
-//    0.9.x writes big-endian with no switch to change it, so every 16-bit store that converter
-//    produced lands here.
-//  * b2r_layout.ome.zarr (and its v3 twin) is in bioformats2raw layout: the root carries only
-//    {"bioformats2raw.layout": 3} and the image is the child group `0`. The path is one level
-//    too high; nothing is damaged.
+//  * bigendian (`>u2`), bigendian_v3 and bigendian_v3_sharded hold the encoded volume;
+//  * b2r_converter is the default output of bioformats2raw 0.9 -- layout root, `>u2`, nested
+//    chunk keys, blosc;
+//  * bigendian_i2 and bigendian_f4 hold the values of signed.ome.zarr and float.ome.zarr.
 //
-// What this discriminates: the pre-fix code answered the first with z5's raw dtype complaint
-// and the second with "the group declares no multiscales" and no path, so both read as a
-// corrupt file. The assertions are on the message, because the throw itself already happened
-// before the fix.
+// What this discriminates: a reader that leaves the bytes as stored either refuses the array
+// (v2) or returns byte-swapped grey levels without an error (v3).
+void test_omezarr_big_endian_mechanics()
+{
+    struct Encoded { const char* store; int T, C, Z; };
+    for (const Encoded& e : { Encoded{ "bigendian.ome.zarr", 1, 1, 4 }, Encoded{ "bigendian_v3.ome.zarr", 2, 3, 4 },
+        Encoded{ "bigendian_v3_sharded.ome.zarr", 1, 1, 4 }, Encoded{ "b2r_converter.ome.zarr", 1, 1, 4 } })
+    {
+        SCOPED_TRACE(e.store);
+        assert_omezarr_addressing(e.store, e.T, e.C, e.Z);
+        if (::testing::Test::HasFatalFailure()) return;
+        assert_raw_omezarr_addressing(e.store, e.T, e.C, e.Z);
+        if (::testing::Test::HasFatalFailure()) return;
+        assert_omezarr_facade_volume(e.store, e.T, e.C, e.Z);
+        if (::testing::Test::HasFatalFailure()) return;
+    }
+
+    auto i2 = RawOmezarrLoader(omezarr_data_path("bigendian_i2.ome.zarr").string());
+    auto f4 = RawOmezarrLoader(omezarr_data_path("bigendian_f4.ome.zarr").string());
+    ASSERT_NO_THROW(i2.loadTileFromFile(0, 0, 0, 0, 0, 0));
+    ASSERT_NO_THROW(f4.loadTileFromFile(0, 0, 0, 0, 0, 0));
+    for (size_t r = 0; r < 32; ++r)
+        for (size_t c = 0; c < 32; ++c)
+        {
+            ASSERT_EQ(i2.get_dpequiv_pixel(r * 32 + c), -1013.0 + (double)(r + c)) << r << "," << c;
+            ASSERT_EQ(f4.get_dpequiv_pixel(r * 32 + c), -10.5 + 0.25 * (double)(r + c)) << r << "," << c;
+        }
+}
+
+// A big-endian array with chunks absent from the store: those read as fill_value, which the
+// metadata states as a number. Only the top-left 4x4 chunk, holding 1..16, is stored: as a v2
+// chunk file, and as the one inner chunk of a v3 shard.
+// What this discriminates: swapping the whole read buffer turns the fill value 7 into 1792.
+void test_omezarr_big_endian_fill_value_mechanics()
+{
+    for (const char* store : { "bigendian_sparse.ome.zarr", "bigendian_sparse_sharded.ome.zarr" })
+    {
+        SCOPED_TRACE(store);
+        auto ldr = NyxusOmeZarrLoader<uint32_t>(1, omezarr_data_path(store).string());
+        ASSERT_EQ(ldr.tileHeight(0), 4u);
+        ASSERT_EQ(ldr.tileWidth(0), 4u);
+        auto tile = std::make_shared<std::vector<uint32_t>>(16, 0u);
+        for (size_t row = 0; row < 2; ++row)
+            for (size_t col = 0; col < 2; ++col)
+            {
+                ASSERT_NO_THROW(ldr.loadTileFromFile(tile, row, col, 0, 0, 0, 0));
+                for (size_t i = 0; i < 16; ++i)
+                    ASSERT_EQ((*tile)[i], (row == 0 && col == 0) ? (uint32_t)(i + 1) : 7u)
+                        << "chunk " << row << "," << col << " sample " << i;
+            }
+    }
+}
+
+// The root of a bioformats2raw store holds {"bioformats2raw.layout": <n>} and no image of its
+// own; with one image series under it, the root path reads as that series, in v2 and in v3
+// (whose attributes are nested under "ome").
+void test_omezarr_bioformats2raw_root_mechanics()
+{
+    for (const char* store : { "b2r_layout.ome.zarr", "b2r_layout_v3.ome.zarr" })
+    {
+        SCOPED_TRACE(store);
+        assert_omezarr_addressing(store, 1, 1, 4);
+        if (::testing::Test::HasFatalFailure()) return;
+        assert_raw_omezarr_addressing(store, 1, 1, 4);
+        if (::testing::Test::HasFatalFailure()) return;
+        assert_omezarr_facade_volume(store, 1, 1, 4);
+        if (::testing::Test::HasFatalFailure()) return;
+    }
+}
+
+// Stores that cannot be read are refused, and the message says why and names the store: a
+// bioformats2raw root with two series or with none, a group that is neither an image nor a
+// bioformats2raw root, and a sharded array whose shard index is big-endian.
 void test_omezarr_diagnosed_refusals_mechanics()
 {
-    struct Case { const char* store; const char* phrase; const char* why; };
+    struct Case { const char* store; const char* phrase; };
     const Case cases[] = {
-        { "bigendian.ome.zarr",     "big-endian",       "names the byte order, not just the dtype code" },
-        { "b2r_layout.ome.zarr",    "bioformats2raw",   "names the layout it recognized" },
-        { "b2r_layout_v3.ome.zarr", "bioformats2raw",   "and does so with the v3 'ome'-nested attributes too" },
+        { "b2r_two_series.ome.zarr", "holds 2 image series (0, 1)" },
+        { "b2r_no_series.ome.zarr",  "bioformats2raw store with no image series" },
+        { "no_multiscales.ome.zarr", "declares no multiscales" },
+        { "bigendian_v3_index.ome.zarr", "big-endian shard index is not supported" },
     };
 
     for (const Case& c : cases)
@@ -535,7 +601,7 @@ void test_omezarr_diagnosed_refusals_mechanics()
         fs::path ds = omezarr_data_path(c.store);
         ASSERT_TRUE(fs::exists(ds)) << ds.string();
 
-        // both loader stacks resolve the layout through the same open_zarr_level0
+        // both loader stacks open the store through the same open_zarr_level0
         for (int raw = 0; raw < 2; ++raw)
         {
             try
@@ -547,24 +613,12 @@ void test_omezarr_diagnosed_refusals_mechanics()
             catch (const std::runtime_error& e)
             {
                 const std::string msg = e.what();
-                EXPECT_NE(msg.find (c.phrase), std::string::npos)
-                    << c.store << " (raw=" << raw << "): " << c.why << ": " << msg;
+                EXPECT_NE(msg.find (c.phrase), std::string::npos) << c.store << " (raw=" << raw << "): " << msg;
                 EXPECT_NE(msg.find (ds.string()), std::string::npos)
                     << c.store << " (raw=" << raw << "): the message names the store: " << msg;
             }
         }
     }
-
-    // The positive counterpart of the layout case: the SAME store read one level down, at the
-    // series group the refusal points at, holds the dim3_zyx volume and reads correctly. This
-    // is what makes the refusal a path problem rather than a data problem.
-    const std::string series = (omezarr_data_path("b2r_layout.ome.zarr") / "0").string();
-    ASSERT_TRUE(fs::exists(series)) << series;
-    EXPECT_NO_THROW(NyxusOmeZarrLoader<uint32_t>(1, series));
-    auto ldr = NyxusOmeZarrLoader<uint32_t>(1, series);
-    EXPECT_EQ(ldr.fullWidth(0), 8u);
-    EXPECT_EQ(ldr.fullHeight(0), 6u);
-    EXPECT_EQ(ldr.fullDepth(0), 4u);
 }
 
 // Z, Y and X stored in an order other than z,y,x. OME-NGFF requires z,y,x, but the 'axes' block

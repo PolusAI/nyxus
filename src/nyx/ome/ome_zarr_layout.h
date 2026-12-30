@@ -2,10 +2,10 @@
 
 // Shared OME-Zarr array layout for the two Zarr loaders (omezarr.h's NyxusOmeZarrLoader and
 // raw_omezarr.h's RawOmezarrLoader). Both open the same containers and need the same answers --
-// which storage dimension carries which axis role, the X/Y/Z extents and chunking, the C/T
-// extents, the physical voxel spacing and the pixel type -- and both read a chunk the same
-// way, so the resolution, the sample-type dispatch and the read window live here once
-// instead of in both headers.
+// which group holds the image, which storage dimension carries which axis role, the X/Y/Z extents and chunking, the C/T
+// extents, the physical voxel spacing, the pixel type and its byte order -- and both read a
+// chunk the same way, so the resolution, the sample-type dispatch, the read window and the
+// read itself live here once instead of in both headers.
 //
 // Guarded by OMEZARR_SUPPORT because it depends on z5 (and, through ome_zarr_meta.h, on
 // nlohmann::json vendored with z5).
@@ -16,6 +16,8 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
+#include <fstream>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -26,6 +28,8 @@
 #include "z5/dataset.hxx"
 #include "z5/factory.hxx"
 #include "z5/filesystem/handle.hxx"
+#include "z5/multiarray/array_access.hxx"
+#include "z5/multiarray/array_view.hxx"
 #include "z5/types/types.hxx"
 
 #include "ome_axes.h"
@@ -131,6 +135,7 @@ namespace Nyxus
 		PixelType dtype = PixelType::UInt16;
 		short bits_per_sample = 0;        ///< Real bit depth (0 for an unrecognized dtype)
 		bool fp_pixels = false;           ///< True for float/double arrays
+		bool big_endian = false;          ///< True when multi-byte samples are stored big-endian
 
 		/// @brief The block of chunk (tile_row, tile_col, tile_layer) in plane (c,t). A chunk
 		/// may span several Z-planes (tile_depth > 1), and all of them are read at once.
@@ -250,58 +255,181 @@ namespace Nyxus
 		return groupAttrs;
 	}
 
-	/// @brief Open the level-0 (full-resolution) array of the OME-Zarr group 'file' and resolve
+	/// @brief The directory of the image group that the store at 'root' means. That is the root
+	/// itself unless it is a bioformats2raw root -- {"bioformats2raw.layout": <n>} and no
+	/// multiscales of its own, its images in child groups named by series index -- holding one
+	/// image series, which is then the image. A bioformats2raw root holding no series or several
+	/// names no single image and is refused.
+	inline std::filesystem::path zarr_image_group (const std::filesystem::path& root)
+	{
+		nlohmann::json attributes;
+		z5::readAttributes (z5::filesystem::handle::File (root.string().c_str()), attributes);
+		if (ome_zarr_multiscale (attributes) != nullptr
+			|| ! ome_zarr_model_attributes (attributes).contains ("bioformats2raw.layout"))
+			return root;
+
+		std::vector<std::string> series;
+		for (const auto& entry : std::filesystem::directory_iterator (root))
+		{
+			const std::string name = entry.path().filename().string();
+			if (! entry.is_directory() || name.find_first_not_of ("0123456789") != std::string::npos)
+				continue;
+			nlohmann::json child;
+			z5::readAttributes (z5::filesystem::handle::File (entry.path().string().c_str()), child);
+			if (ome_zarr_multiscale (child) != nullptr)
+				series.push_back (name);
+		}
+
+		if (series.size() == 1)
+			return root / series[0];
+
+		if (series.empty())
+			throw std::runtime_error ("OME-Zarr: '" + root.string() + "' is a bioformats2raw store "
+				"with no image series in its numbered child groups");
+
+		// Numeric order: the names are decimal series indices
+		std::sort (series.begin(), series.end(), [] (const std::string& l, const std::string& r)
+			{ return l.size() != r.size() ? l.size() < r.size() : l < r; });
+		std::string listed;
+		for (const std::string& name : series)
+			listed += (listed.empty() ? "" : ", ") + name;
+		throw std::runtime_error ("OME-Zarr: '" + root.string() + "' is a bioformats2raw store that holds "
+			+ std::to_string (series.size()) + " image series (" + listed + "). Copy the series you want, "
+			"for example '" + (root / series[0]).string() + "', to a directory whose name ends in .zarr");
+	}
+
+	/// @brief Parse the array metadata file 'path' (.zarray or zarr.json).
+	inline nlohmann::json read_zarr_array_metadata (const std::filesystem::path& path)
+	{
+		std::ifstream f (path);
+		return nlohmann::json::parse (f);
+	}
+
+	/// @brief Open the array 'levelPath' of group 'group', setting 'big_endian' when its multi-byte
+	/// samples are stored big-endian. z5 reads chunk bytes as they are: it knows only the '<' and
+	/// '|' spellings of a v2 dtype, and does not apply the 'endian' of a v3 'bytes' codec. A '>'
+	/// v2 array is therefore opened as its little-endian twin, and read_zarr_block() swaps the
+	/// samples of either version.
+	inline std::unique_ptr<z5::Dataset> open_zarr_array (const z5::filesystem::handle::File& group,
+		const std::string& levelPath, bool& big_endian)
+	{
+		big_endian = false;
+		const std::filesystem::path dir = std::filesystem::path (group.path().string()) / levelPath;
+
+		if (std::filesystem::exists (dir / "zarr.json"))
+		{
+			auto ds = z5::openDataset (group, levelPath);		// refuses codecs z5 cannot decode
+
+			const nlohmann::json meta = read_zarr_array_metadata (dir / "zarr.json");
+			const nlohmann::json* codecs = &meta.at ("codecs");
+			for (const auto& codec : *codecs)
+				if (codec.at ("name") == "sharding_indexed")
+				{
+					const auto& sharding = codec.at ("configuration");
+					for (const auto& index_codec : sharding.value ("index_codecs", nlohmann::json::array()))
+						if (index_codec.value ("configuration", nlohmann::json::object()).value ("endian", "little") == "big")
+							throw std::runtime_error ("a big-endian shard index is not supported");
+					codecs = &sharding.at ("codecs");
+					break;
+				}
+			for (const auto& codec : *codecs)
+				if (codec.at ("name") == "bytes")
+					big_endian = codec.value ("configuration", nlohmann::json::object()).value ("endian", "little") == "big";
+			return ds;
+		}
+
+		if (std::filesystem::exists (dir / ".zarray"))
+		{
+			nlohmann::json meta = read_zarr_array_metadata (dir / ".zarray");
+			std::string dtype = meta.value ("dtype", std::string());
+
+			// The integer and real types; anything else is left to z5 to refuse by its own name
+			if (dtype.size() > 2 && dtype[0] == '>' && std::string ("uif").find (dtype[1]) != std::string::npos)
+			{
+				const std::string twin = (dtype.substr (2) == "1" ? "|" : "<") + dtype.substr (1);
+				if (z5::types::Datatypes::zarrToDtype().count (twin))
+				{
+					meta["dtype"] = twin;
+					z5::DatasetMetadata metadata;
+					metadata.fromJson (meta, true);
+					z5::filesystem::handle::Dataset handle (group, levelPath, metadata.zarrDelimiter, 2);
+					std::unique_ptr<z5::Dataset> ds;
+					with_zarr_sample_type (pixel_type_from_zarr_dtype (twin), [&] (auto sample)
+						{
+							ds = std::make_unique<z5::filesystem::Dataset<decltype(sample)>> (handle, metadata);
+						});
+					big_endian = true;
+					return ds;
+				}
+			}
+		}
+
+		return z5::openDataset (group, levelPath);
+	}
+
+	/// @brief Open the level-0 (full-resolution) array of the OME-Zarr store 'file' and resolve
 	/// its layout into 'layout'. z5 detects Zarr v2 (.zarray) or v3 (zarr.json) and reports
 	/// shape, chunking and dtype through the same Dataset interface for both. Throws when the
-	/// group declares no multiscales dataset to open, and when the array it names cannot be
-	/// opened -- in both cases naming the path, since a failure here is nearly always a store
-	/// whose root is one level above the image rather than a damaged file.
+	/// store names no single image group, when that group declares no multiscales dataset to
+	/// open, and when the array it names cannot be opened -- each time naming the path.
 	inline std::unique_ptr<z5::Dataset> open_zarr_level0 (const z5::filesystem::handle::File& file, ZarrLayout& layout)
 	{
+		const std::filesystem::path root (file.path().string());
+		const z5::filesystem::handle::File image (zarr_image_group (root).string().c_str());
+
 		nlohmann::json file_attributes;
-		z5::readAttributes (file, file_attributes);
+		z5::readAttributes (image, file_attributes);
 
 		const nlohmann::json* multiscale = ome_zarr_multiscale (file_attributes);
 		if (multiscale == nullptr)
-		{
-			// A bioformats2raw store's root is not an image group: it carries only
-			// {"bioformats2raw.layout": <n>} and each image sits in a child group named by its
-			// series index. That is the shape bioformats2raw writes by default, so it is the
-			// most likely first thing anyone hands Nyxus; "declares no multiscales" alone
-			// reads as a damaged file when the path is simply one level too high.
-			if (ome_zarr_model_attributes (file_attributes).contains ("bioformats2raw.layout"))
-				throw std::runtime_error ("OME-Zarr: '" + file.path().string() + "' is a bioformats2raw "
-					"store rather than an image group -- its images are the numbered child groups. "
-					"Use the series group, e.g. a copy of '" + (file.path() / "0").string() +
-					"' under a name ending in .zarr");
-			throw std::runtime_error ("OME-Zarr: '" + file.path().string() + "' declares no multiscales");
-		}
+			throw std::runtime_error ("OME-Zarr: '" + root.string() + "' declares no multiscales");
 
 		const std::string levelPath = ome_zarr_level_path (*multiscale, 0);
 		std::unique_ptr<z5::Dataset> ds;
+		bool big_endian = false;
 		try
 		{
-			ds = z5::openDataset (file, levelPath);
+			ds = open_zarr_array (image, levelPath, big_endian);
 		}
 		catch (const std::exception& e)
 		{
-			// z5 maps only the little-endian ('<') and single-byte ('|') dtype spellings, so a
-			// big-endian array fails here on its dtype code alone. Worth naming, because
-			// bioformats2raw through 0.9.x writes big-endian and has no switch to change it:
-			// every 16-bit store that converter produced lands on this path.
-			const std::string what = e.what();
-			const std::string hint = what.find ("dtype: >") != std::string::npos
-				? " -- big-endian arrays are unsupported; re-convert with bioformats2raw 0.12 or later,"
-				  " which writes little-endian"
-				: "";
 			throw std::runtime_error ("OME-Zarr: cannot open level-0 array '" + levelPath + "' of '"
-				+ file.path().string() + "': " + what + hint);
+				+ image.path().string() + "': " + e.what());
 		}
 
 		std::vector<std::size_t> level0Shape (ds->shape().begin(), ds->shape().end()),
 			chunkShape (ds->defaultChunkShape().begin(), ds->defaultChunkShape().end());
 		layout = resolve_zarr_layout (file_attributes, level0Shape, chunkShape, ds->getDtype());
+		layout.big_endian = big_endian;
 		return ds;
+	}
+
+	/// @brief Read block 'b' of array 'ds' into 'buffer', in the buffer order ZarrBlock
+	/// describes and in the machine's byte order.
+	template <typename FileType>
+	inline void read_zarr_block (const z5::Dataset& ds, const ZarrLayout& layout, const ZarrBlock& b,
+		std::vector<FileType>& buffer)
+	{
+		buffer.resize (b.depth * b.height * b.width);
+		auto view = z5::multiarray::makeView (buffer.data(), b.shape);
+		z5::multiarray::readSubarray<FileType> (ds, view, b.offset.begin());
+
+		if (! layout.big_endian || sizeof (FileType) == 1)
+			return;
+
+		// A block lies within one chunk. A chunk absent from the store reads as the fill value,
+		// which comes from the metadata as a number and has no stored byte order.
+		z5::types::ShapeType chunk (b.offset.size());
+		for (std::size_t d = 0; d < chunk.size(); ++d)
+			chunk[d] = b.offset[d] / ds.defaultChunkShape()[d];
+		if (! ds.chunkExists (chunk))
+			return;
+
+		for (FileType& sample : buffer)
+		{
+			auto* bytes = reinterpret_cast<unsigned char*> (&sample);
+			std::reverse (bytes, bytes + sizeof (FileType));
+		}
 	}
 }
 
