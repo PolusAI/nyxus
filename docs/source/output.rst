@@ -105,7 +105,8 @@ Every table starts with nine description columns, in this order (CSV output with
 
 Feature columns follow, in Nyxus's own feature order rather than the order of your request. Some
 features produce several columns, named with a suffix: ``GLCM_*`` and ``GLRLM_*`` get one column
-per angle (``_0``, ``_45``, ``_90``, ``_135``) except the ``*_AVE`` features, ``GABOR`` one per filter (``_0``, ``_1``, ...),
+per angle (``_0``, ``_45``, ``_90``, ``_135``) and ``3GLCM_*`` and ``3GLRLM_*`` one per direction
+(``_0`` to ``_12``), except the ``*_AVE`` features; ``GABOR`` gets one per filter (``_0``, ``_1``, ...),
 ``ZERNIKE2D`` ``_Z0`` to ``_Z29``, and ``HISTOGRAM`` ``_BIN_0`` to ``_BIN_<n-1>``. The
 :doc:`featurelist` gives the columns of each feature.
 
