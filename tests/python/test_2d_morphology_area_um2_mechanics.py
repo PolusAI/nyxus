@@ -117,7 +117,7 @@ def test_2d_morphology_area_um2_backend_resolution_refused_mechanics(bad):
 
     nyx = nyxus.Nyxus(FEATURES, pixels_per_micron=2.0)
     with pytest.raises(ValueError, match="pixels_per_micron"):
-        set_environment_params_imp(id(nyx), [], 9, bad, 0, -1, -1.0, -1.0, -1.0, -1, 0)
+        set_environment_params_imp(id(nyx), None, 9, bad, None, 0, -1, -1.0, -1.0, -1.0, -1, 0, None)
     assert nyx.get_params("pixels_per_micron", "neighbor_distance") == \
         {"pixels_per_micron": 2.0, "neighbor_distance": 5}
 

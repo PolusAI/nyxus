@@ -100,6 +100,8 @@ DIM_AGNOSTIC = {
         "the CLI's exit-status contract, asserted on a 2D whole-slide run and a 3D one, and the "
         "command-line options only the CLI build job can check (--pixelsPerCentimeter, --glcmAngles, "
         "--intSegMapFile)",
+    "test_set_params_mechanics.py":
+        "settings changed on a constructed object, asserted on 2D, 3D and image quality objects",
     "test_coarse_gray_depth_mechanics.py":
         "the coarse grey depth every 2D and 3D texture family starts from, asserted in both dims",
     "test_feature_calculation_common.h": "the assert_feature template, used from both dims",

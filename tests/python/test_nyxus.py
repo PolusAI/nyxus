@@ -291,8 +291,8 @@ class TestNyxus():
             nyx = nyxus.Nyxus (["*ALL*"])
             assert nyx is not None
 
-            # coarse_gray_depth is constructor-only; set_params refuses it
             new_values ={'features': ['*ALL*'],
+                        'coarse_gray_depth': 32,
                         'gabor_f0': 0.1, 
                         'gabor_freqs': [1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 64.0], 
                         'gabor_thetas': [0, 30, 60, 90, 120, 150, 180],

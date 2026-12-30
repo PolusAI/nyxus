@@ -548,6 +548,43 @@ void Environment::expand_featuregroups()
 	}
 }
 
+void Environment::check_feature_names (const std::vector<std::string>& names)
+{
+	// Names are resolved by expanding them, which rewrites the selection, so it is put back on both
+	// ways out. The check is silent: the expansion that applies the names prints its own warnings.
+	const auto ownNames = recognizedFeatureNames;
+	const auto ownSet = theFeatureSet;
+	const int ownVerbosity = get_verbosity_level();
+	auto restore = [&]()
+	{
+		recognizedFeatureNames = ownNames;
+		theFeatureSet = ownSet;
+		set_verbosity_level (ownVerbosity);
+	};
+
+	try
+	{
+		recognizedFeatureNames = names;
+		set_verbosity_level (0);
+		expand_featuregroups();
+	}
+	catch (...)
+	{
+		restore();
+		throw;
+	}
+	restore();
+}
+
+// 'names' is a copy: a caller may pass recognizedFeatureNames, which the check rewrites
+void Environment::select_features (std::vector<std::string> names)
+{
+	check_feature_names (names);
+	recognizedFeatureNames = names;
+	expand_featuregroups();
+	theFeatureMgr.apply_user_selection (theFeatureSet);
+}
+
 void Environment::show_featureset_help()
 {
 	const int W = 40;   // width
@@ -599,6 +636,9 @@ void Environment::show_featureset_help()
 
 void Environment::compile_feature_settings()
 {
+	// every vector is filled anew below, so no metaparameter stays in force
+	own_greydepth_.clear();
+
 	f_settings_.push_back (fsett_PixelIntensity);
 		feature2settings_ [typeid(PixelIntensityFeatures)] = f_settings_.size() - 1;
 		// The intensity histogram family shares the intensity settings vector: the in-RAM reduce
@@ -742,37 +782,22 @@ void Environment::compile_feature_settings()
 			s[(int)NyxSetting::SOFTNAN].rval = resultOptions.noval();
 			s[(int)NyxSetting::TINY].rval = resultOptions.tiny();
 			s[(int)NyxSetting::SINGLEROI].bval = singleROI;
-			s[(int)NyxSetting::GREYDEPTH].ival = get_coarse_gray_depth();
-			s[(int)NyxSetting::PIXELDISTANCE].ival = get_pixel_distance();
 			s[(int)NyxSetting::USEGPU].bval = using_gpu();
-			s[(int)NyxSetting::VERBOSLVL].ival = get_verbosity_level();
-			s[(int)NyxSetting::IBSI].bval = ibsi_compliance;
 			s[(int)NyxSetting::ROI_ZEROS_AS_DATA].bval = roi_zeros_as_data;
 			// GLCM-specific defaults (otherwise zero-initialised). GLCM_OFFSET=0 would make
 			// dx=dy=0 -> every pixel co-occurs with itself -> degenerate diagonal matrix
 			// (CONTRAST=0). Default the co-occurrence distance to 1 (IBSI delta=1).
 			s[(int)NyxSetting::GLCM_OFFSET].ival = 1;
-			s[(int)NyxSetting::GLCM_GREYDEPTH].ival = get_coarse_gray_depth();
 			s[(int)NyxSetting::GLCM_NUMANG].ival = (int)GLCMFeature::angles.size();
-			// The other per-family grey depths start at the common one too, so the coarse grey depth
-			// bins every texture family; a family's own metaparameter ("3glrlm/greydepth=...") then
-			// overrides it for that family alone.
-			s[(int)NyxSetting::GLDM_GREYDEPTH].ival = get_coarse_gray_depth();
-			s[(int)NyxSetting::GLRLM_GREYDEPTH].ival = get_coarse_gray_depth();
-			s[(int)NyxSetting::GLSZM_GREYDEPTH].ival = get_coarse_gray_depth();
-			s[(int)NyxSetting::NGTDM_GREYDEPTH].ival = get_coarse_gray_depth();
 			// NGTDM-specific default (otherwise zero-initialised). NGTDM_RADIUS=0 empties the
 			// neighbourhood - the scan visits only the voxel of consideration and skips it - so no
 			// voxel is recorded as having a neighbour, the matrix stays empty and every 3D NGTDM
 			// feature divides by zero. Default the Chebyshev neighbourhood radius to 1 (IBSI
 			// delta=1), which is what set_metaparam("3ngtdm/radius=...") overrides.
 			s[(int)NyxSetting::NGTDM_RADIUS].ival = 1;
-			s[(int)NyxSetting::FPIMG_TARGET_DR].rval = fpimageOptions.target_dyn_range();
-			s[(int)NyxSetting::FPIMG_MIN].rval = fpimageOptions.min_intensity();
-			s[(int)NyxSetting::FPIMG_MAX].rval = fpimageOptions.max_intensity();
-			s[(int)NyxSetting::FPIMG_ACTIVE].bval = ! fpimageOptions.empty();
 		}
 
+	refresh_feature_settings_options();
 	refresh_feature_settings_resolution();
 }
 
@@ -783,6 +808,34 @@ void Environment::refresh_feature_settings_singleroi()
 		auto& s = wrapd_s.get();
 		if (!s.empty())
 			s[(int)NyxSetting::SINGLEROI].bval = singleROI;
+	}
+}
+
+// The slots that copy the run options Python can change on a constructed object. The other slots, the
+// metaparameters among them, keep their values.
+void Environment::refresh_feature_settings_options()
+{
+	for (auto& wrapd_s : f_settings_)
+	{
+		auto& s = wrapd_s.get();
+		if (s.empty())
+			continue;
+		s[(int)NyxSetting::PIXELDISTANCE].ival = get_pixel_distance();
+		s[(int)NyxSetting::VERBOSLVL].ival = get_verbosity_level();
+		s[(int)NyxSetting::IBSI].bval = ibsi_compliance;
+		s[(int)NyxSetting::FPIMG_TARGET_DR].rval = fpimageOptions.target_dyn_range();
+		s[(int)NyxSetting::FPIMG_MIN].rval = fpimageOptions.min_intensity();
+		s[(int)NyxSetting::FPIMG_MAX].rval = fpimageOptions.max_intensity();
+		s[(int)NyxSetting::FPIMG_ACTIVE].bval = ! fpimageOptions.empty();
+
+		// The per-family grey depths follow the common one, so the coarse grey depth bins every texture
+		// family, except in a family whose own metaparameter ("3glrlm/greydepth=...") overrides it.
+		s[(int)NyxSetting::GREYDEPTH].ival = get_coarse_gray_depth();
+		if (own_greydepth_.count (&s))
+			continue;
+		for (auto slot : { NyxSetting::GLCM_GREYDEPTH, NyxSetting::GLDM_GREYDEPTH, NyxSetting::GLRLM_GREYDEPTH,
+			NyxSetting::GLSZM_GREYDEPTH, NyxSetting::NGTDM_GREYDEPTH })
+			s[(int)slot].ival = get_coarse_gray_depth();
 	}
 }
 

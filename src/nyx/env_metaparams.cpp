@@ -105,6 +105,7 @@ std::optional<std::string> Environment::set_metaparam (const std::string & p_val
 				if (auto err = check_roi_zeros_as_data (n_greys, "glcm/greydepth"))
 					return "error: " + *err;
 				STNGS_GLCM_GREYDEPTH(fsett_GLCM) = n_greys;
+				own_greydepth_.insert (&fsett_GLCM);
 			}
 			else if (ppath[1] == "offset")
 			{
@@ -132,6 +133,7 @@ std::optional<std::string> Environment::set_metaparam (const std::string & p_val
 				if (auto err = parse_greydepth_metaparam (eq_sides[1], "3glcm/greydepth", n_greys))
 					return err;
 				STNGS_GLCM_GREYDEPTH (fsett_D3_GLCM) = n_greys;
+				own_greydepth_.insert (&fsett_D3_GLCM);
 			}
 			else if (ppath[1] == "offset")
 			{
@@ -178,6 +180,7 @@ std::optional<std::string> Environment::set_metaparam (const std::string & p_val
 				if (auto err = parse_greydepth_metaparam (eq_sides[1], "3gldm/greydepth", n_greys))
 					return err;
 				STNGS_GLDM_GREYDEPTH (fsett_D3_GLDM) = n_greys;
+				own_greydepth_.insert (&fsett_D3_GLDM);
 			}
 			else
 			{
@@ -194,6 +197,7 @@ std::optional<std::string> Environment::set_metaparam (const std::string & p_val
 				if (auto err = parse_greydepth_metaparam (eq_sides[1], "3ngtdm/greydepth", n_greys))
 					return err;
 				STNGS_NGTDM_GREYDEPTH(fsett_D3_NGTDM) = n_greys;
+				own_greydepth_.insert (&fsett_D3_NGTDM);
 			}
 			else
 			if (ppath[1] == "radius")
@@ -221,6 +225,7 @@ std::optional<std::string> Environment::set_metaparam (const std::string & p_val
 				if (auto err = parse_greydepth_metaparam (eq_sides[1], "3glrlm/greydepth", n_greys))
 					return err;
 				STNGS_GLRLM_GREYDEPTH (fsett_D3_GLRLM) = n_greys;
+				own_greydepth_.insert (&fsett_D3_GLRLM);
 			}
 			else
 			{
@@ -237,6 +242,7 @@ std::optional<std::string> Environment::set_metaparam (const std::string & p_val
 				if (auto err = parse_greydepth_metaparam (eq_sides[1], "3glszm/greydepth", n_greys))
 					return err;
 				STNGS_GLSZM_GREYDEPTH(fsett_D3_GLSZM) = n_greys;
+				own_greydepth_.insert (&fsett_D3_GLSZM);
 			}
 			else
 			{

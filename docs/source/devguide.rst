@@ -674,12 +674,16 @@ Features read the slots through macros, such as ``STNGS_NAN(s)``, ``STNGS_NGREYS
 ``Environment::compile_feature_settings`` (``env_features.cpp``) registers one vector per feature
 class, maps the class's ``typeid`` to it, and fills every vector the same way:
 
-- the common slots from the run's options; ``PIXELSIZEUM`` (micrometres per pixel) comes from
+- the common slots from the run's options. ``refresh_feature_settings_options`` writes the ones Python
+  can change on a constructed object (the grey depths, ``PIXELDISTANCE``, ``VERBOSLVL``, ``IBSI`` and
+  the ``FPIMG_*`` slots), and runs again after ``set_params``;
+- ``PIXELSIZEUM`` (micrometres per pixel) comes from
   ``Environment::pixelSizeUm`` and is 0 when the run has no resolution.
   ``refresh_feature_settings_resolution`` rewrites it when Python's ``set_params`` changes the
   resolution;
-- ``GLCM_OFFSET = 1``, ``GLCM_GREYDEPTH`` = the coarse grey depth, ``GLCM_NUMANG`` = the number of
-  GLCM angles, ``NGTDM_RADIUS = 1``;
+- ``GLCM_OFFSET = 1``, ``GLCM_NUMANG`` = the number of GLCM angles, ``NGTDM_RADIUS = 1``;
+- every family's ``*_GREYDEPTH`` = the coarse grey depth. A new coarse grey depth skips a family whose
+  own ``greydepth`` metaparameter was set (``own_greydepth_``);
 - the ``FPIMG_*`` slots from the floating-point image options.
 
 The other family slots start at 0. ``Environment::get_feature_settings (typeid)`` returns a class's
@@ -960,10 +964,13 @@ To expose a new parameter:
 #. Add an argument to ``initialize_environment`` at the end, with a default, and apply it to the
    ``Environment``.
 #. If it can change after construction, add it to ``set_environment_params_imp`` with a sentinel
-   value meaning "unchanged".
+   value meaning "unchanged", and at the same position to ``check_environment_params_imp``, which runs
+   before anything is applied; if it can be refused, refuse it there. If features read it from their
+   settings, write its slot in ``Environment::refresh_feature_settings_options``.
 #. Report it in ``get_params_imp``.
 #. In ``nyxus.py``, add the keyword to the constructor's accepted keys, read and validate it, and pass
-   it to ``initialize_environment``. For ``set_params``, add it to the accepted parameter list.
+   it to ``initialize_environment``. For ``set_params``, add it to the accepted parameter list and to
+   ``_environment_args``.
 #. Repeat for ``Nyxus3D`` and ``ImageQuality`` where it applies.
 #. Document it in the class docstring; the API reference is generated from the docstrings.
 

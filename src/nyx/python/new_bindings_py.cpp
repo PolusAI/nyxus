@@ -2,6 +2,7 @@
 #include <exception>
 #include <variant>
 #include <map>
+#include <optional>
 #include <sstream>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
@@ -175,16 +176,54 @@ void initialize_environment(
 
 }
 
-void set_if_ibsi_imp (uint64_t instid, bool ibsi)
+// Throws std::invalid_argument if set_environment_params_imp() or set_if_ibsi_imp() would refuse one of
+// these values, and changes nothing. An absent value is not checked. The arguments are those of
+// set_environment_params_imp(), the unread ones included, so that a value of a wrong type raises
+// TypeError here, before a caller applies any setting.
+void check_environment_params_imp (
+    uint64_t instid,
+    const std::optional<std::vector<std::string>> &features,
+    int /*neighbor_distance*/,
+    double pixels_per_micron,		// -1: keep the current resolution
+    std::optional<int32_t> coarse_gray_depth,
+    uint32_t /*n_reduce_threads*/,
+    int /*using_gpu*/,
+    float /*dynamic_range*/,
+    float /*min_intensity*/,
+    float /*max_intensity*/,
+    int /*ram_limit_mb*/,
+    int /*verb_level*/,
+    std::optional<bool> ibsi)
 {
     Environment & env = Nyxus::findenv (instid);
 
+    if (pixels_per_micron != -1)
+        pixel_size_um_of (pixels_per_micron);	// throws if out of range
+
     // IBSI mode reads raw grey levels, which roi_zeros_as_data refuses at construction, so it is
     // refused here too and get_params never reports a combination the constructor would reject
-    if (ibsi && env.roi_zeros_as_data)
+    if (ibsi && *ibsi && env.roi_zeros_as_data)
         throw std::invalid_argument ("ibsi cannot be enabled while roi_zeros_as_data is on: IBSI mode reads the raw grey levels, where a ROI pixel of intensity 0 keeps level 0, the level of the background");
+    if (coarse_gray_depth)
+        if (auto err = env.check_roi_zeros_as_data (*coarse_gray_depth, "coarse_gray_depth"))
+            throw std::invalid_argument (*err);
+    if (features)
+        env.check_feature_names (*features);
+}
 
+void set_if_ibsi_imp (uint64_t instid, bool ibsi)
+{
+    check_environment_params_imp (instid, std::nullopt, -1, -1, std::nullopt, 0, -2, -1, -1, -1, -1, 0, ibsi);
+
+    Environment & env = Nyxus::findenv (instid);
+    if (ibsi == env.ibsi_compliance)
+        return;
+
+    // The mode sets the binning in the feature settings, and whether the requested features include
+    // the Intensity Histogram family
     env.set_ibsi_compliance (ibsi);
+    env.refresh_feature_settings_options();
+    env.select_features (env.recognizedFeatureNames);
 }
 
 // Whether the 2D texture families read ROI membership from the mask. Called before
@@ -197,36 +236,52 @@ void set_roi_zeros_as_data_imp (uint64_t instid, bool zeros_as_data)
 
 void set_environment_params_imp (
     uint64_t instid,
-    const std::vector<std::string> &features = {},
+    const std::optional<std::vector<std::string>> &features,		// None: keep the current features
     int neighbor_distance = -1,
     double pixels_per_micron = -1,		// -1: keep the current resolution
+    std::optional<int32_t> coarse_gray_depth = std::nullopt,		// None: keep the current depth
     uint32_t n_reduce_threads = 0,
     int using_gpu = -2,
     float dynamic_range = -1,
     float min_intensity = -1,
     float max_intensity = -1,
     int ram_limit_mb = -1,
-    int verb_level = 0)
+    int verb_level = 0,
+    std::optional<bool> ibsi = std::nullopt)		// None: keep the current mode
 {
     Environment & theEnvironment = Nyxus::findenv (instid);
 
-    // -1 keeps the current resolution; anything else must be in range, and is checked before
-    // anything is set, so a refused resolution changes nothing
-    const bool newResolution = pixels_per_micron != -1;
-    const double pixelSizeUm = newResolution ? pixel_size_um_of (pixels_per_micron) : 0.0;
+    // checked before anything is set, so a refused value changes nothing
+    check_environment_params_imp (instid, features, neighbor_distance, pixels_per_micron, coarse_gray_depth,
+        n_reduce_threads, using_gpu, dynamic_range, min_intensity, max_intensity, ram_limit_mb, verb_level, ibsi);
 
-    if (features.size() > 0) {
-        theEnvironment.recognizedFeatureNames = features;
+    if (verb_level >= 0) 
+    {
+        theEnvironment.set_verbosity_level (verb_level);
+    } 
+    else 
+    {
+        std::cerr << "Error: verbosity (" + std::to_string(verb_level) + ") should be a non-negative value" << std::endl;
     }
+
+    // Selected once, at the verbosity and in the mode of the call, so the warning that IBSI mode is off
+    // tells about the features the object computes from now on
+    if (ibsi)
+        theEnvironment.set_ibsi_compliance (*ibsi);
+    if (features || ibsi)
+        theEnvironment.select_features (features ? *features : theEnvironment.recognizedFeatureNames);
+
+    if (coarse_gray_depth)
+        theEnvironment.set_coarse_gray_depth (*coarse_gray_depth);
 
     if (neighbor_distance > -1) {
         theEnvironment.set_pixel_distance(neighbor_distance);
     }
 
     // the resolution slots of the feature settings follow at once
-    if (newResolution) {
+    if (pixels_per_micron != -1) {
         theEnvironment.rawPixelsPerMicron = pixels_per_micron;
-        theEnvironment.pixelSizeUm = pixelSizeUm;
+        theEnvironment.pixelSizeUm = pixel_size_um_of (pixels_per_micron);
         theEnvironment.refresh_feature_settings_resolution();
     }
 
@@ -246,18 +301,12 @@ void set_environment_params_imp (
         theEnvironment.fpimageOptions.set_max_intensity(max_intensity);
     }
 
-    if (verb_level >= 0) 
-    {
-        theEnvironment.set_verbosity_level (verb_level);
-    } 
-    else 
-    {
-        std::cerr << "Error: verbosity (" + std::to_string(verb_level) + ") should be a non-negative value" << std::endl;
-    }
-
     if (ram_limit_mb >= 0) {
         auto success = theEnvironment.set_ram_limit(ram_limit_mb);
     }
+
+    // the features read the options from their settings, not from the environment
+    theEnvironment.refresh_feature_settings_options();
 }
 
 py::tuple featurize_directory_imp(
@@ -1169,6 +1218,7 @@ PYBIND11_MODULE(backend, m)
     m.def("customize_gabor_feature_imp",    &customize_gabor_feature_imp,   "Sets custom GABOR feature's parameters");
     m.def("set_if_ibsi_imp",            &set_if_ibsi_imp,           "Set if the features will be ibsi compliant");
     m.def("set_roi_zeros_as_data_imp",  &set_roi_zeros_as_data_imp, "Set whether 2D texture features read ROI membership from the mask");
+    m.def("check_environment_params_imp",   &check_environment_params_imp,  "Raise if set_environment_params_imp or set_if_ibsi_imp would refuse the values; changes nothing");
     m.def("set_environment_params_imp", &set_environment_params_imp,    "Set the environment variables of Nyxus");
     m.def("get_params_imp",             &get_params_imp,            "Get parameters of Nyxus");
     m.def("arrow_is_enabled_imp",       &arrow_is_enabled_imp,      "Check if arrow is enabled.");
