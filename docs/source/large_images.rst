@@ -150,16 +150,17 @@ their previous limit.
 What counts as available memory depends on the platform:
 
 * **Windows:** the available physical memory.
-* **Linux:** the free memory, ``MemFree`` in ``/proc/meminfo``. It leaves out the page cache,
-  which Linux fills with recently read files and releases on demand, so the default limit is
-  usually lower than the memory a process can get, and it falls as the cache grows. The same
-  figure caps ``--ramLimit``, so a limit can be refused while enough memory is available.
-* **macOS:** the total physical memory, however much of it is in use.
+* **Linux:** ``MemAvailable`` in ``/proc/meminfo``: the free memory plus what the kernel can
+  reclaim without swapping, such as the page cache of recently read files. In a Docker container
+  or another cgroup with a memory limit (version 1 or 2), it is at most what is left under that
+  limit, where the group's own page cache counts as left.
+* **macOS:** the free and the inactive memory.
 
-Container memory limits are not read. In a Docker container or another cgroup with a memory
-limit, the default limit is computed from the host's memory, so a ROI that fits it can need more
-memory than the container allows, and the container then stops Nyxus. In a container, set
-``--ramLimit`` (Python ``ram_limit``) below the container's memory limit.
+So in a container the default limit follows the container's memory limit, and a ``--ramLimit``
+above what the container has left is refused. The default is computed once, when Nyxus starts or
+the Python object is created; an explicit limit is checked against the memory available when it is
+set. The RAM limit does not cap the memory the features themselves take, so in a tight container a
+lower ``--ramLimit`` (Python ``ram_limit``) can still be needed.
 
 ``Nyxus.featurize``, which takes numpy arrays, has no out-of-core path. An oversized ROI makes it
 raise ``RuntimeError`` with ``the following ROIS are oversized and cannot be processed``.

@@ -109,6 +109,7 @@ DIM_AGNOSTIC = {
         "the 2D and 3D cloud-to-buffer writers and the AABB they check against, asserted side by side",
     "test_matrix_index_mechanics.h":
         "the cell count and offset of the 2D matrix, the pixel plane and the 3D cube, asserted side by side",
+    "test_available_memory_mechanics.h": "the available memory behind the RAM limit; no image is read",
     "test_lstsq_mechanics.h": "the least-squares solver, a matrix routine; no image is read",
     "test_texture_binning_mechanics.h": "the grey-binning helpers every 2D and 3D texture family shares",
     "test_grey_bin_index_mechanics.h":
