@@ -233,7 +233,7 @@ static inline void nyxus_ut_rs_assert_raw_tiff (const std::string& path, const s
 // test_2d_tagless_tiled_tiff_declared_float_still_refused_mechanics pins.
 static inline void nyxus_ut_rs_assert_grayscale_tiff (const std::string& path, const std::vector<double>& values, const char* stem)
 {
-    NyxusGrayscaleTiffStripLoader<uint32_t> strip (1 /*n_threads*/, path + ".strip.tif", 0.0 /*offset*/);
+    NyxusGrayscaleTiffStripLoader<uint32_t> strip (1 /*n_threads*/, path + ".strip.tif", Nyxus::PixelDomain::real_permitted, 0.0 /*offset*/);
     NyxusGrayscaleTiffTileLoader<uint32_t> tile (1 /*n_threads*/, path + ".tile.tif", true /*permit fp*/, 0.0 /*min*/, 1.0, 1e4);
 
     auto bufStrip = std::make_shared<std::vector<uint32_t>> (strip.tileWidth(0) * strip.tileHeight(0) * strip.tileDepth(0)),
@@ -341,7 +341,7 @@ void test_io_tiff_ieee8_sample_refused_mechanics()
     nyxus_ut_rs_expect_ieee8_refused ([&] { RawTiffStripLoader l (1, fx.strip.path); }, "RawTiffStripLoader");
     nyxus_ut_rs_expect_ieee8_refused ([&] { RawTiffTileLoader l (fx.tile.path); }, "RawTiffTileLoader");
 
-    NyxusGrayscaleTiffStripLoader<uint32_t> strip (1, fx.strip.path, 0.0);
+    NyxusGrayscaleTiffStripLoader<uint32_t> strip (1, fx.strip.path, Nyxus::PixelDomain::real_permitted, 0.0);
     auto bufStrip = std::make_shared<std::vector<uint32_t>> (strip.tileWidth(0) * strip.tileHeight(0) * strip.tileDepth(0));
     nyxus_ut_rs_expect_ieee8_refused ([&] { strip.loadTileFromFile (bufStrip, 0, 0, 0, 0, 0, 0); }, "NyxusGrayscaleTiffStripLoader");
 

@@ -156,8 +156,8 @@ namespace Nyxus
 				{
 					// row-major, as the loader splits an index into tile_idx / ntHor and tile_idx % ntHor
 					size_t tileIdx = row * ntHor + col;
-					// load_tile() refuses only an index outside the grid; a tile the reader fails on
-					// arrives zero-filled and is not reported here
+					// load_tile() returns false only for an index outside the grid; on a tile it cannot
+					// read, the loader throws
 					if (! env.theImLoader.load_tile(tileIdx))
 					{
 						std::string erm = "Error fetching tile row=" + std::to_string(row) + " col=" + std::to_string(col);

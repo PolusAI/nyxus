@@ -21,8 +21,10 @@
 //   - a single-file NIfTI takes its voxels from the file that was named, whatever other files of the
 //     same base name lie beside it;
 //   - both NIfTI loaders refuse a volume on its header, before they read any voxel;
-//   - NyxusGrayscaleTiffTileLoader refuses a real-valued tile read for a mask with a
-//     std::runtime_error, which every workflow and the Python binding report with its text;
+//   - both TIFF tile loaders refuse a tile that does not decode, naming it;
+//   - NyxusGrayscaleTiffTileLoader and NyxusGrayscaleTiffStripLoader refuse a real-valued read for
+//     a mask with a std::runtime_error, which every workflow and the Python binding report with its
+//     text;
 //   - both TIFF strip loaders close the file when their constructor refuses it.
 //
 
@@ -408,7 +410,8 @@ void test_io_nifti_refused_on_header_mechanics()
 
 // Write a 16 x 16 TIFF of `spp` samples per pixel, each `bps` bits of `fmt`, one 16 x 16 tile when
 // `tiled`, else 4 rows per strip; every sample byte is its index
-static inline void nyxus_ut_le_write_tiff (const std::string& path, uint16_t spp, uint16_t bps, uint16_t fmt, bool tiled)
+static inline void nyxus_ut_le_write_tiff (const std::string& path, uint16_t spp, uint16_t bps, uint16_t fmt, bool tiled,
+    uint16_t compression = COMPRESSION_NONE)
 {
     const uint32_t side = 16;
     const size_t rowBytes = (size_t) side * spp * (bps / 8);
@@ -422,7 +425,7 @@ static inline void nyxus_ut_le_write_tiff (const std::string& path, uint16_t spp
     TIFFSetField (t, TIFFTAG_SAMPLEFORMAT, fmt);
     TIFFSetField (t, TIFFTAG_PLANARCONFIG, PLANARCONFIG_CONTIG);
     TIFFSetField (t, TIFFTAG_PHOTOMETRIC, spp == 3 ? PHOTOMETRIC_RGB : PHOTOMETRIC_MINISBLACK);
-    TIFFSetField (t, TIFFTAG_COMPRESSION, COMPRESSION_NONE);
+    TIFFSetField (t, TIFFTAG_COMPRESSION, compression);
     std::vector<uint8_t> bytes (rowBytes * side);
     for (size_t i = 0; i < bytes.size(); i++)
         bytes[i] = (uint8_t) i;
@@ -460,6 +463,83 @@ void test_io_tiled_float_mask_refused_as_runtime_error_mechanics()
     // the control: the same file read as an intensity image
     NyxusGrayscaleTiffTileLoader<uint32_t> inten (1, f.path, true /*permit_fp*/, 0.0, 1.0, 1e4);
     EXPECT_NO_THROW (inten.loadTileFromFile (buf, 0, 0, 0, 0, 0, 0));
+}
+
+// The striped twin of the refusal above: labels_only is how ImageLoader::open and ImageLoader1x
+// build every striped mask, and the refusal carries the tiled one's text.
+void test_io_striped_float_mask_refused_as_runtime_error_mechanics()
+{
+    NyxusUtLeFile f (nyxus_ut_fixture_path ("le_striped_f32", ".tif"));
+    ASSERT_NO_THROW (nyxus_ut_le_write_tiff (f.path, 1, 32, SAMPLEFORMAT_IEEEFP, false));
+
+    NyxusGrayscaleTiffStripLoader<uint32_t> mask (1, f.path, Nyxus::PixelDomain::labels_only);
+    auto buf = std::make_shared<std::vector<uint32_t>> (mask.tileWidth (0) * mask.tileHeight (0));
+    nyxus_ut_expect_refusal ([&] { mask.loadTileFromFile (buf, 0, 0, 0, 0, 0, 0); },
+        "NyxusGrayscaleTiffStripLoader", "not permitted to have TIFF sample format (3)");
+
+    // the control: the same file read as an intensity image
+    NyxusGrayscaleTiffStripLoader<uint32_t> inten (1, f.path);
+    EXPECT_NO_THROW (inten.loadTileFromFile (buf, 0, 0, 0, 0, 0, 0));
+}
+
+// Overwrite the compressed bytes of the first tile of a tiled TIFF
+static inline void nyxus_ut_le_corrupt_first_tile (const std::string& path)
+{
+    TIFF* t = TIFFOpen (path.c_str(), "r");
+    if (t == nullptr)
+        throw std::runtime_error ("could not open " + path);
+    toff_t* offsets = nullptr;
+    toff_t* counts = nullptr;
+    const bool found = TIFFGetField (t, TIFFTAG_TILEOFFSETS, &offsets) == 1
+        && TIFFGetField (t, TIFFTAG_TILEBYTECOUNTS, &counts) == 1;
+    const std::streamoff at = found ? (std::streamoff) offsets[0] : 0;
+    const std::streamsize n = found ? (std::streamsize) counts[0] : 0;
+    TIFFClose (t);
+    if (!found)
+        throw std::runtime_error ("no tile offsets in " + path);
+
+    std::fstream os (path, std::ios::binary | std::ios::in | std::ios::out);
+    const std::vector<char> junk ((size_t) n, (char) 0xff);
+    os.seekp (at);
+    os.write (junk.data(), n);
+    if (!os.good())
+        throw std::runtime_error ("could not overwrite a tile of " + path);
+}
+
+// Negative: a deflate tile that does not decode is refused by both tile loaders, the prescan's and
+// the featurize side's, with the file and the tile named. A tile of zeros in its place would be
+// measured as pixels.
+void test_io_corrupt_tiff_tile_refused_mechanics()
+{
+    NyxusUtLeFile f (nyxus_ut_fixture_path ("le_corrupt_tile", ".tif"));
+    ASSERT_NO_THROW (nyxus_ut_le_write_tiff (f.path, 1, 16, SAMPLEFORMAT_UINT, true, COMPRESSION_ADOBE_DEFLATE));
+
+    // the control: both loaders read the intact tile, whose sample 1 is bytes 2 and 3 of the pattern
+    const uint16_t one = 1;
+    const uint32_t sample1 = *(const uint8_t*) &one == 1 ? 0x0302 : 0x0203;
+    {
+        RawTiffTileLoader raw (f.path);
+        ASSERT_NO_THROW (raw.loadTileFromFile (0, 0, 0, 0, 0, 0));
+        EXPECT_EQ (raw.get_uint32_pixel (1), sample1);
+        raw.free_tile();
+
+        NyxusGrayscaleTiffTileLoader<uint32_t> grey (1, f.path, true, 0.0, 1.0, 1e4);
+        auto buf = std::make_shared<std::vector<uint32_t>> (grey.tileWidth (0) * grey.tileHeight (0));
+        ASSERT_NO_THROW (grey.loadTileFromFile (buf, 0, 0, 0, 0, 0, 0));
+        EXPECT_EQ ((*buf)[1], sample1);
+    }
+
+    ASSERT_NO_THROW (nyxus_ut_le_corrupt_first_tile (f.path));
+
+    nyxus_ut_expect_refusal ([&] {
+            RawTiffTileLoader raw (f.path);
+            raw.loadTileFromFile (0, 0, 0, 0, 0, 0);
+        }, "RawTiffTileLoader", "error reading the tile at (x,y)=(0,0)");
+    nyxus_ut_expect_refusal ([&] {
+            NyxusGrayscaleTiffTileLoader<uint32_t> grey (1, f.path, true, 0.0, 1.0, 1e4);
+            auto buf = std::make_shared<std::vector<uint32_t>> (grey.tileWidth (0) * grey.tileHeight (0));
+            grey.loadTileFromFile (buf, 0, 0, 0, 0, 0, 0);
+        }, "NyxusGrayscaleTiffTileLoader", "error reading the tile at (x,y)=(0,0)");
 }
 
 // The descriptors this process holds open, or -1 where /proc/self/fd does not list them

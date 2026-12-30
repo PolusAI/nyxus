@@ -49,6 +49,7 @@ static inline uint16_t nyxus_ut_tagless_enc (size_t col, size_t row)
 
 // Write a tiled grayscale TIFF of the given bit depth and sample count. `sampleFormat` < 0 leaves
 // tag 339 out of the file entirely, which is the case under test; >= 0 writes the value given.
+// `samplesPerPixel` < 0 likewise leaves tag 277 out.
 static inline void nyxus_ut_write_tiled_tiff (
     const std::string& path,
     size_t w, size_t h, size_t tileDim,
@@ -63,7 +64,8 @@ static inline void nyxus_ut_write_tiled_tiff (
     TIFFSetField (t, TIFFTAG_IMAGEWIDTH, (uint32_t) w);
     TIFFSetField (t, TIFFTAG_IMAGELENGTH, (uint32_t) h);
     TIFFSetField (t, TIFFTAG_BITSPERSAMPLE, (uint16_t) bitsPerSample);
-    TIFFSetField (t, TIFFTAG_SAMPLESPERPIXEL, (uint16_t) samplesPerPixel);
+    if (samplesPerPixel >= 0)
+        TIFFSetField (t, TIFFTAG_SAMPLESPERPIXEL, (uint16_t) samplesPerPixel);
     if (sampleFormat >= 0)
         TIFFSetField (t, TIFFTAG_SAMPLEFORMAT, (uint16_t) sampleFormat);
     TIFFSetField (t, TIFFTAG_PLANARCONFIG, PLANARCONFIG_CONTIG);
@@ -84,7 +86,7 @@ static inline void nyxus_ut_write_tiled_tiff (
             // only the typed payloads the loaders can read are filled in; a bit depth or a sample
             // count outside them is written as zeros, since those fixtures exist to be refused,
             // not to be compared
-            if (bitsPerSample == 16 && samplesPerPixel == 1)
+            if (bitsPerSample == 16 && (samplesPerPixel == 1 || samplesPerPixel < 0))
             {
                 uint16_t* p = (uint16_t*) tile.data();
                 for (size_t r = 0; r < tileDim; r++)
@@ -313,6 +315,29 @@ void test_2d_tagless_tiled_tiff_unsupported_depth_still_refused_mechanics()
         "NyxusGrayscaleTiffTileLoader", "sample format 1 with 4 bits per sample");
 }
 
+// SamplesPerPixel (tag 277) is optional too and defaults to 1, so a tiled file that omits it, and
+// tag 339 with it, reads back pixel for pixel on both tile loaders.
+void test_2d_tagless_tiled_tiff_no_samplesperpixel_accepted_mechanics()
+{
+    const size_t W = 32, H = 32, TD = 16;
+    NyxusUtTiledTiff fixture ("tiled_no_spp", W, H, TD, 16, -1 /*no tag 339*/, -1 /*no tag 277*/);
+
+    // precondition: the file holds no SamplesPerPixel
+    TIFF* t = TIFFOpen (fixture.path.c_str(), "r");
+    ASSERT_NE (t, nullptr);
+    uint16_t spp = 0;
+    const int present = TIFFGetField (t, TIFFTAG_SAMPLESPERPIXEL, &spp);
+    TIFFClose (t);
+    ASSERT_EQ (present, 0) << "the fixture declares SamplesPerPixel = " << spp;
+
+    nyxus_ut_expect_grid_unsigned (fixture.path, true /*permit_fp*/, W, H);
+
+    RawTiffTileLoader raw (fixture.path);
+    ASSERT_NO_THROW (raw.loadTileFromFile (1, 1, 0, 0, 0, 0));
+    EXPECT_EQ (raw.get_uint32_pixel (0), (uint32_t) nyxus_ut_tagless_enc (TD, TD));
+    raw.free_tile();
+}
+
 // Negative: the sample format default does not extend to the sample count. A file that declares
 // three samples is not grayscale, and both tile loaders refuse it in the constructor, where the
 // greyscale test lives, with a std::runtime_error that says so.
@@ -486,8 +511,8 @@ void test_2d_declared_void_format_strip_read_as_unsigned_mechanics()
 // Negative, the strip twin of the tiled complex-format refusal: the strip loaders keep a declared
 // COMPLEXINT (5) or COMPLEXIEEEFP (6) as declared and refuse it, so a strip file and a tiled file
 // declaring a complex format are refused alike. RawTiffStripLoader resolves its typed getter in the
-// constructor and refuses there; NyxusGrayscaleTiffStripLoader has no mask gate, so its typed read
-// is what refuses. Both refusals name the declared format.
+// constructor and refuses there; NyxusGrayscaleTiffStripLoader opened for an intensity image refuses
+// on its typed read. Both refusals name the declared format.
 static inline void nyxus_ut_complex_format_strip_refused (const char* stem, int sf, int bps)
 {
     const size_t W = 32, H = 32;

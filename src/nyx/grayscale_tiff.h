@@ -20,10 +20,25 @@
 #include "ome/ome_tiff_planes.h"   // OME-XML reading and (z,c,t) -> directory selection
 #include "tiff_sample.h"           // the sample type of each (SampleFormat, BitsPerSample)
 #include "tiff_strip_band.h"       // one tile row of a striped directory, decoded once
+#include "tiff_tile_read.h"        // one tile, with a failed read refused
 
 constexpr size_t STRIP_TILE_HEIGHT = 1024;
 constexpr size_t STRIP_TILE_WIDTH = 1024;
 constexpr size_t STRIP_TILE_DEPTH = 1;
+
+namespace Nyxus
+{
+    /// @brief Which pixel types a loader reads: an intensity image may hold real values, a label
+    /// image may not.
+    enum class PixelDomain { real_permitted, labels_only };
+
+    /// @brief The refusal of a real-valued label image, one text for tiled and striped files
+    inline void require_tiff_pixel_domain (PixelDomain domain, short sampleFormat)
+    {
+        if (domain == PixelDomain::labels_only && sampleFormat >= SAMPLEFORMAT_IEEEFP)
+            throw std::runtime_error ("This file is not permitted to have TIFF sample format (" + std::to_string(sampleFormat) + ")");
+    }
+}
 
 /// @brief Tile Loader for 2D Grayscale tiff files
 /// @tparam DataType AbstractView's internal type
@@ -89,8 +104,9 @@ public:
             if (sampleFormat_ == 0 || sampleFormat_ == SAMPLEFORMAT_VOID)
                 sampleFormat_ = 1;
 
-            // Test if the file is greyscale
-            if (samplesPerPixel != 1)
+            // Test if the file is greyscale. SamplesPerPixel is optional and defaults to 1, and
+            // TIFFGetField leaves the 0 above in place for a file that omits it.
+            if (samplesPerPixel > 1)
             {
                 std::stringstream message;
                 message << "Tile Loader ERROR: The file is not greyscale: SamplesPerPixel = " << samplesPerPixel << ".";
@@ -148,18 +164,10 @@ public:
         if (!tileBuf)
             throw std::runtime_error("NyxusGrayscaleTiffTileLoader: _TIFFmalloc failed");
         tdata_t tiffTile = tileBuf.get();
-        auto errcode = TIFFReadTile(tiff_, tiffTile, indexColGlobalTile * tileWidth_, indexRowGlobalTile * tileHeight_, 0, 0);
-        if (errcode < 0)
-        {
-            if (errcode == -1) // the TIFF file is not tiled, don't break for each image like that
-                memset (tiffTile, 0, t_szb);    
-            else // something else
-                throw std::runtime_error ("Tile Loader ERROR: error reading tile data returning code " + std::to_string (errcode));
-        }
+        Nyxus::read_tiff_tile (tiff_, tiffTile, indexColGlobalTile * tileWidth_, indexRowGlobalTile * tileHeight_, "NyxusGrayscaleTiffTileLoader");
 
         // check if FP pixels are permitted
-        if (permit_floatpt_pixels == false && sampleFormat_ >= 3)
-            throw std::runtime_error ("This file is not permitted to have TIFF sample format (" + std::to_string(sampleFormat_) + ")");
+        Nyxus::require_tiff_pixel_domain (permit_floatpt_pixels ? Nyxus::PixelDomain::real_permitted : Nyxus::PixelDomain::labels_only, sampleFormat_);
 
         // copy at the file's own sample type
         Nyxus::with_tiff_sample_type (sampleFormat_, bitsPerSample_, "NyxusGrayscaleTiffTileLoader", [&] (auto sample)
@@ -386,6 +394,7 @@ public:
     /// @brief NyxusGrayscaleTiffStripLoader constructor
     /// @param numberThreads Number of threads associated
     /// @param filePath Path of tiff file
+    /// @param _pixel_domain labels_only for a label image, whose real-valued pixels are refused
     /// @param _inten_offset Offset of the load-time map (SlideProps::inten_offset)
     /// @param _inten_max Upper end of the min-max rescale, used only when _quantize is set
     /// @param _target_dyn_range Grey levels the rescale spans, used only when _quantize is set
@@ -393,12 +402,14 @@ public:
     NyxusGrayscaleTiffStripLoader(
         size_t numberThreads,
         std::string const& filePath,
+        Nyxus::PixelDomain _pixel_domain = Nyxus::PixelDomain::real_permitted,
         double _inten_offset = 0.0,
         double _inten_max = 1.0,
         double _target_dyn_range = 1e4,
         bool _quantize = false,
         bool _round_offset = false)
         : AbstractTileLoader<DataType>("NyxusGrayscaleTiffStripLoader", numberThreads, filePath),
+        pixel_domain_(_pixel_domain),
         inten_offset_(_inten_offset),
         inten_max_(_inten_max),
         target_dyn_range_(_target_dyn_range),
@@ -486,6 +497,9 @@ public:
         std::vector<DataType>& tileDataVec = *tile;
 
         uint32_t row, layer;
+
+        // refused on the read, as the tile loader does, so that the two layouts report alike
+        Nyxus::require_tiff_pixel_domain (pixel_domain_, sampleFormat_);
 
         // The plane is checked before anything is read: an out-of-range Z would otherwise skip
         // the layer loop below and leave the tile as it was
@@ -666,6 +680,9 @@ private:
     short
         sampleFormat_ = 0,        ///< Sample format as defined by libtiff
         bitsPerSample_ = 0;       ///< Bit Per Sample as defined by libtiff
+
+    // whether pixels may be real-valued (an intensity image) or not (a label image)
+    Nyxus::PixelDomain pixel_domain_ = Nyxus::PixelDomain::real_permitted;
 
     // The load-time map recorded for this slide; see the tile loader's twin of these.
     double inten_offset_ = 0.0,
