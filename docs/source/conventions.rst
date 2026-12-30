@@ -160,7 +160,7 @@ With :math:`x_{\max}` and :math:`x_{\min}` the ROI's largest and smallest intens
 ``--coarseGrayDepth``, ``coarse_gray_depth`` and every ``greydepth`` metaparameter accept any
 32-bit integer except :math:`-2^{31}`, and refuse a value that is not an integer. The magnitude
 sizes per-ROI buffers and output columns, so a very large one exhausts memory. ``set_params``
-accepts only the object's current ``coarse_gray_depth``; pass a different one to the constructor.
+changes ``coarse_gray_depth`` for every family whose own ``greydepth`` metaparameter was not set.
 IBSI mode is described on its own page, :ref:`ibsi-mode`.
 
 The 3D families read which voxels of the bounding box are the ROI's from the ROI's voxels, not
@@ -457,7 +457,7 @@ GLDZM match MIRP.
 The setting needs a binning whose ROI levels start at 1, so it is refused with raw levels: with
 ``coarse_gray_depth=0`` (``--coarseGrayDepth=0``), with a ``glcm/greydepth`` of 0, and in IBSI mode,
 where a pixel of intensity 0 keeps level 0, the level of the background; while it is on,
-``set_params(ibsi=True)`` is refused too. It is off by default, takes a ``bool``, is fixed when a
+``set_params`` refuses ``ibsi=True`` and ``coarse_gray_depth=0`` too. It is off by default, takes a ``bool``, is fixed when a
 ``Nyxus`` object is constructed, and does not change the 3D families, which read the mask already: a
 3D command line ignores ``--roiZerosAsData``.
 

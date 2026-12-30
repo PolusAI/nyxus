@@ -215,15 +215,16 @@ A directory of images, and reading and changing parameters
 
 ``featurize_directory`` pairs each intensity image with the label image of the same name.
 ``get_params`` returns the current parameters, all of them when called with no arguments, and
-``set_params`` records new values, which ``get_params`` then reports.
+``set_params`` changes them: the next ``featurize*`` call computes what an object created with the
+new values would compute.
 
 .. note::
 
-   ``features`` and ``ibsi`` changed with ``set_params`` after the object is created do not reach
-   the computation: after ``set_params(features=["MAX"])`` the object still computes its original
-   features. ``set_params`` accepts ``coarse_gray_depth`` only at the object's current value and
-   raises ``ValueError`` for any other. Pass these three to the constructor, or create a new
-   object.
+   ``set_params`` refuses the values the constructor refuses, such as an unknown feature name, with
+   ``ValueError``. ``roi_zeros_as_data``, ``anisotropy_x`` and the other constructor arguments that
+   ``set_params`` does not list are fixed when the object is created. A grey depth set for one family
+   with ``set_metaparam`` stays when ``coarse_gray_depth`` changes. ``use_gpu_device``, and a negative
+   ``dynamic_range``, ``min_intensity`` or ``max_intensity``, are accepted and ignored.
 
 .. literalinclude:: ../examples/directory_and_params.py
    :language: python

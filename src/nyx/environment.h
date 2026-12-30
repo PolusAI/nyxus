@@ -2,6 +2,7 @@
 
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <typeindex>
 #include <unordered_set>		// csv_paths_written registry (see below)
@@ -120,6 +121,15 @@ public:
 	void set_pixel_distance(int pixelDistance);
 	size_t get_ram_limit();
 	void expand_featuregroups();
+
+	// Throws std::invalid_argument, as expand_featuregroups() does, if a name of 'names' is not a feature
+	// or group valid for the run. The environment's own selection is as before afterwards.
+	void check_feature_names (const std::vector<std::string>& names);
+
+	// Makes 'names' the requested features and selects the feature methods computing them. A list that
+	// check_feature_names() refuses throws and leaves the selection as it was. The feature manager must
+	// have been compiled.
+	void select_features (std::vector<std::string> names);
 
 	void expand_IMQ_featuregroups();
 
@@ -243,9 +253,12 @@ public:
 
 	std::vector<std::reference_wrapper<Fsettings>> f_settings_;
 	std::map<std::type_index, int> feature2settings_;
+	// the settings vectors whose family grey depth a metaparameter set: a new coarse grey depth skips them
+	std::set<const Fsettings*> own_greydepth_;
 	void compile_feature_settings();
 	void refresh_feature_settings_singleroi();
 	void refresh_feature_settings_resolution();
+	void refresh_feature_settings_options();
 	const Fsettings & get_feature_settings (const std::type_info& ftype) const;
 
 	// Meta-parameters

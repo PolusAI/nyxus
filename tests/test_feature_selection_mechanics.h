@@ -199,3 +199,43 @@ void test_feature_selection_unknown_group_refused_mechanics()
     EXPECT_THROW(fsel_expand (c, { "*3D_ALL_NEIGHBOR*" }, 3), std::invalid_argument);
     EXPECT_THROW(fsel_expand (d, { "*3D_MOMENTS*" }, 3), std::invalid_argument);
 }
+
+// check_feature_names() resolves a list without selecting it, whichever way it comes out
+void test_feature_selection_check_leaves_selection_mechanics()
+{
+    Environment e;
+    fsel_expand (e, { "MEAN", "MAX" });
+    const int verbosity = e.get_verbosity_level();
+    EXPECT_NO_THROW(e.check_feature_names ({ "*ALL_GLCM*" }));
+    EXPECT_THROW(e.check_feature_names ({ "MIN", "NO_SUCH_FEATURE" }), std::invalid_argument);
+    EXPECT_EQ(e.recognizedFeatureNames, (std::vector<std::string> { "MEAN", "MAX" }));
+    EXPECT_TRUE(e.theFeatureSet.isEnabled (Nyxus::Feature2D::MEAN));
+    EXPECT_EQ(fsel_count_all (e.theFeatureSet), 2);
+    EXPECT_EQ(e.get_verbosity_level(), verbosity);
+}
+
+// select_features() replaces the selection and the feature methods computing it; a refused list
+// leaves both, and the current list may itself be the argument
+void test_feature_selection_select_features_mechanics()
+{
+    Environment e;
+    ASSERT_TRUE(e.theFeatureMgr.compile());
+    e.select_features ({ "MEAN" });
+    ASSERT_EQ(e.theFeatureMgr.get_num_requested_features(), 1);
+    FeatureMethod* intensity = e.theFeatureMgr.get_feature_method (0);
+
+    EXPECT_THROW(e.select_features ({ "*ALL_GLCM*", "NO_SUCH_FEATURE" }), std::invalid_argument);
+    EXPECT_EQ(e.recognizedFeatureNames, std::vector<std::string> { "MEAN" });
+    ASSERT_EQ(e.theFeatureMgr.get_num_requested_features(), 1);
+    EXPECT_EQ(e.theFeatureMgr.get_feature_method (0), intensity);
+
+    e.select_features (e.recognizedFeatureNames);
+    EXPECT_EQ(e.recognizedFeatureNames, std::vector<std::string> { "MEAN" });
+    EXPECT_EQ(fsel_count_all (e.theFeatureSet), 1);
+
+    e.select_features ({ "*ALL_GLCM*" });
+    EXPECT_FALSE(e.theFeatureSet.isEnabled (Nyxus::Feature2D::MEAN));
+    EXPECT_EQ(fsel_count_all (e.theFeatureSet), (int) GLCMFeature::featureset.size());
+    ASSERT_EQ(e.theFeatureMgr.get_num_requested_features(), 1);
+    EXPECT_NE(e.theFeatureMgr.get_feature_method (0), intensity);
+}

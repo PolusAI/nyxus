@@ -15,6 +15,7 @@ from .backend import (
     customize_gabor_feature_imp,
     set_if_ibsi_imp,
     set_roi_zeros_as_data_imp,
+    check_environment_params_imp,
     set_environment_params_imp,
     get_params_imp,
     arrow_is_enabled_imp,
@@ -23,6 +24,7 @@ from .backend import (
     set_metaparam_imp,
     get_metaparam_imp)
 
+import collections.abc
 import decimal
 import numbers
 import os
@@ -47,24 +49,6 @@ def _check_coarse_gray_depth(coarse_gray_depth):
             "coarse_gray_depth must be a 32-bit integer: a positive number of MATLAB-style grey "
             "levels, 0 for no binning, or a negative PyRadiomics-style bin count; got "
             f"{coarse_gray_depth!r}")
-
-
-def _without_coarse_gray_depth(nyx, params):
-    """Returns 'params' without coarse_gray_depth, refusing a value that differs from the object's.
-
-    The grey depth is copied into every feature family's settings when the object is constructed,
-    and set_params()/set_environment_params() do not rebuild those settings, so a new value would
-    reach the HISTOGRAM column count but not the binning. The value the object already has changes
-    nothing, so it is let through, which keeps set_params(**get_params()) working.
-    """
-    if 'coarse_gray_depth' not in params:
-        return params
-    current = nyx.get_params('coarse_gray_depth')['coarse_gray_depth']
-    if params['coarse_gray_depth'] != current:
-        raise ValueError(
-            "coarse_gray_depth cannot be changed on a constructed object: pass it to the "
-            "constructor instead")
-    return {k: v for k, v in params.items() if k != 'coarse_gray_depth'}
 
 
 def _intensities_as_uint32(images):
@@ -169,9 +153,8 @@ def _roi_zeros_as_data_flag(value):
 def _without_roi_zeros_as_data(nyx, params):
     """Returns 'params' without roi_zeros_as_data, refusing a value that differs from the object's.
 
-    Like coarse_gray_depth, the setting is copied into every feature family's settings when the
-    object is constructed, so only the value the object already has is let through, which keeps
-    set_params(**get_params()) working.
+    The setting is fixed when the object is constructed, so only the value the object already has is
+    let through, which keeps set_params(**get_params()) working.
     """
     if 'roi_zeros_as_data' not in params:
         return params
@@ -181,6 +164,47 @@ def _without_roi_zeros_as_data(nyx, params):
             "roi_zeros_as_data cannot be changed on a constructed object: pass it to the "
             "constructor instead")
     return {k: v for k, v in params.items() if k != 'roi_zeros_as_data'}
+
+
+def _with_listed_features(params):
+    """Returns 'params' with a one-pass `features` iterable, such as a generator or a map, read into a
+    list: the check and the call that applies the names each read them."""
+    if isinstance(params.get('features'), collections.abc.Iterator):
+        return {**params, 'features': list(params['features'])}
+    return params
+
+
+def _environment_args(nyx, params):
+    """The arguments of set_environment_params_imp() for the keywords of set_environment_params(), each
+    absent one as the value that means "keep the current setting" (0 for `verbose`, which every call
+    sets)."""
+    return (params.get('features'),
+            params.get('neighbor_distance', -1),
+            _set_params_pixels_per_micron(nyx, params),
+            params.get('coarse_gray_depth'),
+            params.get('n_feature_calc_threads', 0),
+            params.get('use_gpu_device', -1),
+            params.get('dynamic_range', -1),
+            params.get('min_intensity', -1),
+            params.get('max_intensity', -1),
+            params.get('ram_limit', -1),
+            params.get('verbose', 0))
+
+
+def _check_environment_params(nyx, params, ibsi=None):
+    """Refuses the values of set_params()/set_environment_params() that the constructor refuses, or
+    that the backend would refuse, before any of the call is applied."""
+    if 'features' in params and params['features'] is None:
+        raise TypeError("features must be a list of feature names, got None")
+    if params.get('neighbor_distance', 1) <= 0:
+        raise ValueError("Neighbor distance must be greater than zero.")
+    if 'coarse_gray_depth' in params:
+        _check_coarse_gray_depth(params['coarse_gray_depth'])
+    if params.get('n_feature_calc_threads', 1) < 1:
+        raise ValueError("There must be at least one feature calculation thread.")
+    if params.get('verbose', 0) < 0:
+        raise ValueError("verbosity must be non-negative")
+    check_environment_params_imp(id(nyx), *_environment_args(nyx, params), ibsi)
 
 
 class Nyxus:
@@ -387,13 +411,10 @@ class Nyxus:
     -----
     Unknown keyword arguments print a warning and are ignored.
 
-    The enabled feature set and the per-feature settings derived from
-    `coarse_gray_depth` and `roi_zeros_as_data` are fixed when the instance
-    is constructed. Changing `features` or `ibsi` afterwards updates what
-    :meth:`get_params` reports but not the features computed by this
-    instance, and `coarse_gray_depth` and `roi_zeros_as_data` accept only
-    their current value; construct a new instance to change them. While
-    `roi_zeros_as_data` is on, `ibsi` cannot be set to True.
+    :meth:`set_params` changes `features`, `coarse_gray_depth`, `ibsi` and other
+    settings of a constructed instance, from the next featurization on.
+    `roi_zeros_as_data` is fixed when the instance is constructed; while it is
+    on, `ibsi` cannot be set to True, nor `coarse_gray_depth` to 0.
 
     Gabor parameters are process-wide, not per instance: every constructor
     call that accepts ``gabor_*`` arguments sets them (to the defaults when
@@ -1268,18 +1289,20 @@ class Nyxus:
         Parameters
         ----------
         features : list of str, optional
-            Stored and reported by :meth:`get_params`, but the enabled feature
-            set does not change (see Notes).
+            Feature names and groups to compute from the next featurization
+            on, in the constructor's syntax. The list replaces the current
+            one; an empty list computes no features.
         neighbor_distance : int, optional
-            Neighbor cutoff distance, in pixels.
+            Neighbor cutoff distance, in pixels; greater than zero.
         pixels_per_micron : float or None, optional
             Image resolution in pixels per micrometre, from 1e-100 to 1e100;
             ``AREA_UM2`` is computed from it from the next featurization on.
             The current value (0 when none was given) is accepted and changes
             nothing; a resolution cannot be removed.
         coarse_gray_depth : int, optional
-            Only the current value is accepted, and changes nothing (see
-            Notes); a different depth goes to the constructor.
+            Grey depth used from the next featurization on, as in the
+            constructor. A family whose own ``<family>/greydepth``
+            metaparameter was set keeps that depth.
         n_feature_calc_threads : int, optional
             Number of feature calculation threads.
         use_gpu_device : int, optional
@@ -1305,19 +1328,20 @@ class Nyxus:
         Raises
         ------
         ValueError
-            If a keyword is not one of the above, `coarse_gray_depth`
-            differs from the current value, or `pixels_per_micron` is neither a
-            number from 1e-100 to 1e100 nor the current value.
+            If a keyword is not one of the above, a name in `features` is not
+            valid, `neighbor_distance` or `n_feature_calc_threads` is not
+            positive, `verbose` is negative, `coarse_gray_depth` is not a 32-bit
+            integer, or `pixels_per_micron` is neither a number from 1e-100 to
+            1e100 nor the current value.
+        TypeError
+            If another value is of a wrong type.
 
         Notes
         -----
         `verbose` is applied on every call and falls back to 0 when omitted.
 
-        The enabled feature set and the per-feature settings derived from
-        `coarse_gray_depth` are fixed when the instance is constructed. Changing
-        `features` or `ibsi` afterwards updates what :meth:`get_params` reports
-        but not the features computed by this instance, and `coarse_gray_depth`
-        accepts only its current value; construct a new instance to change them.
+        A change reaches the features from the next featurization on. A refused
+        call changes nothing.
 
         Examples
         --------
@@ -1328,12 +1352,11 @@ class Nyxus:
         {'neighbor_distance': 3, 'pixels_per_micron': 2.0}
         """
         
-        params = _without_coarse_gray_depth(self, params)
-
         valid_params = [
             'features',
             'neighbor_distance',
             'pixels_per_micron',
+            'coarse_gray_depth',
             'n_feature_calc_threads',
             'use_gpu_device',
             'verbose',
@@ -1347,28 +1370,9 @@ class Nyxus:
             if key not in valid_params:
                 raise ValueError(f'Invalid environment parameter {key}. Value parameters are {params}')
         
-        features = params.get('features', [])
-        neighbor_distance = params.get ('neighbor_distance', -1)
-        pixels_per_micron = _set_params_pixels_per_micron(self, params)
-        n_reduce_threads = params.get ('n_feature_calc_threads', 0)
-        use_gpu_device = params.get ('use_gpu_device', -1)
-        verb_lvl = params.get ('verbose', 0)
-        dynamic_range = params.get('dynamic_range', -1)
-        min_intensity = params.get('min_intensity', -1)
-        max_intensity = params.get('max_intensity', -1)
-        ram_limit = params.get('ram_limit', -1)
-        
-        set_environment_params_imp (id(self),
-                                   features, 
-                                   neighbor_distance, 
-                                   pixels_per_micron,
-                                   n_reduce_threads,
-                                   use_gpu_device,
-                                   dynamic_range,
-                                   min_intensity,
-                                   max_intensity,
-                                   ram_limit,
-                                   verb_lvl)
+        params = _with_listed_features(params)
+        _check_environment_params(self, params)
+        set_environment_params_imp(id(self), *_environment_args(self, params), None)     # keeps ibsi
         
     def set_params(self, **params):
         r"""Change parameters of this instance.
@@ -1392,24 +1396,26 @@ class Nyxus:
         Raises
         ------
         ValueError
-            If a keyword is not recognized, a Gabor value is invalid,
-            `coarse_gray_depth` or `roi_zeros_as_data` differs from the current
-            value, `pixels_per_micron` is neither a number from 1e-100 to 1e100
-            nor the current value, or `ibsi` is True while `roi_zeros_as_data`
-            is on.
+            If a keyword is not recognized, a Gabor value is invalid, a value is
+            one :meth:`set_environment_params` refuses, `roi_zeros_as_data`
+            differs from the current value, or `ibsi` is True or
+            `coarse_gray_depth` 0 while `roi_zeros_as_data` is on.
         TypeError
-            If `roi_zeros_as_data` is not a bool.
+            If `roi_zeros_as_data` is not a bool, or another value is of a wrong
+            type.
 
         Notes
         -----
-        The enabled feature set and the per-feature settings derived from
-        `coarse_gray_depth` are fixed when the instance is constructed. Changing
-        `features` or `ibsi` afterwards updates what :meth:`get_params` reports
-        but not the features computed by this instance, and `coarse_gray_depth`
-        and `roi_zeros_as_data` accept only their current value; construct a new
-        instance to change them. While `roi_zeros_as_data` is on, `ibsi` cannot be
-        set to True. Changing `ibsi` afterwards does not enable the
-        Intensity Histogram (``IH_*``) family.
+        A change reaches the features from the next featurization on. Setting
+        `ibsi` to True also enables the Intensity Histogram (``IH_*``) features
+        that `features` requests, and setting it to False drops them.
+        A family whose own ``<family>/greydepth`` metaparameter was set keeps
+        that depth when `coarse_gray_depth` changes. A call refused for one of
+        its other settings changes nothing; an invalid Gabor value can leave the
+        other Gabor values of the call applied.
+
+        `roi_zeros_as_data` is fixed when the instance is constructed: only its
+        current value is accepted.
 
         Gabor parameters are process-wide, not per instance: every constructor
         call that accepts ``gabor_*`` arguments sets them (to the defaults when
@@ -1433,6 +1439,7 @@ class Nyxus:
             "features",
             "neighbor_distance",
             "pixels_per_micron",
+            "coarse_gray_depth",
             "n_feature_calc_threads",
             "use_gpu_device",
             "ibsi",
@@ -1443,21 +1450,20 @@ class Nyxus:
             "verbose"
         ]
         
-        # before anything is applied, so a refused call changes nothing
-        params = _without_coarse_gray_depth(self, params)
-        _set_params_pixels_per_micron(self, params)
         params = _without_roi_zeros_as_data(self, params)
 
         environment_params = {}
 
         gabor_params = {}
 
+        ibsi = None     # not given
+
         for key, value in params.items():
             if key.startswith("gabor_"):
                 gabor_params[key[len("gabor_"):]] = value
 
             elif (key == "ibsi"):
-                set_if_ibsi_imp (id(self), value)
+                ibsi = False if value is None else value    # as the constructor reads None
 
             else:
                 if (key not in available_environment_params):
@@ -1465,11 +1471,18 @@ class Nyxus:
                 else:
                     environment_params[key] = value
 
+        # before anything is applied, so a refused call changes nothing
+        environment_params = _with_listed_features(environment_params)
+        _check_environment_params(self, environment_params, ibsi)
+
         if (len(gabor_params) > 0):
             self.set_gabor_feature_params(**gabor_params)
 
         if (len(environment_params) > 0):
-            self.set_environment_params(**environment_params)
+            set_environment_params_imp(id(self), *_environment_args(self, environment_params), ibsi)
+
+        elif ibsi is not None:
+            set_if_ibsi_imp (id(self), ibsi)
 
 
     def get_params(self, *args):
@@ -1733,11 +1746,8 @@ class Nyxus3D:
     An OME-TIFF takes its Z, C and T sizes from the OME metadata; a plain
     multi-page TIFF is read as one volume with one Z plane per page.
 
-    The enabled feature set and the per-feature settings derived from
-    `coarse_gray_depth` are fixed when the instance is constructed. Changing
-    `features` or `ibsi` afterwards updates what :meth:`get_params` reports
-    but not the features computed by this instance, and `coarse_gray_depth`
-    accepts only its current value; construct a new instance to change them.
+    :meth:`set_params` changes `features`, `coarse_gray_depth`, `ibsi` and other
+    settings of a constructed instance, from the next featurization on.
 
     Examples
     --------
@@ -2155,18 +2165,20 @@ class Nyxus3D:
         Parameters
         ----------
         features : list of str, optional
-            Stored and reported by :meth:`get_params`, but the enabled feature
-            set does not change (see Notes).
+            Feature names and groups to compute from the next featurization
+            on, in the constructor's syntax. The list replaces the current
+            one; an empty list computes no features.
         neighbor_distance : int, optional
-            Stored and reported by :meth:`get_params`; no feature currently
-            depends on it.
+            Greater than zero. Stored and reported by :meth:`get_params`; no
+            feature currently depends on it.
         pixels_per_micron : float or None, optional
             A number from 1e-100 to 1e100, or the current value (0 when none was given),
             which changes nothing. Stored and reported by :meth:`get_params`;
             no 3D feature depends on it.
         coarse_gray_depth : int, optional
-            Only the current value is accepted, and changes nothing (see
-            Notes); a different depth goes to the constructor.
+            Grey depth used from the next featurization on, as in the
+            constructor. A family whose own ``<family>/greydepth``
+            metaparameter was set keeps that depth.
         n_feature_calc_threads : int, optional
             Number of feature calculation threads.
         use_gpu_device : int, optional
@@ -2187,19 +2199,20 @@ class Nyxus3D:
         Raises
         ------
         ValueError
-            If a keyword is not one of the above, `coarse_gray_depth`
-            differs from the current value, or `pixels_per_micron` is neither a
-            number from 1e-100 to 1e100 nor the current value.
+            If a keyword is not one of the above, a name in `features` is not
+            valid, `neighbor_distance` or `n_feature_calc_threads` is not
+            positive, `verbose` is negative, `coarse_gray_depth` is not a 32-bit
+            integer, or `pixels_per_micron` is neither a number from 1e-100 to
+            1e100 nor the current value.
+        TypeError
+            If another value is of a wrong type.
 
         Notes
         -----
         `verbose` is applied on every call and falls back to 0 when omitted.
 
-        The enabled feature set and the per-feature settings derived from
-        `coarse_gray_depth` are fixed when the instance is constructed. Changing
-        `features` or `ibsi` afterwards updates what :meth:`get_params` reports
-        but not the features computed by this instance, and `coarse_gray_depth`
-        accepts only its current value; construct a new instance to change them.
+        A change reaches the features from the next featurization on. A refused
+        call changes nothing.
 
         Examples
         --------
@@ -2210,12 +2223,11 @@ class Nyxus3D:
         {'neighbor_distance': 3, 'pixels_per_micron': 2.0}
         """
         
-        params = _without_coarse_gray_depth(self, params)
-
         valid_params = [
             'features',
             'neighbor_distance',
             'pixels_per_micron',
+            'coarse_gray_depth',
             'n_feature_calc_threads',
             'use_gpu_device',
             'verbose',
@@ -2228,28 +2240,9 @@ class Nyxus3D:
             if key not in valid_params:
                 raise ValueError(f'Invalid environment parameter {key}. Value parameters are {params}')
         
-        features = params.get('features', [])
-        neighbor_distance = params.get ('neighbor_distance', -1)
-        pixels_per_micron = _set_params_pixels_per_micron(self, params)
-        n_reduce_threads = params.get ('n_feature_calc_threads', 0)
-        use_gpu_device = params.get ('use_gpu_device', -1)
-        verb_lvl = params.get ('verbose', 0)
-        dynamic_range = params.get('dynamic_range', -1)
-        min_intensity = params.get('min_intensity', -1)
-        max_intensity = params.get('max_intensity', -1)
-        ram_limit = -1 # no limit
-        
-        set_environment_params_imp (id(self),
-                                   features, 
-                                   neighbor_distance, 
-                                   pixels_per_micron,
-                                   n_reduce_threads,
-                                   use_gpu_device,
-                                   dynamic_range,
-                                   min_intensity,
-                                   max_intensity,
-                                   ram_limit,
-                                   verb_lvl)
+        params = _with_listed_features(params)
+        _check_environment_params(self, params)
+        set_environment_params_imp(id(self), *_environment_args(self, params), None)     # keeps ibsi
         
     def set_params(self, **params):
         r"""Change parameters of this instance.
@@ -2267,18 +2260,13 @@ class Nyxus3D:
         Raises
         ------
         ValueError
-            If a keyword is not recognized, `coarse_gray_depth` differs from
-            the current value, or `pixels_per_micron` is neither a number from
-            1e-100 to 1e100 nor the current value. ``using_gpu`` passes the first
-            check but is rejected by :meth:`set_environment_params`.
+            If a keyword is not recognized, or a value is one
+            :meth:`set_environment_params` refuses.
 
         Notes
         -----
-        The enabled feature set and the per-feature settings derived from
-        `coarse_gray_depth` are fixed when the instance is constructed. Changing
-        `features` or `ibsi` afterwards updates what :meth:`get_params` reports
-        but not the features computed by this instance, and `coarse_gray_depth`
-        accepts only its current value; construct a new instance to change them.
+        A change reaches the features from the next featurization on. A refused
+        call changes nothing.
 
         Examples
         --------
@@ -2293,37 +2281,39 @@ class Nyxus3D:
             "features",
             "neighbor_distance",
             "pixels_per_micron",
+            "coarse_gray_depth",
             "n_feature_calc_threads",
-            "using_gpu",
             "ibsi",
             "dynamic_range",
             "min_intensity",
             "max_intensity"
         ]
         
-        # before anything is applied, so a refused call changes nothing
-        params = _without_coarse_gray_depth(self, params)
-        _set_params_pixels_per_micron(self, params)
-
         environment_params = {}
-        
-        gabor_params = {}
+
+        ibsi = None     # not given
         
         
         for key, value in params.items():
            
             if (key == "ibsi"):
-                set_if_ibsi_imp (id(self), value)
+                ibsi = False if value is None else value    # as the constructor reads None
             
             else:
                 if (key not in available_environment_params):
                     raise ValueError(f"Invalid parameter {key}.")
                 else:
                     environment_params[key] = value
-                
-                        
+
+        # before anything is applied, so a refused call changes nothing
+        environment_params = _with_listed_features(environment_params)
+        _check_environment_params(self, environment_params, ibsi)
+
         if (len(environment_params) > 0):
-            self.set_environment_params(**environment_params)
+            set_environment_params_imp(id(self), *_environment_args(self, environment_params), ibsi)
+
+        elif ibsi is not None:
+            set_if_ibsi_imp (id(self), ibsi)
     
     def get_params(self, *args):
         r"""Return parameters of this instance.
@@ -2510,11 +2500,8 @@ class ImageQuality:
     on a build without GPU support. GPU computation is not available for
     image quality features.
 
-    The enabled feature set and the per-feature settings derived from
-    `coarse_gray_depth` are fixed when the instance is constructed. Changing
-    `features` or `ibsi` afterwards updates what :meth:`get_params` reports
-    but not the features computed by this instance, and `coarse_gray_depth`
-    accepts only its current value; construct a new instance to change them.
+    :meth:`set_params` changes `features`, `coarse_gray_depth`, `ibsi` and other
+    settings of a constructed instance, from the next featurization on.
 
     Examples
     --------
@@ -3184,18 +3171,19 @@ class ImageQuality:
         Parameters
         ----------
         features : list of str, optional
-            Stored and reported by :meth:`get_params`, but the enabled feature
-            set does not change (see Notes).
+            Feature names and groups to compute from the next featurization
+            on, in the constructor's syntax. The list replaces the current
+            one; an empty list computes no features.
         neighbor_distance : int, optional
-            Stored and reported by :meth:`get_params`; no feature currently
-            depends on it.
+            Greater than zero. Stored and reported by :meth:`get_params`; no
+            feature currently depends on it.
         pixels_per_micron : float or None, optional
             A number from 1e-100 to 1e100, or the current value (0 when none was given),
             which changes nothing. Stored and reported by :meth:`get_params`;
             no image quality feature depends on it.
         coarse_gray_depth : int, optional
-            Only the current value is accepted, and changes nothing (see
-            Notes); a different depth goes to the constructor.
+            Grey depth used from the next featurization on, as in the
+            constructor; no image quality feature depends on it.
         n_feature_calc_threads : int, optional
             Number of feature calculation threads.
         use_gpu_device : int, optional
@@ -3213,19 +3201,20 @@ class ImageQuality:
         Raises
         ------
         ValueError
-            If a keyword is not one of the above, `coarse_gray_depth`
-            differs from the current value, or `pixels_per_micron` is neither a
-            number from 1e-100 to 1e100 nor the current value.
+            If a keyword is not one of the above, a name in `features` is not
+            valid, `neighbor_distance` or `n_feature_calc_threads` is not
+            positive, `verbose` is negative, `coarse_gray_depth` is not a 32-bit
+            integer, or `pixels_per_micron` is neither a number from 1e-100 to
+            1e100 nor the current value.
+        TypeError
+            If another value is of a wrong type.
 
         Notes
         -----
         `verbose` is applied on every call and falls back to 0 when omitted.
 
-        The enabled feature set and the per-feature settings derived from
-        `coarse_gray_depth` are fixed when the instance is constructed. Changing
-        `features` or `ibsi` afterwards updates what :meth:`get_params` reports
-        but not the features computed by this instance, and `coarse_gray_depth`
-        accepts only its current value; construct a new instance to change them.
+        A change reaches the features from the next featurization on. A refused
+        call changes nothing.
 
         Examples
         --------
@@ -3236,12 +3225,11 @@ class ImageQuality:
         {'neighbor_distance': 3, 'pixels_per_micron': 2.0}
         """
         
-        params = _without_coarse_gray_depth(self, params)
-
         valid_params = [
             'features',
             'neighbor_distance',
             'pixels_per_micron',
+            'coarse_gray_depth',
             'n_feature_calc_threads',
             'use_gpu_device',
             'verbose',
@@ -3254,28 +3242,9 @@ class ImageQuality:
             if key not in valid_params:
                 raise ValueError(f'Invalid environment parameter {key}. Value parameters are {params}')
         
-        features = params.get('features', [])
-        neighbor_distance = params.get ('neighbor_distance', -1)
-        pixels_per_micron = _set_params_pixels_per_micron(self, params)
-        n_reduce_threads = params.get ('n_feature_calc_threads', 0)
-        use_gpu_device = params.get ('use_gpu_device', -1)
-        verb_lvl = params.get ('verbose', 0)
-        dynamic_range = params.get('dynamic_range', -1)
-        min_intensity = params.get('min_intensity', -1)
-        max_intensity = params.get('max_intensity', -1)
-        ram_limit = -1 # no limit
-        
-        set_environment_params_imp (id(self),
-                                   features,
-                                   neighbor_distance, 
-                                   pixels_per_micron,
-                                   n_reduce_threads,
-                                   use_gpu_device,
-                                   dynamic_range,
-                                   min_intensity,
-                                   max_intensity,
-                                   ram_limit,
-                                   verb_lvl)
+        params = _with_listed_features(params)
+        _check_environment_params(self, params)
+        set_environment_params_imp(id(self), *_environment_args(self, params), None)     # keeps ibsi
         
     def set_params(self, **params):
         r"""Change parameters of this instance.
@@ -3296,18 +3265,14 @@ class ImageQuality:
         Raises
         ------
         ValueError
-            If a keyword is not recognized, `coarse_gray_depth` differs from
-            the current value, or `pixels_per_micron` is neither a number from
-            1e-100 to 1e100 nor the current value. ``using_gpu`` passes the first
-            check but is rejected by :meth:`set_environment_params`.
+            If a keyword is not recognized, or a value is one
+            :meth:`set_environment_params` refuses.
 
         Notes
         -----
-        The enabled feature set and the per-feature settings derived from
-        `coarse_gray_depth` are fixed when the instance is constructed. Changing
-        `features` or `ibsi` afterwards updates what :meth:`get_params` reports
-        but not the features computed by this instance, and `coarse_gray_depth`
-        accepts only its current value; construct a new instance to change them.
+        A change reaches the features from the next featurization on. A call
+        refused for one of its other settings changes nothing; an invalid Gabor
+        value can leave the other Gabor values of the call applied.
 
         Examples
         --------
@@ -3322,8 +3287,8 @@ class ImageQuality:
             "features",
             "neighbor_distance",
             "pixels_per_micron",
+            "coarse_gray_depth",
             "n_feature_calc_threads",
-            "using_gpu",
             "ibsi",
             "dynamic_range",
             "min_intensity",
@@ -3331,13 +3296,11 @@ class ImageQuality:
             "verbose"
         ]
         
-        # before anything is applied, so a refused call changes nothing
-        params = _without_coarse_gray_depth(self, params)
-        _set_params_pixels_per_micron(self, params)
-
         environment_params = {}
-        
+
         gabor_params = {}
+
+        ibsi = None     # not given
         
         
         for key, value in params.items():
@@ -3345,20 +3308,26 @@ class ImageQuality:
                 gabor_params[key[len("gabor_"):]] = value
             
             elif (key == "ibsi"):
-                set_if_ibsi_imp (id(self), value)
+                ibsi = False if value is None else value    # as the constructor reads None
             
             else:
                 if (key not in available_environment_params):
                     raise ValueError(f"Invalid parameter {key}")
                 else:
                     environment_params[key] = value
-                
-                
+
+        # before anything is applied, so a refused call changes nothing
+        environment_params = _with_listed_features(environment_params)
+        _check_environment_params(self, environment_params, ibsi)
+
         if (len(gabor_params) > 0):
             self.set_gabor_feature_params(**gabor_params)
-        
+
         if (len(environment_params) > 0):
-            self.set_environment_params(**environment_params)
+            set_environment_params_imp(id(self), *_environment_args(self, environment_params), ibsi)
+
+        elif ibsi is not None:
+            set_if_ibsi_imp (id(self), ibsi)
     
     def get_params(self, *args):
         r"""Return parameters of this instance.

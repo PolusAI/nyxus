@@ -65,25 +65,33 @@ def test_coarse_gray_depth_non_integer_refused_mechanics(bad):
                 coarse_gray_depth=bad)
 
 
-# set_params() refuses a coarse grey depth other than the object's, whatever its sign, and a refused
-# call applies none of its other parameters either. The depth is copied into every family's settings
-# at construction and set_params() does not rebuild them, so an accepted new value would change the
-# HISTOGRAM column count and nothing that is binned.
+# set_params() and set_environment_params() take a depth of every sign, as the constructor does, and
+# get_params() reports it. test_set_params_mechanics.py asserts that it reaches the features.
 @pytest.mark.parametrize("depth", [-20, 0, 32])
-def test_coarse_gray_depth_set_params_refused_mechanics(depth):
+def test_coarse_gray_depth_set_params_round_trip_mechanics(depth):
+    for cls in (nyxus.Nyxus, nyxus.Nyxus3D, nyxus.ImageQuality):
+        features = (["*ALL*"] if cls is nyxus.Nyxus else
+                    ["*3D_ALL*"] if cls is nyxus.Nyxus3D else ["*ALL_IMQ*"])
+        for method in (cls.set_params, cls.set_environment_params):
+            nyx = cls(features)
+            method(nyx, coarse_gray_depth=depth)
+            assert nyx.get_params("coarse_gray_depth") == {"coarse_gray_depth": depth}
+
+
+# and refuse the values it refuses, applying none of the call
+@pytest.mark.parametrize("bad", [2.5, True, "64", None, -2**31, 2**31])
+def test_coarse_gray_depth_set_params_refused_mechanics(bad):
     for cls in (nyxus.Nyxus, nyxus.Nyxus3D, nyxus.ImageQuality):
         nyx = cls(["*ALL*"] if cls is nyxus.Nyxus else
                   ["*3D_ALL*"] if cls is nyxus.Nyxus3D else ["*ALL_IMQ*"])
         before = nyx.get_params("coarse_gray_depth", "neighbor_distance")
-        with pytest.raises(ValueError, match="pass it to the constructor"):
-            nyx.set_params(coarse_gray_depth=depth, neighbor_distance=before["neighbor_distance"] + 3)
-        with pytest.raises(ValueError, match="pass it to the constructor"):
-            nyx.set_environment_params(coarse_gray_depth=depth)
+        for method in (nyx.set_params, nyx.set_environment_params):
+            with pytest.raises(ValueError, match="coarse_gray_depth must be a 32-bit integer"):
+                method(coarse_gray_depth=bad, neighbor_distance=before["neighbor_distance"] + 3)
         assert nyx.get_params("coarse_gray_depth", "neighbor_distance") == before
 
 
-# Negative case: the object's own depth changes nothing, so it is accepted beside the parameters
-# set_params() applies, and those still reach the object.
+# The object's own depth is accepted beside other parameters, which still reach the object.
 def test_coarse_gray_depth_set_params_current_value_accepted_mechanics():
     for cls in (nyxus.Nyxus, nyxus.Nyxus3D, nyxus.ImageQuality):
         nyx = cls(["*ALL*"] if cls is nyxus.Nyxus else

@@ -246,6 +246,58 @@ void test_feature_settings_family_greydepth_overrides_coarse_mechanics()
 	ASSERT_EQ (STNGS_NGREYS (e.fsett_GLCM), 64);
 }
 
+// refresh_feature_settings_options() carries changed run options into every settings vector. A family
+// whose own grey depth was set keeps it, one set to the coarse depth itself included, and so do the
+// slots that are no run option.
+void test_feature_settings_refresh_options_mechanics()
+{
+	Environment e;
+	e.set_coarse_gray_depth (64);
+	e.compile_feature_settings();
+	ASSERT_FALSE (e.set_metaparam ("3glszm/greydepth=64").has_value());
+	ASSERT_FALSE (e.set_metaparam ("glcm/offset=3").has_value());
+	ASSERT_FALSE (e.set_metaparam ("3ngtdm/radius=2").has_value());
+	e.singleROI = true;
+	e.refresh_feature_settings_singleroi();
+
+	e.set_coarse_gray_depth (-20);
+	e.set_pixel_distance (9);
+	e.set_ibsi_compliance (true);
+	e.set_verbosity_level (3);
+	e.fpimageOptions.set_target_dyn_range (500);
+	e.fpimageOptions.set_min_intensity (2);
+	e.fpimageOptions.set_max_intensity (7);
+	e.refresh_feature_settings_options();
+
+	for (auto& ref : e.f_settings_)
+	{
+		const Fsettings& s = ref.get();
+		ASSERT_EQ (STNGS_NGREYS (s), -20);
+		ASSERT_EQ (STNGS_PIXELDISTANCE (s), 9);
+		ASSERT_TRUE (STNGS_IBSI (s));
+		ASSERT_EQ (STNGS_VERBOSLVL (s), 3);
+		ASSERT_EQ (STNGS_FPIMG_DR (s), 500);
+		ASSERT_EQ (STNGS_FPIMG_MIN (s), 2);
+		ASSERT_EQ (STNGS_FPIMG_MAX (s), 7);
+		ASSERT_TRUE (STNGS_SINGLEROI (s));
+	}
+	ASSERT_EQ (STNGS_GLCM_GREYDEPTH (e.fsett_GLCM), -20);
+	ASSERT_EQ (STNGS_GLCM_GREYDEPTH (e.fsett_D3_GLCM), -20);
+	ASSERT_EQ (STNGS_GLRLM_GREYDEPTH (e.fsett_D3_GLRLM), -20);
+	ASSERT_EQ (STNGS_GLDM_GREYDEPTH (e.fsett_D3_GLDM), -20);
+	ASSERT_EQ (STNGS_NGTDM_GREYDEPTH (e.fsett_D3_NGTDM), -20);
+	ASSERT_EQ (STNGS_GLSZM_GREYDEPTH (e.fsett_D3_GLSZM), 64);
+	ASSERT_EQ (STNGS_GLCM_OFFSET (e.fsett_GLCM), 3);
+	ASSERT_EQ (STNGS_NGTDM_RADIUS (e.fsett_D3_NGTDM), 2);
+
+	// compiling the settings anew leaves no metaparameter in force
+	e.compile_feature_settings();
+	ASSERT_EQ (STNGS_GLSZM_GREYDEPTH (e.fsett_D3_GLSZM), -20);
+	e.set_coarse_gray_depth (16);
+	e.refresh_feature_settings_options();
+	ASSERT_EQ (STNGS_GLSZM_GREYDEPTH (e.fsett_D3_GLSZM), 16);
+}
+
 // Parses a command line whose only optional argument is --coarseGrayDepth=<raw>; the directories are
 // the temp directory, which exists, so the depth is the one thing that can refuse the line
 static bool parse_coarse_gray_depth_cmdline (Environment& e, const std::string& raw, std::string* err = nullptr)

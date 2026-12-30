@@ -123,8 +123,9 @@ Edge cases
    ROI, and the other ROIs of the image are calculated as usual.
    Rescale such images to a small integer range before using IBSI mode, or leave it off.
 
-.. warning::
+.. note::
 
-   **Set IBSI mode when you create the object.** ``set_params(ibsi=True)`` on an existing
-   ``Nyxus`` object changes what ``get_params`` reports but not the results: the texture values
-   stay binned, and ``IH_*`` columns do not appear. Pass ``ibsi=True`` to the constructor.
+   **IBSI mode can be switched on an existing object.** ``set_params(ibsi=True)`` on a ``Nyxus``
+   object gives the next ``featurize*`` call the results of an object created with ``ibsi=True``: the
+   texture values are not binned, and the ``IH_*`` columns that ``features`` requests appear.
+   ``set_params(ibsi=False)`` switches it off again.
