@@ -1,0 +1,17 @@
+{
+  "shape": [
+    8,
+    8
+  ],
+  "chunks": [
+    4,
+    4
+  ],
+  "dtype": ">u2",
+  "fill_value": 7,
+  "order": "C",
+  "filters": null,
+  "dimension_separator": ".",
+  "compressor": null,
+  "zarr_format": 2
+}

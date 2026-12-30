@@ -10,10 +10,6 @@
 #include "grey_level_cast.h"
 #include "ome/ome_zarr_layout.h"   // open_zarr_level0() / ZarrLayout -- shared with omezarr.h
 
-// z5 multiarray API (ArrayView-based, no xtensor)
-#include "z5/multiarray/array_view.hxx"
-#include "z5/multiarray/array_access.hxx"
-
 #include "raw_format.h"
 
 class RawOmezarrLoader: public RawFormatLoader
@@ -79,9 +75,8 @@ public:
     template<typename FileType>
     void loadTile (const Nyxus::ZarrBlock& b)
     {
-        std::vector<FileType> buffer (b.depth * b.height * b.width);
-        auto view = z5::multiarray::makeView (buffer.data(), b.shape);
-        z5::multiarray::readSubarray<FileType> (*ds_, view, b.offset.begin());
+        std::vector<FileType> buffer;
+        Nyxus::read_zarr_block (*ds_, layout_, b, buffer);
 
         // zero-fill the buffer foreseeing its partial filling at incomplete (tail) tiles
         std::fill (dest.begin(), dest.end(), 0);

@@ -6237,8 +6237,20 @@ TEST(TEST_NYXUS, TEST_OMEZARR_NESTED_CHUNK_KEYS_MECHANICS) {
 	ASSERT_NO_THROW (test_omezarr_nested_chunk_keys_mechanics());
 }
 
-// The two refusals real converter output runs into must name the cause: a big-endian array and
-// a bioformats2raw store root, both of which hold good data.
+// Big-endian v2 and v3 arrays read with their stored values.
+TEST(TEST_NYXUS, TEST_OMEZARR_BIG_ENDIAN_MECHANICS) {
+	ASSERT_NO_THROW (test_omezarr_big_endian_mechanics());
+}
+TEST(TEST_NYXUS, TEST_OMEZARR_BIG_ENDIAN_FILL_VALUE_MECHANICS) {
+	ASSERT_NO_THROW (test_omezarr_big_endian_fill_value_mechanics());
+}
+
+// A bioformats2raw root with one image series reads as that series.
+TEST(TEST_NYXUS, TEST_OMEZARR_BIOFORMATS2RAW_ROOT_MECHANICS) {
+	ASSERT_NO_THROW (test_omezarr_bioformats2raw_root_mechanics());
+}
+
+// Stores that cannot be read are refused with a message saying why.
 TEST(TEST_NYXUS, TEST_OMEZARR_DIAGNOSED_REFUSALS_MECHANICS) {
 	ASSERT_NO_THROW (test_omezarr_diagnosed_refusals_mechanics());
 }

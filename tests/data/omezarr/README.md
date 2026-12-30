@@ -57,22 +57,26 @@ only by a build with zstd) has no writer in the script.
 
 ### Converter-shaped and diagnostic stores
 
-These exist because the other zarr v2 fixtures here are little-endian and flat-separator, and
-all but the two bfio stores are uncompressed — i.e. none of them resembles what `bioformats2raw`
-actually writes. They were
-added after a cross-container run over real converter output.
+These cover what converter output has and the other fixtures lack: nested chunk keys, big-endian
+samples and the `bioformats2raw` root layout.
 
 | Store | What is unusual about it | Expected |
 |-------|--------------------------|----------|
 | `dim3_nested.ome.zarr` | `dimension_separator: "/"` (chunk `(1,0,0)` is the file `0/1/0/0`) plus a blosc/lz4 codec. Nesting is the NGFF 0.4 default and what the converter emits; `--no-nested` downgrades the declared version to 0.1. | reads identically to `dim3_zyx.ome.zarr` |
-| `bigendian.ome.zarr` | `dtype: ">u2"`, payload genuinely byte-swapped. `bioformats2raw` 0.9 writes big-endian and has no switch to change it; 0.12 writes little-endian. z5 maps only the `<` and `|` spellings, so the array cannot be opened. | refused, and the message names big-endianness and the remedy |
-| `b2r_layout.ome.zarr` | `bioformats2raw` layout: the root carries only `{"bioformats2raw.layout": 3}` and the image is the child group `0`. The data is fine; the path is one level too high. | refused, and the message names the layout and the series group |
-| `b2r_layout_v3.ome.zarr` | the same, in zarr v3 / NGFF 0.5, where the key sits under `"ome"`. | as above |
+| `bigendian.ome.zarr` | `dtype: ">u2"`, payload byte-swapped. z5 maps only the `<` and `\|` spellings, so the loaders open the little-endian twin and swap each stored sample. | reads identically to `dim3_zyx.ome.zarr` |
+| `bigendian_v3.ome.zarr`, `bigendian_v3_sharded.ome.zarr` | zarr v3 with `"endian": "big"` in the `bytes` codec, unsharded and as the inner codec of a shard. z5 does not apply it. | read the encoded volume |
+| `bigendian_i2.ome.zarr`, `bigendian_f4.ome.zarr` | `>i2` and `>f4`. | the values of `signed.ome.zarr` and `float.ome.zarr` |
+| `bigendian_sparse.ome.zarr`, `bigendian_sparse_sharded.ome.zarr` | big-endian `uint16`, `fill_value` 7, one of four chunks stored: a v2 chunk file, and one inner chunk of a v3 shard. The fill value is a number in the metadata, not stored bytes. | 1..16 in the stored chunk, 7 elsewhere |
+| `b2r_layout.ome.zarr`, `b2r_layout_v3.ome.zarr` | `bioformats2raw` layout in zarr v2 and v3 / NGFF 0.5: the root carries only `{"bioformats2raw.layout": 3}` (under `"ome"` in 0.5) and the image is the child group `0`. | the root reads as series `0` |
+| `b2r_converter.ome.zarr` | the default output of `bioformats2raw` 0.9: that layout with a companion `OME` group, `>u2`, nested chunk keys, blosc/lz4. | reads the encoded volume |
+| `b2r_two_series.ome.zarr`, `b2r_no_series.ome.zarr` | `bioformats2raw` roots with two image series, and with none. | refused; the message lists the series, or says there is none |
+| `no_multiscales.ome.zarr` | a group with neither `multiscales` nor the layout key. | refused |
+| `bigendian_v3_index.ome.zarr` | a sharded zarr v3 array whose shard index states `"endian": "big"`. | refused |
 
-`tests/test_omezarr_mechanics.h` asserts the first through
-`test_omezarr_nested_chunk_keys_mechanics()` and the other three through
-`test_omezarr_diagnosed_refusals_mechanics()`, which checks the message text (and that it names
-the store) rather than only that the open throws.
+`tests/test_omezarr_mechanics.h` asserts these through `test_omezarr_nested_chunk_keys_mechanics()`,
+`test_omezarr_big_endian_mechanics()`, `test_omezarr_big_endian_fill_value_mechanics()`,
+`test_omezarr_bioformats2raw_root_mechanics()` and `test_omezarr_diagnosed_refusals_mechanics()`;
+the last checks the message text and that it names the store.
 
 ### Spatial axes out of z, y, x order
 

@@ -39,7 +39,7 @@ import json
 import numcodecs
 import numpy as np
 import zarr
-from zarr.codecs import BloscCodec
+from zarr.codecs import BloscCodec, BytesCodec
 
 T, C, Z, Y, X = 2, 3, 4, 6, 8
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -362,9 +362,8 @@ def write_bigendian(name, order):
     little-endian, but bioformats2raw through 0.9.x writes big-endian and has no switch to
     change it, so this is the shape of every 16-bit store that converter produced.
 
-    z5's `types::Datatypes::zarrToDtype()` maps only the '<' and '|' spellings, so the array
-    cannot be opened at all -- the store exists to prove the refusal is *diagnostic*: the
-    error must name big-endian and the remedy, not just echo z5's "Unsupported zarr dtype".
+    z5's `types::Datatypes::zarrToDtype()` maps only the '<' and '|' spellings, so the loaders
+    open the array as its little-endian twin and swap each stored sample.
 
     Written little-endian and uncompressed, then byte-swapped in place and the dtype patched,
     so the payload stays genuinely big-endian rather than merely mislabelled."""
@@ -405,11 +404,8 @@ def write_b2r_layout(name, zarr_format):
     child group named by its series index -- here `0`, itself a normal multiscales group whose
     array is `0/0`.
 
-    This is what bioformats2raw writes by default, so it is the most likely first thing anyone
-    points Nyxus at. The data is perfectly good; only the path is one level too high. The
-    fixture exists to prove the refusal says so, rather than reporting a missing multiscales
-    key that reads as a damaged file. Pointing the loader at `<store>/0` is the positive
-    counterpart and must succeed."""
+    This is what bioformats2raw writes by default. A root with one image series reads as that
+    series."""
     path = os.path.join(HERE, name)
     shutil.rmtree(path, ignore_errors=True)
     data = _data_for("zyx")
@@ -431,6 +427,134 @@ def write_b2r_layout(name, zarr_format):
         series.attrs["ome"] = {"version": "0.5", "multiscales": ms}
         root.attrs["ome"] = {"version": "0.5", "bioformats2raw.layout": 3}
     print("wrote %-24s (bioformats2raw layout, zarr v%d: image at <store>/0)" % (name, zarr_format))
+
+
+def write_bigendian_typed(name, data, **kw):
+    """A v2 2D store of big-endian samples of data's type, one chunk (`dtype: ">i2"`, ">f4")."""
+    path = os.path.join(HERE, name)
+    shutil.rmtree(path, ignore_errors=True)
+    g = zarr.open_group(path, mode="w", zarr_format=2)
+    a = g.create_array("0", shape=data.shape, dtype=data.dtype.newbyteorder(">"),
+                       chunks=data.shape, compressors=None, **kw)
+    a[:] = data
+    g.attrs.put({"multiscales": [{"version": "0.4", "axes": [_AX["y"], _AX["x"]],
+        "datasets": [{"path": "0"}]}]})
+    print("wrote %-24s (big-endian %s)" % (name, data.dtype.name))
+
+
+def write_bigendian_sparse(name):
+    """A big-endian 8x8 store in 4x4 chunks with fill_value 7, of which only the top-left chunk
+    is on disk, holding 1..16. The other three read as the fill value, which the metadata states
+    as a number and so is not byte-swapped with the stored samples."""
+    path = os.path.join(HERE, name)
+    shutil.rmtree(path, ignore_errors=True)
+    g = zarr.open_group(path, mode="w", zarr_format=2)
+    a = g.create_array("0", shape=(8, 8), dtype=">u2", chunks=(4, 4), compressors=None, fill_value=7)
+    a[:4, :4] = np.arange(1, 17, dtype="uint16").reshape(4, 4)
+    g.attrs.put({"multiscales": [{"version": "0.4", "axes": [_AX["y"], _AX["x"]],
+        "datasets": [{"path": "0"}]}]})
+    print("wrote %-24s (big-endian, 3 of 4 chunks absent, fill 7)" % name)
+
+
+def write_bigendian_sparse_sharded(name):
+    """The v3 twin of bigendian_sparse: one 8x8 shard holding 4x4 inner chunks, of which only the
+    top-left one has a slot in the shard index. The shard file exists, so a reader has to look at
+    the inner chunk, not the file, to tell stored samples from the fill value."""
+    path = os.path.join(HERE, name)
+    shutil.rmtree(path, ignore_errors=True)
+    g = zarr.open_group(path, mode="w", zarr_format=3)
+    a = g.create_array("0", shape=(8, 8), dtype="uint16", chunks=(4, 4), shards=(8, 8),
+                       serializer=BytesCodec(endian="big"), compressors=None, fill_value=7)
+    a[:4, :4] = np.arange(1, 17, dtype="uint16").reshape(4, 4)
+    g.attrs["ome"] = {"version": "0.5", "multiscales": [{"axes": [_AX["y"], _AX["x"]],
+        "datasets": [{"path": "0"}]}]}
+    print("wrote %-24s (zarr v3, big-endian, 3 of 4 inner chunks absent, fill 7)" % name)
+
+
+def write_bigendian_v3(name, order, sharded=False):
+    """A v3 store whose `bytes` codec says big-endian, unsharded or as the inner codec of a
+    `sharding_indexed` shard. The v3 data_type names no byte order: the codec is where it is."""
+    path = os.path.join(HERE, name)
+    shutil.rmtree(path, ignore_errors=True)
+    data = _data_for(order)
+    chunks = tuple(1 if a == "z" else s for a, s in zip(order, data.shape))
+    shards = data.shape if sharded else None
+    g = zarr.open_group(path, mode="w", zarr_format=3)
+    a = g.create_array("0", shape=data.shape, dtype=data.dtype, chunks=chunks, shards=shards,
+                       serializer=BytesCodec(endian="big"), compressors=None)
+    a[:] = data
+    g.attrs["ome"] = {"version": "0.5", "multiscales": [{"axes": [_AX[ax] for ax in order],
+        "datasets": [{"path": "0"}]}]}
+    print("wrote %-24s (zarr v3, big-endian bytes codec%s)" % (name, ", sharded" if sharded else ""))
+
+
+def write_bigendian_shard_index(name):
+    """A sharded v3 store whose shard index states big-endian, which the loaders refuse. Only the
+    metadata says so: the refusal comes before any shard is read."""
+    write_bigendian_v3(name, "zyx", sharded=True)
+    meta_path = os.path.join(HERE, name, "0", "zarr.json")
+    meta = json.load(open(meta_path))
+    meta["codecs"][0]["configuration"]["index_codecs"][0]["configuration"]["endian"] = "big"
+    with open(meta_path, "w", newline="\n") as fh:
+        json.dump(meta, fh, indent=2)
+
+
+def write_b2r_converter(name):
+    """What bioformats2raw 0.9 writes by default: the bioformats2raw layout with a companion
+    `OME` group beside series `0`, big-endian samples, nested chunk keys and blosc/lz4."""
+    path = os.path.join(HERE, name)
+    shutil.rmtree(path, ignore_errors=True)
+    data = _data_for("zyx")
+    root = zarr.open_group(path, mode="w", zarr_format=2)
+    root.attrs.put({"bioformats2raw.layout": 3})
+    root.create_group("OME").attrs.put({"series": ["0"]})
+    series = root.create_group("0")
+    a = series.create_array("0", shape=data.shape, dtype=">u2", chunks=(1,) + data.shape[1:],
+                            compressors=numcodecs.Blosc(cname="lz4", clevel=5, shuffle=numcodecs.Blosc.SHUFFLE),
+                            chunk_key_encoding={"name": "v2", "separator": "/"})
+    a[:] = data
+    series.attrs.put({"multiscales": [{"version": "0.4", "axes": [_AX[ax] for ax in "zyx"],
+        "datasets": [{"path": "0"}]}]})
+    print("wrote %-24s (bioformats2raw converter shape)" % name)
+
+
+def write_b2r_without_one_image(name, n_series):
+    """A bioformats2raw root holding no image series, or more than one: there is no single image
+    for the root path to mean."""
+    path = os.path.join(HERE, name)
+    shutil.rmtree(path, ignore_errors=True)
+    root = zarr.open_group(path, mode="w", zarr_format=2)
+    root.attrs.put({"bioformats2raw.layout": 3})
+    for i in range(n_series):
+        series = root.create_group(str(i))
+        a = series.create_array("0", shape=(4, 4), dtype="uint16", chunks=(4, 4), compressors=None)
+        a[:] = i + 1
+        series.attrs.put({"multiscales": [{"version": "0.4", "axes": [_AX["y"], _AX["x"]],
+            "datasets": [{"path": "0"}]}]})
+    print("wrote %-24s (bioformats2raw layout, %d image series)" % (name, n_series))
+
+
+def write_no_multiscales(name):
+    """A plain group: no multiscales and no bioformats2raw layout key."""
+    path = os.path.join(HERE, name)
+    shutil.rmtree(path, ignore_errors=True)
+    zarr.open_group(path, mode="w", zarr_format=2)
+    print("wrote %-24s (no multiscales)" % name)
+
+
+def write_endian_and_layout_fixtures():
+    r, c = np.meshgrid(np.arange(32), np.arange(32), indexing="ij")
+    write_bigendian_typed("bigendian_i2.ome.zarr", (-1013 + (r + c)).astype("int16"))
+    write_bigendian_typed("bigendian_f4.ome.zarr", (-10.5 + 0.25 * (r + c)).astype("float32"))
+    write_bigendian_sparse("bigendian_sparse.ome.zarr")
+    write_bigendian_sparse_sharded("bigendian_sparse_sharded.ome.zarr")
+    write_bigendian_v3("bigendian_v3.ome.zarr", "tczyx")
+    write_bigendian_v3("bigendian_v3_sharded.ome.zarr", "zyx", sharded=True)
+    write_bigendian_shard_index("bigendian_v3_index.ome.zarr")
+    write_b2r_converter("b2r_converter.ome.zarr")
+    write_b2r_without_one_image("b2r_two_series.ome.zarr", 2)
+    write_b2r_without_one_image("b2r_no_series.ome.zarr", 0)
+    write_no_multiscales("no_multiscales.ome.zarr")
 
 
 def write_bad(name, shape, axes):
@@ -502,12 +626,12 @@ def main():
     write_chunked("dim3_xyz_chunked.ome.zarr", "xyz", (5, 4, 3))
     write_store("dim5_xtzcy.ome.zarr", "xtzcy")                   # Z, Y, X among T and C
     write_v3("dim3_v3_zxy.ome.zarr", "zxy")                       # Zarr v3, X before Y
-    # --- illegal / adversarial: must be rejected cleanly, not crash ---
-    # big-endian samples: unopenable through z5, and the refusal must name the cause
+    # --- big-endian samples and bioformats2raw roots ---
     write_bigendian("bigendian.ome.zarr", "zyx")
-    # bioformats2raw layout: good data, but the root is one level above the image group
     write_b2r_layout("b2r_layout.ome.zarr", 2)
     write_b2r_layout("b2r_layout_v3.ome.zarr", 3)
+    write_endian_and_layout_fixtures()
+    # --- illegal / adversarial: must be rejected cleanly, not crash ---
     # 3D array but 'axes' declares 5 entries -> indexing the shape by axis role OOBs
     write_bad("bad_axes_count.ome.zarr", (Z, Y, X), [_AX[k] for k in ("t", "c", "z", "y", "x")])
     # axes present but none labeled x/y -> X/Y unresolvable
