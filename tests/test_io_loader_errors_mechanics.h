@@ -18,6 +18,9 @@
 //     nifti_image_read cannot read is refused by NiftiLoader in every build;
 //   - a compressed NIfTI (.nii.gz) reads as its uncompressed twin in both NIfTI loaders, in a build
 //     with or without the optional formats, and a truncated or damaged one is refused;
+//   - a single-file NIfTI takes its voxels from the file that was named, whatever other files of the
+//     same base name lie beside it;
+//   - both NIfTI loaders refuse a volume on its header, before they read any voxel;
 //   - NyxusGrayscaleTiffTileLoader refuses a real-valued tile read for a mask with a
 //     std::runtime_error, which every workflow and the Python binding report with its text;
 //   - both TIFF strip loaders close the file when their constructor refuses it.
@@ -278,6 +281,91 @@ void test_io_nifti_gz_damaged_refused_mechanics()
                 ldr.loadTileFromFile (buf, 0, 0, 0, 0, 0, 0);
             }, "NiftiLoader", "failed to read an image from");
     }
+}
+
+// A volume holds its own voxels in both NIfTI loaders when a file of the same base name, holding
+// other voxels, lies in its folder: a .nii.gz beside a .nii, and a .nii beside a .nii.gz.
+void test_io_nifti_named_file_read_beside_sibling_mechanics()
+{
+#ifndef HAVE_ZLIB
+    GTEST_SKIP() << "built without zlib";
+#endif
+    const int64_t dims[8] = { 3, 16, 12, 4, 1, 1, 1, 1 };
+    // every voxel 7, a value no voxel of the volume under test shares at index 0
+    auto write_other = [&dims] (const std::string& path)
+    {
+        nifti_image* nim = nifti_make_new_nim (dims, DT_UINT16, 1);
+        ASSERT_NE (nim, nullptr);
+        std::fill_n ((uint16_t*) nim->data, nim->nvox, (uint16_t) 7);
+        ASSERT_EQ (nifti_set_filenames (nim, path.c_str(), 0, 1), 0) << path;
+        nifti_image_write (nim);
+        nifti_image_free (nim);
+    };
+
+    for (const std::string named : { ".nii", ".nii.gz" })
+    {
+        const std::string other = named == ".nii" ? ".nii.gz" : ".nii";
+        NyxusUtLeFile f (nyxus_ut_fixture_path ("le_nii_sibling", named.c_str()));
+        NyxusUtLeFile g (f.path.substr (0, f.path.size() - named.size()) + other);
+        ASSERT_NO_THROW (nyxus_ut_le_write_nifti (f.path, dims)) << named;
+        ASSERT_NO_FATAL_FAILURE (write_other (g.path));
+        ASSERT_TRUE (fs::exists (f.path) && fs::exists (g.path)) << named;
+
+        EXPECT_NO_FATAL_FAILURE (nyxus_ut_le_assert_nifti_read (f.path, 16, 12, 4, named.c_str()));
+    }
+}
+
+// Negative: a volume of a datatype neither loader reads (DT_COMPLEX128), and one with extents past
+// t, are refused with the reason their header gives. Each is also cut down to its header: a refusal
+// that names the header's reason for it has read no voxel. With the voxels present, the sanitizer
+// gate's leak check covers what a refusal leaves allocated.
+void test_io_nifti_refused_on_header_mechanics()
+{
+    const int64_t dims[8] = { 3, 16, 12, 4, 1, 1, 1, 1 };
+    const int64_t dims5d[8] = { 5, 8, 8, 2, 1, 2, 1, 1 };
+
+    auto write_complex = [&dims] (const std::string& path)
+    {
+        nifti_image* nim = nifti_make_new_nim (dims, DT_COMPLEX128, 1);
+        ASSERT_NE (nim, nullptr);
+        ASSERT_EQ (nifti_set_filenames (nim, path.c_str(), 0, 1), 0) << path;
+        nifti_image_write (nim);
+        nifti_image_free (nim);
+    };
+
+    for (const bool header_only : { false, true })
+    {
+        SCOPED_TRACE (header_only ? "header only" : "whole file");
+
+        NyxusUtLeFile c (nyxus_ut_fixture_path ("le_nii_complex", ".nii"));
+        ASSERT_NO_FATAL_FAILURE (write_complex (c.path));
+        NyxusUtLeFile f (nyxus_ut_fixture_path ("le_nii_5d_hdr", ".nii"));
+        ASSERT_NO_THROW (nyxus_ut_le_write_nifti (f.path, dims5d));
+        if (header_only)
+        {
+            fs::resize_file (c.path, 352);    // where a single-file NIfTI-1 starts its voxels
+            fs::resize_file (f.path, 352);
+        }
+
+        nyxus_ut_expect_refusal ([&] { RawNiftiLoader l (c.path); }, "RawNiftiLoader", "unrecognized NIFTI data type 1792");
+        nyxus_ut_expect_refusal ([&] {
+                NiftiLoader<uint32_t> ldr (c.path, 0.0, false);
+                auto buf = std::make_shared<std::vector<uint32_t>> ();
+                ldr.loadTileFromFile (buf, 0, 0, 0, 0, 0, 0);
+            }, "NiftiLoader", "unrecognized NIFTI data type 1792");
+        nyxus_ut_expect_refusal ([&] { RawNiftiLoader l (f.path); }, "RawNiftiLoader", "dim[5..7]");
+    }
+
+    // NiftiLoader's read checks the voxel count of a file replaced since its constructor, on the header
+    const int64_t deeper[8] = { 3, 16, 12, 5, 1, 1, 1, 1 };
+    NyxusUtLeFile f (nyxus_ut_fixture_path ("le_nii_replaced", ".nii"));
+    ASSERT_NO_THROW (nyxus_ut_le_write_nifti (f.path, dims));
+    NiftiLoader<uint32_t> ldr (f.path, 0.0, false);
+    ASSERT_NO_THROW (nyxus_ut_le_write_nifti (f.path, deeper));
+    fs::resize_file (f.path, 352);
+    auto buf = std::make_shared<std::vector<uint32_t>> ();
+    nyxus_ut_expect_refusal ([&] { ldr.loadTileFromFile (buf, 0, 0, 0, 0, 0, 0); },
+        "NiftiLoader (read)", "holds 960 voxels, not the 768");
 }
 
 // Write a 16 x 16 TIFF of `spp` samples per pixel, each `bps` bits of `fmt`, one 16 x 16 tile when

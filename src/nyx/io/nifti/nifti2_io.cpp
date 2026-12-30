@@ -6646,7 +6646,11 @@ static znzFile nifti_image_load_prep( nifti_image *nim )
 
    /**- open image data file */
 
-   tmpimgname = nifti_findimgname(nim->iname , nim->nifti_type);
+   /* the voxels come from the image file the image names, so that a file of the same base name
+      beside it (x.nii beside x.nii.gz) is not read in its place; the search by base name is for an
+      image file that is not there under that name, such as a .hdr file's compressed .img */
+   if( nifti_fileexists(nim->iname) ) tmpimgname = nifti_strdup(nim->iname);
+   else tmpimgname = nifti_findimgname(nim->iname , nim->nifti_type);
    if( tmpimgname == NULL ){
       if( g_opts.debug > 0 )
          fprintf(stderr,"** NIFTI: no image file found for '%s'\n",nim->iname);

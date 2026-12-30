@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <tuple>
@@ -62,6 +63,30 @@ namespace Nyxus
         nifti_require_voxels (nim, n, path);
         return e;
     }
+
+    /// @brief Refuse `nim` unless its datatype is one both NIfTI loaders read
+    inline void nifti_require_datatype (const nifti_image* nim, const std::string& path)
+    {
+        switch (nim->datatype)
+        {
+        case DT_UINT8: case DT_UINT16: case DT_UINT32: case DT_UINT64:
+        case DT_INT8: case DT_INT16: case DT_INT32: case DT_INT64:
+        case DT_FLOAT32: case DT_FLOAT64:
+            return;
+        default:
+            std::string erm = "error: unrecognized NIFTI data type " + std::to_string(nim->datatype) + " in " + path;
+            std::cerr << erm << "\n";
+            throw std::runtime_error (erm);
+        }
+    }
+
+    struct NiftiImageDeleter
+    {
+        void operator() (nifti_image* nim) const { nifti_image_free (nim); }
+    };
+
+    /// @brief Owns a nifti_image and its voxels, so that every way out of a reader frees them
+    using NiftiImagePtr = std::unique_ptr<nifti_image, NiftiImageDeleter>;
 }
 
 class RawNiftiLoader : public RawFormatLoader
@@ -73,13 +98,15 @@ public:
     {
         slide_path_ = filePath;
 
-        nii_ = nifti_image_read (filePath.c_str(), 1);
+        // The header alone decides whether the volume is refused; the voxels are read after it passes
+        nii_.reset (nifti_image_read (filePath.c_str(), 0));
         if (!nii_)
-        {
-            std::string erm = "error: failed to read NIfTI image from " + filePath;
-            std::cerr << erm << "\n";
-            throw (std::runtime_error(erm));
-        }
+            fail_read();
+
+        const Nyxus::NiftiExtents ext = Nyxus::nifti_extents (nii_.get(), slide_path_);
+        Nyxus::nifti_require_datatype (nii_.get(), slide_path_);
+        if (nifti_image_load (nii_.get()) < 0)
+            fail_read();
 
         // A NIfTI stores values the header rescales into physical units (Hounsfield for CT):
         // true value = slope*stored + intercept. Per the spec scl_slope==0 means "no scaling",
@@ -131,39 +158,15 @@ public:
                 get_dpequiv_pixel_typeresolved = get_dp_pixel_imp <double>;
                 fp_pixels_ = holds_fraction();
                 break;
-        default:
-                std::string erm = "error: unrecognized NIFTI data type " + std::to_string(nii_->datatype) + " in " + slide_path_;
-                std::cerr << erm << "\n";
-                throw std::runtime_error(erm);
-                break;
         }
 
-        // a constructor that throws never runs its destructor, so a refused volume is freed here
-        Nyxus::NiftiExtents ext;
-        try
-        {
-            ext = Nyxus::nifti_extents (nii_, slide_path_);
-        }
-        catch (...)
-        {
-            nifti_image_free (nii_);
-            nii_ = nullptr;
-            throw;
-        }
         tileHeight_ = fullHeight_ = ext.y;
         tileWidth_ = fullWidth_ = ext.x;
         tileDepth_ = fullDepth_ = ext.z;
         numTimeFrames_ = ext.t;
     }
 
-    ~RawNiftiLoader() override
-    {
-        if (nii_)
-        {
-            nifti_image_free (nii_);
-            nii_ = nullptr;
-        }
-    }
+    ~RawNiftiLoader() override = default;
 
     // NIFTI is not tiled so the actual data loading is performed in constructor
     void loadTileFromFile(
@@ -241,7 +244,14 @@ public:
 
 private:
     
-    nifti_image* nii_ = nullptr;
+    [[noreturn]] void fail_read() const
+    {
+        std::string erm = "error: failed to read NIfTI image from " + slide_path_;
+        std::cerr << erm << "\n";
+        throw std::runtime_error (erm);
+    }
+
+    Nyxus::NiftiImagePtr nii_;
     double (*get_dpequiv_pixel_typeresolved) (const void* src, size_t idx) = nullptr;
     uint32_t(*get_uint32_pixel_typeresolved) (const void* src, size_t idx) = nullptr;
 
@@ -303,22 +313,10 @@ public:
         slide_path_ = slide_path;
 
         // Read input dataset, excluding data
-        nifti_image* niiData = nifti_image_read (slide_path_.c_str(), 0);
+        const Nyxus::NiftiImagePtr niiData (nifti_image_read (slide_path_.c_str(), 0));
         if (!niiData)
             throw std::runtime_error ("NiftiLoader: failed to read an image from " + slide_path_);
-
-        // a constructor that throws never runs its destructor, so a refused header is freed here
-        Nyxus::NiftiExtents ext;
-        try
-        {
-            ext = Nyxus::nifti_extents (niiData, slide_path_);
-        }
-        catch (...)
-        {
-            nifti_image_free (niiData);
-            throw;
-        }
-        nifti_image_free (niiData);
+        const Nyxus::NiftiExtents ext = Nyxus::nifti_extents (niiData.get(), slide_path_);
 
         tile_height_ = full_height_ = ext.y;
         tile_width_ = full_width_ = ext.x;
@@ -344,21 +342,18 @@ public:
 
         std::vector<uint32_t>& dataCache = *tile;
 
-        // read the data blob
-        nifti_image* nii = nifti_image_read (slide_path_.c_str(), 1);
+        // The header, checked before the data blob is read
+        const Nyxus::NiftiImagePtr nii (nifti_image_read (slide_path_.c_str(), 0));
         if (!nii)
             throw std::runtime_error ("NiftiLoader: failed to read an image from " + slide_path_);
 
         // The tile holds the x*y*z*t extents the constructor read, and every voxel is copied into it
-        try
-        {
-            Nyxus::nifti_require_voxels (nii, tile->size(), slide_path_);
-        }
-        catch (...)
-        {
-            nifti_image_free (nii);
-            throw;
-        }
+        Nyxus::nifti_require_voxels (nii.get(), tile->size(), slide_path_);
+        Nyxus::nifti_require_datatype (nii.get(), slide_path_);
+
+        // read the data blob
+        if (nifti_image_load (nii.get()) < 0)
+            throw std::runtime_error ("NiftiLoader: failed to read an image from " + slide_path_);
 
         // Header rescale for this read; scl_slope==0 means "no scaling" per the NIfTI spec.
         cur_scl_slope_ = (rescale_ && nii->scl_slope != 0.0) ? (double)nii->scl_slope : 1.0;
@@ -395,15 +390,6 @@ public:
         else if (nii->datatype == 64) {  // NIFTI_TYPE_FLOAT64
             rescale_offset <uint32_t, double> (dataCache, static_cast<double*> (nii->data), nii->nvox);
         }
-        else 
-        {
-            std::string erm = "error: unrecognized NIFTI data type in " + slide_path_;
-            std::cerr << erm << "\n";
-            throw (std::runtime_error(erm));
-        }
-
-        // release memory
-        nifti_image_free (nii);
     }
 
     [[nodiscard]] size_t fullHeight ([[maybe_unused]] size_t level) const override { return full_height_; }
