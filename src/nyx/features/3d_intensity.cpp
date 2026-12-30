@@ -364,9 +364,8 @@ void D3_VoxelIntensityFeatures::osized_calculate_grey_levels (LR & r, const Fset
 
 	// --- Pass 3: the percentile-dependent scalars in one sweep -- median absolute deviation,
 	// robust mean (mean of voxels in the [P10,P90] window, matching the 2D implementation), and
-	// the hyperskewness/hyperflatness sum-of-powers (the in-core calculate()'s explicit
-	// definition; Moments4::hyperskewness()/hyperflatness() use a different definition and
-	// diverge).
+	// the fifth and sixth power sums of hyperskewness/hyperflatness, which Moments4 does not
+	// accumulate (it stops at the fourth moment), as in the in-core calculate().
 	double medad = 0.0;
 	double robustMean = 0.0;
 	size_t robustCount = 0;

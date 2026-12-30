@@ -17,6 +17,7 @@ recipe because absolute-intensity features depend on them.
 | `firstorder3d.wide_levels_analytic` | `bench_wide_grey_levels` as volumes, in RAM and out of core | closed form: sum of squares in double | **VALID** for `3ENERGY` exactly and `3ROOT_MEAN_SQUARED` at `rel=1e-12` |
 | `firstorder3d.bin_edge_analytic` | `bench_bin_edge_levels` as volumes, `GREYDEPTH=100`, in RAM and out of core | closed form: four levels in four bins, one of them exactly on an inner edge | **VALID** for `3ENTROPY` and `3UNIFORMITY` at `abs=1e-12` |
 | `firstorder3d.cov_analytic` | `bench_cov_estimator_rois` as voxels, in RAM and out of core, as grey levels and on the quantized slide | closed form, worked by hand: the n-1 and n standard deviations over the mean | **VALID** for `3COV` and `3COV_BIASED` at `rel=1e-12` |
+| `firstorder3d.ooc_parity` | `bench_cov_estimator_rois` as voxels, out of core against in RAM, as grey levels and on the quantized slide | none: a relation between two Nyxus paths | **HOLDS** for `3HYPERSKEWNESS` and `3HYPERFLATNESS` at `rel=1e-12`; claims no oracle |
 
 ## Feature disposition
 
@@ -40,5 +41,5 @@ recipe because absolute-intensity features depend on them.
   the ut phantom by the regression point.
 - Regression-only: none.
 
-There are no invalid production settings in this ten-point matrix. The regression point is a
+There are no invalid production settings in this eleven-point matrix. The regression point is a
 drift guard on the ut phantom; it is not an oracle claim.

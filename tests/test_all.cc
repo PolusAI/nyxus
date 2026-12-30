@@ -156,6 +156,7 @@
 #include "test_3d_firstorder_matlab.h"
 #include "test_3d_firstorder_analytic.h"
 #include "test_3d_firstorder_mechanics.h"
+#include "test_3d_firstorder_invariant.h"
 #include "test_3d_glcm_pyradiomics.h"
 #include "test_3d_glcm_mirp.h"
 #include "test_3d_glcm_regression.h"
@@ -381,6 +382,14 @@ TEST(TEST_NYXUS, TEST_3D_FIRSTORDER_COVERED_IMAGE_INTENSITY_RANGE_REGRESSION) {
 
 TEST(TEST_NYXUS, TEST_3D_FIRSTORDER_MEDIAN_ABSOLUTE_DEVIATION_MIRP) {
 	ASSERT_NO_THROW(test_3d_firstorder_median_absolute_deviation_mirp());
+}
+
+TEST(TEST_NYXUS, TEST_3D_FIRSTORDER_OOC_HIGHER_MOMENTS_INVARIANT) {
+	ASSERT_NO_FATAL_FAILURE(test_3d_firstorder_ooc_higher_moments_invariant());
+}
+
+TEST(TEST_NYXUS, TEST_3D_FIRSTORDER_OOC_HIGHER_MOMENTS_CONSTANT_ROI_INVARIANT) {
+	ASSERT_NO_FATAL_FAILURE(test_3d_firstorder_ooc_higher_moments_constant_roi_invariant());
 }
 
 TEST(TEST_NYXUS, TEST_3D_FIRSTORDER_ROBUST_MEAN_MIRP) {

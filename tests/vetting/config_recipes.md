@@ -243,6 +243,14 @@ chosen reference tool (SPEC 5). Oracle tests reference a recipe by id; this file
   3COVERED_IMAGE_INTENSITY_RANGE, which no external tool computes; establishes no oracle vetting.
 - Used by: `test_3d_firstorder_regression.h`.
 
+## firstorder3d.ooc_parity
+- Out of core against in RAM, no external tool: `bench_cov_estimator_rois` laid out as a one-row volume,
+  featurized by `calculate()` on the voxel list and by `osized_calculate()` on the disk-backed voxel
+  cloud, as grey levels and on the quantized slide. Compared for `3HYPERSKEWNESS` and
+  `3HYPERFLATNESS`, whose fifth and sixth power sums each path takes itself, at `rel=1e-12`. A constant
+  ROI reads 0 on both paths.
+- Used by: `test_3d_firstorder_invariant.h`.
+
 ## firstorder.preserve_hu
 - A CT slice in Hounsfield units. The loader carries it on the slope-1 offset map
   (`value - floor(slide min)`) rather than min-max rescaling it, and the intensity family adds the
