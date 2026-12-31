@@ -41,33 +41,33 @@
    "value": 0.349435382685069
   },
   "kernels/glcm/side256": {
-   "instructions": 28110107,
+   "instructions": 28110165,
    "library_instructions": 69943,
    "value": 50.390373602399784
   },
   "kernels/glcm/side64": {
-   "instructions": 10143253,
+   "instructions": 10143311,
    "library_instructions": 66904,
    "value": 85.16995181778361
   },
   "kernels/gldzm/side256": {
    "instructions": 22259726,
-   "library_instructions": 9531231,
+   "library_instructions": 9531329,
    "value": 0.03276342980774993
   },
   "kernels/gldzm/side64": {
    "instructions": 1561353,
-   "library_instructions": 789984,
+   "library_instructions": 790082,
    "value": 0.13047228713631878
   },
   "kernels/glrlm/side256": {
    "instructions": 36277461,
-   "library_instructions": 1882488,
+   "library_instructions": 1882499,
    "value": 30156.86142365767
   },
   "kernels/glrlm/side64": {
    "instructions": 2519389,
-   "library_instructions": 233445,
+   "library_instructions": 233456,
    "value": 1949.8331059572533
   },
   "kernels/glszm/side256": {
@@ -92,12 +92,12 @@
   },
   "kernels/ngldm/side256": {
    "instructions": 27072407,
-   "library_instructions": 80363,
+   "library_instructions": 80374,
    "value": 0.7008533283292505
   },
   "kernels/ngldm/side64": {
    "instructions": 1747747,
-   "library_instructions": 47316,
+   "library_instructions": 47327,
    "value": 0.7799434002563005
   },
   "kernels/smoments/side256": {
@@ -122,17 +122,17 @@
   }
  },
  "meta": {
-  "finished": "2026-12-29T15:28:30",
+  "finished": "2026-12-31T17:29:33",
   "git_dirty": false,
-  "git_sha": "a31321a3e1b3d294c1c252ba53407003d32873bf",
+  "git_sha": "ba09558475dc5e2691ad15fba22d298ea389f546",
   "kind": "instructions",
   "method": "valgrind callgrind Ir inside bench_kernel(), one repetition, no warm-up, no timing; GLIBC_TUNABLES=glibc.cpu.hwcaps=-SSE3,-SSSE3,-SSE4_1,-SSE4_2,-POPCNT,-AVX,-AVX2,-AVX_VNNI,-FMA,-FMA4,-F16C,-BMI1,-BMI2,-LZCNT,-MOVBE,-ERMS,-FSRM,-RTM,-AVX512F,-AVX512CD,-AVX512BW,-AVX512DQ,-AVX512VL,-AVX512_VNNI,-AVX512_BF16,-AVX512_FP16,-Fast_Rep_String,-Fast_Copy_Backward,-Fast_Unaligned_Load,-Fast_Unaligned_Copy,-Prefer_PMINUB_for_stringop,-Prefer_No_VZEROUPPER,-Prefer_ERMS,-Prefer_FSRM,-Prefer_No_AVX512,-Avoid_Short_Distance_REP_MOVSB,-Slow_SSE4_2,-Slow_BSF:glibc.cpu.x86_data_cache_size=32768:glibc.cpu.x86_shared_cache_size=1048576:glibc.cpu.x86_non_temporal_threshold=786432:glibc.cpu.x86_rep_movsb_threshold=2048:glibc.cpu.x86_rep_stosb_threshold=2048",
   "sides": [
    64,
    256
   ],
-  "source_sha": "259e99379cce919c7b2ca09d24cfb59a8dddb198",
-  "started": "2026-12-29T15:28:18",
+  "source_sha": "eebf73de1f738a4bca9ac3546fe8cc57bc585a2d",
+  "started": "2026-12-31T17:29:22",
   "toolchain": {
    "build_type": "Release",
    "checktiming": "off",
