@@ -296,6 +296,9 @@ namespace Nyxus
 
 			//=== Clean the ROI's cache
 			r.raw_pixels_NT.clear();
+			// the methods that need a whole image rebuild the ROI's image matrix in memory; release it
+			// with the ROI, so that the oversized ROIs' matrices do not add up over the run
+			std::vector<PixIntens>().swap (r.aux_image_matrix._pix_plane);
 
 			#ifdef WITH_PYTHON_H
 			// Allow keyboard interrupt

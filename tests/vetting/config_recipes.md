@@ -2135,9 +2135,21 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
 - `test_imq_saturation_out_of_core_invariant` runs four ROIs through one feature instance: the 8x12
   im_quality image, a constant 6x6, a 48x40 of pseudo-random grey levels under an inscribed ellipse, and a
   5x1 row. `test_imq_out_of_core_invariant` runs a textured, a constant and a thin ROI through
-  `ImageQuality.featurize_directory` at `ram_limit=0` and at 64 MB.
+  `ImageQuality.featurize_directory` at `ram_limit=0` and at 64 MB, with a fourth, elliptic ROI.
 - The constant ROI follows a textured one, so a path that skips it and leaves the previous ROI's values
   fails.
+
+## imq.spectrum_sharpness_ooc_parity
+- Out of core against in RAM, no external tool: `PowerSpectrumFeature::osized_calculate()` and
+  `SharpnessFeature::osized_calculate()` on the ROI's disk-backed pixels against `calculate()` on the same
+  pixels in memory, both values compared exactly. Neither reads a `NyxSetting`. Used by:
+  `test_imq_invariant.h`, `tests/python/test_imq_ooc_invariant.py`.
+- `test_imq_power_spectrum_sharpness_out_of_core_invariant` runs five ROIs through one instance of each
+  feature: a 70x45 of pseudo-random grey levels, a 48x40 of them under an inscribed ellipse, a constant
+  40x40, the 96x80 disk and a 5x1 row. `test_imq_out_of_core_invariant` runs a textured, a constant, a thin
+  and an elliptic ROI through `ImageQuality.featurize_directory` at `ram_limit=0` and at 64 MB.
+- The constant and the 5x1 ROIs score 0 and follow textured ones, so a path that leaves the previous ROI's
+  value fails. The elliptic mask does not fill its box, so a path that loses the mask moves the slope.
 
 ## imq.power_spectrum_cellprofiler
 - Eleven ROIs, one per cell of the algorithm, each loaded through `load_masked_test_roi_data`; all
@@ -2192,7 +2204,8 @@ oracle for the Nyxus-original features); it is not built in this tree, and the g
   0.1544. The generator hands `sharpness_measure()` the same image in grey levels, where the sums are
   integers. The two runs are the same number on the other six cells. Report:
   `audit/imq_pydom_vetting_report.md`.
-- **Outside this recipe:** out of core, where the feature is not computed (#508), and whole-image mode,
+- **Outside this recipe:** out of core, which `imq.spectrum_sharpness_ooc_parity` holds to the in-RAM
+  value, and whole-image mode,
   whose image matrix carries a row and a column of 0 past the image (#493).
 
 ## morphology.disk64_segmented_inram

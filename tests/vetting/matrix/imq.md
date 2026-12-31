@@ -22,10 +22,8 @@ one, and a cell whose guard is still outstanding says so in its own row rather t
 something outside the vocabulary.
 
 **Scope: this matrix vets the in-RAM paths.** Every VALID row below is a cell `calculate()` reaches.
-The out-of-core cell — `osized_calculate()`, entered when a ROI exceeds the RAM limit — is split by
-feature. The two focus scores and the two saturations share their code with `calculate()` and are held
-bit-equal to it by invariant tests. The other two features' out-of-core cells are classified and
-described here but still unguarded, and the follow-up that closes them is scoped at the end of this file.
+The out-of-core cell — `osized_calculate()`, entered when a ROI exceeds the RAM limit — runs the same
+arithmetic as `calculate()` for all six features and is held equal to it by invariant tests.
 
 | feature | knob | value | verdict | recipe / oracle / test |
 |---|---|---|---|---|
@@ -54,7 +52,7 @@ described here but still unguarded, and the follow-up that closes them is scoped
 | `SHARPNESS` | ROI | the docs blur series, `sigma` 0, 1, 2, 4 | VALID | mechanics, `tests/python/test_imq_mechanics.py` — falls with blur, as an array and in whole-image mode |
 | `FOCUS_SCORE`, `LOCAL_FOCUS_SCORE` | out-of-core (`osized_calculate`) | — | VALID-BUT-PRODUCTION-ONLY | invariant, `test_imq_focus_score_out_of_core_invariant` in `test_imq_invariant.h` and `tests/python/test_imq_ooc_invariant.py` — bit-equal to the in-RAM scores |
 | `MIN`/`MAX_SATURATION` | out-of-core (`osized_calculate`) | — | VALID-BUT-PRODUCTION-ONLY | invariant, `test_imq_saturation_out_of_core_invariant` in `test_imq_invariant.h` and `tests/python/test_imq_ooc_invariant.py` — equal to the in-RAM fractions |
-| `POWER_SPECTRUM_SLOPE`, `SHARPNESS` | out-of-core (`osized_calculate`) | — | VALID-BUT-PRODUCTION-ONLY | reachable and **still unguarded** — the open row; see below and `not_covered.md` |
+| `POWER_SPECTRUM_SLOPE`, `SHARPNESS` | out-of-core (`osized_calculate`) | — | VALID-BUT-PRODUCTION-ONLY | invariant, `test_imq_power_spectrum_sharpness_out_of_core_invariant` in `test_imq_invariant.h` and `tests/python/test_imq_ooc_invariant.py` — equal to the in-RAM values |
 
 ## Two things that look like knobs and are not
 
@@ -231,36 +229,16 @@ disk-backed pixels and assigns both members on every call, constant ROIs include
 constant ROI, an elliptic mask and a thin ROI through one feature instance, and
 `tests/python/test_imq_ooc_invariant.py` compares both fractions through the oversized-ROI loop.
 
-### The other two are still without a guard
+### The power spectrum slope and the sharpness are held equal to the in-RAM path
 
-Read off the source, not measured:
-
-- **`PowerSpectrumFeature::osized_calculate()` is empty** — `{}` at `power_spectrum.h:27`, overriding
-  the base's pure virtual. `FeatureMethod::osized_scan_whole_image()` (`feature_method.cpp:49`) calls
-  it and then `save_value()` unconditionally, so `POWER_SPECTRUM_SLOPE` is published from `slope_`
-  without anything having computed it.
-- **`SharpnessFeature::osized_calculate()` is empty** — `{}` in `sharpness.h`, the same shape,
-  publishing `sharpness_`.
-- **Their members have no default initializer.** `slope_` and `sharpness_` are bare `double x;`, no
-  constructor assigns them, and `cleanup_instance()` is
-  `virtual void cleanup_instance() {}` (`feature_method.h:43`) with no override in either class. Combined with the two items above, the first oversized ROI publishes an
-  **indeterminate** double rather than a zero.
-
-### What the follow-up carries
-
-One PR for the two features above:
-
-1. one matrix row per feature in place of the shared open row, each with its own SPEC §5.1
-   disposition and its own assertion — the two focus-score invariant tests are the pattern, and
-   their harnesses (a disk-backed `raw_pixels_NT` in gtest, `ImageQuality(..., ram_limit=0)` in
-   Python) already exist;
-2. a fix for every defect listed above.
-
-It changes what these features publish on the out-of-core path, so it is a source change and lands
-on its own branch under the standing rule.
-
-The in-RAM values the out-of-core paths are to match are vetted, `POWER_SPECTRUM_SLOPE` against
-CellProfiler in `test_imq_cellprofiler.h` and `SHARPNESS` against pydom in `test_imq_pydom.h`, so the follow-up needs a harness, not an oracle.
+Both read the whole image at once, so `osized_calculate()` rebuilds the ROI's image matrix in memory from
+the disk-backed pixels. `SharpnessFeature` then runs `calculate()`, and `PowerSpectrumFeature` runs the
+template `calculate()` runs, which takes the mask from the ROI's pixel list, in memory or on disk.
+`test_imq_power_spectrum_sharpness_out_of_core_invariant` in `test_imq_invariant.h` runs a pseudo-random
+ROI, an elliptic mask, a constant ROI, a disk and a thin ROI through one instance of each feature, and
+`tests/python/test_imq_ooc_invariant.py` compares both values through the oversized-ROI loop. The in-RAM
+values are vetted, `POWER_SPECTRUM_SLOPE` against CellProfiler in `test_imq_cellprofiler.h` and
+`SHARPNESS` against pydom in `test_imq_pydom.h`.
 
 ## Measured agreement at the VALID points
 

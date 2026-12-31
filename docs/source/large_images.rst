@@ -185,10 +185,8 @@ volume. This holds for inputs Nyxus can stream; see the end of
 :ref:`large-images-tiles` for those it refuses.
 
 In 2D, every family matches the in-memory values, on tiled and striped TIFF files of any size, with
-these exceptions:
+this exception:
 
-* ``POWER_SPECTRUM_SLOPE`` and ``SHARPNESS`` are not computed, a known defect
-  (`#508 <https://github.com/PolusAI/nyxus/issues/508>`__; see :doc:`Math/f_image_quality`).
 * The neighbor features (``NUM_NEIGHBORS``, ``PERCENT_TOUCHING``, ``CLOSEST_NEIGHBOR*``,
   ``ANG_BW_NEIGHBORS_*``), ``POLYGONALITY_AVE`` and ``HEXAGONALITY_*`` are not computed. The
   neighbor features are reported as 0, and ``POLYGONALITY_AVE`` and ``HEXAGONALITY_*`` as -1,
@@ -226,6 +224,10 @@ GLDZM, like most 2D texture families, makes an image of the ROI's bounding box i
 the ROI's pixels. The list takes 12 bytes per pixel of the ROI on Windows and 24 on Linux and macOS while
 the image is made, and the image 4 bytes per pixel of the box. GLDZM then takes 8 bytes more per pixel of
 the box, for the grey levels and for the distances to the ROI's edge.
+
+``POWER_SPECTRUM_SLOPE`` and ``SHARPNESS`` make the same list and image of the ROI's bounding box. On
+top of the image, ``POWER_SPECTRUM_SLOPE`` takes up to 16 bytes per pixel of the box for the Fourier
+transform, and ``SHARPNESS`` 4 bytes for the median-filtered image.
 
 With anisotropy the features computed on the pixels as acquired (``EDGE_*``, the intensity-weighted
 centroid and moments, and ``ZERNIKE2D``) also hold the list of the ROI's pixels and an image of its

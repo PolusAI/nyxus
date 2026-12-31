@@ -154,19 +154,32 @@ PowerSpectrumFeature::PowerSpectrumFeature() : FeatureMethod("PowerSpectrumFeatu
 
 void PowerSpectrumFeature::calculate (LR& r, const Fsettings& s)
 {
-    // The ROI image matrix, and which of its pixels belong to the ROI: an in-ROI pixel of
-    // intensity 0 and a box pixel outside the mask both read 0 in the matrix
-    const ImageMatrix& Im0 = r.aux_image_matrix;
-    std::vector<bool> in_roi ((size_t) Im0.width * Im0.height, false);
-    int64_t xmin = Im0.original_aabb.get_xmin(), ymin = Im0.original_aabb.get_ymin();
-    for (const auto& p : r.raw_pixels)
+    slope_ = slope_of_roi (r.aux_image_matrix, r.raw_pixels);
+}
+
+void PowerSpectrumFeature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&)
+{
+    // The transform needs the whole image at once, so the ROI's image matrix is rebuilt in memory
+    // from the pixel cloud on disk and measured as calculate() measures it
+    r.rebuild_aux_image_matrix_from_cloud();
+    slope_ = slope_of_roi (r.aux_image_matrix, r.raw_pixels_NT);
+}
+
+template <class Cloud>
+double PowerSpectrumFeature::slope_of_roi (const ImageMatrix& Im, const Cloud& roi)
+{
+    // Which pixels of the image matrix belong to the ROI: an in-ROI pixel of intensity 0 and a box
+    // pixel outside the mask both read 0 in the matrix
+    std::vector<bool> in_roi ((size_t) Im.width * Im.height, false);
+    int64_t xmin = Im.original_aabb.get_xmin(), ymin = Im.original_aabb.get_ymin();
+    for (const Pixel2& p : roi)
     {
         int64_t x = (int64_t) p.x - xmin, y = (int64_t) p.y - ymin;
-        if (x >= 0 && x < Im0.width && y >= 0 && y < Im0.height)
-            in_roi[(size_t) y * Im0.width + x] = true;
+        if (x >= 0 && x < Im.width && y >= 0 && y < Im.height)
+            in_roi[(size_t) y * Im.width + x] = true;
     }
 
-    slope_ = power_spectrum_slope (Im0, in_roi);
+    return power_spectrum_slope (Im, in_roi);
 }
 
 bool PowerSpectrumFeature::required(const FeatureSet& fs)

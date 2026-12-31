@@ -122,6 +122,14 @@ void SharpnessFeature::calculate (LR& r, const Fsettings& s)
     sharpness_ = sharpness(Im0);
 }
 
+void SharpnessFeature::osized_calculate (LR& r, const Fsettings& s, ImageLoader&)
+{
+    // The ROI's image matrix is rebuilt in memory from the pixel cloud on disk and measured as
+    // calculate() measures it
+    r.rebuild_aux_image_matrix_from_cloud();
+    calculate (r, s);
+}
+
 void SharpnessFeature::extract (LR& r, const Fsettings& s)
 {
 	SharpnessFeature f;

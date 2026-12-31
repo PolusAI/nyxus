@@ -77,7 +77,7 @@ value depend on which multiples of 1/255 round down.
   the mask, so the mask's outline is an edge. The ellipse cell confirms the arithmetic on such an array,
   not the choice of 0.
 - **Whole-image mode**, whose image matrix carries a row and a column of 0 past the image (#493).
-- **Out of core**, where the feature is not computed (#508).
+- **Out of core**, held to the in-RAM value by the `imq.spectrum_sharpness_ooc_parity` recipe.
 
 ## Reproduction
 
