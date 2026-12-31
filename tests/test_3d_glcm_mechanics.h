@@ -1,9 +1,13 @@
 #pragma once
 
 #include <gtest/gtest.h>
+#include <climits>
 
 #include "../src/nyx/featureset.h"         // Feature3D
 #include "test_3d_glcm_common.h"           // D3_GLCM_feature, LR, Fsettings, make_3d_glcm_settings, run_3d_glcm_both_paths
+#include "../src/nyx/environment.h"       // Environment
+#include "../src/nyx/features/glcm.h"     // GLCMFeature
+#include "../src/nyx/features/3d_ooc_volume.h"   // OocPlanePair
 
 // Every 3D GLCM value is 'noval': all 13 directions of a plain code, and the one value of an _AVE code.
 static void assert_3d_glcm_all_noval (const std::vector<std::vector<double>>& fv, double noval)
@@ -262,4 +266,167 @@ void test_3d_glcm_direction_slots_mechanics()
                     EXPECT_GT (contrast[j], 0.) << "slot " << j;
         }
     }
+}
+
+// The GLCM_OFFSET setting is the distance, in voxels along each axis of a direction, between the two
+// voxels of a pair. In IBSI mode a level is the voxel's intensity, so each direction's contrast is the
+// mean squared intensity difference over the pairs that distance apart, counted here independently of
+// the co-occurrence matrix. Holds in RAM and out of core. A distance of the ROI's extent or more pairs
+// nothing, INT_MAX included.
+void test_3d_glcm_offset_sets_pair_distance_mechanics()
+{
+    const double noval = -999.;
+    const int w = 5, h = 4, d = 4;
+    std::vector<PixIntens> voxels;
+    for (int z = 0; z < d; z++)
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+                voxels.push_back (1 + (x * x + 3 * y + 5 * z + x * y * z) % 11);
+
+    // 4 is the height and the depth, so only the direction along x has pairs there
+    for (int offset : { 1, 2, 3, 4 })
+    {
+        SCOPED_TRACE ("offset " + std::to_string (offset));
+        Fsettings s = make_3d_glcm_settings (0, true, noval);
+        s[(int)NyxSetting::GLCM_OFFSET].ival = offset;
+        std::vector<std::vector<double>> in_ram, ooc;
+        ASSERT_NO_FATAL_FAILURE (run_3d_glcm_both_paths (voxels, w, h, d, s, "glcm3d_offset", in_ram, ooc));
+
+        for (int k = 0; k < N_DIRECTIONS_3D; k++)
+        {
+            SCOPED_TRACE ("direction slot " + std::to_string (k));
+            const AngleShift& a = DIRECTIONS_3D[k];
+            double sum = 0;
+            int n = 0;
+            for (int z = 0; z < d; z++)
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        const int x2 = x + offset * a.dx, y2 = y + offset * a.dy, z2 = z + offset * a.dz;
+                        if (x2 < 0 || x2 >= w || y2 < 0 || y2 >= h || z2 < 0 || z2 >= d)
+                            continue;
+                        const double diff = double (voxels[(z * h + y) * w + x]) - double (voxels[(z2 * h + y2) * w + x2]);
+                        sum += diff * diff;
+                        n++;
+                    }
+            // a direction leaving the box along an axis no longer than the distance has no pairs
+            const bool fits = (a.dx == 0 || offset < w) && (a.dy == 0 || offset < h) && (a.dz == 0 || offset < d);
+            ASSERT_EQ (n > 0, fits);
+            const double expected = n > 0 ? sum / n : noval;
+            EXPECT_NEAR (in_ram[(int)Nyxus::Feature3D::GLCM_CONTRAST][k], expected, 1e-9);
+            EXPECT_NEAR (ooc[(int)Nyxus::Feature3D::GLCM_CONTRAST][k], expected, 1e-9);
+        }
+    }
+
+    Fsettings s = make_3d_glcm_settings (0, true, noval);
+    s[(int)NyxSetting::GLCM_OFFSET].ival = INT_MAX;
+    std::vector<std::vector<double>> in_ram, ooc;
+    ASSERT_NO_FATAL_FAILURE (run_3d_glcm_both_paths (voxels, w, h, d, s, "glcm3d_offset_past_extent", in_ram, ooc));
+    assert_3d_glcm_all_noval (in_ram, noval);
+    assert_3d_glcm_all_noval (ooc, noval);
+}
+
+// A ROI that needs more than 46340 grey levels has no co-occurrence matrix: every direction and every
+// _AVE code report the substitute, and stderr names the ROI. That holds for an integer level of IBSI
+// mode, one past the int range included, and for a MATLAB-style grey depth, in RAM and out of core.
+void test_3d_glcm_too_many_levels_refused_mechanics()
+{
+    const double noval = -999.;
+    struct Case { PixIntens high; int greydepth; bool ibsi; };
+    for (const Case& c : { Case {46341, 0, true}, Case {4294967295u, 0, true}, Case {9, 46341, false} })
+    {
+        SCOPED_TRACE ("intensity " + std::to_string (c.high) + ", grey depth " + std::to_string (c.greydepth));
+        const std::vector<PixIntens> row { 1, c.high, 1 };
+        std::vector<std::vector<double>> in_ram, ooc;
+        testing::internal::CaptureStderr();
+        run_3d_glcm_both_paths (row, 3, 1, 1, make_3d_glcm_settings (c.greydepth, c.ibsi, noval), "glcm3d_too_many_levels", in_ram, ooc);
+        const std::string err = testing::internal::GetCapturedStderr();
+        ASSERT_FALSE (testing::Test::HasFatalFailure());
+        EXPECT_NE (err.find ("Error: ROI 1: 3D GLCM features not calculated"), std::string::npos) << err;
+        EXPECT_NE (err.find ("exceeds the limit of 46340"), std::string::npos) << err;
+        assert_3d_glcm_all_noval (in_ram, noval);
+        assert_3d_glcm_all_noval (ooc, noval);
+    }
+}
+
+// The out-of-core pass holds at most the two planes a pair spans, whatever the distance, and they are
+// planes 'lz' and 'lz - offset' of the volume
+void test_3d_glcm_ooc_plane_pair_mechanics()
+{
+    const int depth = 6;
+    std::vector<PixIntens> column;
+    for (int z = 0; z < depth; z++)
+        column.push_back (10 + z);
+    LR r (1);
+    ASSERT_NO_FATAL_FAILURE (make_3d_roi_both_clouds (r, column, 1, 1, depth, "glcm3d_plane_pair"));
+    const auto as_is = [] (PixIntens v) { return v; };
+
+    for (int offset : { 1, 2, 4, 6, 9 })
+    {
+        SCOPED_TRACE ("offset " + std::to_string (offset));
+        Nyxus::OocPlanePair planes (r, as_is, 0, offset);
+        for (int lz = 0; lz < depth; lz++)
+        {
+            const std::vector<PixIntens>& current = planes.near_plane (lz);
+            const std::vector<PixIntens>* behind = planes.far_plane (lz);
+            EXPECT_EQ (current, std::vector<PixIntens> { PixIntens (10 + lz) });
+            ASSERT_EQ (behind != nullptr, lz >= offset);
+            if (behind)
+                EXPECT_EQ (*behind, std::vector<PixIntens> { PixIntens (10 + lz - offset) });
+            EXPECT_LE (planes.resident_planes(), 2u);
+        }
+    }
+    r.raw_voxels_NT.clear();
+}
+
+// The refusal is the ROI's own: the same feature object, as the out-of-core pass reuses it, computes
+// the next ROI as a fresh one does.
+void test_3d_glcm_refused_roi_leaves_next_roi_mechanics()
+{
+    const Fsettings s = make_3d_glcm_settings (0, true, -999.);
+    LR big (1), next (2);
+    ASSERT_NO_FATAL_FAILURE (make_3d_roi_both_clouds (big, { 1, 46341, 1 }, 3, 1, 1, "glcm3d_refused_first"));
+    ASSERT_NO_FATAL_FAILURE (make_3d_roi_both_clouds (next, { 2, 5, 2 }, 3, 1, 1, "glcm3d_refused_next"));
+
+    D3_GLCM_feature reused, fresh;
+    ImageLoader dummy;
+    testing::internal::CaptureStderr();
+    reused.osized_calculate (big, s, dummy);
+    testing::internal::GetCapturedStderr();
+
+    auto values = [&] (D3_GLCM_feature& f)
+    {
+        f.osized_calculate (next, s, dummy);
+        next.fvals.clear();
+        next.initialize_fvals();
+        f.save_value (next.fvals);
+        return next.fvals;
+    };
+    const auto after_refusal = values (reused), expected = values (fresh);
+    for (auto fc : D3_GLCM_feature::featureset)
+        EXPECT_EQ (after_refusal[(int)fc], expected[(int)fc]) << "3D feature code " << (int)fc;
+    big.raw_voxels_NT.clear();
+    next.raw_voxels_NT.clear();
+}
+
+// --glcmOff and the 3glcm/offset metaparameter set the distance the 3D GLCM calculations read: the
+// command-line value reaches the settings, and the family's own metaparameter overrides it. 3glcm/numang
+// takes 13 alone.
+void test_3d_glcm_offset_options_reach_settings_mechanics()
+{
+    Environment e;
+    e.glcmOptions.rawOffs = "3";
+    ASSERT_TRUE (e.glcmOptions.parse_input());
+    e.compile_feature_settings();
+    const Fsettings& s3 = e.get_feature_settings (typeid(D3_GLCM_feature));
+    EXPECT_EQ (STNGS_GLCM_OFFSET(s3), 3);
+
+    ASSERT_FALSE (e.set_metaparam ("3glcm/offset=2").has_value());
+    EXPECT_EQ (STNGS_GLCM_OFFSET(s3), 2);
+
+    ASSERT_FALSE (e.set_metaparam ("3glcm/numang=13").has_value());
+    for (const char* refused : { "3glcm/offset=0", "3glcm/offset=-2", "3glcm/offset=2147483648", "3glcm/numang=4", "3glcm/numang=14", "3glcm/numang=4294967309" })
+        EXPECT_TRUE (e.set_metaparam (refused).has_value()) << refused;
+    EXPECT_EQ (STNGS_GLCM_OFFSET(s3), 2);
+    EXPECT_EQ (STNGS_GLCM_NUMANG(s3), 13);
 }

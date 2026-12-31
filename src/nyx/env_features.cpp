@@ -750,8 +750,9 @@ void Environment::compile_feature_settings()
 			s[(int)NyxSetting::ROI_ZEROS_AS_DATA].bval = roi_zeros_as_data;
 			// GLCM-specific defaults (otherwise zero-initialised). GLCM_OFFSET=0 would make
 			// dx=dy=0 -> every pixel co-occurs with itself -> degenerate diagonal matrix
-			// (CONTRAST=0). Default the co-occurrence distance to 1 (IBSI delta=1).
-			s[(int)NyxSetting::GLCM_OFFSET].ival = 1;
+			// (CONTRAST=0). The co-occurrence distance is --glcmOff, 1 when not given (IBSI delta=1),
+			// for 2D and 3D GLCM alike; a "glcm/offset" or "3glcm/offset" metaparameter overrides it.
+			s[(int)NyxSetting::GLCM_OFFSET].ival = glcmOptions.offset_;
 			s[(int)NyxSetting::GLCM_GREYDEPTH].ival = get_coarse_gray_depth();
 			s[(int)NyxSetting::GLCM_NUMANG].ival = (int)GLCMFeature::angles.size();
 			// The other per-family grey depths start at the common one too, so the coarse grey depth

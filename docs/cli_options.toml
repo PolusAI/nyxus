@@ -307,12 +307,12 @@ name = "--glcmOff"
 group = "Texture settings"
 required = false
 default = "1"
-default_at = "env_features.cpp:s[(int)NyxSetting::GLCM_OFFSET].ival"
+default_at = "cli_glcm_options.h:offset_"
 values = "integer >= 1"
 build = ""
-summary = "GLCM co-occurrence distance in pixels."
-notes = "The value is validated but does not reach the GLCM calculation, which always uses an offset of 1."
-evidence = "cli_glcm_options.cpp:43-56 (stores offset_, never read); env_features.cpp:754 (GLCM_OFFSET fixed to 1); features/glcm.cpp:60"
+summary = "GLCM co-occurrence distance in pixels (voxels in 3D), for the 2D and 3D GLCM families."
+notes = "A 3D direction moves by this distance along each of its axes. A family's own offset metaparameter (set_metaparam in Python) overrides it for that family. A distance of the ROI's largest side or more pairs nothing, so every GLCM feature returns the --noval substitute. A value that is not a positive integer stops the run with an error."
+evidence = "cli_glcm_options.cpp:43-56; env_features.cpp:755; features/glcm.cpp:60-63; features/3d_glcm.cpp:67-73"
 
 [[option]]
 name = "--gaborfreqs"

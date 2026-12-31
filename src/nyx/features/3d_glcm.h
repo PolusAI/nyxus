@@ -113,7 +113,6 @@ public:
 		Nyxus::Feature3D::GLCM_SUMVARIANCE_AVE
 	};
 
-	static int offset;	// default value: 1
 	static bool symmetric_glcm;	// default value: false
 	static std::vector<int> angles;	// default value: {0,45,90,135} (the supreset)
 	double sum_p = 0; // sum of P matrix for normalization
@@ -166,6 +165,10 @@ private:
 	void calculatePxpmy();
 	void calculate_marginal_means();
 	void push_noval (double softnan);
+	// Replaces the ROI's results with 'w' for every direction and reports the ROI on stderr
+	void refuse_roi (int label, double w, const char* reason);
+	// The co-occurrence distance for this ROI: GLCM_OFFSET, capped at the ROI's extent
+	static int roi_offset (const LR& r, const Fsettings& s);
 
 	static inline int cast_to_range(PixIntens orig_I, PixIntens min_orig_I, PixIntens max_orig_I, int min_target_I, int max_target_I)
 	{

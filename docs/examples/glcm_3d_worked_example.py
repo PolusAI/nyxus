@@ -68,8 +68,8 @@ for table in (run(img, seg, "gd8", False, metaparams=["3glcm/greydepth=8"]),
               run(img, seg, "cgd8", False, coarse_gray_depth=8)):
     check(table, "3GLCM_CONTRAST", 5.7222, "8 levels")
 
-# 3glcm/offset is accepted but the distance stays 1
-check(run(img, seg, "off2", False, metaparams=["3glcm/offset=2"]), "3GLCM_CONTRAST", 478.61, "offset=2")
+# 3glcm/offset sets the distance between the two voxels of a pair
+check(run(img, seg, "off2", False, metaparams=["3glcm/offset=2"]), "3GLCM_CONTRAST", 448.0, "offset=2")
 
 # A mask that leaves three voxels of the bounding box out of the ROI
 holes = seg.copy()

@@ -17,6 +17,7 @@ public:
 	std::string rawOffs = "",	// matches GLCMOFFSET
 		rawAngles = "";			// matches GLCMANGLES
 
+	// co-occurrence distance in pixels, --glcmOff; compile_feature_settings() writes it to GLCM_OFFSET
 	int offset_ = 1;
 	std::vector<int> glcmAngles = { 0, 45, 90, 135 };
 

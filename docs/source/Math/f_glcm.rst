@@ -1,7 +1,7 @@
 Grey-level co-occurrence matrix (GLCM)
 ======================================
 
-GLCM features describe how often pairs of grey levels occur next to each other at a fixed distance
+GLCM features describe how often pairs of grey levels occur at a fixed distance
 and direction inside an ROI. They capture texture properties such as contrast, homogeneity and
 regularity that first-order intensity statistics cannot see.
 
@@ -46,7 +46,7 @@ the image and neither has intensity 0, the pair of their grey levels is counted.
   is the pixel above, and they call the two diagonals 135° and 45°. With the default one-order
   counting the Nyxus 90°, 45° and 135° matrices are therefore the transposes of their 90°, 135°
   and 45° matrices, and only 0° matches as it is.
-- **Distance:** :math:`\delta = 1` pixel.
+- **Distance:** :math:`\delta = 1` pixel unless set otherwise (see `Settings`_).
 - **Grey levels:** intensities are first binned into :math:`N_g` grey levels, as set by
   ``--coarseGrayDepth`` (64 by default) or, from Python, by ``glcm/greydepth``, which overrides it
   for this family. In IBSI mode they are not binned: each integer intensity is a grey level.
@@ -201,8 +201,8 @@ Settings
    * - Distance
      - ``--glcmOff``
      - ``set_metaparam("glcm/offset=N")``
-     - :math:`\delta` in pixels. The command-line option is accepted but has no effect: the
-       distance is 1 unless set from Python.
+     - :math:`\delta` in pixels, an integer of at least 1 (default 1). The metaparameter overrides
+       the command-line option.
 
 ``set_metaparam("glcm/greydepth=N")`` sets the grey depth of the 2D matrix and of its constant-ROI
 test (see :ref:`glcm-possible-issues`), in place of ``coarse_gray_depth``.
@@ -220,8 +220,8 @@ Each feature produces one column per enabled direction and one average:
 - ``GLCM_CONTRAST_0``, ``GLCM_CONTRAST_45``, ``GLCM_CONTRAST_90``, ``GLCM_CONTRAST_135``: the value
   for each direction.
 - ``GLCM_CONTRAST_AVE``: the mean of the per-direction values, over the directions that have pixel
-  pairs. A direction along which the ROI is one pixel thin has no pairs: its own column holds the
-  ``--noval`` substitute, and it does not enter the average, as in IBSI, MIRP and PyRadiomics. When
+  pairs. A direction along which the ROI is no longer than the distance :math:`\delta` (one pixel thin,
+  by default) has no pairs: its own column holds the ``--noval`` substitute, and it does not enter the average, as in IBSI, MIRP and PyRadiomics. When
   no direction has pairs, the average is the substitute too.
 
 A direction can have pairs and still leave a feature undefined: ``GLCM_CORRELATION`` divides by zero

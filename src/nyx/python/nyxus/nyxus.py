@@ -588,7 +588,9 @@ class Nyxus:
             ``3glcm/sparseintensities``, ``3gldm/greydepth``, ``3ngtdm/greydepth``,
             ``3ngtdm/radius``, ``3glrlm/greydepth`` and ``3glszm/greydepth``. The
             value is an integer, except ``3glcm/sparseintensities`` which takes
-            ``true`` or ``false``.
+            ``true`` or ``false``. ``glcm/offset`` and ``3glcm/offset``, the
+            co-occurrence distance, must be at least 1. ``3glcm/numang`` accepts
+            only 13, the number of directions 3D GLCM computes.
 
         Raises
         ------
@@ -1877,7 +1879,9 @@ class Nyxus3D:
             ``3glcm/sparseintensities``, ``3gldm/greydepth``, ``3ngtdm/greydepth``,
             ``3ngtdm/radius``, ``3glrlm/greydepth`` and ``3glszm/greydepth``. The
             value is an integer, except ``3glcm/sparseintensities`` which takes
-            ``true`` or ``false``.
+            ``true`` or ``false``. ``glcm/offset`` and ``3glcm/offset``, the
+            co-occurrence distance, must be at least 1. ``3glcm/numang`` accepts
+            only 13, the number of directions 3D GLCM computes.
 
         Raises
         ------

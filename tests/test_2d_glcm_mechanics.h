@@ -2,6 +2,7 @@
 
 #include <gtest/gtest.h>
 #include <algorithm>
+#include <climits>
 #include <map>
 #include <set>
 #include <typeinfo>
@@ -636,4 +637,58 @@ inline void test_2d_glcm_ibsi_small_roi_not_refused_mechanics()
         for (double x : v)
             ASSERT_NE (x, noval);
     }
+}
+
+// A distance of the ROI's extent or more pairs nothing in any direction, INT_MAX included: every angle and
+// every _AVE feature report the substitute.
+inline void test_2d_glcm_offset_past_extent_reports_noval_mechanics()
+{
+    const double noval = -999.;
+    std::vector<NyxusPixel> intensity, mask;
+    make_2d_glcm_dense_phantom (intensity, mask);
+    Fsettings s = make_2d_glcm_dense_settings();
+    s[(int)NyxSetting::SOFTNAN].rval = noval;
+    s[(int)NyxSetting::GLCM_OFFSET].ival = INT_MAX;
+
+    struct Restore { std::vector<int> a; ~Restore() { GLCMFeature::angles = a; } } restore { GLCMFeature::angles };
+    GLCMFeature::angles = {0, 45, 90, 135};
+    LR roidata;
+    Nyxus::load_masked_test_roi_data (roidata, intensity.data(), mask.data(), intensity.size());
+    roidata.initialize_fvals();
+    GLCMFeature::extract (roidata, s);
+
+    for (auto fc : GLCMFeature::featureset)
+    {
+        SCOPED_TRACE ("2D feature code " + std::to_string ((int)fc));
+        const auto& v = roidata.fvals[(int)fc];
+        ASSERT_FALSE (v.empty());
+        for (double x : v)
+            EXPECT_EQ (x, noval);
+    }
+}
+
+// --glcmOff and the glcm/offset metaparameter set the distance the 2D GLCM calculation reads: the
+// command-line value reaches the settings, the metaparameter overrides it, and a value that is no
+// positive int, one past the int range included, is refused rather than wrapped.
+inline void test_2d_glcm_offset_options_reach_settings_mechanics()
+{
+    Environment e;
+    e.glcmOptions.rawOffs = "3";
+    ASSERT_TRUE (e.glcmOptions.parse_input());
+    e.compile_feature_settings();
+    const Fsettings& s = e.get_feature_settings (typeid(GLCMFeature));
+    EXPECT_EQ (STNGS_GLCM_OFFSET(s), 3);
+
+    for (const char* refused : { "4294967298", "2147483648" })
+    {
+        GLCMoptions o;
+        o.rawOffs = refused;
+        EXPECT_FALSE (o.parse_input()) << refused;
+        EXPECT_EQ (o.offset_, 1) << refused;
+    }
+
+    ASSERT_FALSE (e.set_metaparam ("glcm/offset=2").has_value());
+    for (const char* refused : { "glcm/offset=0", "glcm/offset=-1", "glcm/offset=4294967298" })
+        EXPECT_TRUE (e.set_metaparam (refused).has_value()) << refused;
+    EXPECT_EQ (STNGS_GLCM_OFFSET(s), 2);
 }

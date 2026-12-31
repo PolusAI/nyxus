@@ -142,6 +142,20 @@ namespace Nyxus
 		return GreyDepthParse::ok;
 	}
 
+	// An integer from 1 to INT_MAX in strtol's syntax, as --glcmOff, every <family>/offset metaparameter
+	// and 3glcm/numang take it. A value past the int range is refused, never wrapped to another value.
+	inline bool parse_positive_int (const std::string& raw, int& result)
+	{
+		const char* psz = raw.c_str();
+		char* endptr = nullptr;
+		errno = 0;
+		long long res = std::strtoll (psz, &endptr, 10);
+		if (endptr == psz || *endptr != '\0' || errno == ERANGE || res < 1 || res > INT_MAX)
+			return false;
+		result = (int) res;
+		return true;
+	}
+
 	inline bool parse_as_bool (const std::string& raw, bool& result)
 	{
 		auto uraw = Nyxus::toupper(raw);

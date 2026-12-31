@@ -139,6 +139,13 @@ public:
 	/// @return An error naming the first angle refused, or nothing when the list is valid
 	static std::optional<std::string> check_angles (const std::vector<int>& candidate);
 
+	/// @brief Throws std::length_error for more grey levels than the documented limit of 46340, which
+	/// 2D and 3D matrices share
+	static void check_cooc_levels (size_t n_levels);
+
+	/// @brief Sizes a square co-occurrence matrix within that limit
+	static void allocate_cooc (SimpleMatrix<double>& GLCM, size_t n_levels);
+
 	double sum_p = 0; // sum of P matrix for normalization
 
 	static bool required(const FeatureSet& fs)
@@ -255,9 +262,6 @@ private:
 
 	// Replaces the ROI's results with 'w' for every angle and reports the ROI on stderr
 	void refuse_roi (int label, double w, const char* reason);
-
-	// Sizes a square co-occurrence matrix; throws std::length_error above the documented limit of 46340 levels
-	static void allocate_cooc (SimpleMatrix<double>& GLCM, size_t n_levels);
 
 	double hx = -1, hy = -1, hxy = -1, hxy1 = -1, hxy2 = -1;	// Entropies for f12/f13_icorr calculation
 	void calcH(const SimpleMatrix<double>& P_matrix, std::vector<double>& px, std::vector<double>& py);

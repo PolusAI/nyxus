@@ -48,6 +48,12 @@ namespace Nyxus
 				masks_.resize (slots);
 		}
 
+		/// @brief The planes of the binned cube held in memory now
+		std::size_t resident_planes() const
+		{
+			return (std::size_t) std::count_if (plane_z_.begin(), plane_z_.end(), [](int z) { return z >= 0; });
+		}
+
 		int width() const { return W_; }
 		int height() const { return H_; }
 		int depth() const { return D_; }
@@ -147,6 +153,38 @@ namespace Nyxus
 		std::vector<std::vector<unsigned char>> masks_;
 		std::vector<int> plane_z_;
 		std::vector<Pixel3> slab_;
+	};
+
+	/// @brief The two planes a pass over pairs 'offset' planes apart reads at plane 'lz', namely 'lz' and
+	/// 'lz - offset'. No plane between them is held, so the memory does not grow with the distance. At
+	/// offset 1 one window of two planes serves both ends and each plane is read from disk once; at a
+	/// longer distance each end has a one-plane window of its own, and a plane is read once per end.
+	template <class Bin>
+	class OocPlanePair
+	{
+	public:
+		OocPlanePair (LR& r, Bin bin, PixIntens background, int offset)
+			: near_(r, bin, background, offset == 1 ? 2 : 1), far_(r, bin, background, 1), offset_(offset) {}
+
+		/// @brief The volume's geometry and levels
+		const OocBinnedVolume<Bin>& volume() const { return near_; }
+
+		/// @brief Plane 'lz'
+		const std::vector<PixIntens>& near_plane (int lz) { return near_.plane (lz); }
+
+		/// @brief Plane 'lz - offset', or nullptr below the ROI's first plane. The near plane stays valid.
+		const std::vector<PixIntens>* far_plane (int lz)
+		{
+			if (lz < offset_)
+				return nullptr;
+			return &(offset_ == 1 ? near_ : far_).plane (lz - offset_);
+		}
+
+		std::size_t resident_planes() const { return near_.resident_planes() + far_.resident_planes(); }
+
+	private:
+		OocBinnedVolume<Bin> near_, far_;
+		int offset_;
 	};
 
 	/// @brief Grey level -> its row in 'I', for every level up to 'max_level': the binary search

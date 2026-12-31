@@ -159,7 +159,7 @@ Texture settings
    * - ``--glcmOff``
      - no
      - ``1``
-     - GLCM co-occurrence distance in pixels. Values: integer >= 1. The value is validated but does not reach the GLCM calculation, which always uses an offset of 1.
+     - GLCM co-occurrence distance in pixels (voxels in 3D), for the 2D and 3D GLCM families. Values: integer >= 1. A 3D direction moves by this distance along each of its axes. A family's own offset metaparameter (set_metaparam in Python) overrides it for that family. A distance of the ROI's largest side or more pairs nothing, so every GLCM feature returns the ``--noval`` substitute. A value that is not a positive integer stops the run with an error.
 
 Gabor
 -----

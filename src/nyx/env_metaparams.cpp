@@ -60,6 +60,15 @@
 #include "helpers/timing.h"
 #include "version.h"
 
+// Parses the value of a <family>/offset metaparameter, a distance of at least 1 as --glcmOff is:
+// returns the error message, or nothing once 'offs' holds the distance
+static std::optional<std::string> parse_offset_metaparam (const std::string& raw, const std::string& name, int& offs)
+{
+	if (! Nyxus::parse_positive_int (raw, offs))
+		return "error: cannot parse value \"" + raw + "\" of " + name + ": expecting a positive integer";
+	return std::nullopt;
+}
+
 // Parses the value of a <family>/greydepth metaparameter with the same rule as --coarseGrayDepth:
 // returns the error message, or nothing once 'n_greys' holds the depth
 static std::optional<std::string> parse_greydepth_metaparam (const std::string& raw, const std::string& name, int& n_greys)
@@ -108,12 +117,9 @@ std::optional<std::string> Environment::set_metaparam (const std::string & p_val
 			}
 			else if (ppath[1] == "offset")
 			{
-				// interpret eq_sides[1] as int
 				int offs;
-				if (Nyxus::parse_as_int(eq_sides[1], offs) == false)
-				{
-					return "error: cannot parse value \"" + eq_sides[1] + "\" of glcm/offset: expecting an integer";
-				}
+				if (auto err = parse_offset_metaparam (eq_sides[1], "glcm/offset", offs))
+					return err;
 				STNGS_GLCM_OFFSET(fsett_GLCM) = offs;
 			}
 			else
@@ -135,22 +141,17 @@ std::optional<std::string> Environment::set_metaparam (const std::string & p_val
 			}
 			else if (ppath[1] == "offset")
 			{
-				// interpret eq_sides[1] as int
 				int offs;
-				if (Nyxus::parse_as_int(eq_sides[1], offs) == false)
-				{
-					return "error: cannot parse value \"" + eq_sides[1] + "\" of 3glcm/offset: expecting an integer";
-				}
+				if (auto err = parse_offset_metaparam (eq_sides[1], "3glcm/offset", offs))
+					return err;
 				STNGS_GLCM_OFFSET (fsett_D3_GLCM) = offs;
 			}
 			else if (ppath[1] == "numang")
 			{
-				// interpret eq_sides[1] as int
+				// 3D GLCM writes one column for each of its directions, so no other number can be honored
 				int n_angs;
-				if (Nyxus::parse_as_int(eq_sides[1], n_angs) == false)
-				{
-					return "error: cannot parse value \"" + eq_sides[1] + "\" of 3glcm/numang: expecting an integer";
-				}
+				if (! Nyxus::parse_positive_int (eq_sides[1], n_angs) || n_angs != N_DIRECTIONS_3D)
+					return "error: unsupported value \"" + eq_sides[1] + "\" of 3glcm/numang: 3D GLCM always computes " + std::to_string (N_DIRECTIONS_3D) + " directions";
 				STNGS_GLCM_NUMANG(fsett_D3_GLCM) = n_angs;
 			}
 			else if (ppath[1] == "sparseintensities")
