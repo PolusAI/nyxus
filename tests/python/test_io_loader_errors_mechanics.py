@@ -4,6 +4,7 @@
   1, read as 1, so a 3D volume whose dim[4] is 0 featurizes as the same volume with dim[4] = 1.
 - A compressed NIfTI (.nii.gz) featurizes as its uncompressed twin.
 - A tiled real-valued mask is refused with the loader's own message, in 2D and in 3D.
+- A pair whose featurization raises is closed, so its files can be deleted straight after.
 - The montage entry point compares the label stack's shape with the intensity stack's, and refuses
   a label stack of another frame count or frame size before reading it.
 """
@@ -135,6 +136,40 @@ def test_io_tiled_float_mask_refusal_reports_its_text_mechanics(tmp_path, dim):
     nyx = nyxus.Nyxus3D(["3MEAN"]) if dim == 3 else nyxus.Nyxus(["MEAN"])
     with pytest.raises(RuntimeError, match=r"not permitted to have TIFF sample format \(3\)"):
         nyx.featurize_files([str(ip)], [str(mp)], False)
+
+
+def _open_descriptors():
+    """The number of descriptors this process holds, or None where /proc does not list them."""
+    return len(os.listdir("/proc/self/fd")) if os.path.isdir("/proc/self/fd") else None
+
+
+@pytest.mark.parametrize("dim", [2, 3])
+def test_io_refused_pair_is_closed_mechanics(tmp_path, dim):
+    """The image pair a featurization error leaves is closed by the time the error reaches Python.
+
+    What this discriminates: a workflow that closes the pair only after featurizing it. The files
+    are deleted straight after the refusal, which Windows refuses while a handle is open on one,
+    and the descriptors are counted where /proc/self/fd lists them.
+    """
+    Z, Y, X = 4, 32, 32
+    inten = (1 + np.arange(Z * Y * X) % 4000).astype(np.uint16).reshape(Z, Y, X)
+    mask = np.zeros((Z, Y, X), np.float32)
+    mask[:, 8:24, 8:24] = 1.0
+    if dim == 2:
+        inten, mask = inten[0], mask[0]
+    ip, mp = tmp_path / "i.ome.tif", tmp_path / "m.ome.tif"
+    axes = "ZYX" if dim == 3 else "YX"
+    tifffile.imwrite(str(ip), inten, tile=(16, 16), photometric="minisblack", metadata={"axes": axes})
+    tifffile.imwrite(str(mp), mask, tile=(16, 16), photometric="minisblack", metadata={"axes": axes})
+
+    nyx = nyxus.Nyxus3D(["3MEAN"]) if dim == 3 else nyxus.Nyxus(["MEAN"])
+    before = _open_descriptors()
+    with pytest.raises(RuntimeError, match=r"not permitted to have TIFF sample format \(3\)"):
+        nyx.featurize_files([str(ip)], [str(mp)], False)
+    if before is not None:
+        assert _open_descriptors() == before
+    os.remove(ip)
+    os.remove(mp)
 
 
 def test_io_nested_unreadable_mask_reports_its_text_mechanics(tmp_path):

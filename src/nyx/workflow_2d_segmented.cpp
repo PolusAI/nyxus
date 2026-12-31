@@ -335,6 +335,10 @@ namespace Nyxus
 
 		bool ok = true;
 
+		// the pair the loader holds is closed on every way out of this function, so that its files are
+		// not left open behind a failure
+		const ImagePairRelease pair_release { env.theImLoader };
+
 		// Iterate intensity-segmentation pairs and process ROIs
 		for (int i = 0; i < nf; i++)
 		{

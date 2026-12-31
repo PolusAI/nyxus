@@ -3,6 +3,7 @@
 #include <unordered_map>
 #include <thread>
 #include <future>
+#include <vector>
 #include "dataset.h"
 #include "feature_settings.h"
 #include "roi_cache.h"
@@ -11,6 +12,16 @@ namespace Nyxus
 {
 	/// @brief Defines a parallelizable function 
 	typedef void (*functype) (size_t start, size_t end, std::vector<int>* ptrLabels, std::unordered_map <int, LR>* ptrLabelData, const Fsettings & f_settings, const Dataset & dataset);
+
+	/// @brief Waits for every worker, then rethrows the first failure among them, so that a worker's
+	/// exception reaches the caller and no worker is left running on the caller's data
+	inline void join_workers (std::vector<std::future<void>>& workers)
+	{
+		for (auto& w : workers)
+			w.wait();
+		for (auto& w : workers)
+			w.get();
+	}
 
 	/// @brief Runs ROI data processing functions in parallel 
 	/// @param f Global function or static class method
@@ -39,6 +50,7 @@ namespace Nyxus
 				idxE = datasetSize; // include the tail
 			T.push_back(std::async(std::launch::async, f, idxS, idxE, ptrLabels, ptrLabelData, std::cref(f_settings), std::cref(dataset)));
 		}
+		join_workers (T);
 	}
 
 	void parallelReduceConvHull (size_t start, size_t end, std::vector<int>* ptrLabels, std::unordered_map <int, LR>* ptrLabelData, const Fsettings & fst, const Dataset & ds);

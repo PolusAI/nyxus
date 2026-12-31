@@ -3,6 +3,7 @@
 #include <fstream>
 
 #include "../src/nyx/raw_tiff.h"        // RawTiffStripLoader, and the <tiffio.h>, <cstring>, <string>, <vector> it includes
+#include "../src/nyx/image_loader.h"      // ImageLoader
 #include "../src/nyx/grayscale_tiff.h"   // NyxusGrayscaleTiffStripLoader, NyxusGrayscaleTiffTileLoader
 #include "../src/nyx/raw_nifti.h"        // RawNiftiLoader, NiftiLoader, and the nifti2_io.h it includes
 #include "test_main_nyxus.h"             // nyxus_ut_fixture_path, and the <gtest/gtest.h> and fsystem.h it includes
@@ -20,7 +21,8 @@
 //     with or without the optional formats, and a truncated or damaged one is refused;
 //   - NyxusGrayscaleTiffTileLoader refuses a real-valued tile read for a mask with a
 //     std::runtime_error, which every workflow and the Python binding report with its text;
-//   - both TIFF strip loaders close the file when their constructor refuses it.
+//   - both TIFF strip loaders close the file when their constructor refuses it;
+//   - an ImageLoader that goes out of scope closes the image pair it holds.
 //
 
 // RAII for a fixture file: the tests assert mid-flight, so the file is removed by the destructor
@@ -375,4 +377,27 @@ void test_io_strip_refusal_closes_the_file_mechanics()
         EXPECT_TRUE (fs::remove (path, ec)) << L.who << ": the refused file could not be deleted (" << ec.message() << ")";
         EXPECT_FALSE (fs::exists (path)) << L.who;
     }
+}
+
+// The file is deleted straight after the loader goes out of scope, which Windows refuses while a
+// handle is open on it, and the process's descriptors are counted where /proc/self/fd lists them.
+void test_io_image_loader_closes_on_scope_exit_mechanics()
+{
+	NyxusUtLeFile f (nyxus_ut_fixture_path ("le_scope_exit", ".tif"));
+	ASSERT_NO_THROW (nyxus_ut_le_write_tiff (f.path, 1, 16, SAMPLEFORMAT_UINT, true));
+
+	const long fdsBefore = nyxus_ut_le_open_fds();
+	try
+	{
+		SlideProps p (f.path, "");
+		ImageLoader loader;
+		ASSERT_TRUE (loader.open (p, FpImageOptions()));
+		throw std::runtime_error ("a failure with the pair open");
+	}
+	catch (const std::runtime_error&) {}
+
+	if (fdsBefore >= 0)
+		EXPECT_EQ (nyxus_ut_le_open_fds(), fdsBefore);
+	std::error_code ec;
+	EXPECT_TRUE (fs::remove (f.path, ec)) << ec.message();
 }

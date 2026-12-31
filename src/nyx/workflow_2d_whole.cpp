@@ -338,8 +338,10 @@ namespace Nyxus
 		{
 			VERBOSLVL1 (env.get_verbosity_level(), std::cout << "whole-slide job " << j+1 << "/" << n_jobs << "\n");
 
-			std::vector<std::future<void>> T;
+			// declared before the futures, so that it outlives the threads writing into it when an
+			// exception leaves this scope
 			std::vector<int> rvals(n_threads, 0);
+			std::vector<std::future<void>> T;
 			for (int t=0; t < n_threads; t++)
 			{
 				size_t idx = j * n_threads + t;
