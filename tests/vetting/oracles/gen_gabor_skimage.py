@@ -32,7 +32,7 @@ What makes this an independent oracle (not a re-encoding of Nyxus):
 
 TWO CONFIG POINTS (tests/vetting/config_recipes.md), at the default frequency and angle pairs
     f0 = {4, 16, 32, 64}, theta = {0, pi/4, pi/2, 3pi/4}
-(GaborFeature::f0_theta_pairs as compiled in gabor.cpp, and what the option parser builds from
+(GaborParams::f0_theta_pairs as compiled in gabor.cpp, and what the option parser builds from
 gabor_freqs=[4,16,32,64], gabor_thetas=[0,45,90,135] deg):
   * gabor.defaults    -- kernel size 16, an even size.
   * gabor.odd_kernel  -- kernel size 15, an odd size: the centre tap is row and column n//2, so the

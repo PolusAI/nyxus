@@ -2,10 +2,11 @@
 
 Axes are the settings `GaborFeature` actually reads, per SPEC §5.2 step 1 — extracted from
 `calculate()` and `GaborEnergy()`/`Gabor()` in `src/nyx/features/gabor.cpp`, not from the settings
-struct at large. `calculate (LR&, const Fsettings& s)` touches `s` only to fetch the NaN placeholder
-for the degenerate branch; every parameter that changes a value is a static on the feature class:
+struct at large. `calculate (LR&, const Fsettings& s)` takes the NaN placeholder of the degenerate
+branch from `s`; every parameter that changes a value is a member of the `GaborParams` of the
+instance's `Environment`, which `s` points to:
 
-| static | CLI / Python knob | what it does |
+| member | CLI / Python knob | what it does |
 |---|---|---|
 | `f0_theta_pairs` | `--gaborfreqs` + `--gabortheta` / `gabor_freqs` + `gabor_thetas` | the (frequency, angle) set — one feature value per pair |
 | `n` | `--gaborkersize` / `gabor_kersize` | kernel side, 16 |

@@ -324,7 +324,7 @@ values = "comma-separated real numbers; same count as --gabortheta"
 build = ""
 summary = "Frequencies of the Gabor high-pass filters. A value f gives a wavelength of 2*pi/f pixels. GABOR output has one column per frequency/orientation pair."
 notes = "Give --gaborfreqs and --gabortheta together, with the same number of values: value i of one pairs with value i of the other. Without both, the pairs are frequencies 4, 16, 32, 64 at 0, 45, 90, 135 degrees, the same as the Python API's default. 2D only."
-evidence = "cli_gabor_options.cpp:7-47; features/gabor.cpp:19-27, 109-114, 397 (lambda = 2*pi/f0); features/gabor.h:62-63; python/nyxus/nyxus.py:498-499; environment.cpp:1045-1049"
+evidence = "cli_gabor_options.cpp:7-46; features/gabor.cpp:10-18, 102-108, 391 (lambda = 2*pi/f0); features/gabor_params.h:22-23; python/nyxus/nyxus.py:500-501; environment.cpp:1045-1049"
 
 [[option]]
 name = "--gabortheta"
@@ -336,67 +336,67 @@ values = "comma-separated real numbers in degrees; same count as --gaborfreqs"
 build = ""
 summary = "Orientations of the Gabor filters in degrees, one per frequency in --gaborfreqs."
 notes = "Converted to radians internally; no range check is made. Give it together with --gaborfreqs, with the same number of values. See --gaborfreqs for the default pairs. 2D only."
-evidence = "cli_gabor_options.cpp:10-41; features/gabor.cpp:19-27"
+evidence = "cli_gabor_options.cpp:9-41; features/gabor.cpp:10-18"
 
 [[option]]
 name = "--gaborgamma"
 group = "Gabor"
 required = false
 default = "0.1"
-default_at = "features/gabor.cpp:GaborFeature::gamma"
+default_at = "features/gabor_params.h:gamma"
 values = "real number > 0"
 build = ""
 summary = "Aspect ratio (ellipticity) of the Gaussian envelope of the Gabor filter."
 notes = ""
-evidence = "features/gabor.cpp:14; cli_gabor_options.cpp:49-62"
+evidence = "features/gabor_params.h:13; cli_gabor_options.cpp:48-60"
 
 [[option]]
 name = "--gaborsig2lam"
 group = "Gabor"
 required = false
 default = "0.8"
-default_at = "features/gabor.cpp:GaborFeature::sig2lam"
+default_at = "features/gabor_params.h:sig2lam"
 values = "real number > 0"
 build = ""
 summary = "Ratio of the Gaussian width (sigma) to the wavelength, which sets the filter's spatial-frequency bandwidth."
 notes = ""
-evidence = "features/gabor.cpp:15, 400; cli_gabor_options.cpp:64-77"
+evidence = "features/gabor_params.h:15; features/gabor.cpp:394; cli_gabor_options.cpp:62-74"
 
 [[option]]
 name = "--gaborkersize"
 group = "Gabor"
 required = false
 default = "16"
-default_at = "features/gabor.cpp:GaborFeature::n"
+default_at = "features/gabor_params.h:n"
 values = "integer >= 1"
 build = ""
 summary = "Width and height, in pixels, of the square Gabor convolution kernel."
 notes = ""
-evidence = "features/gabor.cpp:16, 71, 492-510; cli_gabor_options.cpp:79-92"
+evidence = "features/gabor_params.h:17; features/gabor.cpp:68, 486-507; cli_gabor_options.cpp:76-88"
 
 [[option]]
 name = "--gaborf0"
 group = "Gabor"
 required = false
 default = "0.1"
-default_at = "features/gabor.cpp:GaborFeature::f0LP"
+default_at = "features/gabor_params.h:f0LP"
 values = "real number > 0"
 build = ""
 summary = "Frequency of the low-pass Gabor filter that produces the baseline image the high-pass responses are compared against."
 notes = "Same units as --gaborfreqs: the wavelength is 2*pi/f pixels. 2D only."
-evidence = "features/gabor.cpp:17, 397; cli_gabor_options.cpp:94-107"
+evidence = "features/gabor_params.h:19; features/gabor.cpp:391; cli_gabor_options.cpp:90-102"
 
 [[option]]
 name = "--gaborthold"
 group = "Gabor"
 required = false
 default = "0.025"
-default_at = "features/gabor.cpp:GaborFeature::GRAYthr"
+default_at = "features/gabor_params.h:GRAYthr"
 values = "real number"
 build = ""
 summary = "Threshold on the ratio of filtered image to baseline; pixels above it are counted in the GABOR feature."
 notes = "Any real number is accepted, with no range check. A non-numeric value stops the run with an error. 2D only."
-evidence = "features/gabor.cpp:18; cli_gabor_options.cpp:109-122"
+evidence = "features/gabor_params.h:21; cli_gabor_options.cpp:104-116"
 
 [[option]]
 name = "--fpimgmin"

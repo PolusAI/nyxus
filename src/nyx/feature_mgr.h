@@ -1,5 +1,6 @@
 #pragma once
 
+#include "features/gabor_params.h"
 #include <vector>
 #include "feature_method.h"
 
@@ -21,7 +22,7 @@ public:
 
 	// Initializes feature classes' GPU-side state (the Gabor filter bank on the
 	// device); a run without the GPU initializes nothing and needs no CUDA device
-	bool init_feature_classes (bool using_gpu);
+	bool init_feature_classes (bool using_gpu, const GaborParams& gabor);
 
 	// After compiling, returns the number of user-requested features
 	int get_num_requested_features();

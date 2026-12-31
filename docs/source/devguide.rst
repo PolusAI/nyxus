@@ -554,10 +554,11 @@ Registration and the feature manager
 - ``apply_user_selection (FeatureSet&)`` builds the ordered list of classes the run needs: for
   each enabled code, its provider after the providers of its dependencies, and of their
   dependencies in turn, each once.
-- ``init_feature_classes (using_gpu)`` runs one-time class initialisation of GPU-side state.
-  Today only ``GaborFeature::init_class`` uses it, to send the Gabor filter bank to the device
-  on a GPU run, and outside the tests only the command-line entry point calls it. On a run
-  without the GPU it initialises nothing, so a GPU build needs no CUDA device for it.
+- ``init_feature_classes (using_gpu, gabor)`` runs one-time class initialisation of GPU-side
+  state. Today only ``GaborFeature::init_class`` uses it, to build the filter bank from the Gabor
+  settings it is given and send it to the device on a GPU run, and outside the tests only the
+  command-line entry point calls it. On a run without the GPU it initialises nothing, so a GPU
+  build needs no CUDA device for it.
 
 The ordered list is what the out-of-core loops in ``phase3.cpp`` and ``phase3_3d.cpp`` iterate over.
 The in-RAM paths do not use it: they call the classes explicitly in ``reduce_trivial_rois.cpp``.
@@ -657,7 +658,8 @@ Fsettings
 ^^^^^^^^^
 
 ``feature_settings.h`` defines ``Fsettings`` as ``std::vector<FeatureSetting>``, where
-``FeatureSetting`` is a union of ``bool bval``, ``int ival`` and ``double rval``. The vector is
+``FeatureSetting`` is a union of ``bool bval``, ``int ival``, ``double rval`` and
+``const GaborParams* gabor``. The vector is
 indexed by ``enum class NyxSetting``:
 
 - common slots: ``SOFTNAN``, ``TINY``, ``SINGLEROI``, ``GREYDEPTH``, ``PIXELSIZEUM``,
@@ -681,6 +683,9 @@ class, maps the class's ``typeid`` to it, and fills every vector the same way:
 - ``GLCM_OFFSET = 1``, ``GLCM_GREYDEPTH`` = the coarse grey depth, ``GLCM_NUMANG`` = the number of
   GLCM angles, ``NGTDM_RADIUS = 1``;
 - the ``FPIMG_*`` slots from the floating-point image options.
+
+The ``GABOR_PARAMS`` slot of ``GaborFeature``'s vector points to the Gabor settings of the
+``Environment`` (``gaborOptions.params``), so a later change to them needs no recompilation.
 
 The other family slots start at 0. ``Environment::get_feature_settings (typeid)`` returns a class's
 vector and throws if the class has none.

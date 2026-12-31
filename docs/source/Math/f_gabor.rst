@@ -270,8 +270,8 @@ read as a single-precision number, so ``gabor_gamma=0.1`` is used as 0.100000001
 
 In Python, ``Nyxus.set_gabor_feature_params(kersize=, gamma=, sig2lam=, f0=, thold=, thetas=,
 freqs=)`` and ``Nyxus.set_params(gabor_...=)`` change the settings after construction; settings not
-named keep their value. ``--coarseGrayDepth`` and ``--ibsi`` have no effect on ``GABOR``. All options
-are listed in the :ref:`cli-reference`.
+named keep their value. Each object holds its own settings. ``--coarseGrayDepth`` and ``--ibsi``
+have no effect on ``GABOR``. All options are listed in the :ref:`cli-reference`.
 
 
 Output columns
@@ -358,12 +358,6 @@ Pixels outside the mask take part
    shape, and adding a constant to every intensity changes the values: on the worked example,
    adding 100 changes ``GABOR_0`` from 1.0417 to 0.8333. Multiplying every intensity by a constant
    changes nothing.
-
-Settings are shared by all ``Nyxus`` objects in a process
-   The Gabor settings are held once per process, not per object, and every ``Nyxus`` constructor
-   sets all of them. An object built with ``gabor_freqs=[1.5708, 1.5708]``,
-   ``gabor_thetas=[0, 90]`` returns two columns until a second ``Nyxus()`` is constructed; from
-   then on the first object also returns the four default columns.
 
 GPU values
    The GPU path, used only from the command line, builds the same kernels and computes the linear

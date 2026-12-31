@@ -83,9 +83,9 @@ Verdict for both tables: **vetted**, `rel=1e-3` (SPEC 7 same-definition tier).
 | `gabor.defaults` | `gabor_2d_skimage_defaults_ref_vals` | `TEST_NYXUS.TEST_2D_GABOR_DEFAULTS_SKIMAGE` |
 | `gabor.odd_kernel` | `gabor_2d_skimage_odd_kernel_ref_vals` | `TEST_NYXUS.TEST_2D_GABOR_ODD_KERNEL_SKIMAGE` |
 
-The default pairs are the ones compiled into `GaborFeature::f0_theta_pairs`, so the first test sets
-no Gabor option. The second installs the odd kernel size into the process-wide `GaborFeature::n`
-through an RAII guard. At n = 15 the response of pixel (0,0) is at offset 7 of the full convolution,
+The default pairs are the ones compiled into `GaborParams::f0_theta_pairs`, so the first test sets
+no Gabor option. The second installs the odd kernel size into the `GaborParams::n` of its own
+`Environment`. At n = 15 the response of pixel (0,0) is at offset 7 of the full convolution,
 the kernel's centre tap; reading it from offset 8 moves the last three filters of ROI 0 to 0.943820,
 0.898876 and 0.853933, so the table discriminates the offset. The GPU path is asserted separately and
 size-only in `tests/test_2d_gabor_mechanics.h`, so no case named `_skimage` runs a branch that has no

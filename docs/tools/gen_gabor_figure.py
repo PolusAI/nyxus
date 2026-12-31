@@ -12,7 +12,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 def gabor(f0, sig2lam, gamma, theta, fi, n):
-    """Line-for-line port of GaborFeature::Gabor (src/nyx/features/gabor.cpp:395-451)."""
+    """Line-for-line port of GaborFeature::Gabor (src/nyx/features/gabor.cpp:389-445)."""
     lam = 2 * np.pi / f0
     sig = sig2lam * lam
     t = np.arange(n) - ((n - 1) // 2 if n % 2 else n // 2)

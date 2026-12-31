@@ -773,6 +773,9 @@ void Environment::compile_feature_settings()
 			s[(int)NyxSetting::FPIMG_ACTIVE].bval = ! fpimageOptions.empty();
 		}
 
+	// this instance's Gabor settings; a later change to them needs no recompilation
+	fsett_Gabor[(int)NyxSetting::GABOR_PARAMS].gabor = &gaborOptions.params;
+
 	refresh_feature_settings_resolution();
 }
 

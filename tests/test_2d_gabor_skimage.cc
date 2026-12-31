@@ -22,7 +22,7 @@ static constexpr double GABOR_ORACLE_FRAC_TOL = 1000.;   // ground_truth/1000 ==
 // (convolve2d) + numpy 2.4.6; generator = tests/vetting/oracles/gen_gabor_skimage.py; kernel
 // mapping frequency=f0/2pi, sigma_x=sig2lam*2pi/f0, sigma_y=sigma_x/gamma, offset=0, cropped to
 // the Nyxus n x n grid and L1-normalized. Settings of both tables: the default frequency and angle
-// pairs compiled into GaborFeature::f0_theta_pairs, f0 = {4, 16, 32, 64} at theta = {0, pi/4, pi/2,
+// pairs compiled into GaborParams::f0_theta_pairs, f0 = {4, 16, 32, 64} at theta = {0, pi/4, pi/2,
 // 3pi/4} radians, gamma=0.1, sig2lam=0.8, baseline f0LP=0.1 at theta=pi/2, GRAYthr=0.025.
 //
 // Scope of the oracle claim: skimage supplies the kernel; the count-ratio score is Nyxus' own
@@ -79,19 +79,7 @@ const static ref_vals_list<std::vector<double>> gabor_2d_skimage_odd_kernel_ref_
         0.8814432989690721 },
 };
 
-// The kernel size is process-wide state, so a test that installs another one puts the previous one
-// back on every exit path, including an assertion that unwinds.
-namespace {
-struct ScopedKernelSize
-{
-    explicit ScopedKernelSize (int n) : saved_ (GaborFeature::n) { GaborFeature::n = n; }
-    ~ScopedKernelSize() { GaborFeature::n = saved_; }
-private:
-    int saved_;
-};
-}
-
-static void assert_2d_gabor_scores_skimage (const ref_vals_list<std::vector<double>>& ref_vals)
+static void assert_2d_gabor_scores_skimage (const ref_vals_list<std::vector<double>>& ref_vals, const Environment& e)
 {
     for (size_t i = 0; i < dsb_data.size(); ++i)
     {
@@ -107,8 +95,7 @@ static void assert_2d_gabor_scores_skimage (const ref_vals_list<std::vector<doub
         // Calculate features. The goldens are compared against the in-RAM CPU path; the GPU path
         // computes its own convolution and carries no oracle claim (test_2d_gabor_mechanics.h).
         GaborFeature f;
-        Fsettings s;
-        ASSERT_NO_THROW(f.calculate(roidata, s));
+        ASSERT_NO_THROW(f.calculate(roidata, e.get_feature_settings (typeid(GaborFeature))));
 
         f.save_value (roidata.fvals);
 
@@ -132,14 +119,19 @@ void test_2d_gabor_defaults_skimage ()
 {
     SCOPED_TRACE("GABOR_SKIMAGE_DEFAULTS");
 
-    assert_2d_gabor_scores_skimage (gabor_2d_skimage_defaults_ref_vals);
+    Environment e;
+    e.compile_feature_settings();
+
+    assert_2d_gabor_scores_skimage (gabor_2d_skimage_defaults_ref_vals, e);
 }
 
 void test_2d_gabor_odd_kernel_skimage ()
 {
     SCOPED_TRACE("GABOR_SKIMAGE_ODD_KERNEL");
 
-    ScopedKernelSize installed (15);
+    Environment e;
+    e.gaborOptions.params.n = 15;
+    e.compile_feature_settings();
 
-    assert_2d_gabor_scores_skimage (gabor_2d_skimage_odd_kernel_ref_vals);
+    assert_2d_gabor_scores_skimage (gabor_2d_skimage_odd_kernel_ref_vals, e);
 }

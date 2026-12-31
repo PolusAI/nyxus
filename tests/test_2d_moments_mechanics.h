@@ -684,7 +684,7 @@ void test_2d_moments_gpu_unready_cache_message_mechanics()
 		e.theFeatureSet.enableFeatures ({ Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_00 }, true);
 		ASSERT_TRUE(e.theFeatureMgr.compile());
 		e.theFeatureMgr.apply_user_selection (e.theFeatureSet);
-		ASSERT_TRUE(e.theFeatureMgr.init_feature_classes (e.using_gpu()));
+		ASSERT_TRUE(e.theFeatureMgr.init_feature_classes (e.using_gpu(), e.gaborOptions.params));
 		e.compile_feature_settings();
 		e.set_using_gpu (gpu);
 		e.set_verbosity_level (verbosity);
@@ -725,7 +725,7 @@ void test_2d_moments_gpu_cache_freed_on_error_return_mechanics()
 	e.theFeatureSet.enableFeatures ({ Nyxus::Feature2D::WEIGHTED_SPAT_MOMENT_00 }, true);
 	ASSERT_TRUE(e.theFeatureMgr.compile());
 	e.theFeatureMgr.apply_user_selection (e.theFeatureSet);
-	ASSERT_TRUE(e.theFeatureMgr.init_feature_classes (e.using_gpu()));
+	ASSERT_TRUE(e.theFeatureMgr.init_feature_classes (e.using_gpu(), e.gaborOptions.params));
 	e.compile_feature_settings();
 	e.set_using_gpu (true);
 	e.set_verbosity_level (0);

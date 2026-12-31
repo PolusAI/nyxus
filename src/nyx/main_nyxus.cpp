@@ -49,7 +49,7 @@ static int run_cli (int argc, char** argv)
 #endif
 
 	// Initialize feature classes' GPU-side state; a run without the GPU needs no CUDA device
-	if (! env.theFeatureMgr.init_feature_classes (env.using_gpu()))
+	if (! env.theFeatureMgr.init_feature_classes (env.using_gpu(), env.gaborOptions.params))
 	{
 		std::cerr << "Error: initializing feature classes failed\n";
 		return 1;

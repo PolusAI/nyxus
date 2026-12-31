@@ -2,11 +2,12 @@
 
 #include <string>
 #include <vector>
+#include "features/gabor_params.h"
 
 class GaborOptions
 {
 public:
-	// Parses 'raw*', set 'defined_' and 'ermsg' members. If successful, sets Gaborfeature static members
+	// Parses 'raw*', set 'defined_' and 'ermsg' members. If successful, sets 'params'
 	bool parse_input();	
 
 	// Returns true if all 'raw*' are empty
@@ -14,6 +15,9 @@ public:
 
 	std::string get_summary_text();
 	std::string get_last_er_msg();
+
+	// the settings the raw strings are parsed into; a parameter not given keeps its value
+	GaborParams params;
 
 	// intentionally public to be accessed by Environment
 	std::string rawFreqs = "",	// matches GABOR_FREQS
@@ -27,6 +31,4 @@ public:
 private:
 	bool defined_ = false;
 	std::string ermsg = "";
-
-	float gamma;
 };

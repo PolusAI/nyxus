@@ -306,7 +306,7 @@ namespace Nyxus
 					if (doGabor)
 					{
 						STOPWATCH("GPU-Gabor/GPU-Gabor/Gabor/#f58231", "\t=");
-						GaborFeature::gpu_process_all_rois (L, env.roiData, off_this_batch, actual_batch_len, env.devCache);
+						GaborFeature::gpu_process_all_rois (L, env.roiData, off_this_batch, actual_batch_len, env.fsett_Gabor, env.devCache);
 					}
 
 				} // ROI batches
