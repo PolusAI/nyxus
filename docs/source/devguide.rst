@@ -678,7 +678,7 @@ class, maps the class's ``typeid`` to it, and fills every vector the same way:
   ``Environment::pixelSizeUm`` and is 0 when the run has no resolution.
   ``refresh_feature_settings_resolution`` rewrites it when Python's ``set_params`` changes the
   resolution;
-- ``GLCM_OFFSET = 1``, ``GLCM_GREYDEPTH`` = the coarse grey depth, ``GLCM_NUMANG`` = the number of
+- ``GLCM_OFFSET`` = ``--glcmOff`` (1 by default), ``GLCM_GREYDEPTH`` = the coarse grey depth, ``GLCM_NUMANG`` = the number of
   GLCM angles, ``NGTDM_RADIUS = 1``;
 - the ``FPIMG_*`` slots from the floating-point image options.
 

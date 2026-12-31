@@ -58,6 +58,9 @@ void GLCMFeature::calculate (LR& r, const Fsettings& s)
 	// (We need to smart-select the greyInfo rather than just theEnvironment.get_coarse_gray_depth())
 	int nGreys = STNGS_GLCM_GREYDEPTH(s),
 		offset = STNGS_GLCM_OFFSET(s);
+	// A distance of the ROI's extent or more pairs no pixels in any direction, so capping it there
+	// changes no value and keeps col + offset within int
+	offset = (std::min) (offset, (std::max) ((int) r.aux_image_matrix.width, (int) r.aux_image_matrix.height));
 	double softNAN = s[(int)NyxSetting::SOFTNAN].rval;
 
 	// The _AVE codes take the substitute when no angle has pairs, also when no angle is
@@ -356,14 +359,18 @@ void GLCMFeature::Extract_Texture_Features2 (const Fsettings& s, int angle, cons
 	fvals_jvar.push_back (jvar);
 }
 
-void GLCMFeature::allocate_cooc (SimpleMatrix<double>& GLCM, size_t n_levels)
+void GLCMFeature::check_cooc_levels (size_t n_levels)
 {
-	// The documented limit on the levels of the 2D matrix, under every binning: the largest square
+	// The documented limit on the levels of a 2D or 3D matrix, under every binning: the largest square
 	// matrix within INT_MAX cells, 17 GB of doubles
 	const size_t max_levels = 46340;
 	if (n_levels > max_levels)
 		throw std::length_error ("a co-occurrence matrix of " + std::to_string(n_levels) + " grey levels exceeds the limit of " + std::to_string(max_levels));
+}
 
+void GLCMFeature::allocate_cooc (SimpleMatrix<double>& GLCM, size_t n_levels)
+{
+	check_cooc_levels (n_levels);
 	GLCM.allocate ((int)n_levels, (int)n_levels);
 }
 

@@ -1,12 +1,16 @@
+#include <algorithm>
+#include <iostream>
+#include <new>
 #include <numeric>
+#include <stdexcept>
 #include "3d_glcm.h"
 #include "3d_ooc_volume.h"
+#include "glcm.h"
 #include "../helpers/helpers.h"
 #include "../environment.h"
 
 using namespace Nyxus;
 
-int D3_GLCM_feature::offset = 1;
 bool D3_GLCM_feature::symmetric_glcm = false;
 std::vector<int> D3_GLCM_feature::angles = { 0, 45, 90, 135 };
 
@@ -20,28 +24,65 @@ void D3_GLCM_feature::calculate (LR& r, const Fsettings& s)
 	// clear the feature values buffers
 	clear_result_buffers();
 
+	// The _AVE codes take the substitute when no direction has pairs, also if no direction is
+	// computed at all and push_noval() never runs
+	noval = STNGS_NAN(s);
+
 	auto greyBinningInfo = STNGS_GLCM_GREYDEPTH(s);	// former Nyxus::theEnvironment.get_coarse_gray_depth()
 	if (STNGS_IBSI(s))	// former Nyxus::theEnvironment.ibsi_compliance
 		greyBinningInfo = 0;
 
-	// grey-bin the ROI's voxels; the background outside the ROI takes level 0, which pairs with nothing
-	SimpleCube<PixIntens> D;
-	Nyxus::bin_roi_3d (D, r, greyBinningInfo);
-
-	// calculate features for all the 13 directions
-	for (const AngleShift & sh : GLCM_NEIGHBORS_3D)
+	// A ROI whose matrix cannot be held is reported on its own, so the caller goes on to the next ROI
+	try
 	{
-		extract_texture_features_at_angle(
-			sh.dx * offset,
-			sh.dy * offset,
-			sh.dz * offset,
-			D,
-			r.aux_min,
-			r.aux_max,
-			STNGS_GLCM_GREYDEPTH(s),
-			STNGS_IBSI(s),
-			STNGS_NAN(s));
+		// grey-bin the ROI's voxels; the background outside the ROI takes level 0, which pairs with nothing
+		SimpleCube<PixIntens> D;
+		Nyxus::bin_roi_3d (D, r, greyBinningInfo);
+
+		// calculate features for all the 13 directions
+		const int offset = roi_offset (r, s);
+		for (const AngleShift & sh : GLCM_NEIGHBORS_3D)
+		{
+			extract_texture_features_at_angle(
+				sh.dx * offset,
+				sh.dy * offset,
+				sh.dz * offset,
+				D,
+				r.aux_min,
+				r.aux_max,
+				STNGS_GLCM_GREYDEPTH(s),
+				STNGS_IBSI(s),
+				STNGS_NAN(s));
+		}
 	}
+	catch (const std::length_error& e)
+	{
+		refuse_roi (r.label, STNGS_NAN(s), e.what());
+	}
+	catch (const std::bad_alloc& e)
+	{
+		refuse_roi (r.label, STNGS_NAN(s), e.what());
+	}
+}
+
+int D3_GLCM_feature::roi_offset (const LR& r, const Fsettings& s)
+{
+	// A distance of the ROI's extent or more pairs no voxels in any direction, so capping it there
+	// changes no value and keeps col + offset within int
+	const int extent = (int) (std::max) ({ r.aabb.get_width(), r.aabb.get_height(), r.aabb.get_z_depth() });
+	return (std::min) ((int) STNGS_GLCM_OFFSET(s), extent);
+}
+
+void D3_GLCM_feature::refuse_roi (int label, double w, const char* reason)
+{
+	SimpleMatrix<double>().swap (P_matrix);	// frees the matrix and the level list before anything else is allocated
+	std::vector<PixIntens>().swap (I);
+
+	clear_result_buffers();
+	for (int k = 0; k < N_DIRECTIONS_3D; k++)
+		push_noval (w);
+
+	std::cerr << "Error: ROI " + std::to_string(label) + ": 3D GLCM features not calculated, set to the no-value substitute: " + reason + "\n";
 }
 
 void D3_GLCM_feature::clear_result_buffers()
@@ -159,8 +200,8 @@ void D3_GLCM_feature::extract_texture_features_at_angle(int dx, int dy, int dz, 
 }
 
 // Computes this angle's GLCM feature values from the already-built P_matrix + sum_p + I. Split out
-// of extract_texture_features_at_angle so the out-of-core path (which builds P_matrix by streaming a
-// 2-plane window instead of scanning the in-RAM cube) reuses the exact same feature math.
+// of extract_texture_features_at_angle so the out-of-core path (which builds P_matrix by streaming the
+// planes two at a time instead of scanning the in-RAM cube) reuses the exact same feature math.
 void D3_GLCM_feature::finalize_angle (double soft_nan)
 {
 	// A direction with no voxel pairs has no matrix: its values are the substitute, and save_value()
@@ -288,29 +329,28 @@ void D3_GLCM_feature::calculateCoocMatAtAngle(
 		I.assign(U.begin(), U.end());
 		std::sort(I.begin(), I.end());
 
-		GLCM.allocate((int)I.size(), (int)I.size());
+		GLCMFeature::allocate_cooc (GLCM, I.size());
 	}
 	else
 		if (matlab_grey_binning(greyInfo))
 		{
 			auto n_matlab_levels = greyInfo;
+			GLCMFeature::allocate_cooc (GLCM, n_matlab_levels);
+
 			I.resize(n_matlab_levels);
 			for (int i = 0; i < n_matlab_levels; i++)
 				I[i] = i + 1;
-
-			GLCM.allocate(n_matlab_levels, n_matlab_levels);
 		}
 		else
 		{
 			// IBSI
 			auto ibsi_levels_it = std::max_element(D.begin(), D.end());
 			auto n_ibsi_levels = *ibsi_levels_it;
+			GLCMFeature::allocate_cooc (GLCM, n_ibsi_levels);	// before the unsigned level count narrows to int
 
 			I.resize(n_ibsi_levels);
-			for (int i = 0; i < n_ibsi_levels; i++)
+			for (int i = 0; i < (int)n_ibsi_levels; i++)
 				I[i] = i + 1;
-
-			GLCM.allocate(n_ibsi_levels, n_ibsi_levels);
 		}
 	std::fill(GLCM.begin(), GLCM.end(), 0.0);
 

@@ -545,3 +545,48 @@ def test_cli_feature_selection_all_imq_not_last_mechanics(selection_pair, tmp_pa
 def test_cli_feature_selection_unknown_group_refused_mechanics(selection_pair, tmp_path):
     rc, _, _ = _select(selection_pair, tmp_path, ["*ALL_NOT_A_GROUP*"])
     assert rc != 0
+
+
+# ---- --glcmOff: the co-occurrence distance ----
+
+def _run_glcm_offset(tmp_path, intdir, segdir, offset):
+    """Runs the CLI in IBSI mode with --glcmOff=offset; returns the process and the CSV rows it wrote."""
+    outdir = tmp_path / ("off_" + offset)
+    outdir.mkdir()
+    cmd = [CLI, "--intDir=" + str(intdir), "--segDir=" + str(segdir), "--outDir=" + str(outdir),
+           "--features=*ALL_GLCM*", "--filePattern=.*", "--outputType=singlecsv", "--ibsi=true",
+           "--glcmOff=" + offset]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+    rows = []
+    for p in outdir.glob("*.csv"):
+        with open(p, newline="") as f:
+            rows += list(csv.DictReader(f))
+    return r, rows
+
+
+@needs_cli
+def test_cli_glcm_offset_sets_pair_distance_mechanics(tmp_path):
+    """--glcmOff=N pairs pixels N apart.
+
+    In IBSI mode a level is the pixel's intensity, so the 0-degree contrast is the mean squared
+    difference of the pixels N columns apart inside the mask, computed here from the image.
+    """
+    intdir, segdir = _glcm_pair(tmp_path)
+    roi = tifffile.imread(str(intdir / "a.tif")).astype(np.float64)[2:22, 2:22]
+    for offset in (1, 2, 3):
+        r, rows = _run_glcm_offset(tmp_path, intdir, segdir, str(offset))
+        assert r.returncode == 0, r.stderr[-2000:]
+        assert len(rows) == 1
+        expected = np.mean((roi[:, offset:] - roi[:, :-offset]) ** 2)
+        assert float(rows[0]["GLCM_CONTRAST_0"]) == pytest.approx(expected, rel=1e-6), offset
+
+
+@needs_cli
+@pytest.mark.parametrize("offset", ["0", "-1", "x"])
+def test_cli_glcm_offset_refused_value_fails_the_run_mechanics(tmp_path, offset):
+    """--glcmOff takes a positive integer; anything else stops the run and writes no row."""
+    intdir, segdir = _glcm_pair(tmp_path)
+    r, rows = _run_glcm_offset(tmp_path, intdir, segdir, offset)
+    assert r.returncode != 0, r.stdout[-2000:]
+    assert "--glcmOff" in r.stderr, r.stderr[-2000:]
+    assert rows == []

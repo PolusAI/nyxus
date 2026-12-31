@@ -1,7 +1,7 @@
 3D grey-level co-occurrence matrix (3D GLCM)
 ============================================
 
-3D GLCM features describe how often pairs of grey levels occur next to each other inside a 3D ROI,
+3D GLCM features describe how often pairs of grey levels occur at a fixed distance inside a 3D ROI,
 along each of the 13 directions of the 26-voxel neighbourhood. Every formula is the one of the
 :doc:`2D GLCM <f_glcm>`, applied to a 3D co-occurrence matrix. This page covers what is specific to
 3D: the directions, their output columns, binning, background and the settings.
@@ -62,8 +62,7 @@ pair of their grey levels is counted.
 - **Numbering:** a suffix names the same line of voxels as in :doc:`3D GLRLM <f_glrlm_3d>`. The
   sense along that line, which matters only where the matrix is not symmetric, is the one listed
   above.
-- **Distance:** 1 voxel, along each axis of the direction. It cannot be changed (see
-  `Settings`_).
+- **Distance:** 1 voxel along each axis of the direction unless set otherwise (see `Settings`_).
 - **Grey levels:** intensities are binned into :math:`N_g` equal-width levels spanning 0 to the
   ROI's maximum, as set by ``coarse_gray_depth`` (64 by default) or the ``3glcm/greydepth``
   metaparameter. A negative value selects PyRadiomics-style bins over the ROI's own range and 0 no
@@ -198,14 +197,16 @@ Settings
      - ``Nyxus3D(..., ibsi=True)``
      - No binning, pairs counted in both orders.
    * - Distance
-     - not available
+     - ``--glcmOff``
      - ``set_metaparam("3glcm/offset=N")``
-     - Accepted but has no effect: the distance is always 1.
+     - Voxels moved along each axis of a direction, an integer of at least 1 (default 1). The
+       metaparameter overrides the command-line option.
 
-``set_metaparam`` also accepts ``3glcm/numang`` and ``3glcm/sparseintensities``; neither changes
-the result. ``get_metaparam`` does not read the ``3glcm/...`` values back (see
-:ref:`glcm-3d-possible-issues`). ``--glcmAngles`` and ``--glcmOff`` apply to
-the 2D family only. All options are listed in the :ref:`cli-reference`.
+``set_metaparam`` also accepts ``3glcm/numang``, whose only value is 13, the number of directions
+3D GLCM computes, and ``3glcm/sparseintensities``, which does not change the result.
+``get_metaparam`` does not read the ``3glcm/...`` values back (see
+:ref:`glcm-3d-possible-issues`). ``--glcmAngles`` applies to the 2D family only. All options are
+listed in the :ref:`cli-reference`.
 
 A floating-point image is rounded to grey levels when it is loaded, before this binning, which can
 move values near a bin edge: see :ref:`conventions-float-binning`.
@@ -219,7 +220,7 @@ Each feature produces 13 direction columns and an average column:
 - ``3GLCM_CONTRAST_0`` to ``3GLCM_CONTRAST_12``: the values of the 13 directions, numbered as in
   the table above. A direction with no voxel pairs holds the ``--noval`` substitute.
 - ``3GLCM_CONTRAST_AVE``: the mean over the directions that have voxel pairs, all 13 unless the
-  ROI is one voxel thin along some of them,
+  ROI is no longer than the distance along some of them (one voxel thin, by default),
 
   .. math::
 
@@ -639,6 +640,12 @@ Constant ROI
    ``3GLCM_CORRELATION`` and ``3GLCM_INFOMEAS1`` divide by zero; the result is the ``--noval``
    substitute. This differs from the 2D family, which returns the substitute for every feature (see
    :ref:`glcm-possible-issues`).
+
+ROI with too many grey levels
+   A ROI whose matrix needs more than 46340 grey levels, or cannot be allocated, is not calculated:
+   every 3D GLCM feature of that ROI returns the ``--noval`` substitute (0 from Python) and a
+   message on standard error names the ROI. The other ROIs are not affected. In IBSI mode, or with a
+   grey depth of 0 (no binning), the number of levels is the ROI's maximum intensity; the limit also applies to a grey depth above 46340.
 
 ``get_metaparam("3glcm/...")`` returns the 2D settings
    ``get_metaparam("3glcm/greydepth")`` and ``get_metaparam("3glcm/offset")`` return the 2D GLCM

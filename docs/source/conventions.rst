@@ -321,7 +321,8 @@ they differ in these ways:
      - ``GLCM_*`` and ``GLRLM_*`` have one column per angle, ``_0`` to ``_135``, plus ``_AVE``.
      - ``3GLCM_*`` and ``3GLRLM_*`` have one column per direction, ``_0`` to ``_12``, plus
        ``_AVE``. ``3GLRLM_*_AVE`` averages the 13 directions; ``3GLCM_*_AVE`` averages the
-       directions that have voxel pairs, all 13 unless the ROI is one voxel thin along some of them.
+       directions that have voxel pairs, all 13 unless the ROI is no longer than the GLCM offset
+       along some of them.
    * - Zones
      - GLSZM and GLDZM zones are 8-connected.
      - GLSZM and GLDZM zones are 26-connected.
@@ -339,8 +340,9 @@ they differ in these ways:
      - Most 3D GLCM features return their limiting values. See
        `Constant ROIs and missing values`_.
    * - Neighbourhood size
-     - Fixed at distance 1, except the GLCM offset, ``glcm/offset`` from Python.
-     - Fixed at distance 1, except the NGTDM radius, ``3ngtdm/radius``.
+     - Fixed at distance 1, except the GLCM offset, ``--glcmOff`` or ``glcm/offset`` from Python.
+     - Fixed at distance 1, except the GLCM offset, ``--glcmOff`` or ``3glcm/offset`` from Python,
+       and the NGTDM radius, ``3ngtdm/radius``.
    * - Voxel count
      - GLSZM's :math:`N_p` counts the ROI pixels of nonzero intensity.
      - GLSZM's :math:`N_v` counts the voxels of the mask.

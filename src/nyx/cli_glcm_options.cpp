@@ -42,10 +42,9 @@ bool GLCMoptions::parse_input()
 
 	if (!rawOffs.empty())
 	{
-		// string -> real
+		// string -> integer of at least 1
 		int x;
-		bool ok = Nyxus::parse_as_int (rawOffs, x);
-		if (!ok || x <= 0)
+		if (!Nyxus::parse_positive_int (rawOffs, x))
 		{
 			ermsg = std::string("Error in ") + clo_GLCMOFFSET + "=" + rawOffs + ": expecting a positive integer value";
 			return false;
