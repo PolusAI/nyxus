@@ -5928,13 +5928,7 @@ nifti_image *nifti_image_read( const char *hname , int read_data )
       znzclose(fp);  free(hfile);  return NULL;
    }
 
-   /*Chris Rorden 2020, fslmaths does not load complex data, so lets maintain incompatibility*/
-   if (nim->datatype == NIFTI_TYPE_COMPLEX64) {
-      fprintf(stderr,"Image Exception Unsupported datatype (COMPLEX64): use fslcomplex to manipulate: %s\n", hname);
-      exit(13);
-    }
-    /*end CR */
-
+   /* the converters return NULL for a header they cannot convert, such as one of an unknown datatype */
    if( nim == NULL ){
       znzclose( fp ) ;                                   /* close the file */
       if( g_opts.debug > 0 )
@@ -5942,6 +5936,17 @@ nifti_image *nifti_image_read( const char *hname , int read_data )
       free(hfile); /* had to save this for debug message */
       return NULL;
    }
+
+   /*Chris Rorden 2020, fslmaths does not load complex data, so lets maintain incompatibility*/
+   /* the caller gets NULL, as for any other file this function does not read */
+   if (nim->datatype == NIFTI_TYPE_COMPLEX64) {
+      fprintf(stderr,"Image Exception Unsupported datatype (COMPLEX64): use fslcomplex to manipulate: %s\n", hname);
+      znzclose( fp ) ;
+      free(hfile);
+      nifti_image_free(nim);
+      return NULL;
+    }
+    /*end CR */
 
    if( g_opts.debug > 3 ){
       fprintf(stderr,"+d nifti_image_read(), have nifti image:\n");

@@ -319,6 +319,8 @@ void test_io_nifti_named_file_read_beside_sibling_mechanics()
 // t, are refused with the reason their header gives. Each is also cut down to its header: a refusal
 // that names the header's reason for it has read no voxel. With the voxels present, the sanitizer
 // gate's leak check covers what a refusal leaves allocated.
+// A datatype nifti_image_read makes no image of (unknown 0, binary 1, undefined 999, DT_COMPLEX64) is
+// refused by both loaders as a file they failed to read, under a NIfTI-1 and a NIfTI-2 header.
 void test_io_nifti_refused_on_header_mechanics()
 {
     const int64_t dims[8] = { 3, 16, 12, 4, 1, 1, 1, 1 };
@@ -355,6 +357,42 @@ void test_io_nifti_refused_on_header_mechanics()
             }, "NiftiLoader", "unrecognized NIFTI data type 1792");
         nyxus_ut_expect_refusal ([&] { RawNiftiLoader l (f.path); }, "RawNiftiLoader", "dim[5..7]");
     }
+
+    // `hdr` made to state `datatype`, then the empty extender and the voxels of a uint16 volume of `dims`
+    auto write_datatype = [&dims] (const std::string& path, auto hdr, int16_t datatype)
+    {
+        hdr.datatype = datatype;
+        hdr.vox_offset = sizeof (hdr) + 4;
+        const std::vector<char> rest (4 + dims[1] * dims[2] * dims[3] * sizeof (uint16_t), 0);
+        std::ofstream s (path, std::ios::binary);
+        s.write ((const char*) &hdr, sizeof (hdr));
+        s.write (rest.data(), rest.size());
+        s.close();
+        ASSERT_TRUE (s.good()) << path;
+    };
+    auto expect_datatypes_refused = [&write_datatype] (const auto& hdr, const char* stem)
+    {
+        SCOPED_TRACE (stem);
+        NyxusUtLeFile d (nyxus_ut_fixture_path (stem, ".nii"));
+
+        // control: the datatype field is all that differs between this file and the refused ones
+        ASSERT_NO_FATAL_FAILURE (write_datatype (d.path, hdr, DT_UINT16));
+        ASSERT_NO_THROW (RawNiftiLoader l (d.path));
+        ASSERT_NO_THROW (NiftiLoader<uint32_t> l (d.path, 0.0, false));
+
+        for (const int datatype : { DT_UNKNOWN, DT_BINARY, 999, DT_COMPLEX64 })
+        {
+            SCOPED_TRACE ("datatype " + std::to_string (datatype));
+            ASSERT_NO_FATAL_FAILURE (write_datatype (d.path, hdr, (int16_t) datatype));
+            nyxus_ut_expect_refusal ([&] { RawNiftiLoader l (d.path); }, "RawNiftiLoader", "failed to read NIfTI image from");
+            nyxus_ut_expect_refusal ([&] { NiftiLoader<uint32_t> l (d.path, 0.0, false); }, "NiftiLoader", "failed to read an image from");
+        }
+    };
+    const std::unique_ptr<nifti_1_header, decltype (&free)> h1 (nifti_make_new_n1_header (dims, DT_UINT16), &free);
+    const std::unique_ptr<nifti_2_header, decltype (&free)> h2 (nifti_make_new_n2_header (dims, DT_UINT16), &free);
+    ASSERT_TRUE (h1 && h2);
+    ASSERT_NO_FATAL_FAILURE (expect_datatypes_refused (*h1, "le_nii1_datatype"));
+    ASSERT_NO_FATAL_FAILURE (expect_datatypes_refused (*h2, "le_nii2_datatype"));
 
     // NiftiLoader's read checks the voxel count of a file replaced since its constructor, on the header
     const int64_t deeper[8] = { 3, 16, 12, 5, 1, 1, 1, 1 };
