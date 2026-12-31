@@ -29,13 +29,13 @@ bool GaborOptions::parse_input()
 			return false;
 		}
 
-		// All the checks passed, now cache the f0/theta pairs in the feature class
-		GaborFeature::f0_theta_pairs.clear();	// clear the previously cached pairs
+		// All the checks passed, now cache the f0/theta pairs
+		params.f0_theta_pairs.clear();	// clear the previously cached pairs
 		int n = t.size();
 		for (int i = 0; i < n; i++)
 		{
 			std::pair p (f[i], deg2rad(t[i]));	// angle in radians
-			GaborFeature::f0_theta_pairs.push_back(p);
+			params.f0_theta_pairs.push_back(p);
 		}
 	}
 	else
@@ -56,8 +56,7 @@ bool GaborOptions::parse_input()
 			return false;
 		}
 
-		// set feature class parameter
-		GaborFeature::gamma = x;
+		params.gamma = x;
 	}
 
 	if (!rawSig2lam.empty())
@@ -71,8 +70,7 @@ bool GaborOptions::parse_input()
 			return false;
 		}
 
-		// set feature class parameter
-		GaborFeature::sig2lam = x;
+		params.sig2lam = x;
 	}
 
 	if (!rawKerSize.empty())
@@ -86,8 +84,7 @@ bool GaborOptions::parse_input()
 			return false;
 		}
 
-		// set feature class parameter
-		GaborFeature::n = x;
+		params.n = x;
 	}
 
 	if (!rawF0.empty())
@@ -101,8 +98,7 @@ bool GaborOptions::parse_input()
 			return false;
 		}
 
-		// set feature class parameter
-		GaborFeature::f0LP = x;
+		params.f0LP = x;
 	}
 
 	if (!rawGrayThreshold.empty())
@@ -116,8 +112,7 @@ bool GaborOptions::parse_input()
 			return false;
 		}
 
-		// set feature class parameter
-		GaborFeature::GRAYthr = x;
+		params.GRAYthr = x;
 	}
 
 	return true;

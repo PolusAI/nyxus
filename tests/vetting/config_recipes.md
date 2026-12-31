@@ -369,7 +369,7 @@ chosen reference tool (SPEC 5). Oracle tests reference a recipe by id; this file
 
 ## gabor.defaults
 - The default `(frequency, angle)` pairs: f0 = {4, 16, 32, 64}, theta = {0, pi/4, pi/2, 3pi/4}
-  radians. They are compiled into `GaborFeature::f0_theta_pairs` (`gabor.cpp`) and are what
+  radians. They are compiled into `GaborParams::f0_theta_pairs` (`gabor.cpp`) and are what
   `GaborOptions::parse_input` builds from `gabor_freqs = [4, 16, 32, 64]`,
   `gabor_thetas = [0, 45, 90, 135]` degrees, so the CLI, the Python API and a direct
   `GaborFeature::calculate` caller compute the same filters.

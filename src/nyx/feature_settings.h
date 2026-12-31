@@ -2,12 +2,15 @@
 
 #include <vector>
 
+struct GaborParams;
+
 // feature settings
 union FeatureSetting
 {
 	bool bval;
 	int ival;
 	double rval;
+	const GaborParams* gabor;	// owned by the Environment that compiled the settings
 };
 
 typedef std::vector<FeatureSetting> Fsettings;
@@ -49,6 +52,8 @@ enum class NyxSetting : int
 	FPIMG_MIN,
 	FPIMG_MAX,
 	FPIMG_ACTIVE,	// bool: fp options were supplied (loader uses FPIMG_MIN/MAX, not pre-ROI range)
+	// Gabor
+	GABOR_PARAMS,	// pointer, set in the GaborFeature settings only
 	//
 	__COUNT__
 };
@@ -79,5 +84,6 @@ enum class NyxSetting : int
 #define STNGS_GLSZM_GREYDEPTH(obj) (obj[(int)NyxSetting::GLSZM_GREYDEPTH].ival)
 #define STNGS_NGTDM_GREYDEPTH(obj) (obj[(int)NyxSetting::NGTDM_GREYDEPTH].ival)
 #define STNGS_NGTDM_RADIUS(obj) (obj[(int)NyxSetting::NGTDM_RADIUS].ival)
+#define STNGS_GABOR_PARAMS(obj) (*obj[(int)NyxSetting::GABOR_PARAMS].gabor)
 
 

@@ -31,9 +31,9 @@ public:
 
     // Trivial ROI on GPU
     #ifdef USE_GPU
-        void calculate_gpu(LR& r);
-        void calculate_gpu_multi_filter (LR & r, size_t roiidx, GpusideCache & devsideCache);
-        static void gpu_process_all_rois (std::vector<int>& ptrLabels, std::unordered_map <int, LR>& ptrLabelData, size_t batch_offset, size_t batch_len, GpusideCache& devsideCache);
+        void calculate_gpu(LR& r, const Fsettings& s);
+        void calculate_gpu_multi_filter (LR & r, size_t roiidx, const Fsettings& s, GpusideCache & devsideCache);
+        static void gpu_process_all_rois (std::vector<int>& ptrLabels, std::unordered_map <int, LR>& ptrLabelData, size_t batch_offset, size_t batch_len, const Fsettings& s, GpusideCache& devsideCache);
     #endif
 
     //=== Non-trivial ROIs ===
@@ -46,24 +46,8 @@ public:
     static void extract (LR& roi, const Fsettings& s);
     static void reduce (size_t start, size_t end, std::vector<int>* ptrLabels, std::unordered_map <int, LR>* ptrLabelData, const Fsettings & s, const Dataset & ds);
 
-    //-------------- - User interface
-
-    // Aspect ratio of the Gaussian
-    static double gamma;            
-    // spatial frequency bandwidth (sigma to lambda)
-    static double sig2lam;          
-    // Size of the filter kernel
-    static int n;                    
-    // Frequency of the low-pass Gabor filter used to produce the reference baseline image
-    static double f0LP;             
-    // Threshold of the filtered at frequency f0[i] to baseline image ratio
-    static double GRAYthr;  
-
-    // One (frequency, angle in radians) pair per highpass filter, in output column order
-    static std::vector<std::pair<double, double>> f0_theta_pairs;
-
     // Sends the filter bank to the device on a GPU run; nothing otherwise
-    static bool init_class (bool using_gpu);
+    static bool init_class (bool using_gpu, const GaborParams& p);
 
 private:
 
@@ -130,7 +114,7 @@ private:
     #endif
 
     // members referenced from init_class()
-    static void create_filterbank();
+    static void create_filterbank (const GaborParams& p);
     static int n_bank_filters;
     static std::vector<std::vector<double>> filterbank;
     #ifdef USE_GPU

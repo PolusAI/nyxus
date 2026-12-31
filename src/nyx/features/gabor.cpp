@@ -7,24 +7,16 @@
 
 using namespace Nyxus;
 
-//
-// Static members changeable by user via class 'Environment'
-//
-
-double GaborFeature::gamma = 0.1;           
-double GaborFeature::sig2lam = 0.8;         
-int GaborFeature::n = 16;   // convolution kernel size
-double GaborFeature::f0LP = 0.1;            
-double GaborFeature::GRAYthr = 0.025;      
 // (frequency, angle in radians): frequencies 4, 16, 32, 64 at 0, 45, 90 and 135 degrees, the pairs
 // of a run that names no frequencies and angles, and the Python API's defaults
-std::vector<std::pair<double, double>> GaborFeature::f0_theta_pairs
+GaborParams::GaborParams() : f0_theta_pairs
 {
     {4.0,  0.0},
     {16.0, M_PI_4},
     {32.0, M_PI_2},
     {64.0, M_PI_4*3.0}
-};
+}
+{}
 
 #ifdef USE_GPU
     int GaborFeature::n_bank_filters = -1;
@@ -44,8 +36,10 @@ bool GaborFeature::required(const FeatureSet& fs)
 
 void GaborFeature::calculate (LR& r, const Fsettings& s)
 {
+    const GaborParams& p = STNGS_GABOR_PARAMS(s);
+
     // Number of frequencies (feature values) calculated
-    int nFreqs = (int) GaborFeature::f0_theta_pairs.size();
+    int nFreqs = (int) p.f0_theta_pairs.size();
 
     // Prepare the feature value buffer
     if (fvals.size() != nFreqs)
@@ -68,17 +62,17 @@ void GaborFeature::calculate (LR& r, const Fsettings& s)
     std::vector<double> e2 (Im0.width * Im0.height);
 
     // --2
-    std::vector<double> auxC ((Im0.width + n - 1) * (Im0.height + n - 1) * 2);
+    std::vector<double> auxC ((Im0.width + p.n - 1) * (Im0.height + p.n - 1) * 2);
 
     // --3
-    std::vector<double> auxG (n * n * 2);
+    std::vector<double> auxG (p.n * p.n * 2);
 
     // --4  Memory for Gabor harmonics amplitudes
-    tx.resize (n + 1);
-    ty.resize (n + 1);
+    tx.resize (p.n + 1);
+    ty.resize (p.n + 1);
 
     // Compute the baseline score before applying high-pass Gabor filters
-    GaborEnergy (Im0, e2.data(), auxC.data(), auxG.data(), f0LP, sig2lam, gamma, M_PI_2, n);    // compromise pi/2 theta
+    GaborEnergy (Im0, e2.data(), auxC.data(), auxG.data(), p.f0LP, p.sig2lam, p.gamma, M_PI_2, p.n);    // compromise pi/2 theta
 
     // Values that we need for scoring filter responses
     double maxval = e2[0], cmpval = e2[0];
@@ -106,17 +100,17 @@ void GaborFeature::calculate (LR& r, const Fsettings& s)
     for (int i=0; i < nFreqs; i++)
     {
         // -- unpack a frequency-angle pair
-        const auto& ft = f0_theta_pairs[i];
+        const auto& ft = p.f0_theta_pairs[i];
         auto f0 = ft.first;
         auto theta = ft.second;
 
         // filter response for i-th frequency (overwrites e2)
-        GaborEnergy (Im0, e2.data(), auxC.data(), auxG.data(), f0, sig2lam, gamma, theta, n);
+        GaborEnergy (Im0, e2.data(), auxC.data(), auxG.data(), f0, p.sig2lam, p.gamma, theta, p.n);
 
         // score it
         unsigned long afterGaborScore = 0;
         for (double a : e2)
-            if (a/maxval > GRAYthr)
+            if (a/maxval > p.GRAYthr)
                 afterGaborScore++;
 
         // save the score as feature value
@@ -131,10 +125,12 @@ namespace CuGabor
     bool drvImatFromCloud(size_t ri, size_t w, size_t h, GpusideCache& devsideCache);
 }
 
-void GaborFeature::calculate_gpu (LR& r)
+void GaborFeature::calculate_gpu (LR& r, const Fsettings& s)
 {
+    const GaborParams& p = STNGS_GABOR_PARAMS(s);
+
     // Number of frequencies (feature values) calculated
-    int nFreqs = (int)GaborFeature::f0_theta_pairs.size();
+    int nFreqs = (int) p.f0_theta_pairs.size();
 
     // Prepare the feature value buffer
     if (fvals.size() != nFreqs)
@@ -158,17 +154,17 @@ void GaborFeature::calculate_gpu (LR& r)
     std::vector<double> e2 (Im0.width * Im0.height);
 
     // --2
-    std::vector<double> auxC ((Im0.width + n - 1) * (Im0.height + n - 1) * 2);
+    std::vector<double> auxC ((Im0.width + p.n - 1) * (Im0.height + p.n - 1) * 2);
 
     // --3
-    std::vector<double> auxG (n * n * 2);
+    std::vector<double> auxG (p.n * p.n * 2);
 
     // --4  Memory for Gabor harmonics amplitudes
-    tx.resize (n + 1);
-    ty.resize (n + 1);
+    tx.resize (p.n + 1);
+    ty.resize (p.n + 1);
 
     // Compute the baseline score before applying high-pass Gabor filters
-    GaborEnergyGPU (Im0, e2.data(), auxC.data(), auxG.data(), f0LP, sig2lam, gamma, M_PI_2, n); // compromise pi/2 theta
+    GaborEnergyGPU (Im0, e2.data(), auxC.data(), auxG.data(), p.f0LP, p.sig2lam, p.gamma, M_PI_2, p.n); // compromise pi/2 theta
 
     // Values that we need for scoring filter responses
     double maxval = e2[0], cmpval = e2[0];
@@ -188,17 +184,17 @@ void GaborFeature::calculate_gpu (LR& r)
     for (int i=0; i < nFreqs; i++)
     {
         // -- unpack a frequency-angle pair
-        const auto& ft = f0_theta_pairs[i];
+        const auto& ft = p.f0_theta_pairs[i];
         auto f0 = ft.first;
         auto theta = ft.second;
 
         // filter response for i-th frequency (overwrites e2)
-        GaborEnergyGPU (Im0, e2.data(), auxC.data(), auxG.data(), f0, sig2lam, gamma, theta, n);
+        GaborEnergyGPU (Im0, e2.data(), auxC.data(), auxG.data(), f0, p.sig2lam, p.gamma, theta, p.n);
 
         // score it
         unsigned long afterGaborScore = 0;
         for (double a : e2)
-            if (a/maxval > GRAYthr)
+            if (a/maxval > p.GRAYthr)
                 afterGaborScore++;
 
         // save the score as feature value
@@ -206,10 +202,12 @@ void GaborFeature::calculate_gpu (LR& r)
     }
 }
 
-void GaborFeature::calculate_gpu_multi_filter (LR & r, size_t roiidx, GpusideCache & devsideCache)
+void GaborFeature::calculate_gpu_multi_filter (LR & r, size_t roiidx, const Fsettings& s, GpusideCache & devsideCache)
 {
+    const GaborParams& p = STNGS_GABOR_PARAMS(s);
+
     // Number of frequencies (feature values) calculated
-    int nFreqs = (int)GaborFeature::f0_theta_pairs.size();
+    int nFreqs = (int) p.f0_theta_pairs.size();
 
     // Prepare the feature value buffer
     if (fvals.size() != nFreqs)
@@ -234,7 +232,7 @@ void GaborFeature::calculate_gpu_multi_filter (LR & r, size_t roiidx, GpusideCac
     readOnlyPixels im0_plane = Im0.ReadablePixels();
 
     // cuFFT dimensions
-    long int cufft_size = 2 * ((Im0.width + n - 1) * (Im0.height + n - 1));
+    long int cufft_size = 2 * ((Im0.width + p.n - 1) * (Im0.height + p.n - 1));
     int step_size = ceil(cufft_size / CUFFT_MAX_SIZE);
     if(step_size == 0) 
         step_size = 1;
@@ -244,19 +242,19 @@ void GaborFeature::calculate_gpu_multi_filter (LR & r, size_t roiidx, GpusideCac
     // 
 
     // ROI image padded w.r.t. convolution kernel in complex layout
-    std::vector<double> auxC (num_filters * (Im0.width + n - 1) * (Im0.height + n - 1) * 2);
+    std::vector<double> auxC (num_filters * (Im0.width + p.n - 1) * (Im0.height + p.n - 1) * 2);
 
     // convolution kernel in complex layout
-    std::vector<double> auxG (n * n * 2);
+    std::vector<double> auxG (p.n * p.n * 2);
 
     // Memory for Gabor harmonics amplitudes
-    tx.resize (n + 1);
-    ty.resize (n + 1);
+    tx.resize (p.n + 1);
+    ty.resize (p.n + 1);
 
     // Common frequency vector: merge the low-pass (baseline related) and high-pass frequencies
-    std::vector<double> freqs = { f0LP }, 
+    std::vector<double> freqs = { p.f0LP }, 
         thetas = { M_PI_2 };    // the lowpass filter goes at compromise pi/2 theta
-    for (auto& ft : f0_theta_pairs)
+    for (auto& ft : p.f0_theta_pairs)
     {
         freqs.push_back(ft.first);
         thetas.push_back(ft.second);
@@ -268,7 +266,7 @@ void GaborFeature::calculate_gpu_multi_filter (LR & r, size_t roiidx, GpusideCac
 
     // Calculate low-passed baseline and high-passed filter responses
     //      'responses' is montage of Gabor energy of filter responses
-    GaborEnergyGPUMultiFilter (Im0, responses, auxC.data(), auxG.data(), freqs, sig2lam, gamma, thetas, n, freqs.size(), devsideCache);
+    GaborEnergyGPUMultiFilter (Im0, responses, auxC.data(), auxG.data(), freqs, p.sig2lam, p.gamma, thetas, p.n, freqs.size(), devsideCache);
 
     // Examine the baseline signal
 
@@ -301,7 +299,7 @@ void GaborFeature::calculate_gpu_multi_filter (LR & r, size_t roiidx, GpusideCac
         for (size_t i = 0; i < wh; i++)
         {
             double a = responses[k][i]; 
-            if (a / maxval > GRAYthr)
+            if (a / maxval > p.GRAYthr)
                 afterGaborScore++;
         }
         // save the score as feature value
@@ -313,12 +311,8 @@ void GaborFeature::calculate_gpu_multi_filter (LR & r, size_t roiidx, GpusideCac
 
 void GaborFeature::save_value(std::vector<std::vector<double>>& feature_vals)
 {
-    int nFreqs = (int) GaborFeature::f0_theta_pairs.size();
-
-    if (feature_vals[(int)Feature2D::GABOR].size() != nFreqs)
-        feature_vals[(int)Feature2D::GABOR].resize(fvals.size());
-    for (int i=0; i < nFreqs; i++)
-        feature_vals[(int)Feature2D::GABOR][i] = fvals[i];
+    // one value per filter of the instance that calculated them
+    feature_vals[(int)Feature2D::GABOR] = fvals;
 }
 
 // conv_dud -- producing a double-valued image by convolving an unsigned int valued image with double-valued kernel
@@ -631,6 +625,7 @@ void GaborFeature::gpu_process_all_rois(
     std::unordered_map <int, LR>& RoiData, 
     size_t batch_offset,
     size_t batch_len,
+    const Fsettings& s,
     GpusideCache & devsideCache)
 {
     for (size_t i = 0; i < batch_len; i++)
@@ -641,7 +636,7 @@ void GaborFeature::gpu_process_all_rois(
 
         // Calculate features        
         GaborFeature f;
-        f.calculate_gpu_multi_filter (r, i, devsideCache);
+        f.calculate_gpu_multi_filter (r, i, s, devsideCache);
         f.save_value (r.fvals);
     }
 }
@@ -650,12 +645,12 @@ void GaborFeature::gpu_process_all_rois(
 
 #ifdef USE_GPU
 
-void GaborFeature::create_filterbank()
+void GaborFeature::create_filterbank (const GaborParams& p)
 {
     // frequencies and angles
-    std::vector<double> freqs = { f0LP },
+    std::vector<double> freqs = { p.f0LP },
         thetas = { M_PI_2 };    // the lowpass filter goes at compromise pi/2 theta
-    for (auto& ft : GaborFeature::f0_theta_pairs)
+    for (auto& ft : p.f0_theta_pairs)
     {
         freqs.push_back(ft.first);
         thetas.push_back(ft.second);
@@ -665,14 +660,14 @@ void GaborFeature::create_filterbank()
     GaborFeature::n_bank_filters = (int)freqs.size();
     GaborFeature::filterbank.resize(GaborFeature::n_bank_filters);
     for (auto& f : GaborFeature::filterbank)
-        f.resize (2 * GaborFeature::n * GaborFeature::n * GaborFeature::n_bank_filters);
+        f.resize (2 * p.n * p.n * GaborFeature::n_bank_filters);
 
-    ho_filterbank.resize(2 * GaborFeature::n * GaborFeature::n * GaborFeature::n_bank_filters);
+    ho_filterbank.resize(2 * p.n * p.n * GaborFeature::n_bank_filters);
 
     // temps
     std::vector<double> temp_tx, temp_ty;
-    temp_tx.resize (GaborFeature::n + 1);
-    temp_ty.resize (GaborFeature::n + 1);
+    temp_tx.resize (p.n + 1);
+    temp_ty.resize (p.n + 1);
     double fi = 0;  // offset
 
     // filter bank as a single chunk of memory
@@ -680,12 +675,12 @@ void GaborFeature::create_filterbank()
     for (int i = 0; i < GaborFeature::n_bank_filters; i++)
     {
         auto filterData = GaborFeature::filterbank[i];
-        Gabor (filterData.data(), freqs[i], GaborFeature::sig2lam, GaborFeature::gamma, thetas[i], fi, GaborFeature::n, temp_tx, temp_ty);
+        Gabor (filterData.data(), freqs[i], p.sig2lam, p.gamma, thetas[i], fi, p.n, temp_tx, temp_ty);
 
-        for (int i = 0; i < 2 * GaborFeature::n * GaborFeature::n; ++i)
+        for (int i = 0; i < 2 * p.n * p.n; ++i)
             GaborFeature::ho_filterbank [idx + i] = filterData[i];
 
-        idx += 2 * GaborFeature::n * GaborFeature::n;
+        idx += 2 * p.n * p.n;
     }
 }
 
@@ -696,17 +691,18 @@ bool GaborFeature::send_filterbank_2_gpuside()
 
 #endif
 
-bool GaborFeature::init_class (bool using_gpu)
+bool GaborFeature::init_class (bool using_gpu, const GaborParams& p)
 {
     #ifdef USE_GPU
     if (using_gpu)
     {
-        GaborFeature::create_filterbank();
+        GaborFeature::create_filterbank (p);
         if (! GaborFeature::send_filterbank_2_gpuside())
             return false;
     }
     #else
     (void) using_gpu;
+    (void) p;
     #endif
 
     return true;

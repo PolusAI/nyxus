@@ -152,7 +152,7 @@ namespace
 			e.theFeatureSet.enableFeatures (FocusScoreFeature::featureset, false);
 		ASSERT_TRUE(e.theFeatureMgr.compile());
 		e.theFeatureMgr.apply_user_selection (e.theFeatureSet);
-		ASSERT_TRUE(e.theFeatureMgr.init_feature_classes (e.using_gpu()));
+		ASSERT_TRUE(e.theFeatureMgr.init_feature_classes (e.using_gpu(), e.gaborOptions.params));
 		e.compile_feature_settings();
 		e.refresh_feature_settings_singleroi();
 		ASSERT_TRUE(e.set_ram_limit (64));
@@ -573,7 +573,7 @@ namespace
 		select (e.theFeatureSet);
 		ASSERT_TRUE(e.theFeatureMgr.compile());
 		e.theFeatureMgr.apply_user_selection (e.theFeatureSet);
-		ASSERT_TRUE(e.theFeatureMgr.init_feature_classes (e.using_gpu()));
+		ASSERT_TRUE(e.theFeatureMgr.init_feature_classes (e.using_gpu(), e.gaborOptions.params));
 		e.compile_feature_settings();
 		e.refresh_feature_settings_singleroi();
 		ASSERT_TRUE(e.set_ram_limit (64));

@@ -299,8 +299,8 @@ namespace Nyxus
 				gsz.roi_area,
 				env.dataset.dataset_max_roi_w,
 				env.dataset.dataset_max_roi_h,
-				GaborFeature::f0_theta_pairs.size(),
-				GaborFeature::n);
+				env.gaborOptions.params.f0_theta_pairs.size(),
+				env.gaborOptions.params.n);
 			if (allocErr.has_value())	// we need max ROI area inside the function to calculate the batch size if 'dataset_max_combined_roicloud_len' doesn't fit in RAM
 			{
 				std::cerr << "allocating GPU cache failed: " << allocErr.value() << "\n";

@@ -1054,14 +1054,15 @@ std::map<std::string, ParameterTypes> get_params_imp (uint64_t instid, const std
     if (theEnvironment.dim() == 2 && ! theEnvironment.is_imq())
         params["roi_zeros_as_data"] = theEnvironment.roi_zeros_as_data;	// a setting of the 2D texture families
 
-    params["gabor_kersize"] = GaborFeature::n;
-    params["gabor_gamma"] = GaborFeature::gamma;
-    params["gabor_sig2lam"] = GaborFeature::sig2lam;
-    params["gabor_f0"] = GaborFeature::f0LP;
-    params["gabor_thold"] = GaborFeature::GRAYthr;
+    const GaborParams& gabor = theEnvironment.gaborOptions.params;
+    params["gabor_kersize"] = gabor.n;
+    params["gabor_gamma"] = gabor.gamma;
+    params["gabor_sig2lam"] = gabor.sig2lam;
+    params["gabor_f0"] = gabor.f0LP;
+    params["gabor_thold"] = gabor.GRAYthr;
 
     std::vector<double> f, t;
-    for (auto p : GaborFeature::f0_theta_pairs)
+    for (auto p : gabor.f0_theta_pairs)
     {
         f.push_back (p.first);
         t.push_back (Nyxus::rad2deg(p.second));

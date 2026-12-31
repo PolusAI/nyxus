@@ -395,10 +395,9 @@ class Nyxus:
     their current value; construct a new instance to change them. While
     `roi_zeros_as_data` is on, `ibsi` cannot be set to True.
 
-    Gabor parameters are process-wide, not per instance: every constructor
-    call that accepts ``gabor_*`` arguments sets them (to the defaults when
-    omitted), and :meth:`set_gabor_feature_params` changes them for all
-    instances.
+    Each instance holds its own Gabor parameters: the ``gabor_*`` arguments
+    set them (the defaults apply when omitted), and
+    :meth:`set_gabor_feature_params` changes them for this instance only.
 
     Examples
     --------
@@ -1208,8 +1207,7 @@ class Nyxus:
 
         Notes
         -----
-        Gabor parameters are process-wide: the change applies to every instance,
-        and the next :class:`Nyxus` constructor call resets them.
+        The change applies to this instance only.
 
         Examples
         --------
@@ -1411,10 +1409,9 @@ class Nyxus:
         set to True. Changing `ibsi` afterwards does not enable the
         Intensity Histogram (``IH_*``) family.
 
-        Gabor parameters are process-wide, not per instance: every constructor
-        call that accepts ``gabor_*`` arguments sets them (to the defaults when
-        omitted), and :meth:`set_gabor_feature_params` changes them for all
-        instances.
+        Each instance holds its own Gabor parameters: the ``gabor_*`` arguments
+        set them (the defaults apply when omitted), and
+        :meth:`set_gabor_feature_params` changes them for this instance only.
 
         See Also
         --------
@@ -3124,8 +3121,7 @@ class ImageQuality:
 
         Notes
         -----
-        Gabor parameters are process-wide: the change applies to every instance,
-        and the next :class:`Nyxus` constructor call resets them.
+        The change applies to this instance only.
 
         Examples
         --------

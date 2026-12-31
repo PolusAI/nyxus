@@ -163,7 +163,7 @@ namespace Nyxus
 			if (fc == (int) Feature2D::GABOR)
 			{
 				// Generate the feature value list
-				for (auto i = 0; i < GaborFeature::f0_theta_pairs.size(); i++)
+				for (auto i = 0; i < env.gaborOptions.params.f0_theta_pairs.size(); i++)
 					head.emplace_back(fn + "_" + std::to_string(i));
 
 				// Proceed with other features
@@ -392,7 +392,7 @@ namespace Nyxus
 				// --Gabor
 				if (fc == (int)Feature2D::GABOR)
 				{
-					for (auto i = 0; i < GaborFeature::f0_theta_pairs.size(); i++)
+					for (auto i = 0; i < env.gaborOptions.params.f0_theta_pairs.size(); i++)
 					{
 						double fv = Nyxus::force_finite_number(vv[i], env.resultOptions.noval());	// safe feature value (no NAN, no inf)
 						snprintf(rvbuf, VAL_BUF_LEN, rvfmt, fv);
@@ -716,7 +716,7 @@ namespace Nyxus
 					// --Gabor
 					if (fc == (int) Feature2D::GABOR)
 					{
-						for (auto i = 0; i < GaborFeature::f0_theta_pairs.size(); i++)
+						for (auto i = 0; i < env.gaborOptions.params.f0_theta_pairs.size(); i++)
 						{
 							double fv = Nyxus::force_finite_number(vv[i], env.resultOptions.noval());	// safe feature value (no NAN, no inf)
 							snprintf(rvbuf, VAL_BUF_LEN, rvfmt, fv);
@@ -911,7 +911,7 @@ namespace Nyxus
 			// --Gabor
 			if (fc == (int)Feature2D::GABOR)
 			{
-				for (auto i = 0; i < GaborFeature::f0_theta_pairs.size(); i++)
+				for (auto i = 0; i < env.gaborOptions.params.f0_theta_pairs.size(); i++)
 				{
 					fvals.push_back(vv[i]);
 				}
@@ -1084,7 +1084,7 @@ namespace Nyxus
 				// --Gabor
 				if (fc == (int) Feature2D::GABOR)
 				{
-					for (auto i = 0; i < GaborFeature::f0_theta_pairs.size(); i++)
+					for (auto i = 0; i < env.gaborOptions.params.f0_theta_pairs.size(); i++)
 					{
 						feature_values.push_back(vv[i]);
 					}

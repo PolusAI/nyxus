@@ -89,8 +89,8 @@ check(columns(Nyxus(["GABOR"]).featurize(const, mask)), [0.0, 0.0, 0.0, 0.0], "c
 pair = np.array([[3, 8]], dtype=np.uint32)
 check(columns(Nyxus(["GABOR"]).featurize(pair, np.ones_like(pair))), [2.0, 2.0, 2.0, 2.0], "two pixels")
 
-# The Gabor settings belong to the process: the object built last decides them for every object
+# Each object holds its own Gabor settings: one built later leaves those of an earlier one as they are
 first = Nyxus(["GABOR"], **matched)
-check(columns(first.featurize(vertical, full)), [1.0017, 0.38957], "first object alone")
 second = Nyxus(["GABOR"])
-check(columns(first.featurize(vertical, full)), [1.0017, 1.0017, 1.0017, 1.0017], "first object after second")
+check(columns(first.featurize(vertical, full)), [1.0017, 0.38957], "first object")
+check(columns(second.featurize(vertical, full)), [1.0017, 1.0017, 1.0017, 1.0017], "second object")

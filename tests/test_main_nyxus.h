@@ -619,7 +619,7 @@ static void gpu_unready_vs_cpu (const std::initializer_list<Nyxus::Feature2D>& f
 		e.theFeatureSet.enableFeatures (features, true);
 		ASSERT_TRUE(e.theFeatureMgr.compile());
 		e.theFeatureMgr.apply_user_selection (e.theFeatureSet);
-		ASSERT_TRUE(e.theFeatureMgr.init_feature_classes (e.using_gpu()));
+		ASSERT_TRUE(e.theFeatureMgr.init_feature_classes (e.using_gpu(), e.gaborOptions.params));
 		e.compile_feature_settings();
 		e.set_using_gpu (on);
 		GpusideCache& g = e.devCache;
