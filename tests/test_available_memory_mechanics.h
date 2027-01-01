@@ -168,3 +168,29 @@ void test_available_memory_default_ram_limit_mechanics()
 	EXPECT_LT(avail, total - 64 * availmem_MB);
 #endif
 }
+
+// An explicit limit is accepted up to the machine's total on macOS and up to the available memory elsewhere.
+// A refused one leaves the limit as it was.
+void test_available_memory_explicit_ram_limit_mechanics()
+{
+	Environment e;
+	const size_t default_limit = e.get_ram_limit();
+
+#ifdef __APPLE__
+	uint64_t total = 0;
+	size_t len = sizeof(total);
+	ASSERT_EQ(sysctlbyname ("hw.memsize", &total, &len, nullptr, 0), 0);
+	const size_t ceiling_MB = total / availmem_MB;
+	EXPECT_FALSE(e.set_ram_limit (ceiling_MB + 1));
+	EXPECT_EQ(e.get_ram_limit(), default_limit);
+	// far above the free and inactive memory the default is half of
+	ASSERT_TRUE(e.set_ram_limit (ceiling_MB));
+	EXPECT_EQ(e.get_ram_limit(), ceiling_MB * availmem_MB);
+#else
+	// twice the available memory, a margin for what other processes release meanwhile
+	EXPECT_FALSE(e.set_ram_limit (4 * (default_limit / availmem_MB) + 1));
+	EXPECT_EQ(e.get_ram_limit(), default_limit);
+	ASSERT_TRUE(e.set_ram_limit (1));
+	EXPECT_EQ(e.get_ram_limit(), availmem_MB);
+#endif
+}

@@ -263,7 +263,7 @@ Performance and memory
    * - ``--ramLimit``
      - no
      - ``50% of available physical RAM at startup``
-     - Memory budget in megabytes. ROIs whose estimated footprint reaches it are processed out of core, and the rest are batched to fit within it. Values: integer megabytes >= 0, not above available RAM. The value is read as its leading integer: 100.5 and 100MB both run as 100. A value above available RAM, a negative value, or a value that does not start with an integer stops the run with an error.
+     - Memory budget in megabytes. ROIs whose estimated footprint reaches it are processed out of core, and the rest are batched to fit within it. Values: integer megabytes >= 0, not above available RAM (on macOS, total RAM). The value is read as its leading integer: 100.5 and 100MB both run as 100. A value above available RAM (on macOS, above total RAM), a negative value, or a value that does not start with an integer stops the run with an error.
    * - ``--tempDir``
      - no
      - ``system temporary directory``

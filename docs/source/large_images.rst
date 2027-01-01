@@ -143,9 +143,9 @@ there. The other ROIs are computed in memory, in batches that fit the limit.
          nyxus --ramLimit=2048 --intDir=/data/int --segDir=/data/seg --outDir=/data/out --outputType=singlecsv
 
 The default limit is half of the physical memory available when the run starts, or when the
-Python object is created. A limit above the available memory is refused: the command line stops
-with ``exceeds the actual amount of available RAM``. The Python classes print that error and keep
-their previous limit.
+Python object is created. A limit above the available memory, or on macOS above the total physical
+memory, is refused: the command line stops with ``exceeds the actual amount of available RAM``. The
+Python classes print that error and keep their previous limit.
 
 What counts as available memory depends on the platform:
 
@@ -154,13 +154,14 @@ What counts as available memory depends on the platform:
   reclaim without swapping, such as the page cache of recently read files. In a Docker container
   or another cgroup with a memory limit (version 1 or 2), it is at most what is left under that
   limit, where the group's own page cache counts as left.
-* **macOS:** the free and the inactive memory.
+* **macOS:** the free and the inactive memory. An explicit limit can be higher, up to the total
+  physical memory: a whole slide above the default limit is refused, and needs a higher one to run.
 
 So in a container the default limit follows the container's memory limit, and a ``--ramLimit``
 above what the container has left is refused. The default is computed once, when Nyxus starts or
-the Python object is created; an explicit limit is checked against the memory available when it is
-set. The RAM limit does not cap the memory the features themselves take, so in a tight container a
-lower ``--ramLimit`` (Python ``ram_limit``) can still be needed.
+the Python object is created; an explicit limit is checked when it is set. The
+RAM limit does not cap the memory the features themselves take, so in a tight container a lower
+``--ramLimit`` (Python ``ram_limit``) can still be needed.
 
 ``Nyxus.featurize``, which takes numpy arrays, has no out-of-core path. An oversized ROI makes it
 raise ``RuntimeError`` with ``the following ROIS are oversized and cannot be processed``.

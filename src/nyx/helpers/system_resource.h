@@ -4,6 +4,8 @@
 
 #ifdef __APPLE__
     #include <mach/mach.h>
+    #include <sys/types.h>
+    #include <sys/sysctl.h>
 #endif
 
 #ifdef _WIN32
@@ -63,5 +65,22 @@ namespace Nyxus
         return linux_avail_memory ("/proc", "/sys/fs/cgroup", (unsigned long long) pages * page_size);
     }
 #endif
+
+    // The largest RAM limit, in bytes, that a user can set.
+    // Throws if the operating system does not report it.
+    inline unsigned long long getMaxRamLimit()
+    {
+#ifdef __APPLE__
+        // Free plus inactive memory leaves out what macOS frees by compressing or swapping, so it would
+        // refuse a limit the machine can serve, and a whole slide above the limit has no out-of-core path
+        uint64_t total = 0;
+        size_t len = sizeof(total);
+        if (sysctlbyname ("hw.memsize", &total, &len, nullptr, 0) != 0)
+            throw std::runtime_error ("Error querying the physical memory: sysctlbyname() failed");
+        return total;
+#else
+        return getAvailPhysMemory();
+#endif
+    }
 
 } // namespace Nyxus
