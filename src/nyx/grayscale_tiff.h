@@ -32,11 +32,12 @@ namespace Nyxus
     /// image may not.
     enum class PixelDomain { real_permitted, labels_only };
 
-    /// @brief The refusal of a real-valued label image, one text for tiled and striped files
-    inline void require_tiff_pixel_domain (PixelDomain domain, short sampleFormat)
+    /// @brief The refusal of a real-valued label image, one text for tiled and striped files. It names
+    /// the file, because the workflows report it under the intensity image's name.
+    inline void require_tiff_pixel_domain (TIFF* tiff, PixelDomain domain, short sampleFormat)
     {
         if (domain == PixelDomain::labels_only && sampleFormat >= SAMPLEFORMAT_IEEEFP)
-            throw std::runtime_error ("This file is not permitted to have TIFF sample format (" + std::to_string(sampleFormat) + ")");
+            throw std::runtime_error (std::string("Label image ") + TIFFFileName(tiff) + " is not permitted to have TIFF sample format (" + std::to_string(sampleFormat) + ")");
     }
 }
 
@@ -167,7 +168,7 @@ public:
         Nyxus::read_tiff_tile (tiff_, tiffTile, indexColGlobalTile * tileWidth_, indexRowGlobalTile * tileHeight_, "NyxusGrayscaleTiffTileLoader");
 
         // check if FP pixels are permitted
-        Nyxus::require_tiff_pixel_domain (permit_floatpt_pixels ? Nyxus::PixelDomain::real_permitted : Nyxus::PixelDomain::labels_only, sampleFormat_);
+        Nyxus::require_tiff_pixel_domain (tiff_, permit_floatpt_pixels ? Nyxus::PixelDomain::real_permitted : Nyxus::PixelDomain::labels_only, sampleFormat_);
 
         // copy at the file's own sample type
         Nyxus::with_tiff_sample_type (sampleFormat_, bitsPerSample_, "NyxusGrayscaleTiffTileLoader", [&] (auto sample)
@@ -499,7 +500,7 @@ public:
         uint32_t row, layer;
 
         // refused on the read, as the tile loader does, so that the two layouts report alike
-        Nyxus::require_tiff_pixel_domain (pixel_domain_, sampleFormat_);
+        Nyxus::require_tiff_pixel_domain (tiff_, pixel_domain_, sampleFormat_);
 
         // The plane is checked before anything is read: an out-of-range Z would otherwise skip
         // the layer loop below and leave the tile as it was

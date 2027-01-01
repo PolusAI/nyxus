@@ -23,8 +23,8 @@
 //   - both NIfTI loaders refuse a volume on its header, before they read any voxel;
 //   - both TIFF tile loaders refuse a tile that does not decode, naming it;
 //   - NyxusGrayscaleTiffTileLoader and NyxusGrayscaleTiffStripLoader refuse a real-valued read for
-//     a mask with a std::runtime_error, which every workflow and the Python binding report with its
-//     text;
+//     a mask with a std::runtime_error naming the file, which every workflow and the Python binding
+//     report with its text;
 //   - both TIFF strip loaders close the file when their constructor refuses it.
 //
 
@@ -458,7 +458,7 @@ void test_io_tiled_float_mask_refused_as_runtime_error_mechanics()
     NyxusGrayscaleTiffTileLoader<uint32_t> mask (1, f.path, false /*permit_fp*/, 0.0, 1.0, 1e4);
     auto buf = std::make_shared<std::vector<uint32_t>> (mask.tileWidth (0) * mask.tileHeight (0));
     nyxus_ut_expect_refusal ([&] { mask.loadTileFromFile (buf, 0, 0, 0, 0, 0, 0); },
-        "NyxusGrayscaleTiffTileLoader", "not permitted to have TIFF sample format (3)");
+        "NyxusGrayscaleTiffTileLoader", (f.path + " is not permitted to have TIFF sample format (3)").c_str());
 
     // the control: the same file read as an intensity image
     NyxusGrayscaleTiffTileLoader<uint32_t> inten (1, f.path, true /*permit_fp*/, 0.0, 1.0, 1e4);
@@ -475,7 +475,7 @@ void test_io_striped_float_mask_refused_as_runtime_error_mechanics()
     NyxusGrayscaleTiffStripLoader<uint32_t> mask (1, f.path, Nyxus::PixelDomain::labels_only);
     auto buf = std::make_shared<std::vector<uint32_t>> (mask.tileWidth (0) * mask.tileHeight (0));
     nyxus_ut_expect_refusal ([&] { mask.loadTileFromFile (buf, 0, 0, 0, 0, 0, 0); },
-        "NyxusGrayscaleTiffStripLoader", "not permitted to have TIFF sample format (3)");
+        "NyxusGrayscaleTiffStripLoader", (f.path + " is not permitted to have TIFF sample format (3)").c_str());
 
     // the control: the same file read as an intensity image
     NyxusGrayscaleTiffStripLoader<uint32_t> inten (1, f.path);

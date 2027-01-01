@@ -215,9 +215,10 @@ def test_io_sparse_tiff_tile_refused_mechanics(tmp_path):
 @pytest.mark.parametrize("layout", sorted(_LAYOUTS))
 def test_io_float_mask_refused_in_both_layouts_mechanics(tmp_path, layout):
     """What this discriminates: a layout whose loader truncates a real-valued label image into
-    labels returns a table instead of raising."""
+    labels returns a table instead of raising, and a refusal that does not name the mask reads as the
+    intensity image's."""
     ip, mp, _ = _pair(tmp_path, layout, mask_dtype=np.float32)
-    with pytest.raises(RuntimeError, match=r"not permitted to have TIFF sample format \(3\)"):
+    with pytest.raises(RuntimeError, match=r"m\.tif is not permitted to have TIFF sample format \(3\)"):
         _featurize(ip, mp)
 
 
