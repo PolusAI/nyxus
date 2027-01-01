@@ -92,7 +92,7 @@ tagged ``latest``. The container arguments are Nyxus options:
 Paths are paths inside the container, and the output directory must already exist. To use a GPU,
 add ``--gpus all`` to ``docker run`` and ``--useGpu=true`` to the Nyxus options; this needs the
 NVIDIA Container Toolkit on the host. When you limit the container's memory with ``docker run
---memory``, also pass ``--ramLimit`` (in megabytes) below that limit, see :doc:`large_images`.
+--memory``, the default RAM limit of Nyxus follows that limit, see :doc:`large_images`.
 
 Every option is listed in the :ref:`cli-reference`.
 

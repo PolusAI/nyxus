@@ -190,7 +190,8 @@ GPU
 Memory limit
 ^^^^^^^^^^^^
 
-A ``--ramLimit`` above the available memory is reported as:
+A ``--ramLimit`` above the available memory, or on macOS above the total physical memory, is
+reported as:
 
 .. code-block:: text
 

@@ -993,7 +993,7 @@ bool Environment::set_ram_limit(size_t megabytes) {
 	size_t requestedCeiling = megabytes * 1048576;
 
 	// Check if it over the actual limit
-	unsigned long long actualRam = Nyxus::getAvailPhysMemory();
+	unsigned long long actualRam = Nyxus::getMaxRamLimit();
 	if (requestedCeiling > actualRam)
 	{
 		std::cerr << "Error: RAM limit " << megabytes << " megabytes (=" << requestedCeiling << " bytes) exceeds the actual amount of available RAM " << actualRam << " bytes\n";

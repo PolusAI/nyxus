@@ -367,8 +367,9 @@ class Nyxus:
         RuntimeError), and a whole-slide image that reaches it is refused.
         Default -1 keeps the built-in limit, half
         of the physical memory available when the instance is created. A
-        value larger than the available memory is rejected with a message on
-        standard error and the previous limit is kept.
+        value larger than the available memory (on macOS, the total physical
+        memory) is rejected with a message on standard error and the previous
+        limit is kept.
     verbose : int, optional
         Default 0 (silent). Level of diagnostic output. Must be non-negative.
     anisotropy_x : float, optional
@@ -1322,8 +1323,9 @@ class Nyxus:
         ram_limit : int, optional
             Memory budget in megabytes, with the same effect as the
             constructor's `ram_limit`. A
-            value larger than the available memory is rejected with a message on
-            standard error and the previous limit is kept.
+            value larger than the available memory (on macOS, the total physical
+            memory) is rejected with a message on standard error and the previous
+            limit is kept.
 
         Raises
         ------
@@ -1709,8 +1711,9 @@ class Nyxus3D:
         the whole volume (NIfTI, or OME-Zarr chunked over all of Z): then such
         a ROI stops the run with RuntimeError. Default -1 keeps the built-in limit, half
         of the physical memory available when the instance is created. A
-        value larger than the available memory is rejected with a message on
-        standard error and the previous limit is kept.
+        value larger than the available memory (on macOS, the total physical
+        memory) is rejected with a message on standard error and the previous
+        limit is kept.
     verbose : int, optional
         Default 0 (silent). Level of diagnostic output. Must be non-negative.
     anisotropy_x : float, optional
@@ -2465,8 +2468,9 @@ class ImageQuality:
         whole-image mode, and for arrays passed to :meth:`featurize`, such an
         image or ROI raises RuntimeError instead. Default -1 keeps the built-in limit, half
         of the physical memory available when the instance is created. A
-        value larger than the available memory is rejected with a message on
-        standard error and the previous limit is kept.
+        value larger than the available memory (on macOS, the total physical
+        memory) is rejected with a message on standard error and the previous
+        limit is kept.
     verbose : int, optional
         Default 0 (silent). Level of diagnostic output. Must be non-negative.
     anisotropy_x : float, optional

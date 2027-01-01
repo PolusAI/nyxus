@@ -144,6 +144,7 @@
 #include "test_buffer_from_cloud_mechanics.h"	// a pixel outside the box that sizes its buffer is refused
 #include "test_matrix_index_mechanics.h"	// buffers past INT_MAX cells are sized and addressed whole
 #include "test_2d_ooc_disk_mechanics.h"	// the 2D out-of-core temp files past 2 GB and INT_MAX cells
+#include "test_available_memory_mechanics.h"	// the memory the RAM limit is derived from, cgroup limits included
 #include "test_lstsq_mechanics.h"	// the least-squares solver, defined in a header two translation units include
 #include "test_3d_morphology_pyradiomics.h"
 #include "test_3d_ngldm_mirp.h"
@@ -7997,6 +7998,15 @@ TEST(TEST_NYXUS, TEST_TEXTURE_BINNING_NGLDM_LEVEL_ON_EDGE_MECHANICS) { ASSERT_NO
 TEST(TEST_NYXUS, TEST_TEXTURE_BINNING_MATLAB_LEVEL_ON_EDGE_MECHANICS) { ASSERT_NO_FATAL_FAILURE(test_texture_binning_matlab_level_on_edge_mechanics()); }
 TEST(TEST_NYXUS, TEST_TEXTURE_BINNING_MATLAB_ALL_EDGES_MECHANICS) { ASSERT_NO_FATAL_FAILURE(test_texture_binning_matlab_all_edges_mechanics()); }
 TEST(TEST_NYXUS, TEST_TEXTURE_BINNING_MATLAB_LEVEL_BOUNDS_MECHANICS) { ASSERT_NO_FATAL_FAILURE(test_texture_binning_matlab_level_bounds_mechanics()); }
+TEST(TEST_NYXUS, TEST_AVAILABLE_MEMORY_COUNTS_RECLAIMABLE_MECHANICS) { ASSERT_NO_FATAL_FAILURE(test_available_memory_counts_reclaimable_mechanics()); }
+TEST(TEST_NYXUS, TEST_AVAILABLE_MEMORY_CGROUP_V2_MECHANICS) { ASSERT_NO_FATAL_FAILURE(test_available_memory_cgroup_v2_mechanics()); }
+TEST(TEST_NYXUS, TEST_AVAILABLE_MEMORY_CGROUP_ANCESTOR_MECHANICS) { ASSERT_NO_FATAL_FAILURE(test_available_memory_cgroup_ancestor_mechanics()); }
+TEST(TEST_NYXUS, TEST_AVAILABLE_MEMORY_CGROUP_CONTAINER_ROOT_MECHANICS) { ASSERT_NO_FATAL_FAILURE(test_available_memory_cgroup_container_root_mechanics()); }
+TEST(TEST_NYXUS, TEST_AVAILABLE_MEMORY_CGROUP_V1_MECHANICS) { ASSERT_NO_FATAL_FAILURE(test_available_memory_cgroup_v1_mechanics()); }
+TEST(TEST_NYXUS, TEST_AVAILABLE_MEMORY_NO_CGROUP_MECHANICS) { ASSERT_NO_FATAL_FAILURE(test_available_memory_no_cgroup_mechanics()); }
+TEST(TEST_NYXUS, TEST_AVAILABLE_MEMORY_DEFAULT_RAM_LIMIT_MECHANICS) { ASSERT_NO_FATAL_FAILURE(test_available_memory_default_ram_limit_mechanics()); }
+TEST(TEST_NYXUS, TEST_AVAILABLE_MEMORY_EXPLICIT_RAM_LIMIT_MECHANICS) { ASSERT_NO_FATAL_FAILURE(test_available_memory_explicit_ram_limit_mechanics()); }
+
 TEST(TEST_NYXUS, TEST_GREY_BIN_INDEX_ALL_EDGES_MECHANICS) { ASSERT_NO_FATAL_FAILURE(test_grey_bin_index_all_edges_mechanics()); }
 TEST(TEST_NYXUS, TEST_GREY_BIN_INDEX_BETWEEN_EDGES_MECHANICS) { ASSERT_NO_FATAL_FAILURE(test_grey_bin_index_between_edges_mechanics()); }
 TEST(TEST_NYXUS, TEST_GREY_BIN_INDEX_WIDE_MECHANICS) { ASSERT_NO_FATAL_FAILURE(test_grey_bin_index_wide_mechanics()); }
