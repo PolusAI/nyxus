@@ -27,7 +27,7 @@ public:
 
     //=== Non-trivial ROIs ===
     void osized_add_online_pixel(size_t x, size_t y, uint32_t intensity) {}
-    void osized_calculate (LR& r, const Fsettings& s, ImageLoader& ldr) {}
+    void osized_calculate (LR& r, const Fsettings& s, ImageLoader& ldr);
 
     // Result saver
     void save_value(std::vector<std::vector<double>>& feature_vals);
@@ -35,7 +35,7 @@ public:
 private:
 
     // Result cache
-    double sharpness_;
+    double sharpness_ = 0;
 
     // sqrt(Rx^2 + Ry^2), Rx being the fraction of sharp edge pixels down the columns of the image
     // matrix and Ry along its rows

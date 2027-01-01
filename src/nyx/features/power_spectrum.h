@@ -24,7 +24,7 @@ public:
 
     //=== Non-trivial ROIs ===
     void osized_add_online_pixel(size_t x, size_t y, uint32_t intensity) {}
-    void osized_calculate (LR& r, const Fsettings& s, ImageLoader& ldr){};
+    void osized_calculate (LR& r, const Fsettings& s, ImageLoader& ldr);
 
     static void extract (LR& roi, const Fsettings& s);
     static void parallel_process_1_batch (size_t firstitem, size_t lastitem, std::vector<int>* ptrLabels, std::unordered_map <int, LR>* ptrLabelData, const Fsettings & s, const Dataset & ds);
@@ -33,9 +33,12 @@ public:
     void save_value(std::vector<std::vector<double>>& feature_vals);
 
 private:
-    double slope_;
+    double slope_ = 0;
 
-    //=== Trivial ROIs ===
+    // The slope of the image matrix Im, whose ROI pixels are those of 'roi', a ROI's pixel cloud in
+    // memory or on disk
+    template <class Cloud>
+    static double slope_of_roi (const ImageMatrix& Im, const Cloud& roi);
 
     // CellProfiler MeasureImageQuality's PowerLogLogSlope of the image matrix, masked by in_roi (one
     // flag per pixel, row-major): the least-squares slope of log power against log frequency radius

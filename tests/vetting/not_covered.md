@@ -82,7 +82,7 @@ and a file listed here that a row cites, or that is gone, fails the check too.
 | `test_3d_ngtdm_mirp.py` | 1 | the same on an ellipsoid with one isolated voxel, against MIRP | ditto |
 | `test_3d_glrlm_invariant.h` | 1 | bounds on run percentage, run-length emphases and the normalised non-uniformities, per direction, over the binning schemes | an invariant with no row |
 | `test_3d_morphology_invariant.h` | 5 | the 3D surface paths agree, a translated ROI keeps its features, and the mesh volume of a sphere | an invariant with no row |
-| `test_imq_ooc_invariant.py` | 1 | the focus scores and saturations equal in RAM and out of core, through files | `test_imq_invariant.h` carries the rows of `imq.saturation_ooc_parity`; this file is not in their `current_test` |
+| `test_imq_ooc_invariant.py` | 1 | the focus scores, saturations, power spectrum slope and sharpness equal in RAM and out of core, through files | `test_imq_invariant.h` carries the rows of `imq.saturation_ooc_parity` and `imq.spectrum_sharpness_ooc_parity`; this file is not in their `current_test` |
 | `test_physical_calibration_regression.py` | 1 | the `phys_x`/`phys_y`/`phys_z` columns of a store calibrated in nanometres equal one in micrometres | the columns are metadata, not features, so no row can name them |
 
 ### A.3 The mirror image — registry references to files that do not exist
@@ -161,7 +161,7 @@ the family's `audit/scan_*_coverage.py`, and an entry whose gap is closed fails 
 | 2D radial, zernike | invariant 3; regression 1 and invariant 1 |
 | 3D glcm | regression 60 |
 | 3D morphology | regression 2 |
-| IMQ | invariant 2 |
+| IMQ | invariant 4 |
 
 The intensity histogram also declares four `_VAL` deviation features under `ibsi`, and that entry is
 not a gap: IBSI publishes no value for them, and `test_2d_intensity_histogram_ibsi.h` holds them to the
@@ -462,24 +462,6 @@ test placed after the regression one would silently inherit a grey count nobody 
 shared fixture now takes the value as a parameter and restores whatever it found.
 **`GLRLMFeature::n_levels` is assigned the same way in `test_2d_glrlm_regression.h`** and should get
 the same treatment when that family is next touched.
-
-
-### IMQ paths no assertion reaches
-
-Recorded from reading the source, not from measurement - nothing in the tree exercises them, which
-is the point. Full detail in `matrix/imq.md`. The cells that used to sit here moved out of this
-table once an assertion reached them: `POWER_SPECTRUM_SLOPE` past the size guard is vetted against
-CellProfiler in `test_imq_cellprofiler.h`, and so is `SaturationFeature` on a constant ROI and on a
-narrow mask; its out-of-core path is held equal to the in-RAM one.
-
-**The out-of-core row below stays open on purpose.** It is a source defect, carried by the follow-up
-scoped at the end of `matrix/imq.md`. The focus scores and the saturations are not in it: their
-out-of-core path shares its code with `calculate()` and is held bit-equal to it by `test_imq_invariant.h` and
-`tests/python/test_imq_ooc_invariant.py`, the harnesses the follow-up can reuse.
-
-| site | what is uncovered | why it matters |
-|---|---|---|
-| `PowerSpectrumFeature::osized_calculate()`, `SharpnessFeature::osized_calculate()` | the whole out-of-core path | both are empty `{}` bodies overriding the base's pure virtual, and `FeatureMethod::osized_scan_whole_image()` calls the no-op and then `save_value()` regardless. Neither class gives its member a default initializer or assigns one in a constructor, so an oversized ROI publishes `POWER_SPECTRUM_SLOPE` and `SHARPNESS` from indeterminate doubles |
 
 ## D. Registry rows that contradict themselves
 

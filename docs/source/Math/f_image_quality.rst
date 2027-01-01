@@ -19,10 +19,8 @@ count the ROI's pixels; the others are computed on the ROI's bounding box as a r
    * - **GPU**
      - No; computed on the CPU in every build.
    * - **Out-of-core**
-     - Partly, with a label image only. ``FOCUS_SCORE``, ``LOCAL_FOCUS_SCORE``,
-       ``MAX_SATURATION`` and ``MIN_SATURATION`` have the same values as in memory.
-       ``POWER_SPECTRUM_SLOPE`` and ``SHARPNESS`` are not computed out of core, a known defect
-       (`#508 <https://github.com/PolusAI/nyxus/issues/508>`__; see :ref:`imq-possible-issues`). In whole-image mode an image too large for memory is refused.
+     - With a label image only; every feature has the same value as in memory. In whole-image mode an
+       image too large for memory is refused.
    * - **IBSI**
      - None. IBSI does not define image quality features.
 
@@ -479,11 +477,10 @@ Pixels outside the mask
    1.164, CellProfiler's value; with the pixels outside the ellipse at 0 it would be −2.693.
 
 Out-of-core ROIs
-   Out of core, ``POWER_SPECTRUM_SLOPE`` and ``SHARPNESS`` are not computed, and their columns
-   hold whatever value happens to be in memory: 0, a tiny number such as :math:`10^{-311}`, or
-   anything else; Nyxus does not set them to the ``--noval`` substitute. This is
-   a known defect (`#508 <https://github.com/PolusAI/nyxus/issues/508>`__). Discard
-   these values, or raise ``--ramLimit`` so that the ROIs fit in memory.
+   Out of core, every feature has its in-memory value. The focus scores and the saturations are
+   computed from disk. ``POWER_SPECTRUM_SLOPE`` and ``SHARPNESS`` read the whole image matrix, which
+   is made in memory for the ROI, so they take as much memory as in memory (see
+   :ref:`large-images-memory`).
 
 Small images
    ``POWER_SPECTRUM_SLOPE`` is 0 when the shorter side of the image matrix is under 32 pixels, and
@@ -529,12 +526,12 @@ Validation
   with 0 outside, steps near the edge threshold, the small ROI the other image quality tests use, and
   the paraboloid. On the last one ``pydom`` is run without its division by 255.
 
-The out-of-core focus scores and saturations are checked against the in-memory values of the same
+The out-of-core values of all six features are checked against the in-memory values of the same
 build.
 
-Most values quoted on this page are pinned by the worked-example script; the out-of-core value
-:math:`10^{-311}`, the slope of −2.693 with the pixels outside the ellipse at 0, CellProfiler's
-1.436 on the 3000 × 2999 checkerboard and ``pydom``'s 0.1483 are measured only. The values are Nyxus' own; the focus scores also equal
+Most values quoted on this page are pinned by the worked-example script; the slope of −2.693 with
+the pixels outside the ellipse at 0, CellProfiler's 1.436 on the 3000 × 2999 checkerboard and
+``pydom``'s 0.1483 are measured only. The values are Nyxus' own; the focus scores also equal
 OpenCV's, the saturations CellProfiler's, the sharpness that of ``pydom`` with exact sums, and the power
 spectrum slopes CellProfiler's to 10\ :sup:`-6`.
 

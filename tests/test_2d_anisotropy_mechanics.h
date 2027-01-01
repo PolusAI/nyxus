@@ -678,6 +678,32 @@ void test_2d_anisotropy_out_of_core_runs_dependencies_mechanics()
 	}
 }
 
+// An oversized ROI's image matrix, which the image-quality methods rebuild in memory, is released with
+// the ROI, so the matrices of a run's oversized ROIs do not add up. What this discriminates: a pass
+// that leaves the matrix on the ROI holds every oversized ROI's bounding box until the run ends.
+void test_2d_anisotropy_out_of_core_releases_image_matrix_mechanics()
+{
+	struct Select
+	{
+		static void whole_image (FeatureSet& fs)
+		{
+			fs.enableFeatures (SharpnessFeature::featureset);
+			fs.enableFeatures (PowerSpectrumFeature::featureset);
+		}
+	};
+	Aniso2Pair p ("nyxus_2d_aniso_ooc_matrix", aniso2_label, 32);
+	Environment e;
+	prepare_aniso2_ooc_env (e, p, aniso2_ax, aniso2_ay, Select::whole_image);
+	ASSERT_TRUE(Nyxus::processNontrivialRois (e, { 1, 2 }, p.inten.string(), p.mask.string()));
+	e.theImLoader.close();
+
+	for (int lab : { 1, 2 })
+	{
+		EXPECT_GT(e.roiData[lab].fvals[(int) Nyxus::FeatureIMQ::SHARPNESS][0], 0.0) << "ROI " << lab << ": the matrix was not built";
+		EXPECT_EQ(e.roiData[lab].aux_image_matrix._pix_plane.capacity(), 0u) << "ROI " << lab;
+	}
+}
+
 namespace
 {
 	// every as-acquired feature (see split_2d_selection), listed here independently of it
