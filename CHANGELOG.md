@@ -1,5 +1,70 @@
 # Changelog
 
+## [0.14.0](https://github.com/PolusAI/nyxus/compare/v0.13.0...v0.14.0) (2027-01-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* **io:** a floating-point TIFF label image stored in strips is refused; save the labels as integers. A tiled TIFF with a tile that stores no data (a sparse file) stops the run instead of reading that tile as 0.
+* **python:** code that called set_params() with features, ibsi or neighbor_distance now gets the columns and values of the new settings, where it got those of the constructor. set_params() raises ValueError for an unknown feature name, a neighbor_distance or n_feature_calc_threads of 0 or less and a negative verbose, and an empty features list, which was ignored, computes no features.
+* **texture:** the 30 3D GLCM and 16 3D GLRLM plain columns are renamed and multiplied by thirteen; the former value of a column is <code>_0. *3D_ALL* gives 767 feature columns instead of 215. 3D GLCM values held by direction slot are in a new order.
+* **3d glcm:** on a ROI with such a direction, 3GLCM_CORRELATION_AVE reports the mean over the directions that have voxel pairs, undefined ones entering as the substitute. In Arrow and Parquet files 3GLCM_CORRELATION in such a direction is the substitute.
+* **gabor:** GABOR values change for command-line runs without --gaborfreqs and --gabortheta, and for CPU runs with an odd --gaborkersize (Python gabor_kersize). Runs with an even kernel size and explicit or Python-default pairs give the same values.
+* **morphology:** COMPACTNESS takes new values on every ROI of more than one pixel. It is dimensionless, 1 for a disk, and larger for a less compact ROI.
+* **3d gldm:** without binning (coarse grey depth 0 or IBSI mode), the 3GLDM_* features of a ROI that holds a voxel of intensity 0 change: those voxels are counted, and every grey level of the ROI is one higher.
+* **texture:** GLCM, GLRLM, GLSZM, GLDM, GLDZM and NGTDM features, 2D and 3D, can change at a positive coarse grey depth, the default included, for a ROI that holds an intensity exactly on a level edge. NGLDM, zero and negative grey depths and IBSI mode keep their values.
+* **texture:** GLRLM, GLSZM, GLDM, GLDZM and NGLDM features, 2D and 3D, of a ROI of one intensity are now computed values instead of the --noval substitute, except LGLCE, LDLGLE and HDLGLE of NGLDM when that ROI is at grey level 0. Out of core, 2D NGLDM also changes for every ROI that holds a pixel of intensity 2^32 - 1, constant or not: the mask keeps those pixels, so the values are the in-RAM ones.
+* **gldzm:** GLDZM_SDE, GLDZM_LDE, GLDZM_SDLGLE, GLDZM_SDHGLE, GLDZM_LDLGLE, GLDZM_LDHGLE, GLDZM_ZDNU, GLDZM_ZDNUN, GLDZM_ZDM, GLDZM_ZDV and GLDZM_ZDE can change for an ROI that does not fill its bounding box or that holds pixels of intensity 0, and in whole-slide mode. With roi_zeros_as_data on, pixels of intensity 0 in the ROI change nothing. An ROI that fills its bounding box and has no pixel of intensity 0 keeps its values, as do the features that read no distance, to within rounding.
+* **ngldm:** NGLDM_LGLCE, NGLDM_LDLGLE, NGLDM_HDLGLE, 3NGLDM_LGLCE, 3NGLDM_LDLGLE and 3NGLDM_HDLGLE rise on every ROI that has pixels of grey level 0, by the ratio of all its pixels to those of nonzero level.
+* **moments:** the values of the 62 distance-weighted moments change.
+* **features:** all 24 FRAC_AT_D_*, MEAN_FRAC_* and RADIAL_CV_* columns change value. No other column changes.
+* **image quality:** SHARPNESS takes new values, between 0 and sqrt(2), on every ROI with an edge. MIN_SATURATION and MAX_SATURATION change for a ROI that does not fill its bounding box and in whole-image mode, where pixels outside the ROI are no longer counted, and MIN_SATURATION of a constant ROI is 1 instead of 0.
+* **intensity histogram:** in IBSI mode the values of IH_P10, IH_P90, IH_INTERQUANTILE_RANGE, IH_QUANTILE_COEFFICIENT_OF_DISPERSION, IH_ROBUST_MEAN and IH_ROBUST_MEAN_ABSOLUTE_DEVIATION change, in both the _IDX and _VAL forms. In a ROI of two pixels the four robust features return the --noval substitute.
+* **features:** on such degenerate ROIs these columns change at the default --noval=0: an infinite IH ratio reads 0 and a flat-hull Martin residue reads 0.
+* **features:** count the pixel at the Zernike disk centre in the m = 0 moments
+
+### Bug Fixes
+
+* **3d glcm:** report the substitute for an undefined correlation ([f75616a](https://github.com/PolusAI/nyxus/commit/f75616a65f01c41da3de81334ebd6e054b66442f))
+* **3d gldm:** count ROI voxels of intensity 0 when intensities are not binned ([750a4f8](https://github.com/PolusAI/nyxus/commit/750a4f8fc0aabfd3a36eb6e4fe61ee8f3a27c16c))
+* **build:** read .nii.gz in every build and carry the release version in version.h ([2b707e4](https://github.com/PolusAI/nyxus/commit/2b707e4124ea59b1179eea4cf1bb959d1185509b))
+* **cli:** refuse an unsupported or repeated --glcmAngles entry ([5adccc8](https://github.com/PolusAI/nyxus/commit/5adccc8a49e77ec49f6ed83661e644ff84246bf9))
+* **features:** count the pixel at the Zernike disk centre in the m = 0 moments ([9321167](https://github.com/PolusAI/nyxus/commit/93211673971eb44372f802e68eeb32e7136632f2))
+* **features:** fit the enclosing circle in linear time and report --noval for flat calipers and zero histogram denominators ([206e54e](https://github.com/PolusAI/nyxus/commit/206e54eba38405477f3ce5c0782a1b712b31e9ae))
+* **features:** make feature selection follow every requested name ([13f9253](https://github.com/PolusAI/nyxus/commit/13f9253e4ec6f0860e931e115574fbe8f653de5d)), closes [#489](https://github.com/PolusAI/nyxus/issues/489) [#519](https://github.com/PolusAI/nyxus/issues/519)
+* **features:** measure the 2D radial distribution as CellProfiler does ([3e94d0c](https://github.com/PolusAI/nyxus/commit/3e94d0c5a3159f6efa5f83a4a7a89ea8751ede29))
+* **gabor:** centre odd Gabor kernels and use one default filter set ([579a554](https://github.com/PolusAI/nyxus/commit/579a55447955f39663186c17c28437b9491dccd0))
+* **gldzm:** measure the 2D zone distance to the nearest pixel outside the ROI ([69744e5](https://github.com/PolusAI/nyxus/commit/69744e58e110769d06c011eed980e896dbd1105e))
+* **image quality:** compute SHARPNESS as the DOM measure and count saturations over the ROI ([29fef3d](https://github.com/PolusAI/nyxus/commit/29fef3d9dc191d6187d8bdba1ec6c51367a54b64))
+* **intensity histogram:** take the IH percentiles between ranks of the bin values, as MIRP does ([84c4803](https://github.com/PolusAI/nyxus/commit/84c480315efa031caa8b72a9ec2add46e838d67d))
+* **io:** name the label image in the refusal of its floating-point pixels ([938dcb2](https://github.com/PolusAI/nyxus/commit/938dcb2cf0880358b9a41e50280d720d5d47d635))
+* **io:** pair images by the mapping file in a shared folder and resolve bare 3D names ([01e0853](https://github.com/PolusAI/nyxus/commit/01e08531189fd9225958dd1373a4647934b25dd7))
+* **io:** read big-endian OME-Zarr arrays and single-series bioformats2raw roots ([f135441](https://github.com/PolusAI/nyxus/commit/f135441d098fa3ad69405d7c1097b39619fb65d7))
+* **io:** refuse unreadable TIFF tiles and floating-point striped label images ([fc791a7](https://github.com/PolusAI/nyxus/commit/fc791a74a04d9935772557a12351855475bef9a2))
+* **moments:** weigh the weighted moments by ln(1 + d) of the exact distance to the contour ([7f3f5c6](https://github.com/PolusAI/nyxus/commit/7f3f5c6c3fac115beea1acba4cd1ec242f5d8fd0))
+* **morphology:** make COMPACTNESS a dimensionless compactness measure, 1 for a disk ([e61a298](https://github.com/PolusAI/nyxus/commit/e61a2989cfd51a62a59c75d31cc7c91ccb78ffbe))
+* **ngldm:** average the low grey level emphases over the pixels of nonzero level ([e6e3c38](https://github.com/PolusAI/nyxus/commit/e6e3c380a51cf2bd6ed1566f55cb5e54e959cc1c))
+* **nifti:** read the named file's voxels and refuse a volume on its header ([21672b2](https://github.com/PolusAI/nyxus/commit/21672b2e08fe1c84fe6c09a179e29a8fe4d96b2f))
+* **nifti:** refuse a header the NIfTI library cannot convert instead of ending the process ([f918db5](https://github.com/PolusAI/nyxus/commit/f918db5fcb9b0afc27f65cdbf791fa174158be12))
+* **ooc:** reset NGTDM grey levels between ROIs and seek 2D temp files past 2 GB ([8a0bca4](https://github.com/PolusAI/nyxus/commit/8a0bca4a37c1f8efb780c48557aaf4cd147ce432)), closes [#512](https://github.com/PolusAI/nyxus/issues/512)
+* **python:** make set_params() change the features computed, not only what get_params() reports ([bf355ef](https://github.com/PolusAI/nyxus/commit/bf355ef6dd5ea6252a8efd74e9e0146e7fd097e9))
+* **texture:** compute MATLAB-style grey levels exactly ([7b2a9b6](https://github.com/PolusAI/nyxus/commit/7b2a9b615817fbdf9e363108d8688bb735444678))
+* **texture:** compute the texture features of a constant ROI ([a92371c](https://github.com/PolusAI/nyxus/commit/a92371c0dc322494baacb9697e7e2bc8af7bb572))
+* **texture:** write every direction of the 3D GLCM and GLRLM codes in one slot order ([8fbe3a4](https://github.com/PolusAI/nyxus/commit/8fbe3a46201b1cb3fae7f32e8dfcf9c34940227e))
+
+
+### Documentation
+
+* **conventions:** explain how float images are quantized before texture binning ([4dcd469](https://github.com/PolusAI/nyxus/commit/4dcd469deaa9a30353178b226256e0a4e41527e0))
+* list the 3D GLCM and GLRLM per-direction columns ([ed717d8](https://github.com/PolusAI/nyxus/commit/ed717d8aa3f0c8c556fb8406c74faa2ed88dcd46))
+* **validation:** name the first-order statistics MIRP vets ([a62daa3](https://github.com/PolusAI/nyxus/commit/a62daa3b662a2b0720619762b3f5ae59402f32e3))
+
+
+### Code Refactoring
+
+* **globals:** remove the unused image matrix buffer globals ([45a8226](https://github.com/PolusAI/nyxus/commit/45a8226141ac6830447b16cfb4f8af99fe891486))
+* **ngtdm:** keep the IBSI grey-level loop and rely on clear_buffers alone ([025ad77](https://github.com/PolusAI/nyxus/commit/025ad77d75a7eed89a21be699cfce47e6696b3f8))
+
 ## [0.13.0](https://github.com/PolusAI/nyxus/compare/v0.12.1...v0.13.0) (2026-12-18)
 
 
