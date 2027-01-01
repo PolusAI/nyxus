@@ -233,7 +233,7 @@ bounding box in memory. The list takes 12 bytes per pixel of the ROI on Windows 
 macOS, and twice that while the image is made; the image takes 4 bytes per pixel of the box. The radial
 distribution holds neither.
 
-Failures out of core
+When a feature fails
 ^^^^^^^^^^^^^^^^^^^^
 
 When a feature fails on an out-of-core 2D ROI, Python raises ``RuntimeError`` with the message
@@ -241,6 +241,11 @@ When a feature fails on an out-of-core 2D ROI, Python raises ``RuntimeError`` wi
 message and continues: the ROI's row is written with 0 in that feature's columns, and the run
 exits with status 0. After a command-line run with large ROIs, search the console output for
 ``Error while computing feature``.
+
+In memory, a feature that raises an error it does not handle itself ends the run: Python raises
+the error, and the command line prints it and exits with status 1. One case is different: when the
+radial distribution of a run with anisotropy fails on a ROI, the command line prints the error,
+writes 0 in that ROI's columns and goes on, as it does out of core.
 
 .. _large-images-tiles:
 

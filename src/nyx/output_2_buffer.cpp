@@ -216,11 +216,11 @@ namespace Nyxus
 			auto fn = std::get<0>(enabdF);	// debug
 
 			auto vv = r.get_fvals(fc);
+			Nyxus::pad_to_columns (vv, env, fc);
 
 			// --3D GLCM and GLRLM: one value per direction
 			if (int ndir = n_direction_columns_3d (fc))
 			{
-				vv.resize (ndir, 0.0);	// a ROI that was not featurized holds a single blank value
 				for (int i = 0; i < ndir; i++)
 					rescache.add_numeric (Nyxus::force_finite_number(vv[i], env.resultOptions.noval()));
 				continue;
@@ -232,10 +232,6 @@ namespace Nyxus
 			bool nonAngledGlcmFeature = std::find(GLCMFeature::nonAngledFeatures.begin(), GLCMFeature::nonAngledFeatures.end(), (Feature2D)fc) != GLCMFeature::nonAngledFeatures.end(); // prevent output of a non-angled feature in an angled way
 			if (glcmFeature && nonAngledGlcmFeature == false)
 			{
-				// Mock angled values if they haven't been calculated for some error reason
-				if (vv.size() < GLCMFeature::angles.size())
-					vv.resize(GLCMFeature::angles.size(), 0.0);
-
 				// Populate with angles
 				int nAng = GLCMFeature::angles.size();
 				for (int i = 0; i < nAng; i++)
@@ -313,12 +309,10 @@ namespace Nyxus
 				continue;
 			}
 
-			// --Intensity histogram (one value per bin); pad blank ROIs to bin count
+			// --Intensity histogram (one value per bin)
 			if (fc == (int)Feature2D::HISTOGRAM)
 			{
 				int nbins = histogram_bin_count (env.get_coarse_gray_depth());
-				if ((int)vv.size() < nbins)
-					vv.resize(nbins, 0.0);
 				for (int i = 0; i < nbins; i++)
 					rescache.add_numeric(Nyxus::force_finite_number(vv[i], env.resultOptions.noval()));
 
@@ -526,11 +520,11 @@ namespace Nyxus
 				auto fn = std::get<0>(enabdF);	// debug
 
 				auto vv = r.get_fvals(fc);
+				Nyxus::pad_to_columns (vv, env, fc);
 
 				// --3D GLCM and GLRLM: one value per direction
 				if (int ndir = n_direction_columns_3d (fc))
 				{
-					vv.resize (ndir, 0.0);	// a ROI that was not featurized holds a single blank value
 					for (int i = 0; i < ndir; i++)
 						rescache.add_numeric (Nyxus::force_finite_number(vv[i], env.resultOptions.noval()));
 					continue;
@@ -542,10 +536,6 @@ namespace Nyxus
 				bool nonAngledGlcmFeature = std::find(GLCMFeature::nonAngledFeatures.begin(), GLCMFeature::nonAngledFeatures.end(), (Feature2D)fc) != GLCMFeature::nonAngledFeatures.end(); // prevent output of a non-angled feature in an angled way
 				if (glcmFeature && nonAngledGlcmFeature == false)
 				{
-					// Mock angled values if they haven't been calculated for some error reason
-					if (vv.size() < GLCMFeature::angles.size())
-						vv.resize(GLCMFeature::angles.size(), 0.0);
-
 					// Populate with angles
 					int nAng = GLCMFeature::angles.size();
 					for (int i = 0; i < nAng; i++)
@@ -623,12 +613,10 @@ namespace Nyxus
 					continue;
 				}
 
-				// --Intensity histogram (one value per bin); pad blank ROIs to bin count
+				// --Intensity histogram (one value per bin)
 				if (fc == (int) Feature2D::HISTOGRAM)
 				{
 					int nbins = histogram_bin_count (env.get_coarse_gray_depth());
-					if ((int)vv.size() < nbins)
-						vv.resize(nbins, 0.0);
 					for (int i = 0; i < nbins; i++)
 						rescache.add_numeric (Nyxus::force_finite_number(vv[i], env.resultOptions.noval()));
 

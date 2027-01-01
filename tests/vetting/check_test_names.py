@@ -84,6 +84,8 @@ DIM_AGNOSTIC = {
     "test_feature_selection_mechanics.py": "feature and group name selection, 2D, 3D and image quality names at once",
     "test_roi_blacklist_mechanics.h": "ROI blacklist parsing",
     "test_hu_analytic.h": "closed form of the scalar load-time intensity map on SlideProps",
+    "test_worker_errors_mechanics.h":
+        "worker threads and the writers' column padding, common to both dims",
     "test_io_plumbing_mechanics.h":
         "readers and accumulators shared by both dims - a TIFF sample type and a value histogram",
     "test_io_real_sample_mechanics.h":

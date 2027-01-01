@@ -17,6 +17,11 @@ class ImageLoader
 public:
 
 	ImageLoader();
+	// The tile loaders and their file handles are owned, so they are released with the object, on a
+	// throw as on a return, and copying is disabled
+	~ImageLoader() { close(); }
+	ImageLoader (const ImageLoader&) = delete;
+	ImageLoader& operator= (const ImageLoader&) = delete;
 	bool open (SlideProps & p, const FpImageOptions& fpopts);
 	void close();
 	bool load_tile (size_t tile_idx);
@@ -109,3 +114,9 @@ private:
 		std::vector<std::vector<uint32_t>>& planes, size_t lz, size_t channel, size_t timeframe);
 };
 
+/// @brief Closes the pair a long-lived loader holds when the scope ends, a throw included
+struct ImagePairRelease
+{
+	ImageLoader& loader;
+	~ImagePairRelease() { loader.close(); }
+};

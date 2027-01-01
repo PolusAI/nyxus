@@ -214,6 +214,10 @@ namespace Nyxus
 			}
 		}
 
+		// the pair the loader holds is closed on every way out of this function, so that its files are
+		// not left open behind a failure
+		const ImagePairRelease pair_release { env.theImLoader };
+
 		// iterate intensity-mask pairs
 		for (size_t i=0; i<nf; i++)
 		{

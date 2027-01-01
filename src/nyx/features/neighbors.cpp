@@ -12,6 +12,7 @@
 #include <limits>
 #include "../globals.h"
 #include "../environment.h"
+#include "../parallel.h"
 #include "neighbors.h"
 
 using namespace Nyxus;
@@ -263,6 +264,7 @@ void NeighborsFeature::manual_reduce (
 				idxE = jobSize; // include the tail
 			T.push_back (std::async(std::launch::async, parallel_process_1_batch_of_collision_pairs, std::ref(roiData), idxS, idxE, &CM2, radius));
 		}
+		Nyxus::join_workers (T);
 	}
 
 // Collision detection method #1 (kept for the record)

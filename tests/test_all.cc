@@ -125,6 +125,7 @@
 #include "test_io_loader_errors_mechanics.h"	// unused NIfTI extents, loader refusals and the handles they close
 #include "test_3d_ooc_guards_mechanics.h"	// guards of the 3D out-of-core paths
 #include "test_2d_wholeslide_mechanics.h"	// refusal points of the 2D whole-slide workflow
+#include "test_worker_errors_mechanics.h"	// worker exceptions, unsaved multi-column values, loader release
 #include "test_omezarr_mechanics.h"
 #include "test_2d_omezarr_mechanics.h"
 #include "test_3d_morphology_analytic.h"
@@ -3177,6 +3178,21 @@ TEST(TEST_NYXUS, TEST_2D_RADIAL_TILED_RASTER_MECHANICS)
 TEST(TEST_NYXUS, TEST_2D_RADIAL_OOC_TILES_MECHANICS)
 {
 	ASSERT_NO_THROW(test_2d_radial_ooc_tiles_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_WORKER_EXCEPTION_REACHES_THE_CALLER_MECHANICS)
+{
+	ASSERT_NO_FATAL_FAILURE(test_worker_exception_reaches_the_caller_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_WORKER_UNSAVED_MULTICOLUMN_FEATURE_WRITTEN_AS_ZEROS_MECHANICS)
+{
+	ASSERT_NO_FATAL_FAILURE(test_worker_unsaved_multicolumn_feature_written_as_zeros_mechanics());
+}
+
+TEST(TEST_NYXUS, TEST_IO_IMAGE_LOADER_CLOSES_ON_SCOPE_EXIT_MECHANICS)
+{
+	ASSERT_NO_FATAL_FAILURE(test_io_image_loader_closes_on_scope_exit_mechanics());
 }
 
 TEST(TEST_NYXUS, TEST_2D_RADIAL_PIXEL_OUTSIDE_BOX_MECHANICS)
